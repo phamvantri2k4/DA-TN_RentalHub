@@ -1,0 +1,24 @@
+package rentalhub_be.common.exception;
+
+public final class ErrorCode {
+
+    private ErrorCode() {
+    }
+
+    public static final String AUTH_USERNAME_EXISTS = "AUTH_USERNAME_EXISTS";
+    public static final String AUTH_EMAIL_EXISTS = "AUTH_EMAIL_EXISTS";
+    public static final String AUTH_PHONE_EXISTS = "AUTH_PHONE_EXISTS";
+    public static final String AUTH_PASSWORD_TOO_LONG = "AUTH_PASSWORD_TOO_LONG";
+    public static final String AUTH_OTP_SESSION_INVALID = "AUTH_OTP_SESSION_INVALID";
+    public static final String AUTH_OTP_SESSION_NOT_FOUND = "AUTH_OTP_SESSION_NOT_FOUND";
+    public static final String AUTH_OTP_EXPIRED = "AUTH_OTP_EXPIRED";
+    public static final String AUTH_OTP_MAX_ATTEMPTS = "AUTH_OTP_MAX_ATTEMPTS";
+    public static final String AUTH_OTP_INCORRECT = "AUTH_OTP_INCORRECT";
+    public static final String AUTH_EMAIL_UNDELIVERABLE = "AUTH_EMAIL_UNDELIVERABLE";
+    public static final String AUTH_EMAIL_SEND_FAILED = "AUTH_EMAIL_SEND_FAILED";
+    public static final String AUTH_OTP_GENERATION_FAILED = "AUTH_OTP_GENERATION_FAILED";
+    public static final String ENV_VALIDATION_FAILED = "ENV_VALIDATION_FAILED";
+    public static final String REGISTRATION_CONFLICT = "REGISTRATION_CONFLICT";
+    public static final String VALIDATION_FAILED = "VALIDATION_FAILED";
+    public static final String INTERNAL_SERVER_ERROR = "INTERNAL_SERVER_ERROR";
+}

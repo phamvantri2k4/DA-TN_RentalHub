@@ -1,1 +1,176 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --rh-primary: #0f766e;
+  --rh-primary-dark: #115e59;
+  --rh-primary-soft: #ccfbf1;
+  --rh-ink: #0f172a;
+  --rh-muted: #64748b;
+  --rh-border: #e2e8f0;
+  --rh-page: #f7faf8;
+  --rh-danger: #dc2626;
+  --rh-success: #16a34a;
+
+  --rh-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--rh-font);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--rh-ink);
+  background-color: var(--rh-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--rh-primary);
+  outline-offset: 2px;
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.alert svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+}
+
+.alert-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.alert-success {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.btn-primary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 13px;
+  background: var(--rh-primary);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -8px rgba(15, 118, 110, 0.45);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--rh-primary-dark);
+  box-shadow: 0 8px 20px -8px rgba(15, 118, 110, 0.5);
+}
+
+.btn-primary:active:not(:disabled) {
+  box-shadow: 0 3px 10px -6px rgba(15, 118, 110, 0.4);
+}
+
+.btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-primary svg {
+  width: 16px;
+  height: 16px;
+}
+
+.btn-outline {
+  width: 100%;
+  padding: 12px 18px;
+  margin-top: 10px;
+  border: 1px solid #e3ebe7;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #2c3a34;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+.btn-outline:hover {
+  border-color: #c8ddd5;
+  background: #f8fbfa;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  animation: rh-spin 0.7s linear infinite;
+}
+
+@keyframes rh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.inline-link {
+  color: var(--rh-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inline-link:hover {
+  text-decoration: underline;
+}
+
+.field-hint {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #8b9992;
+}

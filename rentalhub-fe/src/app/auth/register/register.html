@@ -1,1 +1,363 @@
-﻿<p>register works!</p>
+<div class="auth-page">
+  <aside class="brand-panel">
+    <div class="brand-logo">
+      <span class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M10 21v-6h4v6" />
+        </svg>
+      </span>
+      <span class="logo-text">RentalHub</span>
+    </div>
+
+    <div class="brand-body">
+      <h1 class="brand-title">Tìm nơi ở mới,<br />bắt đầu điều hay.</h1>
+      <p class="brand-desc">
+        Kết nối người thuê và chủ nhà trong một không gian rõ ràng, thuận tiện và gần gũi.
+      </p>
+    </div>
+
+    <div class="brand-art-wrap">
+      <svg class="brand-art" viewBox="0 0 560 320" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M70 250V150l75-58 75 58v100" stroke="rgba(151, 233, 204, 0.35)" stroke-width="2.5" stroke-linejoin="round" fill="rgba(34, 122, 97, 0.22)" />
+        <path d="M120 250v-52h50v52" stroke="rgba(151, 233, 204, 0.35)" stroke-width="2.5" fill="none" />
+        <path d="M195 130l30-23v143" stroke="rgba(151, 233, 204, 0.22)" stroke-width="2.5" fill="none" />
+        <rect x="255" y="120" width="130" height="130" rx="6" stroke="rgba(151, 233, 204, 0.35)" stroke-width="2.5" fill="rgba(34, 122, 97, 0.16)" />
+        <rect x="275" y="140" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="309" y="140" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="343" y="140" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="275" y="176" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="309" y="176" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="343" y="176" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <path d="M420 250v-70l45-34 45 34v70" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2.5" stroke-linejoin="round" fill="rgba(34, 122, 97, 0.14)" />
+        <path d="M40 250h480" stroke="rgba(151, 233, 204, 0.22)" stroke-width="2.5" />
+      </svg>
+    </div>
+
+    <p class="brand-footer">© 2026 RentalHub · Cùng bạn tìm chốn an cư.</p>
+  </aside>
+
+  <main class="form-panel">
+    <div class="mobile-brand">
+      <span class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M10 21v-6h4v6" />
+        </svg>
+      </span>
+      <span class="logo-text">RentalHub</span>
+    </div>
+
+    <div class="card-wrap">
+      <section class="card">
+        <ol class="stepper">
+          <li class="step" [class.active]="step === 'form'" [class.done]="step !== 'form'">
+            <span class="dot">{{ step === 'form' ? '1' : '✓' }}</span>
+            <span class="label">Thông tin</span>
+          </li>
+          <li class="connector" [class.done]="step !== 'form'"></li>
+          <li class="step" [class.active]="step === 'otp'" [class.done]="step === 'success'">
+            <span class="dot">{{ step === 'success' ? '✓' : '2' }}</span>
+            <span class="label">Xác thực email</span>
+          </li>
+        </ol>
+
+        @if (step === 'form') {
+        <form class="step-body" (ngSubmit)="submitForm()" novalidate>
+          <h2 class="step-title">Đăng ký tài khoản</h2>
+
+          @if (errorMessage) {
+          <div class="alert alert-error">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
+            <span>{{ errorMessage }}</span>
+          </div>
+          }
+
+          <div class="field-row">
+            <div class="field">
+              <label for="fullName">Họ và tên</label>
+              <input
+                id="fullName"
+                name="fullName"
+                type="text"
+                [(ngModel)]="form.fullName"
+                placeholder="Nguyễn Văn An"
+                autocomplete="name"
+                [class.invalid]="fieldErrors['fullName']"
+              />
+              @if (fieldErrors['fullName']) { <p class="field-error">{{ fieldErrors['fullName'] }}</p> }
+            </div>
+
+            <div class="field">
+              <label for="username">Tên đăng nhập</label>
+              <input
+                id="username"
+                name="username"
+                type="text"
+                [(ngModel)]="form.username"
+                placeholder="minhanh123"
+                autocomplete="username"
+                [class.invalid]="fieldErrors['username']"
+              />
+              @if (fieldErrors['username']) { <p class="field-error">{{ fieldErrors['username'] }}</p> }
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="email">Email</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                [(ngModel)]="form.email"
+                placeholder="name@example.com"
+                autocomplete="email"
+                [class.invalid]="fieldErrors['email']"
+              />
+              @if (fieldErrors['email']) { <p class="field-error">{{ fieldErrors['email'] }}</p> }
+            </div>
+
+            <div class="field">
+              <label for="phone">Số điện thoại</label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                [(ngModel)]="form.phone"
+                placeholder="0912 345 678"
+                autocomplete="tel"
+                [class.invalid]="fieldErrors['phone']"
+              />
+              @if (fieldErrors['phone']) { <p class="field-error">{{ fieldErrors['phone'] }}</p> }
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="password">Mật khẩu</label>
+              <div class="input-wrap">
+                <input
+                  id="password"
+                  name="password"
+                  [type]="showPassword ? 'text' : 'password'"
+                  [(ngModel)]="form.password"
+                  placeholder="Tối thiểu 8 ký tự"
+                  autocomplete="new-password"
+                  [class.invalid]="fieldErrors['password']"
+                />
+                <button
+                  type="button"
+                  class="eye"
+                  (click)="showPassword = !showPassword"
+                  [attr.aria-label]="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                >
+                  @if (showPassword) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                    <path d="m1 1 22 22" />
+                  </svg>
+                  } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  }
+                </button>
+              </div>
+              @if (fieldErrors['password']) { <p class="field-error">{{ fieldErrors['password'] }}</p> }
+            </div>
+
+            <div class="field">
+              <label for="confirmPassword">Xác nhận mật khẩu</label>
+              <div class="input-wrap">
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  [type]="showConfirmPassword ? 'text' : 'password'"
+                  [(ngModel)]="form.confirmPassword"
+                  placeholder="Nhập lại mật khẩu"
+                  autocomplete="new-password"
+                  [class.invalid]="fieldErrors['confirmPassword']"
+                />
+                <button
+                  type="button"
+                  class="eye"
+                  (click)="showConfirmPassword = !showConfirmPassword"
+                  [attr.aria-label]="showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                >
+                  @if (showConfirmPassword) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                    <path d="m1 1 22 22" />
+                  </svg>
+                  } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  }
+                </button>
+              </div>
+              @if (fieldErrors['confirmPassword']) { <p class="field-error">{{ fieldErrors['confirmPassword'] }}</p> }
+            </div>
+          </div>
+
+          <div class="field role-field">
+            <label>Bạn đến RentalHub để...</label>
+            <div class="role-options">
+              <button
+                type="button"
+                class="role-card"
+                [class.selected]="form.role === 'RENTER'"
+                (click)="selectRole('RENTER')"
+              >
+                <span class="role-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </span>
+                <span class="role-text">
+                  <strong>Người thuê</strong>
+                  <small>Tìm phòng để thuê</small>
+                </span>
+                @if (form.role === 'RENTER') {
+                <span class="role-check">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                }
+              </button>
+
+              <button
+                type="button"
+                class="role-card"
+                [class.selected]="form.role === 'OWNER'"
+                (click)="selectRole('OWNER')"
+              >
+                <span class="role-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10.5 12 3l9 7.5" />
+                    <path d="M5 9.5V21h14V9.5" />
+                    <path d="M10 21v-6h4v6" />
+                  </svg>
+                </span>
+                <span class="role-text">
+                  <strong>Chủ cho thuê</strong>
+                  <small>Đăng tin cho thuê</small>
+                </span>
+                @if (form.role === 'OWNER') {
+                <span class="role-check">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                }
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" [disabled]="loading">
+            @if (!loading) {
+            <span>Tiếp tục</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+            } @else {
+            <span class="spinner"></span>
+            <span>Đang xử lý...</span>
+            }
+          </button>
+
+          <p class="card-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3 7 9 6 9-6" />
+            </svg>
+            <span>Mã xác thực sẽ được gửi qua email của bạn.</span>
+          </p>
+        </form>
+        }
+
+        @if (step === 'otp') {
+        <app-otp-verify
+          [email]="form.email"
+          [loading]="loading"
+          [error]="otpError"
+          [notice]="otpNotice"
+          [sessionDead]="sessionDead"
+          [resendCooldown]="resendCooldown"
+          (verify)="verifyOtp($event)"
+          (resend)="resendOtp()"
+          (back)="backToForm()"
+        ></app-otp-verify>
+        }
+
+        @if (step === 'success') {
+        <div class="step-body success-body">
+          <div class="success-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </div>
+
+          <h2 class="step-title center">{{ successTitle }}</h2>
+          <p class="step-subtitle center">{{ successSubtitle }}</p>
+
+          <div class="user-card">
+            <span class="avatar">{{ successInitials }}</span>
+            <span class="user-info">
+              <strong>{{ form.fullName }}</strong>
+              <small>{{ roleLabel }} · Email đã xác thực</small>
+            </span>
+            <span class="verified">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m8.5 12.2 2.3 2.3 4.7-4.9" />
+              </svg>
+            </span>
+          </div>
+
+          <button type="button" class="btn-primary" (click)="goHome()">
+            <span>{{ successCta }}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </button>
+          <button type="button" class="btn-outline" (click)="goHome()">Về trang chủ</button>
+
+          <p class="card-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            <span>{{ successNote }}</span>
+          </p>
+        </div>
+        }
+      </section>
+
+      <p class="login-prompt">
+        Đã có tài khoản? <a routerLink="/auth/login">Đăng nhập</a>
+      </p>
+    </div>
+  </main>
+</div>
