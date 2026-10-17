@@ -180,6 +180,28 @@
   margin-bottom: 7px;
 }
 
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+
+.field-head label {
+  margin-bottom: 0;
+}
+
+.forgot-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rh-primary);
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
 .field input {
   width: 100%;
   height: 46px;

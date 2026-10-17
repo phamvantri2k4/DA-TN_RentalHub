@@ -34,7 +34,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/register", "/api/auth/verify-registration-otp",
-                                "/api/auth/resend-registration-otp", "/api/auth/login").permitAll()
+                                "/api/auth/resend-registration-otp", "/api/auth/login",
+                                "/api/auth/forgot-password", "/api/auth/verify-reset-otp",
+                                "/api/auth/resend-reset-otp", "/api/auth/reset-password").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(restAuthenticationEntryPoint))

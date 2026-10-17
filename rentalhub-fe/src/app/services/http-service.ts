@@ -4,11 +4,13 @@ import { Observable, timeout } from 'rxjs';
 
 import {
   ApiSuccess,
+  ForgotPasswordRequest,
   LoginData,
   LoginRequest,
   OtpChallengeData,
   RegisterRequest,
   ResendOtpRequest,
+  ResetPasswordRequest,
   VerifyOtpRequest
 } from '../models/auth.model';
 
@@ -51,6 +53,30 @@ export class HttpService {
   resendRegistrationOtp(payload: ResendOtpRequest): Observable<ApiSuccess<OtpChallengeData>> {
     return this.http
       .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/auth/resend-registration-otp`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  forgotPassword(payload: ForgotPasswordRequest): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http
+      .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/auth/forgot-password`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  verifyResetOtp(payload: VerifyOtpRequest): Observable<ApiSuccess<void>> {
+    return this.http
+      .post<ApiSuccess<void>>(`${this.API_BASE}/auth/verify-reset-otp`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  resendResetOtp(payload: ResendOtpRequest): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http
+      .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/auth/resend-reset-otp`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  resetPassword(payload: ResetPasswordRequest): Observable<ApiSuccess<void>> {
+    return this.http
+      .post<ApiSuccess<void>>(`${this.API_BASE}/auth/reset-password`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

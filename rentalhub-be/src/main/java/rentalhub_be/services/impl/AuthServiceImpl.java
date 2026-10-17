@@ -1,6 +1,7 @@
 package rentalhub_be.services.impl;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -8,15 +9,18 @@ import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.config.JwtService;
+import rentalhub_be.dto.auth.ForgotPasswordRequest;
 import rentalhub_be.dto.auth.LoginRequest;
 import rentalhub_be.dto.auth.LoginResponse;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.RegisterRequest;
+import rentalhub_be.dto.auth.ResetPasswordRequest;
 import rentalhub_be.dto.auth.UserProfile;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
 import rentalhub_be.dto.otp.RegisterPayload;
+import rentalhub_be.dto.otp.ResetPasswordPayload;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.AuthMapper;
@@ -95,6 +99,62 @@ public class AuthServiceImpl implements AuthService {
 
         emailService.sendOtpEmail(email, otpCode, "Mã OTP Xác Nhận Đăng Ký (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
+    }
+
+    @Override
+    public OtpChallengeResponse forgotPassword(ForgotPasswordRequest dto) {
+        String email = dto.getEmail().trim();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_EMAIL_NOT_FOUND,
+                        "Email chưa được đăng ký trong hệ thống.", HttpStatus.NOT_FOUND));
+
+        OtpSession session = otpService.issue(OtpPurpose.RESET_PASSWORD, user.getEmail(),
+                new ResetPasswordPayload(user.getAccount().getId()));
+        emailService.sendOtpEmail(user.getEmail(), session.otpCode(), "Mã OTP Đặt Lại Mật Khẩu");
+
+        return new OtpChallengeResponse(session.tempToken());
+    }
+
+    @Override
+    public void verifyPasswordResetOtp(OtpVerifyRequest dto) {
+        otpService.verify(OtpPurpose.RESET_PASSWORD, dto.getTempToken(), dto.getOtpCode(),
+                "Vui lòng gửi lại yêu cầu quên mật khẩu.");
+    }
+
+    @Override
+    public OtpChallengeResponse resendPasswordResetOtp(String email) {
+        OtpSession session = otpService.findFirst(OtpPurpose.RESET_PASSWORD, email.trim())
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_NOT_FOUND,
+                        "Không tìm thấy phiên đặt lại mật khẩu cho email này. Vui lòng gửi lại yêu cầu quên mật khẩu.",
+                        HttpStatus.NOT_FOUND));
+        String otpCode = otpService.resend(OtpPurpose.RESET_PASSWORD, session.tempToken());
+
+        emailService.sendOtpEmail(email.trim(), otpCode, "Mã OTP Đặt Lại Mật Khẩu (Gửi lại)");
+        return new OtpChallengeResponse(session.tempToken());
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordRequest dto) {
+        if (dto.getNewPassword().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new AppException(ErrorCode.AUTH_PASSWORD_TOO_LONG,
+                    "Mật khẩu quá dài. Vui lòng chọn mật khẩu ngắn hơn (tối đa 72 bytes, ký tự tiếng Việt chiếm 2-3 bytes).",
+                    HttpStatus.BAD_REQUEST);
+        }
+        ResetPasswordPayload payload = (ResetPasswordPayload) otpService.verify(OtpPurpose.RESET_PASSWORD,
+                dto.getTempToken(), dto.getOtpCode(), "Vui lòng gửi lại yêu cầu quên mật khẩu.");
+        if (payload == null || payload.accountId() == null) {
+            throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
+                    "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
+        }
+        Account account = accountRepository.findById(payload.accountId())
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
+                        "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST));
+
+        account.setPasswordHash(passwordEncoder.encode(dto.getNewPassword()));
+        account.setUpdatedAt(LocalDateTime.now());
+        accountRepository.save(account);
+        otpService.consume(dto.getTempToken());
     }
 
     @Override
