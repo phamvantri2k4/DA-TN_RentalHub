@@ -21,6 +21,16 @@ export interface ResendOtpRequest {
   email: string;
 }
 
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  tempToken: string;
+  otpCode: string;
+  newPassword: string;
+}
+
 export interface OtpChallengeData {
   tempToken: string;
 }

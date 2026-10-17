@@ -3,11 +3,13 @@ import { Observable, tap } from 'rxjs';
 
 import {
   ApiSuccess,
+  ForgotPasswordRequest,
   LoginData,
   LoginRequest,
   OtpChallengeData,
   RegisterRequest,
   ResendOtpRequest,
+  ResetPasswordRequest,
   VerifyOtpRequest
 } from '../models/auth.model';
 import { HttpService } from './http-service';
@@ -38,6 +40,22 @@ export class AuthService {
 
   resendRegistrationOtp(payload: ResendOtpRequest): Observable<ApiSuccess<OtpChallengeData>> {
     return this.http.resendRegistrationOtp(payload);
+  }
+
+  forgotPassword(payload: ForgotPasswordRequest): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http.forgotPassword(payload);
+  }
+
+  verifyResetOtp(payload: VerifyOtpRequest): Observable<ApiSuccess<void>> {
+    return this.http.verifyResetOtp(payload);
+  }
+
+  resendResetOtp(payload: ResendOtpRequest): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http.resendResetOtp(payload);
+  }
+
+  resetPassword(payload: ResetPasswordRequest): Observable<ApiSuccess<void>> {
+    return this.http.resetPassword(payload);
   }
 
   getSession(): LoginData | null {

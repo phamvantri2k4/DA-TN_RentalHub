@@ -11,12 +11,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
+import rentalhub_be.dto.auth.ForgotPasswordRequest;
 import rentalhub_be.dto.auth.LoginRequest;
 import rentalhub_be.dto.auth.LoginResponse;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.RegisterRequest;
 import rentalhub_be.dto.auth.ResendOtpRequest;
+import rentalhub_be.dto.auth.ResetPasswordRequest;
 import rentalhub_be.dto.auth.UserProfile;
 import rentalhub_be.services.AuthService;
 
@@ -62,5 +64,34 @@ public class AuthController {
             @Valid @RequestBody ResendOtpRequest request) {
         OtpChallengeResponse result = authService.resendRegistrationOtp(request.getEmail());
         return ResponseEntity.ok(SuccessResponse.ok("OTP mới đã được gửi đến email", result));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<SuccessResponse<OtpChallengeResponse>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request) {
+        OtpChallengeResponse result = authService.forgotPassword(request);
+        return ResponseEntity.ok(SuccessResponse.ok("OTP đặt lại mật khẩu đã được gửi đến email", result));
+    }
+
+    @PostMapping("/verify-reset-otp")
+    public ResponseEntity<SuccessResponse<Void>> verifyResetOtp(
+            @Valid @RequestBody OtpVerifyRequest request) {
+        authService.verifyPasswordResetOtp(request);
+        return ResponseEntity.ok(SuccessResponse.ok("OTP hợp lệ. Vui lòng đặt mật khẩu mới.", null));
+    }
+
+    @PostMapping("/resend-reset-otp")
+    public ResponseEntity<SuccessResponse<OtpChallengeResponse>> resendResetOtp(
+            @Valid @RequestBody ResendOtpRequest request) {
+        OtpChallengeResponse result = authService.resendPasswordResetOtp(request.getEmail());
+        return ResponseEntity.ok(SuccessResponse.ok("OTP mới đã được gửi đến email", result));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<SuccessResponse<Void>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.", null));
     }
 }

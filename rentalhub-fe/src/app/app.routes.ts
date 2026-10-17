@@ -12,5 +12,10 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/register/register').then((m) => m.RegisterComponent),
     title: 'RentalHub — Đăng ký'
   },
+  {
+    path: 'auth/forgot-password',
+    loadComponent: () => import('./auth/forgot-password/forgot-password').then((m) => m.ForgotPasswordComponent),
+    title: 'RentalHub — Quên mật khẩu'
+  },
   { path: '**', redirectTo: 'auth/login' }
 ];

@@ -21,6 +21,7 @@ import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
 import rentalhub_be.dto.otp.RegisterPayload;
+import rentalhub_be.dto.otp.ResetPasswordPayload;
 import rentalhub_be.entities.LoginOtpToken;
 import rentalhub_be.repository.LoginOtpTokenRepository;
 import rentalhub_be.services.OtpService;
@@ -208,6 +209,7 @@ public class OtpServiceImpl implements OtpService {
         try {
             return switch (purpose) {
                 case REGISTER -> objectMapper.readValue(token.getPayload(), RegisterPayload.class);
+                case RESET_PASSWORD -> objectMapper.readValue(token.getPayload(), ResetPasswordPayload.class);
             };
         } catch (JacksonException exception) {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
