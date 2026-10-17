@@ -9,6 +9,12 @@ public final class ErrorCode {
     public static final String AUTH_EMAIL_EXISTS = "AUTH_EMAIL_EXISTS";
     public static final String AUTH_PHONE_EXISTS = "AUTH_PHONE_EXISTS";
     public static final String AUTH_PASSWORD_TOO_LONG = "AUTH_PASSWORD_TOO_LONG";
+    public static final String AUTH_INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS";
+    public static final String AUTH_ACCOUNT_LOCKED = "AUTH_ACCOUNT_LOCKED";
+    public static final String AUTH_ACCOUNT_INACTIVE = "AUTH_ACCOUNT_INACTIVE";
+    public static final String AUTH_UNAUTHORIZED = "AUTH_UNAUTHORIZED";
+    public static final String AUTH_TOKEN_INVALID = "AUTH_TOKEN_INVALID";
+    public static final String AUTH_TOKEN_EXPIRED = "AUTH_TOKEN_EXPIRED";
     public static final String AUTH_OTP_SESSION_INVALID = "AUTH_OTP_SESSION_INVALID";
     public static final String AUTH_OTP_SESSION_NOT_FOUND = "AUTH_OTP_SESSION_NOT_FOUND";
     public static final String AUTH_OTP_EXPIRED = "AUTH_OTP_EXPIRED";

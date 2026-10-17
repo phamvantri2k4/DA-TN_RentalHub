@@ -7,9 +7,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.config.JwtService;
+import rentalhub_be.dto.auth.LoginRequest;
+import rentalhub_be.dto.auth.LoginResponse;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.RegisterRequest;
+import rentalhub_be.dto.auth.UserProfile;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
 import rentalhub_be.dto.otp.RegisterPayload;
@@ -26,6 +30,7 @@ import rentalhub_be.services.OtpService;
 public class AuthServiceImpl implements AuthService {
 
     private static final int MAX_PASSWORD_BYTES = 72;
+    private static final String DUMMY_PASSWORD_HASH = "$2a$10$604iDUoB0zNjFw63h6xMZOl33o7Nk7CUek/dHOVZw9TksvPZlx9Mq";
 
     private final PasswordEncoder passwordEncoder;
     private final AccountRepository accountRepository;
@@ -33,16 +38,18 @@ public class AuthServiceImpl implements AuthService {
     private final EmailService emailService;
     private final AuthMapper authMapper;
     private final OtpService otpService;
+    private final JwtService jwtService;
 
     public AuthServiceImpl(PasswordEncoder passwordEncoder, AccountRepository accountRepository,
             UserRepository userRepository, EmailService emailService, AuthMapper authMapper,
-            OtpService otpService) {
+            OtpService otpService, JwtService jwtService) {
         this.passwordEncoder = passwordEncoder;
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.authMapper = authMapper;
         this.otpService = otpService;
+        this.jwtService = jwtService;
     }
 
     @Override
@@ -88,6 +95,63 @@ public class AuthServiceImpl implements AuthService {
 
         emailService.sendOtpEmail(email, otpCode, "Mã OTP Xác Nhận Đăng Ký (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LoginResponse login(LoginRequest dto) {
+        if (dto.getPassword().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new AppException(ErrorCode.AUTH_PASSWORD_TOO_LONG,
+                    "Mật khẩu quá dài. Vui lòng chọn mật khẩu ngắn hơn (tối đa 72 bytes, ký tự tiếng Việt chiếm 2-3 bytes).",
+                    HttpStatus.BAD_REQUEST);
+        }
+        String identifier = dto.getIdentifier().trim();
+        Account account = accountRepository.findByUsername(identifier)
+                .orElseGet(() -> userRepository.findByEmail(identifier).map(User::getAccount).orElse(null));
+        if (account == null) {
+            passwordEncoder.matches(dto.getPassword(), DUMMY_PASSWORD_HASH);
+            throw invalidCredentials();
+        }
+        if (!passwordEncoder.matches(dto.getPassword(), account.getPasswordHash())) {
+            throw invalidCredentials();
+        }
+        if ("LOCKED".equals(account.getStatus())) {
+            throw new AppException(ErrorCode.AUTH_ACCOUNT_LOCKED,
+                    "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+        }
+        if (!"ACTIVE".equals(account.getStatus())) {
+            throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
+                    "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+        }
+        User user = userRepository.findByAccountId(account.getId()).orElse(null);
+        if (user == null) {
+            throw invalidCredentials();
+        }
+        String accessToken = jwtService.generateToken(account, user);
+        return new LoginResponse(accessToken, "Bearer", jwtService.getExpirationSeconds(), toProfile(account, user));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserProfile me(Long accountId) {
+        Account account = accountRepository.findById(accountId)
+                .filter(found -> "ACTIVE".equals(found.getStatus()))
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
+                        "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
+        User user = userRepository.findByAccountId(accountId)
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
+                        "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
+        return toProfile(account, user);
+    }
+
+    private AppException invalidCredentials() {
+        return new AppException(ErrorCode.AUTH_INVALID_CREDENTIALS,
+                "Username/email hoặc mật khẩu không đúng.", HttpStatus.UNAUTHORIZED);
+    }
+
+    private UserProfile toProfile(Account account, User user) {
+        return new UserProfile(account.getId(), user.getId(), account.getUsername(), user.getEmail(),
+                user.getFullName(), account.getRole(), user.getAvatarUrl());
     }
 
     private void ensureUnique(String username, String email, String phone) {

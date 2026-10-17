@@ -1,10 +1,16 @@
 import { Routes } from '@angular/router';
 
-import { RegisterComponent } from './auth/register/register';
-
 export const routes: Routes = [
-  { path: '', redirectTo: 'auth/register', pathMatch: 'full' },
-  { path: 'auth/register', component: RegisterComponent },
-
-  { path: '**', redirectTo: 'auth/register' }
+  { path: '', redirectTo: 'auth/login', pathMatch: 'full' },
+  {
+    path: 'auth/login',
+    loadComponent: () => import('./auth/login/login').then((m) => m.LoginComponent),
+    title: 'RentalHub — Đăng nhập'
+  },
+  {
+    path: 'auth/register',
+    loadComponent: () => import('./auth/register/register').then((m) => m.RegisterComponent),
+    title: 'RentalHub — Đăng ký'
+  },
+  { path: '**', redirectTo: 'auth/login' }
 ];
