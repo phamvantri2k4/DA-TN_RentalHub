@@ -3,15 +3,21 @@ package rentalhub_be.controllers;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import rentalhub_be.common.response.SuccessResponse;
+import rentalhub_be.config.AuthPrincipal;
+import rentalhub_be.dto.auth.LoginRequest;
+import rentalhub_be.dto.auth.LoginResponse;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.RegisterRequest;
 import rentalhub_be.dto.auth.ResendOtpRequest;
+import rentalhub_be.dto.auth.UserProfile;
 import rentalhub_be.services.AuthService;
 
 @RestController
@@ -22,6 +28,18 @@ public class AuthController {
 
     public AuthController(AuthService authService) {
         this.authService = authService;
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<SuccessResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request) {
+        LoginResponse result = authService.login(request);
+        return ResponseEntity.ok(SuccessResponse.ok("Đăng nhập thành công", result));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<SuccessResponse<UserProfile>> me(Authentication authentication) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        return ResponseEntity.ok(SuccessResponse.ok(authService.me(principal.accountId())));
     }
 
     @PostMapping("/register")

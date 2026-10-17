@@ -1,0 +1,178 @@
+<div class="auth-page">
+  <aside class="brand-panel">
+    <div class="brand-logo">
+      <span class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M10 21v-6h4v6" />
+        </svg>
+      </span>
+      <span class="logo-text">RentalHub</span>
+    </div>
+
+    <div class="brand-body">
+      <h1 class="brand-title">Rất vui gặp lại,<br />tiếp tục hành trình.</h1>
+      <p class="brand-desc">
+        Đăng nhập để tiếp tục tìm kiếm, quản lý tin đăng và kết nối trong không gian RentalHub của bạn.
+      </p>
+    </div>
+
+    <div class="brand-art-wrap">
+      <svg class="brand-art" viewBox="0 0 560 320" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M70 250V150l75-58 75 58v100" stroke="rgba(151, 233, 204, 0.35)" stroke-width="2.5" stroke-linejoin="round" fill="rgba(34, 122, 97, 0.22)" />
+        <path d="M120 250v-52h50v52" stroke="rgba(151, 233, 204, 0.35)" stroke-width="2.5" fill="none" />
+        <path d="M195 130l30-23v143" stroke="rgba(151, 233, 204, 0.22)" stroke-width="2.5" fill="none" />
+        <rect x="255" y="120" width="130" height="130" rx="6" stroke="rgba(151, 233, 204, 0.35)" stroke-width="2.5" fill="rgba(34, 122, 97, 0.16)" />
+        <rect x="275" y="140" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="309" y="140" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="343" y="140" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="275" y="176" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="309" y="176" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <rect x="343" y="176" width="22" height="22" rx="4" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2" fill="none" />
+        <path d="M420 250v-70l45-34 45 34v70" stroke="rgba(151, 233, 204, 0.30)" stroke-width="2.5" stroke-linejoin="round" fill="rgba(34, 122, 97, 0.14)" />
+        <path d="M40 250h480" stroke="rgba(151, 233, 204, 0.22)" stroke-width="2.5" />
+      </svg>
+    </div>
+
+    <p class="brand-footer">© 2026 RentalHub · Cùng bạn tìm chốn an cư.</p>
+  </aside>
+
+  <main class="form-panel">
+    <div class="mobile-brand">
+      <span class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M10 21v-6h4v6" />
+        </svg>
+      </span>
+      <span class="logo-text">RentalHub</span>
+    </div>
+
+    <div class="card-wrap">
+      <section class="card">
+        @if (step === 'form') {
+        <form class="step-body" (ngSubmit)="submitForm()" novalidate>
+          <h2 class="step-title">Đăng nhập tài khoản</h2>
+
+          @if (errorMessage) {
+          <div class="alert alert-error">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
+            <span>{{ errorMessage }}</span>
+          </div>
+          }
+
+          <div class="field">
+            <label for="identifier">Tên đăng nhập hoặc email</label>
+            <input
+              id="identifier"
+              name="identifier"
+              type="text"
+              [(ngModel)]="form.identifier"
+              placeholder="Tên đăng nhập hoặc email"
+              autocomplete="username"
+              [class.invalid]="fieldErrors['identifier']"
+            />
+            @if (fieldErrors['identifier']) { <p class="field-error">{{ fieldErrors['identifier'] }}</p> }
+          </div>
+
+          <div class="field">
+            <label for="password">Mật khẩu</label>
+            <div class="input-wrap">
+              <input
+                id="password"
+                name="password"
+                [type]="showPassword ? 'text' : 'password'"
+                [(ngModel)]="form.password"
+                placeholder="Nhập mật khẩu"
+                autocomplete="current-password"
+                [class.invalid]="fieldErrors['password']"
+              />
+              <button
+                type="button"
+                class="eye"
+                (click)="showPassword = !showPassword"
+                [attr.aria-label]="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+              >
+                @if (showPassword) {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                  <path d="m1 1 22 22" />
+                </svg>
+                } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                }
+              </button>
+            </div>
+            @if (fieldErrors['password']) { <p class="field-error">{{ fieldErrors['password'] }}</p> }
+          </div>
+
+          <button type="submit" class="btn-primary" [disabled]="loading">
+            @if (!loading) {
+            <span>Đăng nhập</span>
+            } @else {
+            <span class="spinner"></span>
+            <span>Đang xử lý...</span>
+            }
+          </button>
+
+        </form>
+        }
+
+        @if (step === 'success') {
+        <div class="step-body success-body">
+          <div class="success-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </div>
+
+          <h2 class="step-title center">{{ successTitle }}</h2>
+          <p class="step-subtitle center">{{ successSubtitle }}</p>
+
+          <div class="user-card">
+            <span class="avatar">{{ successInitials }}</span>
+            <span class="user-info">
+              <strong>{{ user?.fullName }}</strong>
+              <small>{{ roleLabel }} · {{ user?.email }}</small>
+            </span>
+          </div>
+
+          <button type="button" class="btn-primary" (click)="goHome()">
+            <span>Về trang chủ</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </button>
+          <button type="button" class="btn-outline" (click)="switchAccount()">Đăng nhập tài khoản khác</button>
+
+          @if (expiresLabel) {
+          <p class="card-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 6v6l4 2" />
+            </svg>
+            <span>Phiên đăng nhập có hiệu lực trong {{ expiresLabel }}.</span>
+          </p>
+          }
+        </div>
+        }
+      </section>
+
+      <p class="auth-prompt">
+        Chưa có tài khoản? <a routerLink="/auth/register">Đăng ký</a>
+      </p>
+    </div>
+  </main>
+</div>

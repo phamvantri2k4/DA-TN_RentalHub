@@ -7,6 +7,11 @@ export interface RegisterRequest {
   role?: 'RENTER' | 'OWNER';
 }
 
+export interface LoginRequest {
+  identifier: string;
+  password: string;
+}
+
 export interface VerifyOtpRequest {
   tempToken: string;
   otpCode: string;
@@ -18,6 +23,23 @@ export interface ResendOtpRequest {
 
 export interface OtpChallengeData {
   tempToken: string;
+}
+
+export interface UserProfile {
+  accountId: number;
+  userId: number;
+  username: string;
+  email: string;
+  fullName: string;
+  role: 'ADMIN' | 'OWNER' | 'RENTER';
+  avatarUrl: string | null;
+}
+
+export interface LoginData {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: UserProfile;
 }
 
 export interface ApiSuccess<T = void> {

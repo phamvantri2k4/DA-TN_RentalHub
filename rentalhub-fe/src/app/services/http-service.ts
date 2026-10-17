@@ -4,6 +4,8 @@ import { Observable, timeout } from 'rxjs';
 
 import {
   ApiSuccess,
+  LoginData,
+  LoginRequest,
   OtpChallengeData,
   RegisterRequest,
   ResendOtpRequest,
@@ -31,6 +33,12 @@ export class HttpService {
   register(payload: RegisterRequest): Observable<ApiSuccess<OtpChallengeData>> {
     return this.http
       .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/auth/register`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  login(payload: LoginRequest): Observable<ApiSuccess<LoginData>> {
+    return this.http
+      .post<ApiSuccess<LoginData>>(`${this.API_BASE}/auth/login`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
