@@ -1,0 +1,78 @@
+<form class="otp-body" (ngSubmit)="submit()" novalidate>
+  <h2 class="otp-title">{{ title }}</h2>
+  <p class="otp-subtitle">
+    Mã xác thực đã được gửi đến <strong>{{ maskedEmail }}</strong>
+    <a class="inline-link" (click)="goBack()">{{ changeEmailLabel }}</a>
+  </p>
+
+  @if (notice) {
+  <div class="alert alert-success">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+    <span>{{ notice }}</span>
+  </div>
+  }
+  @if (displayError) {
+  <div class="alert alert-error">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
+    </svg>
+    <span>{{ displayError }}</span>
+  </div>
+  }
+
+  <label class="otp-label">Mã xác thực</label>
+  <div class="otp-boxes">
+    @for (digit of digits; track $index; let i = $index) {
+    <input
+      #otpBox
+      class="otp-box"
+      type="text"
+      inputmode="numeric"
+      maxlength="1"
+      [name]="'otp' + i"
+      [(ngModel)]="digits[i]"
+      (input)="onInput(i, $event)"
+      (keydown)="onKeydown(i, $event)"
+      (paste)="onPaste(i, $event)"
+      [class.filled]="!!digit"
+      [class.invalid]="!!displayError"
+      [attr.autocomplete]="i === 0 ? 'one-time-code' : null"
+      [attr.aria-label]="'Chữ số thứ ' + (i + 1)"
+    />
+    }
+  </div>
+
+  @if (!sessionDead) {
+  <button type="submit" class="btn-primary" [disabled]="loading">
+    @if (!loading) {
+    <span>{{ submitLabel }}</span>
+    } @else {
+    <span class="spinner"></span>
+    <span>Đang xác thực...</span>
+    }
+  </button>
+
+  <p class="resend-row">
+    <span>Chưa nhận được mã?</span>
+    @if (resendCooldown > 0) {
+    <span class="muted">Gửi lại sau {{ cooldownLabel }}</span>
+    } @else {
+    <a class="inline-link" (click)="requestResend()">Gửi lại</a>
+    }
+  </p>
+  } @else {
+  <button type="button" class="btn-primary" (click)="goBack()">{{ retryLabel }}</button>
+  }
+
+  <a class="back-link" (click)="goBack()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
+    </svg>
+    <span>{{ backLabel }}</span>
+  </a>
+</form>
