@@ -14,6 +14,8 @@ import rentalhub_be.dto.auth.LoginRequest;
 import rentalhub_be.dto.auth.LoginResponse;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
+import rentalhub_be.dto.auth.RefreshResponse;
+import rentalhub_be.dto.auth.RefreshTokenRequest;
 import rentalhub_be.dto.auth.RegisterRequest;
 import rentalhub_be.dto.auth.ResetPasswordRequest;
 import rentalhub_be.dto.auth.UserProfile;
@@ -22,9 +24,11 @@ import rentalhub_be.dto.otp.OtpSession;
 import rentalhub_be.dto.otp.RegisterPayload;
 import rentalhub_be.dto.otp.ResetPasswordPayload;
 import rentalhub_be.entities.Account;
+import rentalhub_be.entities.RefreshToken;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.AuthMapper;
 import rentalhub_be.repository.AccountRepository;
+import rentalhub_be.repository.RefreshTokenRepository;
 import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.AuthService;
 import rentalhub_be.services.EmailService;
@@ -43,10 +47,11 @@ public class AuthServiceImpl implements AuthService {
     private final AuthMapper authMapper;
     private final OtpService otpService;
     private final JwtService jwtService;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     public AuthServiceImpl(PasswordEncoder passwordEncoder, AccountRepository accountRepository,
             UserRepository userRepository, EmailService emailService, AuthMapper authMapper,
-            OtpService otpService, JwtService jwtService) {
+            OtpService otpService, JwtService jwtService, RefreshTokenRepository refreshTokenRepository) {
         this.passwordEncoder = passwordEncoder;
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
@@ -54,6 +59,7 @@ public class AuthServiceImpl implements AuthService {
         this.authMapper = authMapper;
         this.otpService = otpService;
         this.jwtService = jwtService;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     @Override
@@ -154,11 +160,12 @@ public class AuthServiceImpl implements AuthService {
         account.setPasswordHash(passwordEncoder.encode(dto.getNewPassword()));
         account.setUpdatedAt(LocalDateTime.now());
         accountRepository.save(account);
+        refreshTokenRepository.deleteByAccountId(account.getId());
         otpService.consume(dto.getTempToken());
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResponse login(LoginRequest dto) {
         if (dto.getPassword().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             throw new AppException(ErrorCode.AUTH_PASSWORD_TOO_LONG,
@@ -188,7 +195,63 @@ public class AuthServiceImpl implements AuthService {
             throw invalidCredentials();
         }
         String accessToken = jwtService.generateToken(account, user);
-        return new LoginResponse(accessToken, "Bearer", jwtService.getExpirationSeconds(), toProfile(account, user));
+
+        refreshTokenRepository.deleteByExpiresAtBefore(LocalDateTime.now());
+        String refreshToken = jwtService.generateRefreshToken();
+        RefreshToken storedRefreshToken = new RefreshToken();
+        storedRefreshToken.setAccount(account);
+        storedRefreshToken.setTokenHash(jwtService.hashToken(refreshToken));
+        storedRefreshToken.setExpiresAt(LocalDateTime.now().plusSeconds(jwtService.getRefreshExpirationSeconds()));
+        refreshTokenRepository.save(storedRefreshToken);
+
+        return new LoginResponse(accessToken, refreshToken, "Bearer", jwtService.getExpirationSeconds(),
+                jwtService.getRefreshExpirationSeconds(), toProfile(account, user));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RefreshResponse refresh(RefreshTokenRequest dto) {
+        RefreshToken stored = refreshTokenRepository.findByTokenHash(jwtService.hashToken(dto.getRefreshToken()))
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_REFRESH_TOKEN_NOT_FOUND,
+                        "Refresh token không hợp lệ hoặc không tồn tại. Vui lòng đăng nhập lại.",
+                        HttpStatus.UNAUTHORIZED));
+        if (stored.getRevokedAt() != null) {
+            throw new AppException(ErrorCode.AUTH_REFRESH_TOKEN_REVOKED,
+                    "Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED);
+        }
+        if (stored.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new AppException(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED,
+                    "Refresh token đã hết hạn. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED);
+        }
+        Account account = stored.getAccount();
+        if ("LOCKED".equals(account.getStatus())) {
+            throw new AppException(ErrorCode.AUTH_ACCOUNT_LOCKED,
+                    "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+        }
+        if (!"ACTIVE".equals(account.getStatus())) {
+            throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
+                    "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+        }
+        User user = userRepository.findByAccountId(account.getId()).orElse(null);
+        if (user == null) {
+            throw new AppException(ErrorCode.AUTH_REFRESH_TOKEN_NOT_FOUND,
+                    "Refresh token không hợp lệ hoặc không tồn tại. Vui lòng đăng nhập lại.",
+                    HttpStatus.UNAUTHORIZED);
+        }
+        String accessToken = jwtService.generateToken(account, user);
+        return new RefreshResponse(accessToken, "Bearer", jwtService.getExpirationSeconds());
+    }
+
+    @Override
+    @Transactional
+    public void logout(RefreshTokenRequest dto) {
+        RefreshToken stored = refreshTokenRepository.findByTokenHash(jwtService.hashToken(dto.getRefreshToken()))
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_REFRESH_TOKEN_NOT_FOUND,
+                        "Refresh token không hợp lệ hoặc không tồn tại.", HttpStatus.UNAUTHORIZED));
+        if (stored.getRevokedAt() == null) {
+            stored.setRevokedAt(LocalDateTime.now());
+            refreshTokenRepository.save(stored);
+        }
     }
 
     @Override
