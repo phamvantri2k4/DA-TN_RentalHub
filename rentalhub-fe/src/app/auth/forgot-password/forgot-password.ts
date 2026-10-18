@@ -6,8 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
 import { ApiError, ForgotPasswordRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
-import { ResendCooldown } from '../../utils/resend-cooldown';
-import { isValidEmail } from '../../utils/validators';
+import { ResendCooldown } from '../../utils/form/resend-cooldown';
+import { isValidEmail } from '../../utils/form/validators';
 
 type ForgotStep = 'form' | 'otp' | 'reset' | 'success';
 

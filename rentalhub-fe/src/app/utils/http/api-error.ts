@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { ApiError } from '../models/auth.model';
+import { ApiError } from '../../models/auth.model';
 
 const SESSION_INVALID_CODES = new Set(['AUTH_TOKEN_INVALID', 'AUTH_UNAUTHORIZED']);
 

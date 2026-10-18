@@ -6,8 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
 import { ApiError, RegisterRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
-import { ResendCooldown } from '../../utils/resend-cooldown';
-import { isValidEmail, isValidPhone } from '../../utils/validators';
+import { ResendCooldown } from '../../utils/form/resend-cooldown';
+import { isValidEmail, isValidPhone } from '../../utils/form/validators';
 
 type RegisterStep = 'form' | 'otp' | 'success';
 type RoleChoice = 'RENTER' | 'OWNER';

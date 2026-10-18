@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { UserProfile } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
-import { initialsOf, roleLabelOf } from '../../utils/user-display';
+import { initialsOf, roleLabelOf } from '../../utils/display/user-display';
 
 @Component({
   selector: 'app-topbar',

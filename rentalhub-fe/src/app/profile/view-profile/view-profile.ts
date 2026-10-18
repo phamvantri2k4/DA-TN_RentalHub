@@ -7,9 +7,9 @@ import { UserProfile } from '../../models/auth.model';
 import { UserProfileDetail } from '../../models/user.model';
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
-import { describeLoadError } from '../../utils/api-error';
-import { formatDate, formatDateTime } from '../../utils/date-format';
-import { initialsOf, roleLabelOf, statusLabelOf } from '../../utils/user-display';
+import { describeLoadError } from '../../utils/http/api-error';
+import { formatDate, formatDateTime } from '../../utils/display/date-format';
+import { initialsOf, roleLabelOf, statusLabelOf } from '../../utils/display/user-display';
 
 @Component({
   selector: 'app-view-profile',

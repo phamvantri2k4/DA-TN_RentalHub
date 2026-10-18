@@ -5,18 +5,18 @@ import { Router, RouterLink } from '@angular/router';
 
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
 import { TopbarComponent } from '../../components/topbar/topbar';
-import { AddressDistrict, AddressProvince, AddressWard } from '../../models/address.model';
 import { ApiError, UserProfile } from '../../models/auth.model';
 import { EmailChangeChallenge, PatchProfileRequest, UserProfileDetail } from '../../models/user.model';
-import { AddressService } from '../../services/address.service';
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
-import { findAddressByName, joinAddress, parseAddress } from '../../utils/address';
-import { describeLoadError, sessionErrorMessage } from '../../utils/api-error';
-import { formatDate } from '../../utils/date-format';
-import { ResendCooldown } from '../../utils/resend-cooldown';
-import { initialsOf, roleLabelOf } from '../../utils/user-display';
-import { isValidEmail, isValidPhone } from '../../utils/validators';
+import { findAddressByName, joinAddress, parseAddress } from '../../utils/address/address';
+import { AddressDistrict, AddressProvince, AddressWard } from '../../utils/address/address.model';
+import { AddressService } from '../../utils/address/address.service';
+import { formatDate } from '../../utils/display/date-format';
+import { initialsOf, roleLabelOf } from '../../utils/display/user-display';
+import { ResendCooldown } from '../../utils/form/resend-cooldown';
+import { isValidEmail, isValidPhone } from '../../utils/form/validators';
+import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-error';
 
 type UpdateStep = 'form' | 'otp';
 

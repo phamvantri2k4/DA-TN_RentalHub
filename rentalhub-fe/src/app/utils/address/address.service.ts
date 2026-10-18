@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, catchError, map, shareReplay, throwError, timeout } from 'rxjs';
 
-import { AddressDistrict, AddressProvince, AddressWard } from '../models/address.model';
+import { AddressDistrict, AddressProvince, AddressWard } from './address.model';
 
 interface ProvincePayload {
   code: number;
