@@ -26,7 +26,7 @@ export class HttpService {
   private readonly API_BASE = `${this.API_ORIGIN}/api`;
   private readonly REQUEST_TIMEOUT_MS = 30000;
   private readonly UPLOAD_TIMEOUT_MS = 60000;
-  private readonly WARMUP_TIMEOUT_MS = 5000;
+  private readonly PREWARM_TIMEOUT_MS = 5000;
 
   constructor(private http: HttpClient) {}
 
@@ -98,10 +98,10 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
-  warmupAvatarUpload(): Observable<ApiSuccess<void>> {
+  prewarmAvatarUpload(): Observable<ApiSuccess<void>> {
     return this.http
-      .post<ApiSuccess<void>>(`${this.API_BASE}/users/me/avatar/warmup`, null)
-      .pipe(timeout(this.WARMUP_TIMEOUT_MS));
+      .post<ApiSuccess<void>>(`${this.API_BASE}/users/me/avatar/prewarm`, null)
+      .pipe(timeout(this.PREWARM_TIMEOUT_MS));
   }
 
   verifyEmailChange(payload: VerifyOtpRequest): Observable<ApiSuccess<UserProfileDetail>> {

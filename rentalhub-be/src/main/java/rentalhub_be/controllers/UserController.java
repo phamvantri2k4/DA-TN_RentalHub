@@ -71,8 +71,8 @@ public class UserController {
         return ResponseEntity.ok(SuccessResponse.ok("Đã xoá ảnh đại diện", result));
     }
 
-    @PostMapping("/me/avatar/warmup")
-    public ResponseEntity<SuccessResponse<Void>> warmupAvatarUpload() {
+    @PostMapping("/me/avatar/prewarm")
+    public ResponseEntity<SuccessResponse<Void>> prewarmAvatarUpload() {
         avatarStorageService.prewarm();
         return ResponseEntity.ok(SuccessResponse.ok("Sẵn sàng nhận ảnh đại diện", null));
     }

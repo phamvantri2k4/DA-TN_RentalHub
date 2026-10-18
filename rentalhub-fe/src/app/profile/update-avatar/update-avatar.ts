@@ -146,7 +146,7 @@ export class UpdateAvatarComponent implements OnInit, OnDestroy {
     this.selectedFile = file;
     this.previewUrl = URL.createObjectURL(file);
     this.prepared = { file, payload: prepareUploadFile(file) };
-    this.warmupImgbb();
+    this.prewarmImgbb();
     this.cdr.markForCheck();
   }
 
@@ -173,7 +173,7 @@ export class UpdateAvatarComponent implements OnInit, OnDestroy {
     this.saving = true;
     this.progress = 0;
 
-    this.warmupImgbb();
+    this.prewarmImgbb();
     void this.uploadSelectedFile();
   }
 
@@ -247,8 +247,8 @@ export class UpdateAvatarComponent implements OnInit, OnDestroy {
     });
   }
 
-  private warmupImgbb(): void {
-    this.http.warmupAvatarUpload().subscribe({ error: () => void 0 });
+  private prewarmImgbb(): void {
+    this.http.prewarmAvatarUpload().subscribe({ error: () => undefined });
   }
 
   private releasePreview(): void {

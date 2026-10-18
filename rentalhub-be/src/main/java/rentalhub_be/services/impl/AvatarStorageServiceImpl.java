@@ -39,6 +39,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -109,18 +110,17 @@ public class AvatarStorageServiceImpl implements AvatarStorageService {
         long uploadStartedAt = System.nanoTime();
         ImgBbUploadResponse response;
         try {
-            response = restClient.post()
-                    .uri(uploadUrl + "?key={key}", apiKey)
-                    .contentType(MediaType.MULTIPART_FORM_DATA)
-                    .body(form)
-                    .retrieve()
-                    .body(ImgBbUploadResponse.class);
-        } catch (RestClientException exception) {
-            logger.error("[Avatar] Gọi ImgBB thất bại: {}", exception.getMessage());
-            if (exception instanceof RestClientResponseException responseException) {
-                logger.error("[Avatar] ImgBB trả về: HTTP {} — {}",
-                        responseException.getStatusCode().value(), responseException.getResponseBodyAsString());
+            response = requestImgBbUpload(form);
+        } catch (ResourceAccessException firstFailure) {
+            logger.warn("[Avatar] Kết nối ImgBB lỗi ở lần gửi đầu ({}), thử lại...", firstFailure.getMessage());
+            try {
+                response = requestImgBbUpload(form);
+            } catch (RestClientException retryFailure) {
+                logUploadFailure(retryFailure);
+                throw storageFailed();
             }
+        } catch (RestClientException exception) {
+            logUploadFailure(exception);
             throw storageFailed();
         }
 
@@ -147,56 +147,86 @@ public class AvatarStorageServiceImpl implements AvatarStorageService {
         }
 
         try {
-            ResponseEntity<String> page = restClient.get()
-                    .uri(deleteUrl)
-                    .header(HttpHeaders.USER_AGENT, BROWSER_USER_AGENT)
-                    .retrieve()
-                    .toEntity(String.class);
-
-            String html = page.getBody() == null ? "" : page.getBody();
-            Matcher tokenMatcher = AUTH_TOKEN_PATTERN.matcher(html);
-            Matcher resourceMatcher = RESOURCE_PATTERN.matcher(html);
-            if (!tokenMatcher.find() || !resourceMatcher.find()) {
-                logger.warn("[Avatar] Không đọc được thông tin xoá ảnh từ ImgBB: {}", deleteUrl);
-                return;
-            }
-
-            ImgBbPageResource resource = jsonMapper.readValue(resourceMatcher.group(1), ImgBbPageResource.class);
-            String owner = resource.user() == null ? "" : text(resource.user().id());
-
-            MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-            form.add("auth_token", tokenMatcher.group(1));
-            form.add("action", "delete");
-            form.add("delete", text(resource.type()));
-            form.add("from", "resource");
-            form.add("owner", owner);
-            form.add("deleting[id]", text(resource.id()));
-            form.add("deleting[type]", text(resource.type()));
-            form.add("deleting[url]", text(resource.url()));
-            form.add("deleting[privacy]", text(resource.privacy()));
-            form.add("deleting[parent_url]", text(resource.parentUrl()));
-            form.add("deleting[hash]", text(resource.hash()));
-
-            String cookie = firstCookie(page.getHeaders());
-
-            RestClient.RequestBodySpec request = restClient.post()
-                    .uri(IMGBB_DELETE_ENDPOINT)
-                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .header(HttpHeaders.USER_AGENT, BROWSER_USER_AGENT)
-                    .header("X-Requested-With", "XMLHttpRequest")
-                    .header(HttpHeaders.REFERER, deleteUrl);
-            if (cookie != null) {
-                request = request.header(HttpHeaders.COOKIE, cookie);
-            }
-
-            String body = request.body(form).retrieve().body(String.class);
-            if (body != null && body.contains("\"code\":200")) {
-                logger.info("[Avatar] Đã xoá ảnh cũ trên ImgBB: {}", resource.id());
-            } else {
-                logger.warn("[Avatar] ImgBB chưa xác nhận xoá ảnh {} — phản hồi: {}", resource.id(), body);
+            deleteOnImgBb(deleteUrl);
+        } catch (ResourceAccessException firstFailure) {
+            logger.warn("[Avatar] Kết nối ImgBB lỗi khi xoá ảnh ({}), thử lại...", maskToken(deleteUrl));
+            try {
+                deleteOnImgBb(deleteUrl);
+            } catch (Exception retryFailure) {
+                logger.warn("[Avatar] Không xoá được ảnh cũ trên ImgBB ({}): {}", maskToken(deleteUrl),
+                        retryFailure.getMessage());
             }
         } catch (Exception exception) {
-            logger.warn("[Avatar] Không xoá được ảnh cũ trên ImgBB ({}): {}", deleteUrl, exception.getMessage());
+            logger.warn("[Avatar] Không xoá được ảnh cũ trên ImgBB ({}): {}", maskToken(deleteUrl),
+                    exception.getMessage());
+        }
+    }
+
+    private void deleteOnImgBb(String deleteUrl) {
+        ResponseEntity<String> page = restClient.get()
+                .uri(deleteUrl)
+                .header(HttpHeaders.USER_AGENT, BROWSER_USER_AGENT)
+                .retrieve()
+                .toEntity(String.class);
+
+        String html = page.getBody() == null ? "" : page.getBody();
+        Matcher tokenMatcher = AUTH_TOKEN_PATTERN.matcher(html);
+        Matcher resourceMatcher = RESOURCE_PATTERN.matcher(html);
+        if (!tokenMatcher.find() || !resourceMatcher.find()) {
+            logger.warn("[Avatar] Không đọc được thông tin xoá ảnh từ ImgBB: {}", maskToken(deleteUrl));
+            return;
+        }
+
+        ImgBbPageResource resource = jsonMapper.readValue(resourceMatcher.group(1), ImgBbPageResource.class);
+        String owner = resource.user() == null ? "" : text(resource.user().id());
+
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("auth_token", tokenMatcher.group(1));
+        form.add("action", "delete");
+        form.add("delete", text(resource.type()));
+        form.add("from", "resource");
+        form.add("owner", owner);
+        form.add("deleting[id]", text(resource.id()));
+        form.add("deleting[type]", text(resource.type()));
+        form.add("deleting[url]", text(resource.url()));
+        form.add("deleting[privacy]", text(resource.privacy()));
+        form.add("deleting[parent_url]", text(resource.parentUrl()));
+        form.add("deleting[hash]", text(resource.hash()));
+
+        String cookie = firstCookie(page.getHeaders());
+
+        RestClient.RequestBodySpec request = restClient.post()
+                .uri(IMGBB_DELETE_ENDPOINT)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .header(HttpHeaders.USER_AGENT, BROWSER_USER_AGENT)
+                .header("X-Requested-With", "XMLHttpRequest")
+                .header(HttpHeaders.REFERER, deleteUrl);
+        if (cookie != null) {
+            request = request.header(HttpHeaders.COOKIE, cookie);
+        }
+
+        String body = request.body(form).retrieve().body(String.class);
+        if (body != null && body.contains("\"code\":200")) {
+            logger.info("[Avatar] Đã xoá ảnh cũ trên ImgBB: {}", resource.id());
+        } else {
+            logger.warn("[Avatar] ImgBB chưa xác nhận xoá ảnh {} — phản hồi: {}", resource.id(), body);
+        }
+    }
+
+    private ImgBbUploadResponse requestImgBbUpload(MultiValueMap<String, Object> form) {
+        return restClient.post()
+                .uri(uploadUrl + "?key={key}", apiKey)
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(form)
+                .retrieve()
+                .body(ImgBbUploadResponse.class);
+    }
+
+    private void logUploadFailure(RestClientException exception) {
+        logger.error("[Avatar] Gọi ImgBB thất bại: {}", exception.getMessage());
+        if (exception instanceof RestClientResponseException responseException) {
+            logger.error("[Avatar] ImgBB trả về: HTTP {} — {}",
+                    responseException.getStatusCode().value(), responseException.getResponseBodyAsString());
         }
     }
 
@@ -374,6 +404,11 @@ public class AvatarStorageServiceImpl implements AvatarStorageService {
         } catch (Exception exception) {
             return "https://api.imgbb.com/";
         }
+    }
+
+    private static String maskToken(String url) {
+        int lastSlash = url.lastIndexOf('/');
+        return lastSlash <= 0 ? "***" : url.substring(0, lastSlash + 1) + "***";
     }
 
     private String firstNonBlank(String first, String second) {

@@ -2,6 +2,8 @@ package rentalhub_be.services.impl;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,8 @@ import rentalhub_be.services.UserService;
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    private static final Logger logger = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserRepository userRepository;
     private final AccountService accountService;
@@ -121,6 +125,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findByAccountId(accountId)
                 .orElseThrow(this::sessionInvalid);
 
+        String previousAvatarUrl = user.getAvatarUrl();
         String previousDeleteUrl = user.getAvatarDeleteUrl();
         AvatarStorageService.AvatarUploadResult uploaded = avatarStorageService.uploadAvatar(user.getId(), file);
 
@@ -129,7 +134,8 @@ public class UserServiceImpl implements UserService {
         user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
 
-        if (previousDeleteUrl != null && !previousDeleteUrl.equals(uploaded.deleteUrl())) {
+        if (previousDeleteUrl != null && !previousDeleteUrl.equals(uploaded.deleteUrl())
+                && !isAvatarShared(previousAvatarUrl, user.getId())) {
             avatarStorageService.deleteAvatar(previousDeleteUrl);
         }
 
@@ -143,15 +149,16 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findByAccountId(accountId)
                 .orElseThrow(this::sessionInvalid);
 
+        String avatarUrl = user.getAvatarUrl();
         String deleteUrl = user.getAvatarDeleteUrl();
-        if (user.getAvatarUrl() != null || deleteUrl != null) {
+        if (avatarUrl != null || deleteUrl != null) {
             user.setAvatarUrl(null);
             user.setAvatarDeleteUrl(null);
             user.setUpdatedAt(LocalDateTime.now());
             userRepository.save(user);
         }
 
-        if (deleteUrl != null) {
+        if (deleteUrl != null && !isAvatarShared(avatarUrl, user.getId())) {
             avatarStorageService.deleteAvatar(deleteUrl);
         }
 
@@ -230,6 +237,17 @@ public class UserServiceImpl implements UserService {
 
     private String normalizeOptional(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private boolean isAvatarShared(String avatarUrl, Long userId) {
+        if (avatarUrl == null) {
+            return false;
+        }
+        boolean shared = userRepository.existsByAvatarUrlAndIdNot(avatarUrl, userId);
+        if (shared) {
+            logger.info("[Avatar] Ảnh {} vẫn còn tài khoản khác sử dụng — không xoá khỏi ImgBB", avatarUrl);
+        }
+        return shared;
     }
 
     private AppException sessionInvalid() {
