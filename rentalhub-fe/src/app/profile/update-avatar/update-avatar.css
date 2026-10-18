@@ -1,0 +1,297 @@
+:host {
+  display: block;
+}
+
+.profile-page {
+  min-height: 100vh;
+  background: var(--rh-page);
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex: 1;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.content.content-center {
+  justify-content: safe center;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #eef3f0;
+  border-radius: 20px;
+  padding: 26px 28px;
+  box-shadow: 0 20px 50px -42px rgba(13, 63, 49, 0.28);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3d4d47;
+  transition: color 0.18s ease;
+}
+
+.back-link:hover {
+  color: var(--rh-primary);
+}
+
+.back-link svg {
+  width: 15px;
+  height: 15px;
+}
+
+.form-card {
+  animation: rh-rise 0.4s ease both;
+}
+
+.card-head {
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #1c2e28;
+}
+
+.card-subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #6b7a74;
+}
+
+.avatar-preview {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 6px;
+}
+
+.file-input {
+  display: none;
+}
+
+.choose-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.choose-btn {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  margin-top: 0;
+}
+
+.choose-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.selected-file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #6b7a74;
+}
+
+.file-name {
+  font-weight: 600;
+  color: #3d4d47;
+  overflow-wrap: anywhere;
+}
+
+.file-size {
+  color: #8b9992;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.actions .btn-primary,
+.actions .btn-outline {
+  flex: 1;
+  width: auto;
+  margin-top: 0;
+}
+
+.actions .btn-outline:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.remove-zone {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed #e2ece7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-danger-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  padding: 10px 16px;
+  border: 1px solid #f3c9c9;
+  border-radius: 11px;
+  background: #ffffff;
+  color: var(--rh-danger);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: #fef5f5;
+  border-color: #eea9a9;
+}
+
+.confirm-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+  padding: 16px 18px;
+  border: 1px solid #f3c9c9;
+  border-radius: 14px;
+  background: #fffafa;
+  animation: rh-rise 0.25s ease both;
+}
+
+.confirm-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c2e28;
+}
+
+.confirm-note {
+  font-size: 12.5px;
+  color: #6b7a74;
+  text-align: center;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.confirm-actions .btn-danger-outline,
+.confirm-actions .btn-outline {
+  width: auto;
+  margin-top: 0;
+}
+
+.btn-danger-outline:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-danger-outline svg {
+  width: 15px;
+  height: 15px;
+}
+
+.remove-note {
+  font-size: 12px;
+  color: #8b9992;
+  text-align: center;
+}
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 40px 28px;
+  text-align: center;
+  font-size: 13.5px;
+  color: #6b7a74;
+}
+
+.spinner-dark {
+  width: 22px;
+  height: 22px;
+  border-width: 3px;
+  border-color: rgba(15, 118, 110, 0.18);
+  border-top-color: var(--rh-primary);
+}
+
+.state-card .alert {
+  margin: 0;
+  width: 100%;
+  text-align: left;
+}
+
+.retry-btn {
+  width: auto;
+  padding: 11px 16px;
+  border-radius: 11px;
+  font-size: 13.5px;
+}
+
+.retry-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+@keyframes rh-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-card,
+  .confirm-box {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: 22px 16px 40px;
+  }
+
+  .card {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+}

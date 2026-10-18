@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, tap, throwError } from 'rxjs';
 
 import {
   ApiSuccess,
@@ -172,6 +172,18 @@ export class AuthService {
     const session = this.getSession();
     if (!session) return;
     this.saveSession({ ...session, user });
+  }
+
+  syncSessionFromServer(): Promise<void> {
+    const session = this.getSession();
+    if (!session) return Promise.resolve();
+
+    return firstValueFrom(this.http.me().pipe(catchError(() => of(null)))).then((res) => {
+      const current = this.getSession();
+      if (res?.data && current) {
+        this.updateSessionUser({ ...current.user, ...res.data });
+      }
+    });
   }
 
   private saveSession(session: LoginData): void {

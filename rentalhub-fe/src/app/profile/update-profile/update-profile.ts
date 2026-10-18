@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
+import { AvatarComponent } from '../../components/avatar/avatar';
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
 import { TopbarComponent } from '../../components/topbar/topbar';
 import { ApiError, UserProfile } from '../../models/auth.model';
@@ -13,7 +14,7 @@ import { findAddressByName, joinAddress, parseAddress } from '../../utils/addres
 import { AddressDistrict, AddressProvince, AddressWard } from '../../utils/address/address.model';
 import { AddressService } from '../../utils/address/address.service';
 import { formatDate } from '../../utils/display/date-format';
-import { initialsOf, roleLabelOf } from '../../utils/display/user-display';
+import { roleLabelOf } from '../../utils/display/user-display';
 import { ResendCooldown } from '../../utils/form/resend-cooldown';
 import { isValidEmail, isValidPhone } from '../../utils/form/validators';
 import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-error';
@@ -22,7 +23,7 @@ type UpdateStep = 'form' | 'otp';
 
 @Component({
   selector: 'app-update-profile',
-  imports: [FormsModule, RouterLink, OtpVerifyComponent, TopbarComponent],
+  imports: [FormsModule, RouterLink, AvatarComponent, OtpVerifyComponent, TopbarComponent],
   templateUrl: './update-profile.html',
   styleUrl: './update-profile.css'
 })
@@ -43,7 +44,6 @@ export class UpdateProfileComponent implements OnInit, OnDestroy {
   infoMessage = '';
   fieldErrors: Record<string, string> = {};
 
-  initials = '';
   roleLabel = '';
   createdLabel = '';
 
@@ -98,7 +98,6 @@ export class UpdateProfileComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.initials = initialsOf(this.sessionUser.fullName);
     this.roleLabel = roleLabelOf(this.sessionUser.role);
 
     this.loadProfile();
@@ -429,7 +428,6 @@ export class UpdateProfileComponent implements OnInit, OnDestroy {
       addressDistrict: address.district,
       addressProvince: address.province
     };
-    this.initials = initialsOf(profile.fullName);
     this.roleLabel = roleLabelOf(profile.role);
     this.createdLabel = formatDate(profile.createdAt);
 

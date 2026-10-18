@@ -1,0 +1,13 @@
+<span
+  class="avatar"
+  [class.ring]="ring"
+  [style.width.px]="size"
+  [style.height.px]="size"
+  [style.font-size.px]="fontSize"
+>
+  @if (src && !failed) {
+  <img [src]="src" [alt]="'Ảnh đại diện của ' + (name || 'người dùng')" (error)="onImageError()" />
+  } @else {
+  {{ initials }}
+  }
+</span>

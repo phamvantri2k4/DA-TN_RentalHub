@@ -74,19 +74,6 @@
   background: #f8fbfa;
 }
 
-.avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--rh-primary-soft);
-  color: var(--rh-primary);
-  font-size: 12.5px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
 .user-chip-info {
   display: flex;
   flex-direction: column;

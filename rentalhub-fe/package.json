@@ -6,7 +6,9 @@
     "start": "ng serve --port 4200 --no-port",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "clean": "ng cache clean",
+    "clean:all": "node -e \"const fs=require('fs');for(const p of ['.angular','dist'])fs.rmSync(p,{recursive:true,force:true});for(const f of fs.readdirSync('.'))if(f.endsWith('.tsbuildinfo'))fs.rmSync(f,{force:true})\""
   },
   "private": true,
   "packageManager": "npm@11.16.0",

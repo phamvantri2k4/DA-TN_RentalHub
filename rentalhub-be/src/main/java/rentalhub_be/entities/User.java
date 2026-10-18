@@ -45,6 +45,9 @@ public class User {
     @Column(name = "AvatarUrl", length = 2048)
     private String avatarUrl;
 
+    @Column(name = "AvatarDeleteUrl", length = 1024)
+    private String avatarDeleteUrl;
+
     @Column(name = "CreatedAt", nullable = false, insertable = false, updatable = false)
     private LocalDateTime createdAt;
 

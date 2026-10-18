@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { AvatarComponent } from '../../components/avatar/avatar';
 import { TopbarComponent } from '../../components/topbar/topbar';
 import { UserProfile } from '../../models/auth.model';
 import { UserProfileDetail } from '../../models/user.model';
@@ -9,11 +10,11 @@ import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
 import { describeLoadError } from '../../utils/http/api-error';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
-import { initialsOf, roleLabelOf, statusLabelOf } from '../../utils/display/user-display';
+import { roleLabelOf, statusLabelOf } from '../../utils/display/user-display';
 
 @Component({
   selector: 'app-view-profile',
-  imports: [TopbarComponent, RouterLink],
+  imports: [TopbarComponent, RouterLink, AvatarComponent],
   templateUrl: './view-profile.html',
   styleUrl: './view-profile.css'
 })
@@ -25,7 +26,6 @@ export class ViewProfileComponent implements OnInit {
   errorMessage = '';
   updatedNotice = '';
 
-  initials = '';
   roleLabel = '';
   statusLabel = '';
   createdLabel = '';
@@ -49,9 +49,12 @@ export class ViewProfileComponent implements OnInit {
 
     if (this.route.snapshot.queryParamMap.get('updated') === '1') {
       this.updatedNotice = 'Cập nhật thông tin cá nhân thành công.';
+    } else if (this.route.snapshot.queryParamMap.get('avatar') === '1') {
+      this.updatedNotice = 'Cập nhật ảnh đại diện thành công.';
+    } else if (this.route.snapshot.queryParamMap.get('avatar') === 'removed') {
+      this.updatedNotice = 'Đã xoá ảnh đại diện.';
     }
 
-    this.initials = initialsOf(this.sessionUser.fullName);
     this.roleLabel = roleLabelOf(this.sessionUser.role);
 
     this.loadProfile();
@@ -87,7 +90,6 @@ export class ViewProfileComponent implements OnInit {
   }
 
   private applyProfile(profile: UserProfileDetail): void {
-    this.initials = initialsOf(profile.fullName);
     this.roleLabel = roleLabelOf(profile.role);
     this.statusLabel = statusLabelOf(profile.status);
     this.createdLabel = formatDate(profile.createdAt);

@@ -27,6 +27,12 @@ public final class ErrorCode {
     public static final String AUTH_EMAIL_UNDELIVERABLE = "AUTH_EMAIL_UNDELIVERABLE";
     public static final String AUTH_EMAIL_SEND_FAILED = "AUTH_EMAIL_SEND_FAILED";
     public static final String AUTH_OTP_GENERATION_FAILED = "AUTH_OTP_GENERATION_FAILED";
+    public static final String AVATAR_FILE_EMPTY = "AVATAR_FILE_EMPTY";
+    public static final String AVATAR_FILE_TOO_LARGE = "AVATAR_FILE_TOO_LARGE";
+    public static final String AVATAR_FILE_UNSUPPORTED = "AVATAR_FILE_UNSUPPORTED";
+    public static final String AVATAR_IMAGE_INVALID = "AVATAR_IMAGE_INVALID";
+    public static final String AVATAR_STORAGE_UNAVAILABLE = "AVATAR_STORAGE_UNAVAILABLE";
+    public static final String AVATAR_STORAGE_FAILED = "AVATAR_STORAGE_FAILED";
     public static final String ENV_VALIDATION_FAILED = "ENV_VALIDATION_FAILED";
     public static final String REGISTRATION_CONFLICT = "REGISTRATION_CONFLICT";
     public static final String VALIDATION_FAILED = "VALIDATION_FAILED";

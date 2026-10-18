@@ -57,25 +57,37 @@
   min-width: 0;
 }
 
-.avatar-hero {
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: var(--rh-primary-soft);
-  color: var(--rh-primary);
-  font-size: 26px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
+.avatar-edit {
+  position: relative;
+  display: inline-flex;
   flex: none;
-  overflow: hidden;
-  box-shadow: 0 0 0 4px #ffffff, 0 0 0 6px rgba(15, 118, 110, 0.14);
+  border-radius: 50%;
 }
 
-.avatar-hero img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.avatar-edit-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--rh-primary);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 10px -4px rgba(15, 118, 110, 0.6);
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.avatar-edit:hover .avatar-edit-badge {
+  background: var(--rh-primary-dark);
+  transform: scale(1.06);
+}
+
+.avatar-edit-badge svg {
+  width: 13px;
+  height: 13px;
 }
 
 .hero-info {
@@ -444,12 +456,6 @@
     flex-direction: row;
     align-items: center;
     flex-wrap: wrap;
-  }
-
-  .avatar-hero {
-    width: 72px;
-    height: 72px;
-    font-size: 22px;
   }
 
   .hero-name {

@@ -14,7 +14,7 @@
     @if (user) {
     <div class="topbar-user">
       <a class="user-chip" routerLink="/profile" title="Xem thông tin cá nhân">
-        <span class="avatar">{{ initials }}</span>
+        <app-avatar [imageUrl]="user.avatarUrl" [name]="user.fullName" [size]="34" />
         <span class="user-chip-info">
           <strong>{{ user.fullName }}</strong>
           <small>{{ roleLabel }}</small>

@@ -1,0 +1,2 @@
+ALTER TABLE `Users`
+    ADD COLUMN `AvatarDeleteUrl` VARCHAR(1024) NULL;
