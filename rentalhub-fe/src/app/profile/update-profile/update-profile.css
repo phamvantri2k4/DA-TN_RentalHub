@@ -1,0 +1,356 @@
+:host {
+  display: block;
+}
+
+.profile-page {
+  min-height: 100vh;
+  background: var(--rh-page);
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex: 1;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Bước xác thực OTP: canh giữa thẻ theo chiều dọc trong phần còn lại của trang. */
+.content.content-center {
+  justify-content: safe center;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #eef3f0;
+  border-radius: 20px;
+  padding: 26px 28px;
+  box-shadow: 0 20px 50px -42px rgba(13, 63, 49, 0.28);
+}
+
+/* ---------- Back link ---------- */
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3d4d47;
+  transition: color 0.18s ease;
+}
+
+.back-link:hover {
+  color: var(--rh-primary);
+}
+
+.back-link svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- Card head + identity ---------- */
+
+.form-card {
+  animation: rh-rise 0.4s ease both;
+}
+
+.card-head {
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #1c2e28;
+}
+
+.card-subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #6b7a74;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border: 1px solid #e9efec;
+  border-radius: 14px;
+  background: #fbfdfc;
+}
+
+.avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--rh-primary-soft);
+  color: var(--rh-primary);
+  font-size: 15px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.identity-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.identity-info strong {
+  font-size: 14px;
+  color: #1c2e28;
+  overflow-wrap: anywhere;
+}
+
+.identity-info small {
+  font-size: 12px;
+  color: #6b7a74;
+}
+
+/* ---------- Alerts ---------- */
+
+.alert-info {
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #0f766e;
+}
+
+/* ---------- Form (đồng bộ token với register) ---------- */
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 14px;
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+.field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #3d4d47;
+  margin-bottom: 6px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #e4ece8;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #1f2d28;
+  background: #fcfefd;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+}
+
+.field select {
+  appearance: none;
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7a74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 15px;
+  cursor: pointer;
+}
+
+.field input:hover:not(:focus),
+.field select:hover:not(:focus):not(:disabled) {
+  border-color: #cfdfd8;
+}
+
+.field input::placeholder {
+  font-size: 13px;
+  font-weight: 400;
+  color: #66756f;
+  opacity: 1;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--rh-primary);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.09);
+}
+
+.field select:disabled {
+  cursor: not-allowed;
+  color: #8b9992;
+  background-color: #f6faf8;
+}
+
+/* Khi chưa chọn giá trị, chữ hiển thị màu placeholder giống input. */
+.field select.is-placeholder {
+  color: #66756f;
+}
+
+.field input.invalid {
+  border-color: var(--rh-danger);
+}
+
+.field input.invalid:focus {
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.08);
+}
+
+.field-error {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--rh-danger);
+}
+
+.address-error {
+  margin: -10px 0 16px;
+}
+
+.readonly-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px dashed #d8e5df;
+  border-radius: 12px;
+  background: #f6faf8;
+  font-size: 14px;
+  line-height: 1.25;
+  color: #5b6b64;
+}
+
+.readonly-box svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: #8b9992;
+}
+
+/* ---------- Actions ---------- */
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.actions .btn-primary,
+.actions .btn-outline {
+  flex: 1;
+  width: auto;
+  /* .btn-outline mặc định có margin-top: 10px — bỏ để hai nút cùng hàng, cùng kích cỡ. */
+  margin-top: 0;
+}
+
+.actions .btn-outline:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.card-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: #6b7a74;
+}
+
+.card-note svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* ---------- Loading / error states ---------- */
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 40px 28px;
+  text-align: center;
+  font-size: 13.5px;
+  color: #6b7a74;
+}
+
+.spinner-dark {
+  width: 22px;
+  height: 22px;
+  border-width: 3px;
+  border-color: rgba(15, 118, 110, 0.18);
+  border-top-color: var(--rh-primary);
+}
+
+.state-card .alert {
+  margin: 0;
+  width: 100%;
+  text-align: left;
+}
+
+.retry-btn {
+  width: auto;
+  padding: 11px 16px;
+  border-radius: 11px;
+  font-size: 13.5px;
+}
+
+.retry-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes rh-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-card {
+    animation: none;
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 640px) {
+  .content {
+    padding: 22px 16px 40px;
+  }
+
+  .card {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+}

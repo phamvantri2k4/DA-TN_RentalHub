@@ -1,0 +1,272 @@
+<div class="profile-page">
+  <app-topbar [user]="sessionUser" />
+
+  <main class="content" [class.content-center]="step === 'otp'">
+    @if (step === 'form') {
+    <a class="back-link" routerLink="/profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 19-7-7 7-7" />
+        <path d="M19 12H5" />
+      </svg>
+      <span>Hồ sơ cá nhân</span>
+    </a>
+    }
+
+    @if (step === 'otp') {
+    <section class="card form-card">
+      <app-otp-verify
+        [email]="pendingEmail"
+        title="Xác thực email mới"
+        submitLabel="Xác nhận email mới"
+        [loading]="saving"
+        [error]="otpError"
+        [notice]="otpNotice"
+        [sessionDead]="sessionDead"
+        [resendCooldown]="resendCooldown"
+        retryLabel="Thực hiện lại"
+        backLabel="Quay lại chỉnh sửa hồ sơ"
+        (verify)="verifyOtp($event)"
+        (resend)="resendOtp()"
+        (back)="backToForm()"
+      />
+    </section>
+    } @else if (loading) {
+    <section class="card state-card">
+      <span class="spinner spinner-dark"></span>
+      <p>Đang tải thông tin cá nhân...</p>
+    </section>
+    } @else if (loadError) {
+    <section class="card state-card">
+      <p class="alert alert-error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        <span>{{ loadError }}</span>
+      </p>
+
+      <button type="button" class="btn-primary retry-btn" (click)="loadProfile()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <path d="M21 3v6h-6" />
+        </svg>
+        <span>Thử lại</span>
+      </button>
+    </section>
+    } @else if (profile) {
+    <section class="card form-card" aria-labelledby="update-title">
+      <header class="card-head">
+        <h1 id="update-title" class="card-title">Chỉnh sửa hồ sơ</h1>
+        <p class="card-subtitle">
+          Cập nhật thông tin liên hệ của bạn. Riêng email mới cần xác thực OTP trước khi được ghi nhận.
+        </p>
+      </header>
+
+      <div class="identity">
+        <span class="avatar">{{ initials }}</span>
+        <span class="identity-info">
+          <strong>&#64;{{ profile.username }}</strong>
+          <small>{{ roleLabel }}</small>
+        </span>
+      </div>
+
+      @if (infoMessage) {
+      <div class="alert alert-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+        <span>{{ infoMessage }}</span>
+      </div>
+      }
+
+      @if (errorMessage) {
+      <div class="alert alert-error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+        <span>{{ errorMessage }}</span>
+      </div>
+      }
+
+      <form class="form" (ngSubmit)="submit()" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="fullName">Họ và tên</label>
+            <input
+              id="fullName"
+              name="fullName"
+              type="text"
+              [(ngModel)]="form.fullName"
+              placeholder="Nguyễn Văn An"
+              autocomplete="name"
+              [class.invalid]="fieldErrors['fullName']"
+            />
+            @if (fieldErrors['fullName']) { <p class="field-error">{{ fieldErrors['fullName'] }}</p> }
+          </div>
+
+          <div class="field">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              [(ngModel)]="form.email"
+              placeholder="name@example.com"
+              autocomplete="email"
+              [class.invalid]="fieldErrors['email']"
+            />
+            @if (fieldErrors['email']) { <p class="field-error">{{ fieldErrors['email'] }}</p> }
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="phone">Số điện thoại</label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              [(ngModel)]="form.phone"
+              placeholder="0912 345 678"
+              autocomplete="tel"
+              [class.invalid]="fieldErrors['phone']"
+            />
+            @if (fieldErrors['phone']) { <p class="field-error">{{ fieldErrors['phone'] }}</p> }
+          </div>
+
+          <div class="field">
+            <label>Ngày tham gia</label>
+            <div class="readonly-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <path d="M16 2v4" />
+                <path d="M8 2v4" />
+                <path d="M3 10h18" />
+              </svg>
+              <span>{{ createdLabel || '—' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="addressProvince">Tỉnh/Thành phố</label>
+            <select
+              id="addressProvince"
+              name="addressProvince"
+              [(ngModel)]="form.addressProvince"
+              (ngModelChange)="onProvinceChange()"
+              [disabled]="provincesLoading || saving"
+              [class.is-placeholder]="!form.addressProvince"
+              autocomplete="address-level1"
+            >
+              <option value="">{{ addressProvincePlaceholder }}</option>
+              @if (unmatchedProvince) {
+              <option [ngValue]="form.addressProvince">{{ form.addressProvince }}</option>
+              }
+              @for (province of provinces; track province.code) {
+              <option [ngValue]="province.name">{{ province.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="addressDistrict">Quận/Huyện</label>
+            <select
+              id="addressDistrict"
+              name="addressDistrict"
+              [(ngModel)]="form.addressDistrict"
+              (ngModelChange)="onDistrictChange()"
+              [disabled]="districtsLoading || !form.addressProvince || saving"
+              [class.is-placeholder]="!form.addressDistrict"
+              autocomplete="address-level2"
+            >
+              <option value="">{{ addressDistrictPlaceholder }}</option>
+              @if (unmatchedDistrict) {
+              <option [ngValue]="form.addressDistrict">{{ form.addressDistrict }}</option>
+              }
+              @for (district of districts; track district.code) {
+              <option [ngValue]="district.name">{{ district.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="addressWard">Phường/Xã</label>
+            <select
+              id="addressWard"
+              name="addressWard"
+              [(ngModel)]="form.addressWard"
+              [disabled]="wardsLoading || !form.addressDistrict || saving"
+              [class.is-placeholder]="!form.addressWard"
+              autocomplete="address-level3"
+            >
+              <option value="">{{ addressWardPlaceholder }}</option>
+              @if (unmatchedWard) {
+              <option [ngValue]="form.addressWard">{{ form.addressWard }}</option>
+              }
+              @for (ward of wards; track ward.code) {
+              <option [ngValue]="ward.name">{{ ward.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="addressStreet">Số nhà, tên đường</label>
+            <input
+              id="addressStreet"
+              name="addressStreet"
+              type="text"
+              [(ngModel)]="form.addressStreet"
+              placeholder="123 Lê Lợi"
+              autocomplete="address-line1"
+            />
+          </div>
+        </div>
+
+        @if (addressError) {
+        <p class="field-error address-error">
+          {{ addressError }}
+          <a class="inline-link" (click)="retryAddressLoad()">Thử lại</a>
+        </p>
+        }
+
+        @if (fieldErrors['address']) {
+        <p class="field-error address-error">{{ fieldErrors['address'] }}</p>
+        }
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" [disabled]="saving">
+            @if (!saving) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <span>Lưu thay đổi</span>
+            } @else {
+            <span class="spinner"></span>
+            <span>Đang lưu...</span>
+            }
+          </button>
+
+          <button type="button" class="btn-outline" [disabled]="saving" (click)="cancel()">Huỷ</button>
+        </div>
+
+        <p class="card-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="m3 7 9 6 9-6" />
+          </svg>
+          <span>Email dùng để nhận thông báo, khôi phục mật khẩu và cần xác thực khi thay đổi.</span>
+        </p>
+      </form>
+    </section>
+    }
+  </main>
+</div>

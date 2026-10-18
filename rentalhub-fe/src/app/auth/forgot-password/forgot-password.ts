@@ -6,6 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
 import { ApiError, ForgotPasswordRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
+import { ResendCooldown } from '../../utils/resend-cooldown';
+import { isValidEmail } from '../../utils/validators';
 
 type ForgotStep = 'form' | 'otp' | 'reset' | 'success';
 
@@ -39,8 +41,10 @@ export class ForgotPasswordComponent implements OnDestroy {
   otpError = '';
   otpNotice = '';
   sessionDead = false;
-  resendCooldown = 0;
-  private resendTimer?: ReturnType<typeof setInterval>;
+  private readonly cooldown = new ResendCooldown(
+    ForgotPasswordComponent.RESEND_COOLDOWN_SECONDS,
+    () => this.cdr.markForCheck()
+  );
 
   successInitials = '';
 
@@ -49,6 +53,10 @@ export class ForgotPasswordComponent implements OnDestroy {
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
+
+  get resendCooldown(): number {
+    return this.cooldown.seconds;
+  }
 
   ngOnDestroy(): void {
     this.stopResendTimer();
@@ -85,7 +93,7 @@ export class ForgotPasswordComponent implements OnDestroy {
 
     if (!email) errors['email'] = 'Vui lòng nhập email';
     else if (email.length > 254) errors['email'] = 'Email không được vượt quá 254 ký tự';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors['email'] = 'Email không đúng định dạng';
+    else if (!isValidEmail(email)) errors['email'] = 'Email không đúng định dạng';
 
     this.fieldErrors = errors;
     return Object.keys(errors).length === 0;
@@ -335,21 +343,11 @@ export class ForgotPasswordComponent implements OnDestroy {
   }
 
   private startResendCooldown(): void {
-    this.stopResendTimer();
-    this.resendCooldown = ForgotPasswordComponent.RESEND_COOLDOWN_SECONDS;
-    this.resendTimer = setInterval(() => {
-      this.resendCooldown -= 1;
-      if (this.resendCooldown <= 0) this.stopResendTimer();
-      this.cdr.markForCheck();
-    }, 1000);
+    this.cooldown.start();
   }
 
   private stopResendTimer(): void {
-    if (this.resendTimer) {
-      clearInterval(this.resendTimer);
-      this.resendTimer = undefined;
-    }
-    this.resendCooldown = 0;
+    this.cooldown.stop();
   }
 
   private prepareSuccessInfo(): void {

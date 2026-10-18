@@ -3,5 +3,6 @@ package rentalhub_be.dto.otp;
 public enum OtpPurpose {
 
     REGISTER,
-    RESET_PASSWORD
+    RESET_PASSWORD,
+    EMAIL_CHANGE
 }

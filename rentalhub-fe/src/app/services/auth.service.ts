@@ -167,6 +167,13 @@ export class AuthService {
     sessionStorage.removeItem(AuthService.LEGACY_SESSION_KEY);
   }
 
+  /** Đồng bộ lại thông tin user trong phiên sau khi hồ sơ được cập nhật. */
+  updateSessionUser(user: UserProfile): void {
+    const session = this.getSession();
+    if (!session) return;
+    this.saveSession({ ...session, user });
+  }
+
   private saveSession(session: LoginData): void {
     const meta: SessionMeta = {
       tokenType: session.tokenType,
