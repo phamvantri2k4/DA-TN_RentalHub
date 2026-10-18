@@ -1,5 +1,6 @@
 package rentalhub_be.services;
 
+import rentalhub_be.dto.auth.ChangePasswordRequest;
 import rentalhub_be.dto.auth.ForgotPasswordRequest;
 import rentalhub_be.dto.auth.LoginRequest;
 import rentalhub_be.dto.auth.LoginResponse;
@@ -26,6 +27,12 @@ public interface AuthService {
     OtpChallengeResponse resendPasswordResetOtp(String email);
 
     void resetPassword(ResetPasswordRequest request);
+
+    OtpChallengeResponse changePassword(Long accountId, ChangePasswordRequest request);
+
+    void verifyChangePasswordOtp(OtpVerifyRequest request);
+
+    OtpChallengeResponse resendChangePasswordOtp(Long accountId);
 
     LoginResponse login(LoginRequest request);
 

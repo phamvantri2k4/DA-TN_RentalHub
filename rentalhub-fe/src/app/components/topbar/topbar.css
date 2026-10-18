@@ -51,9 +51,7 @@
 }
 
 .topbar-user {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  position: relative;
   min-width: 0;
 }
 
@@ -65,11 +63,14 @@
   border: 1px solid #e9efec;
   border-radius: 999px;
   background: #ffffff;
+  font: inherit;
+  cursor: pointer;
   min-width: 0;
   transition: border-color 0.2s, background 0.2s;
 }
 
-.user-chip:hover {
+.user-chip:hover,
+.user-chip.open {
   border-color: #c8ddd5;
   background: #f8fbfa;
 }
@@ -99,34 +100,108 @@
   height: 14px;
   color: #9db3ab;
   flex: none;
+  transition: transform 0.2s ease;
 }
 
-.logout-btn {
-  width: auto;
-  margin-top: 0;
-  display: inline-flex;
+.user-chip.open .chip-chevron {
+  transform: rotate(90deg);
+  color: var(--rh-primary);
+}
+
+.user-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 216px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #ffffff;
+  border: 1px solid #e9efec;
+  border-radius: 24px;
+  box-shadow: 0 18px 40px -20px rgba(13, 63, 49, 0.35);
+  animation: menu-in 0.16s ease;
+}
+
+.menu-item {
+  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  width: 100%;
   padding: 9px 14px;
-  border-radius: 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
   font-size: 13.5px;
+  font-weight: 500;
+  color: #22352d;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.menu-item:hover {
+  background: #f1f8f5;
+  color: var(--rh-primary);
+}
+
+.menu-item svg {
+  width: 16px;
+  height: 16px;
+  color: #8b9992;
   flex: none;
+  transition: color 0.16s ease;
 }
 
-.logout-btn svg {
-  width: 15px;
-  height: 15px;
+.menu-item:hover svg {
+  color: var(--rh-primary);
 }
 
-.logout-btn:hover:not(:disabled) {
+.menu-sep {
+  height: 1px;
+  margin: 4px 12px;
+  background: #eef3f0;
+}
+
+.menu-logout:hover:not(:disabled) {
+  background: #fef2f2;
   color: var(--rh-danger);
-  border-color: #f3c9c9;
-  background: #fef5f5;
 }
 
-.logout-btn:disabled {
+.menu-logout:hover:not(:disabled) svg {
+  color: var(--rh-danger);
+}
+
+.menu-logout:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-chip,
+  .chip-chevron,
+  .menu-item,
+  .menu-item svg {
+    transition: none;
+  }
+
+  .user-menu {
+    animation: none;
+  }
 }
 
 @media (max-width: 640px) {
