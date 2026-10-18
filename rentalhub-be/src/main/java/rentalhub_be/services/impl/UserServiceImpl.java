@@ -1,6 +1,7 @@
 package rentalhub_be.services.impl;
 
 import jakarta.persistence.criteria.Predicate;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -26,9 +28,11 @@ import rentalhub_be.common.specification.GenericSpecification;
 import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
+import rentalhub_be.dto.otp.AccountCreationPayload;
 import rentalhub_be.dto.otp.ChangeEmailPayload;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
+import rentalhub_be.dto.users.CreateUserRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.dto.users.UserUpdateProfileRequest;
 import rentalhub_be.dto.users.UserUpdateProfileResponse;
@@ -52,6 +56,7 @@ public class UserServiceImpl implements UserService {
     private static final int MAX_PAGE_SIZE = 50;
     private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "createdAt")
             .and(Sort.by(Sort.Direction.DESC, "id"));
+    private static final int MAX_PASSWORD_BYTES = 72;
 
     private final UserRepository userRepository;
     private final AccountService accountService;
@@ -59,15 +64,18 @@ public class UserServiceImpl implements UserService {
     private final OtpService otpService;
     private final EmailService emailService;
     private final AvatarStorageService avatarStorageService;
+    private final PasswordEncoder passwordEncoder;
 
     public UserServiceImpl(UserRepository userRepository, AccountService accountService, UserMapper userMapper,
-            OtpService otpService, EmailService emailService, AvatarStorageService avatarStorageService) {
+            OtpService otpService, EmailService emailService, AvatarStorageService avatarStorageService,
+            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.accountService = accountService;
         this.userMapper = userMapper;
         this.otpService = otpService;
         this.emailService = emailService;
         this.avatarStorageService = avatarStorageService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -205,6 +213,7 @@ public class UserServiceImpl implements UserService {
         }
 
         user.setEmail(newEmail);
+        user.setEmailVerifiedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
         otpService.consume(request.tempToken());
@@ -217,14 +226,11 @@ public class UserServiceImpl implements UserService {
         accountService.getActiveAccount(accountId);
 
         String target = email.trim();
-        OtpSession session = otpService.findFirst(OtpPurpose.EMAIL_CHANGE, target)
-                .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_NOT_FOUND,
-                        "Không tìm thấy phiên đổi email cho địa chỉ này. Vui lòng thực hiện lại thao tác đổi email.",
-                        HttpStatus.NOT_FOUND));
-        String otpCode = otpService.resend(OtpPurpose.EMAIL_CHANGE, session.tempToken());
 
-        // Giữ gửi đồng bộ để báo lỗi ngay nếu email không nhận được thư khi người dùng bấm "Gửi lại".
-        emailService.sendOtpEmail(target, otpCode, "Mã OTP Xác Thực Email Mới (Gửi lại)");
+        OtpSession session = otpService.resendByTarget(OtpPurpose.EMAIL_CHANGE, target,
+                "Không tìm thấy phiên đổi email cho địa chỉ này. Vui lòng thực hiện lại thao tác đổi email.");
+
+        emailService.sendOtpEmailAsync(target, session.otpCode(), "Mã OTP Xác Thực Email Mới (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
     }
 
@@ -316,5 +322,101 @@ public class UserServiceImpl implements UserService {
     private AppException sessionInvalid() {
         return new AppException(ErrorCode.AUTH_UNAUTHORIZED,
                 "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED);
+    }
+
+    @Override
+    public OtpChallengeResponse createUser(CreateUserRequest request) {
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new AppException(
+                    ErrorCode.AUTH_PASSWORD_TOO_LONG,
+                    "Mật khẩu quá dài. Vui lòng chọn mật khẩu ngắn hơn (tối đa 72 bytes, ký tự tiếng Việt chiếm 2-3 bytes).",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (accountService.existsByUsername(request.username())) {
+            throw new AppException(
+                    ErrorCode.AUTH_USERNAME_EXISTS,
+                    "Username đã tồn tại",
+                    HttpStatus.CONFLICT);
+        }
+
+        if (userRepository.existsByEmail(request.email())) {
+            throw new AppException(
+                    ErrorCode.AUTH_EMAIL_EXISTS,
+                    "Email đã tồn tại",
+                    HttpStatus.CONFLICT);
+        }
+
+        String phone = normalizeOptional(request.phone());
+        if (phone != null && userRepository.existsByPhone(phone)) {
+            throw new AppException(
+                    ErrorCode.AUTH_PHONE_EXISTS,
+                    "Số điện thoại đã tồn tại",
+                    HttpStatus.CONFLICT);
+        }
+
+        String role = request.role() == null || request.role().isBlank() ? "RENTER" : request.role().trim();
+
+        OtpSession session = otpService.issue(OtpPurpose.USER_CREATION, request.email(),
+                new AccountCreationPayload(request.username(), request.fullName(), request.email(), phone, role,
+                        passwordEncoder.encode(request.password())));
+        emailService.sendOtpEmail(request.email(), session.otpCode(), "Mã OTP Xác Nhận Tạo Tài Khoản");
+
+        return new OtpChallengeResponse(session.tempToken());
+    }
+
+    @Override
+    @Transactional
+    public UserResponse verifyUserCreation(OtpVerifyRequest request) {
+        AccountCreationPayload payload = (AccountCreationPayload) otpService.verify(OtpPurpose.USER_CREATION,
+                request.tempToken(), request.otpCode(), "Vui lòng thực hiện lại thao tác tạo tài khoản.");
+
+        if (payload == null || payload.encodedPassword() == null) {
+            throw new AppException(
+                    ErrorCode.AUTH_OTP_SESSION_INVALID,
+                    "Phiên OTP không hợp lệ hoặc không tồn tại",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (accountService.existsByUsername(payload.username())) {
+            throw new AppException(
+                    ErrorCode.AUTH_USERNAME_EXISTS,
+                    "Username đã tồn tại",
+                    HttpStatus.CONFLICT);
+        }
+
+        if (userRepository.existsByEmail(payload.email())) {
+            throw new AppException(
+                    ErrorCode.AUTH_EMAIL_EXISTS,
+                    "Email đã tồn tại",
+                    HttpStatus.CONFLICT);
+        }
+
+        if (payload.phone() != null && userRepository.existsByPhone(payload.phone())) {
+            throw new AppException(
+                    ErrorCode.AUTH_PHONE_EXISTS,
+                    "Số điện thoại đã tồn tại",
+                    HttpStatus.CONFLICT);
+        }
+
+        Account account = userMapper.toAccount(payload);
+        Account savedAccount = accountService.save(account);
+        User user = userMapper.toUser(payload, savedAccount);
+        user.setEmailVerifiedAt(LocalDateTime.now());
+        userRepository.save(user);
+        otpService.consume(request.tempToken());
+
+        return userMapper.toResponse(savedAccount, user);
+    }
+
+    @Override
+    public OtpChallengeResponse resendUserCreationOtp(String email) {
+        String target = email.trim();
+
+        OtpSession session = otpService.resendByTarget(OtpPurpose.USER_CREATION, target,
+                "Không tìm thấy phiên tạo tài khoản cho email này. Vui lòng thực hiện lại thao tác tạo tài khoản.");
+
+        emailService.sendOtpEmailAsync(target, session.otpCode(), "Mã OTP Xác Nhận Tạo Tài Khoản (Gửi lại)");
+        return new OtpChallengeResponse(session.tempToken());
     }
 }

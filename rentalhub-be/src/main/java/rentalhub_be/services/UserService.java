@@ -7,6 +7,7 @@ import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
+import rentalhub_be.dto.users.CreateUserRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.dto.users.UserUpdateProfileRequest;
 import rentalhub_be.dto.users.UserUpdateProfileResponse;
@@ -37,4 +38,10 @@ public interface UserService {
     boolean existsByPhone(String phone);
 
     User save(User user);
+
+    OtpChallengeResponse createUser(CreateUserRequest request);
+
+    UserResponse verifyUserCreation(OtpVerifyRequest request);
+
+    OtpChallengeResponse resendUserCreationOtp(String email);
 }

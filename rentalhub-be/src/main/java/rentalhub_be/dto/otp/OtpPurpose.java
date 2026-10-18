@@ -5,5 +5,6 @@ public enum OtpPurpose {
     REGISTER,
     RESET_PASSWORD,
     EMAIL_CHANGE,
-    CHANGE_PASSWORD
+    CHANGE_PASSWORD,
+    USER_CREATION
 }

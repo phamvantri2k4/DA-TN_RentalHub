@@ -15,4 +15,6 @@ public interface OtpService {
     String resend(OtpPurpose purpose, String tempToken);
 
     void consume(String tempToken);
+
+    OtpSession resendByTarget(OtpPurpose purpose, String target, String notFoundMessage);
 }

@@ -19,7 +19,7 @@ import {
 } from '../models/auth.model';
 import { PageData } from '../models/paging.model';
 import { FilterCriteria, SearchRequest } from '../models/search.model';
-import { PatchProfileRequest, UpdateProfileResponse, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
+import { PatchProfileRequest, CreateUserRequest, UpdateProfileResponse, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
 
 @Injectable({
   providedIn: 'root'
@@ -194,6 +194,24 @@ export class HttpService {
         ...this.jsonOptions,
         params
       })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  createUser(payload: CreateUserRequest): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http
+      .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/users`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  verifyUserCreation(payload: VerifyOtpRequest): Observable<ApiSuccess<UserSummary>> {
+    return this.http
+      .post<ApiSuccess<UserSummary>>(`${this.API_BASE}/users/creation/verify`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  resendUserCreationOtp(payload: ResendOtpRequest): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http
+      .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/users/creation/resend`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

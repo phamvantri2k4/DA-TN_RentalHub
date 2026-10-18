@@ -19,16 +19,15 @@ import rentalhub_be.dto.auth.RefreshResponse;
 import rentalhub_be.dto.auth.RefreshTokenRequest;
 import rentalhub_be.dto.auth.RegisterRequest;
 import rentalhub_be.dto.auth.ResetPasswordRequest;
+import rentalhub_be.dto.otp.AccountCreationPayload;
 import rentalhub_be.dto.otp.ChangePasswordPayload;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
-import rentalhub_be.dto.otp.RegisterPayload;
 import rentalhub_be.dto.otp.ResetPasswordPayload;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.RefreshToken;
 import rentalhub_be.entities.User;
-import rentalhub_be.mapper.AuthMapper;
 import rentalhub_be.mapper.UserMapper;
 import rentalhub_be.repository.RefreshTokenRepository;
 import rentalhub_be.services.AccountService;
@@ -47,20 +46,18 @@ public class AuthServiceImpl implements AuthService {
     private final AccountService accountService;
     private final UserService userService;
     private final EmailService emailService;
-    private final AuthMapper authMapper;
     private final UserMapper userMapper;
     private final OtpService otpService;
     private final JwtService jwtService;
     private final RefreshTokenRepository refreshTokenRepository;
 
     public AuthServiceImpl(PasswordEncoder passwordEncoder, AccountService accountService, UserService userService,
-            EmailService emailService, AuthMapper authMapper, UserMapper userMapper, OtpService otpService,
+            EmailService emailService, UserMapper userMapper, OtpService otpService,
             JwtService jwtService, RefreshTokenRepository refreshTokenRepository) {
         this.passwordEncoder = passwordEncoder;
         this.accountService = accountService;
         this.userService = userService;
         this.emailService = emailService;
-        this.authMapper = authMapper;
         this.userMapper = userMapper;
         this.otpService = otpService;
         this.jwtService = jwtService;
@@ -79,7 +76,7 @@ public class AuthServiceImpl implements AuthService {
         ensureUnique(dto.username(), dto.email(), phone);
 
         OtpSession session = otpService.issue(OtpPurpose.REGISTER, dto.email(),
-                new RegisterPayload(dto.username(), dto.fullName(), dto.email(), phone, role,
+                new AccountCreationPayload(dto.username(), dto.fullName(), dto.email(), phone, role,
                         passwordEncoder.encode(dto.password())));
         emailService.sendOtpEmail(dto.email(), session.otpCode(), "Mã OTP Xác Nhận Đăng Ký");
 
@@ -89,13 +86,14 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void verifyRegistrationOtp(OtpVerifyRequest dto) {
-        RegisterPayload payload = (RegisterPayload) otpService.verify(OtpPurpose.REGISTER, dto.tempToken(),
-                dto.otpCode(), "Vui lòng đăng ký lại.");
+        AccountCreationPayload payload = (AccountCreationPayload) otpService.verify(OtpPurpose.REGISTER,
+                dto.tempToken(), dto.otpCode(), "Vui lòng đăng ký lại.");
         ensureUnique(payload.username(), payload.email(), payload.phone());
 
-        Account account = authMapper.toAccount(payload);
+        Account account = userMapper.toAccount(payload);
         Account savedAccount = accountService.save(account);
-        User user = authMapper.toUser(payload, savedAccount);
+        User user = userMapper.toUser(payload, savedAccount);
+        user.setEmailVerifiedAt(LocalDateTime.now());
         userService.save(user);
 
         otpService.consume(dto.tempToken());
@@ -103,12 +101,10 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public OtpChallengeResponse resendRegistrationOtp(String email) {
-        OtpSession session = otpService.findFirst(OtpPurpose.REGISTER, email)
-                .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_NOT_FOUND,
-                        "Không tìm thấy phiên đăng ký cho email này. Vui lòng đăng ký lại.", HttpStatus.NOT_FOUND));
-        String otpCode = otpService.resend(OtpPurpose.REGISTER, session.tempToken());
+        OtpSession session = otpService.resendByTarget(OtpPurpose.REGISTER, email,
+                "Không tìm thấy phiên đăng ký cho email này. Vui lòng đăng ký lại.");
 
-        emailService.sendOtpEmail(email, otpCode, "Mã OTP Xác Nhận Đăng Ký (Gửi lại)");
+        emailService.sendOtpEmailAsync(email, session.otpCode(), "Mã OTP Xác Nhận Đăng Ký (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
     }
 
@@ -134,13 +130,10 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public OtpChallengeResponse resendPasswordResetOtp(String email) {
-        OtpSession session = otpService.findFirst(OtpPurpose.RESET_PASSWORD, email.trim())
-                .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_NOT_FOUND,
-                        "Không tìm thấy phiên đặt lại mật khẩu cho email này. Vui lòng gửi lại yêu cầu quên mật khẩu.",
-                        HttpStatus.NOT_FOUND));
-        String otpCode = otpService.resend(OtpPurpose.RESET_PASSWORD, session.tempToken());
+        OtpSession session = otpService.resendByTarget(OtpPurpose.RESET_PASSWORD, email.trim(),
+                "Không tìm thấy phiên đặt lại mật khẩu cho email này. Vui lòng gửi lại yêu cầu quên mật khẩu.");
 
-        emailService.sendOtpEmail(email.trim(), otpCode, "Mã OTP Đặt Lại Mật Khẩu (Gửi lại)");
+        emailService.sendOtpEmailAsync(email.trim(), session.otpCode(), "Mã OTP Đặt Lại Mật Khẩu (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
     }
 
@@ -222,13 +215,10 @@ public class AuthServiceImpl implements AuthService {
         User user = userService.findByAccountId(accountId)
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
                         "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
-        OtpSession session = otpService.findFirst(OtpPurpose.CHANGE_PASSWORD, user.getEmail())
-                .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_NOT_FOUND,
-                        "Không tìm thấy phiên đổi mật khẩu cho tài khoản này. Vui lòng thực hiện lại thao tác đổi mật khẩu.",
-                        HttpStatus.NOT_FOUND));
-        String otpCode = otpService.resend(OtpPurpose.CHANGE_PASSWORD, session.tempToken());
+        OtpSession session = otpService.resendByTarget(OtpPurpose.CHANGE_PASSWORD, user.getEmail(),
+                "Không tìm thấy phiên đổi mật khẩu cho tài khoản này. Vui lòng thực hiện lại thao tác đổi mật khẩu.");
 
-        emailService.sendOtpEmail(user.getEmail(), otpCode, "Mã OTP Đổi Mật Khẩu (Gửi lại)");
+        emailService.sendOtpEmailAsync(user.getEmail(), session.otpCode(), "Mã OTP Đổi Mật Khẩu (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
     }
 

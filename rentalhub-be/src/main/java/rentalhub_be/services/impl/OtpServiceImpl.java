@@ -18,11 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.dto.otp.AccountCreationPayload;
 import rentalhub_be.dto.otp.ChangeEmailPayload;
 import rentalhub_be.dto.otp.ChangePasswordPayload;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
-import rentalhub_be.dto.otp.RegisterPayload;
 import rentalhub_be.dto.otp.ResetPasswordPayload;
 import rentalhub_be.entities.LoginOtpToken;
 import rentalhub_be.repository.LoginOtpTokenRepository;
@@ -210,7 +210,8 @@ public class OtpServiceImpl implements OtpService {
         }
         try {
             return switch (purpose) {
-                case REGISTER -> objectMapper.readValue(token.getPayload(), RegisterPayload.class);
+                case REGISTER, USER_CREATION -> objectMapper.readValue(token.getPayload(),
+                        AccountCreationPayload.class);
                 case RESET_PASSWORD -> objectMapper.readValue(token.getPayload(), ResetPasswordPayload.class);
                 case EMAIL_CHANGE -> objectMapper.readValue(token.getPayload(), ChangeEmailPayload.class);
                 case CHANGE_PASSWORD -> objectMapper.readValue(token.getPayload(), ChangePasswordPayload.class);
@@ -223,5 +224,17 @@ public class OtpServiceImpl implements OtpService {
 
     private OtpSession toSession(LoginOtpToken token) {
         return new OtpSession(token.getTempToken(), null);
+    }
+
+    @Override
+    public OtpSession resendByTarget(OtpPurpose purpose, String target, String notFoundMessage) {
+        OtpSession session = findFirst(purpose, target)
+                .orElseThrow(() -> new AppException(
+                        ErrorCode.AUTH_OTP_SESSION_NOT_FOUND,
+                        notFoundMessage,
+                        HttpStatus.NOT_FOUND));
+
+        String otpCode = resend(purpose, session.tempToken());
+        return new OtpSession(session.tempToken(), otpCode);
     }
 }

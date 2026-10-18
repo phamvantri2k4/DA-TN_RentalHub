@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
+import { AdminCreateUserComponent } from '../create-user/create-user';
 import { UserRole, UserStatus, UserSummary } from '../../models/user.model';
 import { HttpService } from '../../services/http-service';
 import { formatDate } from '../../utils/display/date-format';
@@ -15,7 +16,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-admin-user-list',
-  imports: [FormsModule, AvatarComponent],
+  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
@@ -37,6 +38,9 @@ export class AdminUserListComponent implements OnInit {
 
   private readonly keywordInput = new Subject<string>();
   private requestSeq = 0;
+
+  showCreateUser = false;
+  createdMessage = '';
 
   constructor(
     private http: HttpService,
@@ -174,5 +178,20 @@ export class AdminUserListComponent implements OnInit {
           this.cdr.markForCheck();
         }
       });
+  }
+
+  openCreateUser(): void {
+    this.createdMessage = '';
+    this.showCreateUser = true;
+  }
+
+  closeCreateUser(): void {
+    this.showCreateUser = false;
+  }
+
+  onUserCreated(user: UserSummary): void {
+    this.showCreateUser = false;
+    this.createdMessage = `Đã tạo tài khoản ${user.username} (${user.email}) thành công.`;
+    this.applyFilters();
   }
 }

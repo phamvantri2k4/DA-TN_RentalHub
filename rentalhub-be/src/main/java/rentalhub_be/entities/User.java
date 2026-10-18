@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
 
 @Entity
 @Table(name = "Users")
@@ -48,9 +50,13 @@ public class User {
     @Column(name = "AvatarDeleteUrl", length = 1024)
     private String avatarDeleteUrl;
 
+    @Generated(event = EventType.INSERT)
     @Column(name = "CreatedAt", nullable = false, insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "UpdatedAt")
     private LocalDateTime updatedAt;
+
+    @Column(name = "EmailVerifiedAt")
+    private LocalDateTime emailVerifiedAt;
 }

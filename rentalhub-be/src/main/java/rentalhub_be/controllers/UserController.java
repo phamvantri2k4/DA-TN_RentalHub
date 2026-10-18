@@ -3,6 +3,7 @@ package rentalhub_be.controllers;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +24,7 @@ import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.ResendOtpRequest;
+import rentalhub_be.dto.users.CreateUserRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.dto.users.UserUpdateProfileRequest;
 import rentalhub_be.dto.users.UserUpdateProfileResponse;
@@ -107,5 +109,31 @@ public class UserController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         OtpChallengeResponse result = userService.resendEmailChangeOtp(principal.accountId(), request.email());
         return ResponseEntity.ok(SuccessResponse.ok("Đã gửi lại mã OTP xác thực email mới", result));
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<OtpChallengeResponse>> createUser(
+            @Valid @RequestBody CreateUserRequest request) {
+        OtpChallengeResponse result = userService.createUser(request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(SuccessResponse.created("OTP xác nhận tạo tài khoản đã được gửi đến email người dùng", result));
+    }
+
+    @PostMapping("/creation/verify")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<UserResponse>> verifyUserCreation(
+            @Valid @RequestBody OtpVerifyRequest request) {
+        UserResponse result = userService.verifyUserCreation(request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(SuccessResponse.created("Tạo tài khoản người dùng thành công", result));
+    }
+
+    @PostMapping("/creation/resend")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<OtpChallengeResponse>> resendUserCreationOtp(
+            @Valid @RequestBody ResendOtpRequest request) {
+        OtpChallengeResponse result = userService.resendUserCreationOtp(request.email());
+        return ResponseEntity.ok(SuccessResponse.ok("OTP xác nhận tạo tài khoản mới đã được gửi đến email", result));
     }
 }
