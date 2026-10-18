@@ -2,15 +2,16 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 
+import { AvatarComponent } from '../components/avatar/avatar';
 import { TopbarComponent } from '../components/topbar/topbar';
 import { ApiError, LoginData, UserProfile } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
 import { HttpService } from '../services/http-service';
-import { initialsOf, roleLabelOf } from '../utils/display/user-display';
+import { roleLabelOf } from '../utils/display/user-display';
 
 @Component({
   selector: 'app-home',
-  imports: [TopbarComponent],
+  imports: [TopbarComponent, AvatarComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
@@ -18,7 +19,6 @@ export class HomeComponent implements OnInit {
   session: LoginData | null = null;
   user: UserProfile | null = null;
 
-  initials = '';
   greetingName = '';
   roleLabel = '';
   accessLabel = '';
@@ -52,8 +52,11 @@ export class HomeComponent implements OnInit {
     this.http.me().subscribe({
       next: (res) => {
         this.checkingSession = false;
+        if (res.data) {
+          this.auth.updateSessionUser(res.data);
+          this.applyUser(res.data);
+        }
         this.session = this.auth.getSession();
-        if (res.data) this.applyUser(res.data);
 
         const tokenAfter = this.session?.accessToken;
         const renewed = !!tokenBefore && !!tokenAfter && tokenBefore !== tokenAfter;
@@ -87,7 +90,6 @@ export class HomeComponent implements OnInit {
 
   private applyUser(user: UserProfile): void {
     this.user = user;
-    this.initials = initialsOf(user.fullName);
     this.greetingName = greetingNameOf(user.fullName, user.role);
     this.roleLabel = roleLabelOf(user.role);
   }

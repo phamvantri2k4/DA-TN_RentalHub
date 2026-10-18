@@ -64,11 +64,12 @@
       </header>
 
       <div class="identity">
-        <span class="avatar">{{ initials }}</span>
+        <app-avatar [imageUrl]="profile.avatarUrl" [name]="profile.fullName" [size]="46" />
         <span class="identity-info">
           <strong>&#64;{{ profile.username }}</strong>
           <small>{{ roleLabel }}</small>
         </span>
+        <a class="inline-link identity-link" routerLink="/profile/avatar">Đổi ảnh</a>
       </div>
 
       @if (infoMessage) {

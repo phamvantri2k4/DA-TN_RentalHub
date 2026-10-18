@@ -1,13 +1,14 @@
 import { Component, Input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { AvatarComponent } from '../avatar/avatar';
 import { UserProfile } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
-import { initialsOf, roleLabelOf } from '../../utils/display/user-display';
+import { roleLabelOf } from '../../utils/display/user-display';
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink],
+  imports: [RouterLink, AvatarComponent],
   templateUrl: './topbar.html',
   styleUrl: './topbar.css'
 })
@@ -20,10 +21,6 @@ export class TopbarComponent {
     private auth: AuthService,
     private router: Router
   ) {}
-
-  get initials(): string {
-    return this.user ? initialsOf(this.user.fullName) : '';
-  }
 
   get roleLabel(): string {
     return this.user ? roleLabelOf(this.user.role) : '';

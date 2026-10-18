@@ -36,5 +36,11 @@ export const routes: Routes = [
     loadComponent: () => import('./profile/update-profile/update-profile').then((m) => m.UpdateProfileComponent),
     title: 'RentalHub — Chỉnh sửa hồ sơ'
   },
+  {
+    path: 'profile/avatar',
+    canActivate: [authGuard],
+    loadComponent: () => import('./profile/update-avatar/update-avatar').then((m) => m.UpdateAvatarComponent),
+    title: 'RentalHub — Cập nhật ảnh đại diện'
+  },
   { path: '**', redirectTo: 'auth/login' }
 ];

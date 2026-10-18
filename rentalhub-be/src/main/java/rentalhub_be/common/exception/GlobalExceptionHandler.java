@@ -11,6 +11,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import rentalhub_be.common.response.ErrorResponse;
 import rentalhub_be.common.response.ValidationErrorResponse;
 
@@ -40,6 +41,14 @@ public class GlobalExceptionHandler {
         ErrorResponse body = new ErrorResponse(400, "Yêu cầu không hợp lệ", ErrorCode.VALIDATION_FAILED,
                 "Dữ liệu đầu vào không hợp lệ hoặc sai định dạng");
         return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException exception) {
+        ErrorResponse body = new ErrorResponse(HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                HttpStatus.PAYLOAD_TOO_LARGE.getReasonPhrase(), ErrorCode.AVATAR_FILE_TOO_LARGE,
+                "Ảnh vượt quá dung lượng cho phép (tối đa 32MB)");
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(body);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

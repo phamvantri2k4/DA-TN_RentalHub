@@ -1,0 +1,26 @@
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+.avatar {
+  border-radius: 50%;
+  background: var(--rh-primary-soft);
+  color: var(--rh-primary);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatar.ring {
+  box-shadow: 0 0 0 4px #ffffff, 0 0 0 6px rgba(15, 118, 110, 0.14);
+}

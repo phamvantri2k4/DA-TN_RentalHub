@@ -2,9 +2,12 @@ package rentalhub_be.services.impl;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
@@ -21,6 +24,7 @@ import rentalhub_be.entities.User;
 import rentalhub_be.mapper.UserMapper;
 import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.AccountService;
+import rentalhub_be.services.AvatarStorageService;
 import rentalhub_be.services.EmailService;
 import rentalhub_be.services.OtpService;
 import rentalhub_be.services.UserService;
@@ -28,19 +32,23 @@ import rentalhub_be.services.UserService;
 @Service
 public class UserServiceImpl implements UserService {
 
+    private static final Logger logger = LoggerFactory.getLogger(UserServiceImpl.class);
+
     private final UserRepository userRepository;
     private final AccountService accountService;
     private final UserMapper userMapper;
     private final OtpService otpService;
     private final EmailService emailService;
+    private final AvatarStorageService avatarStorageService;
 
     public UserServiceImpl(UserRepository userRepository, AccountService accountService, UserMapper userMapper,
-            OtpService otpService, EmailService emailService) {
+            OtpService otpService, EmailService emailService, AvatarStorageService avatarStorageService) {
         this.userRepository = userRepository;
         this.accountService = accountService;
         this.userMapper = userMapper;
         this.otpService = otpService;
         this.emailService = emailService;
+        this.avatarStorageService = avatarStorageService;
     }
 
     @Override
@@ -108,6 +116,53 @@ public class UserServiceImpl implements UserService {
         }
 
         return new UpdateProfileResponse(userMapper.toProfileDetail(account, user), emailChange);
+    }
+
+    @Override
+    @Transactional
+    public UserProfileDetail updateMyAvatar(Long accountId, MultipartFile file) {
+        Account account = accountService.getActiveAccount(accountId);
+        User user = userRepository.findByAccountId(accountId)
+                .orElseThrow(this::sessionInvalid);
+
+        String previousAvatarUrl = user.getAvatarUrl();
+        String previousDeleteUrl = user.getAvatarDeleteUrl();
+        AvatarStorageService.AvatarUploadResult uploaded = avatarStorageService.uploadAvatar(user.getId(), file);
+
+        user.setAvatarUrl(uploaded.url());
+        user.setAvatarDeleteUrl(uploaded.deleteUrl());
+        user.setUpdatedAt(LocalDateTime.now());
+        userRepository.save(user);
+
+        if (previousDeleteUrl != null && !previousDeleteUrl.equals(uploaded.deleteUrl())
+                && !isAvatarShared(previousAvatarUrl, user.getId())) {
+            avatarStorageService.deleteAvatar(previousDeleteUrl);
+        }
+
+        return userMapper.toProfileDetail(account, user);
+    }
+
+    @Override
+    @Transactional
+    public UserProfileDetail removeMyAvatar(Long accountId) {
+        Account account = accountService.getActiveAccount(accountId);
+        User user = userRepository.findByAccountId(accountId)
+                .orElseThrow(this::sessionInvalid);
+
+        String avatarUrl = user.getAvatarUrl();
+        String deleteUrl = user.getAvatarDeleteUrl();
+        if (avatarUrl != null || deleteUrl != null) {
+            user.setAvatarUrl(null);
+            user.setAvatarDeleteUrl(null);
+            user.setUpdatedAt(LocalDateTime.now());
+            userRepository.save(user);
+        }
+
+        if (deleteUrl != null && !isAvatarShared(avatarUrl, user.getId())) {
+            avatarStorageService.deleteAvatar(deleteUrl);
+        }
+
+        return userMapper.toProfileDetail(account, user);
     }
 
     @Override
@@ -182,6 +237,17 @@ public class UserServiceImpl implements UserService {
 
     private String normalizeOptional(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private boolean isAvatarShared(String avatarUrl, Long userId) {
+        if (avatarUrl == null) {
+            return false;
+        }
+        boolean shared = userRepository.existsByAvatarUrlAndIdNot(avatarUrl, userId);
+        if (shared) {
+            logger.info("[Avatar] Ảnh {} vẫn còn tài khoản khác sử dụng — không xoá khỏi ImgBB", avatarUrl);
+        }
+        return shared;
     }
 
     private AppException sessionInvalid() {
