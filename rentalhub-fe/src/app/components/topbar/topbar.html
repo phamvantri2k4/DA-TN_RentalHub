@@ -1,0 +1,38 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" routerLink="/" aria-label="RentalHub — trang chủ">
+      <span class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M10 21v-6h4v6" />
+        </svg>
+      </span>
+      <span class="logo-text">RentalHub</span>
+    </a>
+
+    @if (user) {
+    <div class="topbar-user">
+      <a class="user-chip" routerLink="/profile" title="Xem thông tin cá nhân">
+        <span class="avatar">{{ initials }}</span>
+        <span class="user-chip-info">
+          <strong>{{ user.fullName }}</strong>
+          <small>{{ roleLabel }}</small>
+        </span>
+        <svg class="chip-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </a>
+
+      <button type="button" class="btn-outline logout-btn" (click)="logout()" [disabled]="loggingOut">
+        <span>Đăng xuất</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="m16 17 5-5-5-5" />
+          <path d="M21 12H9" />
+        </svg>
+      </button>
+    </div>
+    }
+  </div>
+</header>

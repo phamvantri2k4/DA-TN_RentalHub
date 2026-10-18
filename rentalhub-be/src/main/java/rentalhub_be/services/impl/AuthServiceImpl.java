@@ -27,12 +27,12 @@ import rentalhub_be.entities.Account;
 import rentalhub_be.entities.RefreshToken;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.AuthMapper;
-import rentalhub_be.repository.AccountRepository;
 import rentalhub_be.repository.RefreshTokenRepository;
-import rentalhub_be.repository.UserRepository;
+import rentalhub_be.services.AccountService;
 import rentalhub_be.services.AuthService;
 import rentalhub_be.services.EmailService;
 import rentalhub_be.services.OtpService;
+import rentalhub_be.services.UserService;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -41,20 +41,20 @@ public class AuthServiceImpl implements AuthService {
     private static final String DUMMY_PASSWORD_HASH = "$2a$10$604iDUoB0zNjFw63h6xMZOl33o7Nk7CUek/dHOVZw9TksvPZlx9Mq";
 
     private final PasswordEncoder passwordEncoder;
-    private final AccountRepository accountRepository;
-    private final UserRepository userRepository;
+    private final AccountService accountService;
+    private final UserService userService;
     private final EmailService emailService;
     private final AuthMapper authMapper;
     private final OtpService otpService;
     private final JwtService jwtService;
     private final RefreshTokenRepository refreshTokenRepository;
 
-    public AuthServiceImpl(PasswordEncoder passwordEncoder, AccountRepository accountRepository,
-            UserRepository userRepository, EmailService emailService, AuthMapper authMapper,
-            OtpService otpService, JwtService jwtService, RefreshTokenRepository refreshTokenRepository) {
+    public AuthServiceImpl(PasswordEncoder passwordEncoder, AccountService accountService, UserService userService,
+            EmailService emailService, AuthMapper authMapper, OtpService otpService, JwtService jwtService,
+            RefreshTokenRepository refreshTokenRepository) {
         this.passwordEncoder = passwordEncoder;
-        this.accountRepository = accountRepository;
-        this.userRepository = userRepository;
+        this.accountService = accountService;
+        this.userService = userService;
         this.emailService = emailService;
         this.authMapper = authMapper;
         this.otpService = otpService;
@@ -89,9 +89,9 @@ public class AuthServiceImpl implements AuthService {
         ensureUnique(payload.username(), payload.email(), payload.phone());
 
         Account account = authMapper.toAccount(payload);
-        Account savedAccount = accountRepository.save(account);
+        Account savedAccount = accountService.save(account);
         User user = authMapper.toUser(payload, savedAccount);
-        userRepository.save(user);
+        userService.save(user);
 
         otpService.consume(dto.getTempToken());
     }
@@ -110,7 +110,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public OtpChallengeResponse forgotPassword(ForgotPasswordRequest dto) {
         String email = dto.getEmail().trim();
-        User user = userRepository.findByEmail(email)
+        User user = userService.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_EMAIL_NOT_FOUND,
                         "Email chưa được đăng ký trong hệ thống.", HttpStatus.NOT_FOUND));
 
@@ -153,13 +153,13 @@ public class AuthServiceImpl implements AuthService {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
                     "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
         }
-        Account account = accountRepository.findById(payload.accountId())
+        Account account = accountService.findById(payload.accountId())
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
                         "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST));
 
         account.setPasswordHash(passwordEncoder.encode(dto.getNewPassword()));
         account.setUpdatedAt(LocalDateTime.now());
-        accountRepository.save(account);
+        accountService.save(account);
         refreshTokenRepository.deleteByAccountId(account.getId());
         otpService.consume(dto.getTempToken());
     }
@@ -173,8 +173,8 @@ public class AuthServiceImpl implements AuthService {
                     HttpStatus.BAD_REQUEST);
         }
         String identifier = dto.getIdentifier().trim();
-        Account account = accountRepository.findByUsername(identifier)
-                .orElseGet(() -> userRepository.findByEmail(identifier).map(User::getAccount).orElse(null));
+        Account account = accountService.findByUsername(identifier)
+                .orElseGet(() -> userService.findByEmail(identifier).map(User::getAccount).orElse(null));
         if (account == null) {
             passwordEncoder.matches(dto.getPassword(), DUMMY_PASSWORD_HASH);
             throw invalidCredentials();
@@ -190,7 +190,7 @@ public class AuthServiceImpl implements AuthService {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
                     "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
         }
-        User user = userRepository.findByAccountId(account.getId()).orElse(null);
+        User user = userService.findByAccountId(account.getId()).orElse(null);
         if (user == null) {
             throw invalidCredentials();
         }
@@ -232,7 +232,7 @@ public class AuthServiceImpl implements AuthService {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
                     "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
         }
-        User user = userRepository.findByAccountId(account.getId()).orElse(null);
+        User user = userService.findByAccountId(account.getId()).orElse(null);
         if (user == null) {
             throw new AppException(ErrorCode.AUTH_REFRESH_TOKEN_NOT_FOUND,
                     "Refresh token không hợp lệ hoặc không tồn tại. Vui lòng đăng nhập lại.",
@@ -257,11 +257,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public UserProfile me(Long accountId) {
-        Account account = accountRepository.findById(accountId)
-                .filter(found -> "ACTIVE".equals(found.getStatus()))
-                .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
-                        "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
-        User user = userRepository.findByAccountId(accountId)
+        Account account = accountService.getActiveAccount(accountId);
+        User user = userService.findByAccountId(accountId)
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
                         "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
         return toProfile(account, user);
@@ -278,13 +275,13 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private void ensureUnique(String username, String email, String phone) {
-        if (accountRepository.existsByUsername(username)) {
+        if (accountService.existsByUsername(username)) {
             throw new AppException(ErrorCode.AUTH_USERNAME_EXISTS, "Username đã tồn tại", HttpStatus.CONFLICT);
         }
-        if (userRepository.existsByEmail(email)) {
+        if (userService.existsByEmail(email)) {
             throw new AppException(ErrorCode.AUTH_EMAIL_EXISTS, "Email đã tồn tại", HttpStatus.CONFLICT);
         }
-        if (phone != null && userRepository.existsByPhone(phone)) {
+        if (phone != null && userService.existsByPhone(phone)) {
             throw new AppException(ErrorCode.AUTH_PHONE_EXISTS, "Số điện thoại đã tồn tại", HttpStatus.CONFLICT);
         }
     }

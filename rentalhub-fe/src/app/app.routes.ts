@@ -24,5 +24,11 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/forgot-password/forgot-password').then((m) => m.ForgotPasswordComponent),
     title: 'RentalHub — Quên mật khẩu'
   },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () => import('./profile/view-profile/view-profile').then((m) => m.ViewProfileComponent),
+    title: 'RentalHub — Thông tin cá nhân'
+  },
   { path: '**', redirectTo: 'auth/login' }
 ];
