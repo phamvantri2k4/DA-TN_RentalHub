@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.config.JwtService;
+import rentalhub_be.dto.auth.ChangePasswordRequest;
 import rentalhub_be.dto.auth.ForgotPasswordRequest;
 import rentalhub_be.dto.auth.LoginRequest;
 import rentalhub_be.dto.auth.LoginResponse;
@@ -19,6 +20,7 @@ import rentalhub_be.dto.auth.RefreshTokenRequest;
 import rentalhub_be.dto.auth.RegisterRequest;
 import rentalhub_be.dto.auth.ResetPasswordRequest;
 import rentalhub_be.dto.auth.UserProfile;
+import rentalhub_be.dto.otp.ChangePasswordPayload;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
 import rentalhub_be.dto.otp.RegisterPayload;
@@ -162,6 +164,69 @@ public class AuthServiceImpl implements AuthService {
         accountService.save(account);
         refreshTokenRepository.deleteByAccountId(account.getId());
         otpService.consume(dto.getTempToken());
+    }
+
+    @Override
+    public OtpChallengeResponse changePassword(Long accountId, ChangePasswordRequest dto) {
+        if (dto.getNewPassword().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new AppException(ErrorCode.AUTH_PASSWORD_TOO_LONG,
+                    "Mật khẩu quá dài. Vui lòng chọn mật khẩu ngắn hơn (tối đa 72 bytes, ký tự tiếng Việt chiếm 2-3 bytes).",
+                    HttpStatus.BAD_REQUEST);
+        }
+        Account account = accountService.getActiveAccount(accountId);
+        if (dto.getCurrentPassword().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES
+                || !passwordEncoder.matches(dto.getCurrentPassword(), account.getPasswordHash())) {
+            throw new AppException(ErrorCode.AUTH_PASSWORD_INCORRECT,
+                    "Mật khẩu hiện tại không đúng.", HttpStatus.BAD_REQUEST);
+        }
+        if (passwordEncoder.matches(dto.getNewPassword(), account.getPasswordHash())) {
+            throw new AppException(ErrorCode.AUTH_PASSWORD_UNCHANGED,
+                    "Mật khẩu mới không được trùng với mật khẩu hiện tại.", HttpStatus.BAD_REQUEST);
+        }
+        User user = userService.findByAccountId(accountId)
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
+                        "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
+
+        OtpSession session = otpService.issue(OtpPurpose.CHANGE_PASSWORD, user.getEmail(),
+                new ChangePasswordPayload(account.getId(), passwordEncoder.encode(dto.getNewPassword())));
+        emailService.sendOtpEmail(user.getEmail(), session.otpCode(), "Mã OTP Đổi Mật Khẩu");
+
+        return new OtpChallengeResponse(session.tempToken());
+    }
+
+    @Override
+    @Transactional
+    public void verifyChangePasswordOtp(OtpVerifyRequest dto) {
+        ChangePasswordPayload payload = (ChangePasswordPayload) otpService.verify(OtpPurpose.CHANGE_PASSWORD,
+                dto.getTempToken(), dto.getOtpCode(), "Vui lòng thực hiện lại thao tác đổi mật khẩu.");
+        if (payload == null || payload.accountId() == null || payload.encodedPassword() == null) {
+            throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
+                    "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
+        }
+        Account account = accountService.findById(payload.accountId())
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
+                        "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST));
+
+        account.setPasswordHash(payload.encodedPassword());
+        account.setUpdatedAt(LocalDateTime.now());
+        accountService.save(account);
+        refreshTokenRepository.deleteByAccountId(account.getId());
+        otpService.consume(dto.getTempToken());
+    }
+
+    @Override
+    public OtpChallengeResponse resendChangePasswordOtp(Long accountId) {
+        User user = userService.findByAccountId(accountId)
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
+                        "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
+        OtpSession session = otpService.findFirst(OtpPurpose.CHANGE_PASSWORD, user.getEmail())
+                .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_NOT_FOUND,
+                        "Không tìm thấy phiên đổi mật khẩu cho tài khoản này. Vui lòng thực hiện lại thao tác đổi mật khẩu.",
+                        HttpStatus.NOT_FOUND));
+        String otpCode = otpService.resend(OtpPurpose.CHANGE_PASSWORD, session.tempToken());
+
+        emailService.sendOtpEmail(user.getEmail(), otpCode, "Mã OTP Đổi Mật Khẩu (Gửi lại)");
+        return new OtpChallengeResponse(session.tempToken());
     }
 
     @Override

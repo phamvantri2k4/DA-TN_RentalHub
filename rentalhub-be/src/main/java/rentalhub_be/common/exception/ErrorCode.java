@@ -10,6 +10,8 @@ public final class ErrorCode {
     public static final String AUTH_EMAIL_NOT_FOUND = "AUTH_EMAIL_NOT_FOUND";
     public static final String AUTH_PHONE_EXISTS = "AUTH_PHONE_EXISTS";
     public static final String AUTH_PASSWORD_TOO_LONG = "AUTH_PASSWORD_TOO_LONG";
+    public static final String AUTH_PASSWORD_INCORRECT = "AUTH_PASSWORD_INCORRECT";
+    public static final String AUTH_PASSWORD_UNCHANGED = "AUTH_PASSWORD_UNCHANGED";
     public static final String AUTH_INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS";
     public static final String AUTH_ACCOUNT_LOCKED = "AUTH_ACCOUNT_LOCKED";
     public static final String AUTH_ACCOUNT_INACTIVE = "AUTH_ACCOUNT_INACTIVE";

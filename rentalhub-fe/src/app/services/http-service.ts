@@ -4,6 +4,7 @@ import { Observable, timeout } from 'rxjs';
 
 import {
   ApiSuccess,
+  ChangePasswordRequest,
   ForgotPasswordRequest,
   LoginData,
   LoginRequest,
@@ -149,6 +150,24 @@ export class HttpService {
   resetPassword(payload: ResetPasswordRequest): Observable<ApiSuccess<void>> {
     return this.http
       .post<ApiSuccess<void>>(`${this.API_BASE}/auth/reset-password`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  changePassword(payload: ChangePasswordRequest): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http
+      .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/auth/change-password`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  verifyChangePasswordOtp(payload: VerifyOtpRequest): Observable<ApiSuccess<void>> {
+    return this.http
+      .post<ApiSuccess<void>>(`${this.API_BASE}/auth/change-password/verify`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  resendChangePasswordOtp(): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http
+      .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/auth/change-password/resend`, null, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

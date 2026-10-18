@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
+import rentalhub_be.dto.auth.ChangePasswordRequest;
 import rentalhub_be.dto.auth.ForgotPasswordRequest;
 import rentalhub_be.dto.auth.LoginRequest;
 import rentalhub_be.dto.auth.LoginResponse;
@@ -108,5 +109,29 @@ public class AuthController {
         authService.resetPassword(request);
         return ResponseEntity.ok(SuccessResponse.ok(
                 "Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.", null));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<SuccessResponse<OtpChallengeResponse>> changePassword(Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        OtpChallengeResponse result = authService.changePassword(principal.accountId(), request);
+        return ResponseEntity.ok(SuccessResponse.ok("OTP đổi mật khẩu đã được gửi đến email của bạn", result));
+    }
+
+    @PostMapping("/change-password/verify")
+    public ResponseEntity<SuccessResponse<Void>> verifyChangePasswordOtp(
+            @Valid @RequestBody OtpVerifyRequest request) {
+        authService.verifyChangePasswordOtp(request);
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.", null));
+    }
+
+    @PostMapping("/change-password/resend")
+    public ResponseEntity<SuccessResponse<OtpChallengeResponse>> resendChangePasswordOtp(
+            Authentication authentication) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        OtpChallengeResponse result = authService.resendChangePasswordOtp(principal.accountId());
+        return ResponseEntity.ok(SuccessResponse.ok("OTP mới đã được gửi đến email", result));
     }
 }

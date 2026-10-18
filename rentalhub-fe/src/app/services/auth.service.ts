@@ -3,6 +3,7 @@ import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay,
 
 import {
   ApiSuccess,
+  ChangePasswordRequest,
   ForgotPasswordRequest,
   LoginData,
   LoginRequest,
@@ -73,6 +74,18 @@ export class AuthService {
 
   resetPassword(payload: ResetPasswordRequest): Observable<ApiSuccess<void>> {
     return this.http.resetPassword(payload);
+  }
+
+  changePassword(payload: ChangePasswordRequest): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http.changePassword(payload);
+  }
+
+  verifyChangePasswordOtp(payload: VerifyOtpRequest): Observable<ApiSuccess<void>> {
+    return this.http.verifyChangePasswordOtp(payload);
+  }
+
+  resendChangePasswordOtp(): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http.resendChangePasswordOtp();
   }
 
   /**

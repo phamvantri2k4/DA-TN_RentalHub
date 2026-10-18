@@ -19,6 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.otp.ChangeEmailPayload;
+import rentalhub_be.dto.otp.ChangePasswordPayload;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
 import rentalhub_be.dto.otp.RegisterPayload;
@@ -212,6 +213,7 @@ public class OtpServiceImpl implements OtpService {
                 case REGISTER -> objectMapper.readValue(token.getPayload(), RegisterPayload.class);
                 case RESET_PASSWORD -> objectMapper.readValue(token.getPayload(), ResetPasswordPayload.class);
                 case EMAIL_CHANGE -> objectMapper.readValue(token.getPayload(), ChangeEmailPayload.class);
+                case CHANGE_PASSWORD -> objectMapper.readValue(token.getPayload(), ChangePasswordPayload.class);
             };
         } catch (JacksonException exception) {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
