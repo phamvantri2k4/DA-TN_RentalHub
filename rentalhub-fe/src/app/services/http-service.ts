@@ -16,7 +16,7 @@ import {
   UserProfile,
   VerifyOtpRequest
 } from '../models/auth.model';
-import { UserProfileDetail } from '../models/user.model';
+import { PatchProfileRequest, UpdateProfileResponse, UserProfileDetail } from '../models/user.model';
 
 @Injectable({
   providedIn: 'root'
@@ -69,6 +69,24 @@ export class HttpService {
   myProfile(): Observable<ApiSuccess<UserProfileDetail>> {
     return this.http
       .get<ApiSuccess<UserProfileDetail>>(`${this.API_BASE}/users/me`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  updateMyProfile(payload: PatchProfileRequest): Observable<ApiSuccess<UpdateProfileResponse>> {
+    return this.http
+      .patch<ApiSuccess<UpdateProfileResponse>>(`${this.API_BASE}/users/me`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  verifyEmailChange(payload: VerifyOtpRequest): Observable<ApiSuccess<UserProfileDetail>> {
+    return this.http
+      .post<ApiSuccess<UserProfileDetail>>(`${this.API_BASE}/users/me/email-change/verify`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  resendEmailChangeOtp(payload: ResendOtpRequest): Observable<ApiSuccess<OtpChallengeData>> {
+    return this.http
+      .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/users/me/email-change/resend`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 

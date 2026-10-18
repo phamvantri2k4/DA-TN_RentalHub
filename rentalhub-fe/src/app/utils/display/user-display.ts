@@ -1,4 +1,4 @@
-import { UserRole, UserStatus } from '../models/user.model';
+import { UserRole, UserStatus } from '../../models/user.model';
 
 /** Chữ cái đầu (họ + tên) — dùng cho avatar chữ. */
 export function initialsOf(fullName: string): string {

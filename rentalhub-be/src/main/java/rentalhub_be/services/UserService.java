@@ -1,12 +1,22 @@
 package rentalhub_be.services;
 
 import java.util.Optional;
+import rentalhub_be.dto.auth.OtpChallengeResponse;
+import rentalhub_be.dto.auth.OtpVerifyRequest;
+import rentalhub_be.dto.user.PatchProfileRequest;
+import rentalhub_be.dto.user.UpdateProfileResponse;
 import rentalhub_be.dto.user.UserProfileDetail;
 import rentalhub_be.entities.User;
 
 public interface UserService {
 
     UserProfileDetail getMyProfile(Long accountId);
+
+    UpdateProfileResponse updateMyProfile(Long accountId, PatchProfileRequest request);
+
+    UserProfileDetail verifyEmailChange(Long accountId, OtpVerifyRequest request);
+
+    OtpChallengeResponse resendEmailChangeOtp(Long accountId, String email);
 
     Optional<User> findByEmail(String email);
 

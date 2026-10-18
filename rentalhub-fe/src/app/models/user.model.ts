@@ -17,3 +17,22 @@ export interface UserProfileDetail {
   createdAt: string;
   updatedAt: string | null;
 }
+
+/** Payload PATCH /api/users/me — chỉ gửi trường thay đổi; chuỗi rỗng để xoá phone/address. */
+export interface PatchProfileRequest {
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+}
+
+/** Thử thách OTP khi đổi email — email mới chỉ được ghi nhận sau khi xác thực thành công. */
+export interface EmailChangeChallenge {
+  tempToken: string;
+  pendingEmail: string;
+}
+
+export interface UpdateProfileResponse {
+  profile: UserProfileDetail;
+  emailChange: EmailChangeChallenge | null;
+}

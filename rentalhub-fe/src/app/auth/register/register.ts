@@ -6,6 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
 import { ApiError, RegisterRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
+import { ResendCooldown } from '../../utils/form/resend-cooldown';
+import { isValidEmail, isValidPhone } from '../../utils/form/validators';
 
 type RegisterStep = 'form' | 'otp' | 'success';
 type RoleChoice = 'RENTER' | 'OWNER';
@@ -43,8 +45,10 @@ export class RegisterComponent implements OnDestroy {
   otpError = '';
   otpNotice = '';
   sessionDead = false;
-  resendCooldown = 0;
-  private resendTimer?: ReturnType<typeof setInterval>;
+  private readonly cooldown = new ResendCooldown(
+    RegisterComponent.RESEND_COOLDOWN_SECONDS,
+    () => this.cdr.markForCheck()
+  );
 
   successName = '';
   successInitials = '';
@@ -111,9 +115,9 @@ export class RegisterComponent implements OnDestroy {
       errors['username'] = 'Tên đăng nhập phải từ 3 đến 100 ký tự';
 
     if (!email) errors['email'] = 'Vui lòng nhập email';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors['email'] = 'Email không đúng định dạng';
+    else if (!isValidEmail(email)) errors['email'] = 'Email không đúng định dạng';
 
-    if (phone && !/^[0-9]{10,15}$/.test(phone)) errors['phone'] = 'Số điện thoại phải gồm 10 đến 15 chữ số';
+    if (phone && !isValidPhone(phone)) errors['phone'] = 'Số điện thoại phải gồm 10 đến 15 chữ số';
 
     if (!this.form.password) errors['password'] = 'Vui lòng nhập mật khẩu';
     else if (this.form.password.length < 8) errors['password'] = 'Mật khẩu phải có tối thiểu 8 ký tự';
@@ -293,21 +297,11 @@ export class RegisterComponent implements OnDestroy {
   }
 
   private startResendCooldown(): void {
-    this.stopResendTimer();
-    this.resendCooldown = RegisterComponent.RESEND_COOLDOWN_SECONDS;
-    this.resendTimer = setInterval(() => {
-      this.resendCooldown -= 1;
-      if (this.resendCooldown <= 0) this.stopResendTimer();
-      this.cdr.markForCheck();
-    }, 1000);
+    this.cooldown.start();
   }
 
   private stopResendTimer(): void {
-    if (this.resendTimer) {
-      clearInterval(this.resendTimer);
-      this.resendTimer = undefined;
-    }
-    this.resendCooldown = 0;
+    this.cooldown.stop();
   }
 
   private prepareSuccessInfo(): void {
@@ -323,6 +317,10 @@ export class RegisterComponent implements OnDestroy {
           ? words[0].charAt(0)
           : words[0].charAt(0) + words[words.length - 1].charAt(0);
     this.successInitials = initials.toUpperCase();
+  }
+
+  get resendCooldown(): number {
+    return this.cooldown.seconds;
   }
 
   get roleLabel(): string {

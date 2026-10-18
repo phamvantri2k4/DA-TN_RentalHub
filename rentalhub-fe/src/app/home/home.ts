@@ -6,7 +6,7 @@ import { TopbarComponent } from '../components/topbar/topbar';
 import { ApiError, LoginData, UserProfile } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
 import { HttpService } from '../services/http-service';
-import { initialsOf, roleLabelOf } from '../utils/user-display';
+import { initialsOf, roleLabelOf } from '../utils/display/user-display';
 
 @Component({
   selector: 'app-home',

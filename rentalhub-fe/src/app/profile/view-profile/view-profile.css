@@ -123,6 +123,46 @@
   height: 13px;
 }
 
+/* ---------- Success notice ---------- */
+
+.page-alert {
+  margin: 0;
+}
+
+/* ---------- Hero actions ---------- */
+
+.hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.hero-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  background: var(--rh-primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -8px rgba(15, 118, 110, 0.45);
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.hero-edit:hover {
+  background: var(--rh-primary-dark);
+  box-shadow: 0 8px 20px -8px rgba(15, 118, 110, 0.5);
+}
+
+.hero-edit svg {
+  width: 14px;
+  height: 14px;
+}
+
 /* ---------- Status badge (tokens đồng bộ với home) ---------- */
 
 .status-badge {
@@ -190,6 +230,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px 26px;
+}
+
+/* Hàng địa chỉ trải hết chiều ngang để không xuống dòng lệch so với cột bên cạnh. */
+.details-grid .address-row {
+  grid-column: 1 / -1;
 }
 
 .group-head {
@@ -296,6 +341,11 @@
   color: #8b9992;
 }
 
+.details-foot .foot-sep {
+  margin: 0 5px;
+  color: #c3cec9;
+}
+
 /* ---------- Loading / error states ---------- */
 
 .state-card {
@@ -388,6 +438,12 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
+  }
+
+  .hero-side {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
   }
 
   .avatar-hero {
