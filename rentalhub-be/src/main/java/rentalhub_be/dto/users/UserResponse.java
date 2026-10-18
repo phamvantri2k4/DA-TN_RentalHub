@@ -14,5 +14,6 @@ public record UserResponse(
         String address,
         String avatarUrl,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt,
+        LocalDateTime emailVerifiedAt) {
 }

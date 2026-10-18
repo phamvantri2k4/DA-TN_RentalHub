@@ -1,6 +1,6 @@
 package rentalhub_be.dto.otp;
 
-public record RegisterPayload(
+public record AccountCreationPayload(
         String username,
         String fullName,
         String email,

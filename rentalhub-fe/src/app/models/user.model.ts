@@ -16,6 +16,7 @@ export interface UserProfileDetail {
   avatarUrl: string | null;
   createdAt: string;
   updatedAt: string | null;
+  emailVerifiedAt: string | null;
 }
 
 /** Payload PATCH /api/users/me — chỉ gửi trường thay đổi; chuỗi rỗng để xoá phone/address. */
@@ -48,6 +49,7 @@ export interface UserSummary {
   status: UserStatus;
   avatarUrl: string | null;
   createdAt: string;
+  emailVerifiedAt: string | null;
 }
 
 export interface UserListQuery {
@@ -56,4 +58,13 @@ export interface UserListQuery {
   keyword?: string;
   role?: UserRole | '';
   status?: UserStatus | '';
+}
+
+export interface CreateUserRequest {
+  username: string;
+  password: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  role: UserRole;
 }
