@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.User;
-import rentalhub_be.repository.AccountRepository;
-import rentalhub_be.repository.UserRepository;
+import rentalhub_be.services.AccountService;
+import rentalhub_be.services.UserService;
 
 @Component
 @Order(2)
@@ -20,20 +20,20 @@ public class DataInitializer implements ApplicationRunner {
 
     private static final Logger logger = LoggerFactory.getLogger(DataInitializer.class);
 
-    private final AccountRepository accountRepository;
-    private final UserRepository userRepository;
+    private final AccountService accountService;
+    private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final String adminUsername;
     private final String adminEmail;
     private final String adminPassword;
 
-    public DataInitializer(AccountRepository accountRepository, UserRepository userRepository,
+    public DataInitializer(AccountService accountService, UserService userService,
             PasswordEncoder passwordEncoder,
             @Value("${app.admin.username:}") String adminUsername,
             @Value("${app.admin.email:}") String adminEmail,
             @Value("${app.admin.password:}") String adminPassword) {
-        this.accountRepository = accountRepository;
-        this.userRepository = userRepository;
+        this.accountService = accountService;
+        this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.adminUsername = adminUsername;
         this.adminEmail = adminEmail;
@@ -43,15 +43,15 @@ public class DataInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (accountRepository.findFirstByRole("ADMIN").isPresent()) {
+        if (accountService.existsByRole("ADMIN")) {
             logger.info("Tài khoản ADMIN đã tồn tại, bỏ qua khởi tạo.");
             return;
         }
-        if (accountRepository.existsByUsername(adminUsername)) {
+        if (accountService.existsByUsername(adminUsername)) {
             logger.warn("Username '{}' đã tồn tại, không tạo tài khoản ADMIN.", adminUsername);
             return;
         }
-        if (userRepository.existsByEmail(adminEmail)) {
+        if (userService.existsByEmail(adminEmail)) {
             logger.warn("Email '{}' đã tồn tại, không tạo tài khoản ADMIN.", adminEmail);
             return;
         }
@@ -61,13 +61,13 @@ public class DataInitializer implements ApplicationRunner {
         account.setPasswordHash(passwordEncoder.encode(adminPassword));
         account.setRole("ADMIN");
         account.setStatus("ACTIVE");
-        Account savedAccount = accountRepository.save(account);
+        Account savedAccount = accountService.save(account);
 
         User user = new User();
         user.setAccount(savedAccount);
         user.setFullName("Quản trị viên");
         user.setEmail(adminEmail);
-        userRepository.save(user);
+        userService.save(user);
 
         logger.info("Đã tạo tài khoản ADMIN '{}'.", adminUsername);
     }

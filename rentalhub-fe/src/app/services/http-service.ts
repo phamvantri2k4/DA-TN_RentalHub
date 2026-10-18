@@ -16,6 +16,7 @@ import {
   UserProfile,
   VerifyOtpRequest
 } from '../models/auth.model';
+import { UserProfileDetail } from '../models/user.model';
 
 @Injectable({
   providedIn: 'root'
@@ -62,6 +63,12 @@ export class HttpService {
   me(): Observable<ApiSuccess<UserProfile>> {
     return this.http
       .get<ApiSuccess<UserProfile>>(`${this.API_BASE}/auth/me`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  myProfile(): Observable<ApiSuccess<UserProfileDetail>> {
+    return this.http
+      .get<ApiSuccess<UserProfileDetail>>(`${this.API_BASE}/users/me`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 

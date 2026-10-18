@@ -1,14 +1,16 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
+import { TopbarComponent } from '../components/topbar/topbar';
 import { ApiError, LoginData, UserProfile } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
 import { HttpService } from '../services/http-service';
+import { initialsOf, roleLabelOf } from '../utils/user-display';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [TopbarComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
@@ -25,8 +27,6 @@ export class HomeComponent implements OnInit {
   checkingSession = false;
   sessionCheckMessage = '';
   sessionCheckError = false;
-
-  loggingOut = false;
 
   constructor(
     private auth: AuthService,
@@ -72,16 +72,6 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  logout(): void {
-    if (this.loggingOut) return;
-
-    this.loggingOut = true;
-
-    // Phiên cục bộ được xoá đồng bộ trong auth.logout(); phần thu hồi token trên server chạy nền.
-    this.auth.logout().subscribe();
-    void this.router.navigate(['/auth/login']);
-  }
-
   private loadSession(): void {
     this.session = this.auth.getSession();
 
@@ -103,30 +93,12 @@ export class HomeComponent implements OnInit {
   }
 }
 
-function initialsOf(fullName: string): string {
-  const words = fullName.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '';
-  if (words.length === 1) return words[0].charAt(0).toUpperCase();
-  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
-}
-
 function greetingNameOf(fullName: string, role: UserProfile['role']): string {
   const trimmed = fullName.trim();
   if (role === 'ADMIN') return trimmed;
 
   const parts = trimmed.split(/\s+/).filter(Boolean);
   return parts.length > 1 ? parts.slice(1).join(' ') : (parts[0] ?? trimmed);
-}
-
-function roleLabelOf(role: UserProfile['role']): string {
-  switch (role) {
-    case 'OWNER':
-      return 'Chủ cho thuê';
-    case 'ADMIN':
-      return 'Quản trị viên';
-    default:
-      return 'Người thuê';
-  }
 }
 
 function formatMinutes(seconds: number): string {
