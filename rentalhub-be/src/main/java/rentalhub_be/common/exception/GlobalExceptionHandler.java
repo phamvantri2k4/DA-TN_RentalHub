@@ -8,6 +8,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,6 +27,16 @@ public class GlobalExceptionHandler {
         ErrorResponse body = new ErrorResponse(status.value(), status.getReasonPhrase(),
                 exception.getErrorCode(), exception.getMessage());
         return ResponseEntity.status(status).body(body);
+    }
+
+    public static ErrorResponse forbiddenBody() {
+        return new ErrorResponse(HttpStatus.FORBIDDEN.value(), "Bị từ chối", ErrorCode.AUTH_FORBIDDEN,
+                "Bạn không có quyền truy cập chức năng này.");
+    }
+
+    @ExceptionHandler(AuthorizationDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAuthorizationDenied(AuthorizationDeniedException exception) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(forbiddenBody());
     }
 
     @ExceptionHandler(BindException.class)

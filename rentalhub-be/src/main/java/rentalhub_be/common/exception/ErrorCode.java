@@ -16,6 +16,7 @@ public final class ErrorCode {
     public static final String AUTH_ACCOUNT_LOCKED = "AUTH_ACCOUNT_LOCKED";
     public static final String AUTH_ACCOUNT_INACTIVE = "AUTH_ACCOUNT_INACTIVE";
     public static final String AUTH_UNAUTHORIZED = "AUTH_UNAUTHORIZED";
+    public static final String AUTH_FORBIDDEN = "AUTH_FORBIDDEN";
     public static final String AUTH_TOKEN_INVALID = "AUTH_TOKEN_INVALID";
     public static final String AUTH_TOKEN_EXPIRED = "AUTH_TOKEN_EXPIRED";
     public static final String AUTH_REFRESH_TOKEN_NOT_FOUND = "AUTH_REFRESH_TOKEN_NOT_FOUND";

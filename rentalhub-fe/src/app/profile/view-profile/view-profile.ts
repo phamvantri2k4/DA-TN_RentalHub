@@ -3,7 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
-import { TopbarComponent } from '../../components/topbar/topbar';
 import { UserProfile } from '../../models/auth.model';
 import { UserProfileDetail } from '../../models/user.model';
 import { AuthService } from '../../services/auth.service';
@@ -14,7 +13,7 @@ import { roleLabelOf, statusLabelOf } from '../../utils/display/user-display';
 
 @Component({
   selector: 'app-view-profile',
-  imports: [TopbarComponent, RouterLink, AvatarComponent],
+  imports: [RouterLink, AvatarComponent],
   templateUrl: './view-profile.html',
   styleUrl: './view-profile.css'
 })

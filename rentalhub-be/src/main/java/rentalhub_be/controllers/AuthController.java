@@ -22,7 +22,7 @@ import rentalhub_be.dto.auth.RefreshResponse;
 import rentalhub_be.dto.auth.RefreshTokenRequest;
 import rentalhub_be.dto.auth.ResendOtpRequest;
 import rentalhub_be.dto.auth.ResetPasswordRequest;
-import rentalhub_be.dto.auth.UserProfile;
+import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.services.AuthService;
 
 @RestController
@@ -42,7 +42,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<SuccessResponse<UserProfile>> me(Authentication authentication) {
+    public ResponseEntity<SuccessResponse<UserResponse>> me(Authentication authentication) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         return ResponseEntity.ok(SuccessResponse.ok(authService.me(principal.accountId())));
     }
@@ -78,7 +78,7 @@ public class AuthController {
     @PostMapping("/resend-registration-otp")
     public ResponseEntity<SuccessResponse<OtpChallengeResponse>> resendRegistrationOtp(
             @Valid @RequestBody ResendOtpRequest request) {
-        OtpChallengeResponse result = authService.resendRegistrationOtp(request.getEmail());
+        OtpChallengeResponse result = authService.resendRegistrationOtp(request.email());
         return ResponseEntity.ok(SuccessResponse.ok("OTP mới đã được gửi đến email", result));
     }
 
@@ -99,7 +99,7 @@ public class AuthController {
     @PostMapping("/resend-reset-otp")
     public ResponseEntity<SuccessResponse<OtpChallengeResponse>> resendResetOtp(
             @Valid @RequestBody ResendOtpRequest request) {
-        OtpChallengeResponse result = authService.resendPasswordResetOtp(request.getEmail());
+        OtpChallengeResponse result = authService.resendPasswordResetOtp(request.email());
         return ResponseEntity.ok(SuccessResponse.ok("OTP mới đã được gửi đến email", result));
     }
 

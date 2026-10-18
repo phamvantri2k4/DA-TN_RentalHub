@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
-import { TopbarComponent } from '../../components/topbar/topbar';
 import { ApiError, UserProfile } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
 import { ResendCooldown } from '../../utils/form/resend-cooldown';
@@ -15,7 +14,7 @@ type ChangePasswordStep = 'form' | 'otp' | 'done';
 
 @Component({
   selector: 'app-change-password',
-  imports: [FormsModule, RouterLink, AvatarComponent, OtpVerifyComponent, TopbarComponent],
+  imports: [FormsModule, RouterLink, AvatarComponent, OtpVerifyComponent],
   templateUrl: './change-password.html',
   styleUrl: './change-password.css'
 })

@@ -1,25 +1,22 @@
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" routerLink="/" aria-label="RentalHub — trang chủ">
-      <span class="logo-mark">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 10.5 12 3l9 7.5" />
-          <path d="M5 9.5V21h14V9.5" />
-          <path d="M10 21v-6h4v6" />
-        </svg>
-      </span>
-      <span class="logo-text">RentalHub</span>
-    </a>
-
     @if (user) {
+    <button type="button" class="nav-toggle" (click)="sidebarToggle.emit()" aria-label="Mở menu chức năng">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 6h16" />
+        <path d="M4 12h16" />
+        <path d="M4 18h16" />
+      </svg>
+    </button>
+
     <div class="topbar-user">
       <button
         type="button"
         class="user-chip"
-        [class.open]="menuOpen"
-        (click)="toggleMenu()"
+        [class.open]="userMenuOpen"
+        (click)="toggleUserMenu()"
         aria-haspopup="menu"
-        [attr.aria-expanded]="menuOpen"
+        [attr.aria-expanded]="userMenuOpen"
       >
         <app-avatar [imageUrl]="user.avatarUrl" [name]="user.fullName" [size]="34" />
         <span class="user-chip-info">
@@ -31,35 +28,8 @@
         </svg>
       </button>
 
-      @if (menuOpen) {
-      <div class="user-menu" role="menu">
-        <a class="menu-item" role="menuitem" routerLink="/profile" (click)="closeMenu()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-          <span>Hồ sơ cá nhân</span>
-        </a>
-
-        <a class="menu-item" role="menuitem" routerLink="/profile/change-password" (click)="closeMenu()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
-            <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
-          </svg>
-          <span>Đổi mật khẩu</span>
-        </a>
-
-        <div class="menu-sep" role="separator"></div>
-
-        <button type="button" class="menu-item menu-logout" role="menuitem" (click)="logout()" [disabled]="loggingOut">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <path d="m16 17 5-5-5-5" />
-            <path d="M21 12H9" />
-          </svg>
-          <span>Đăng xuất</span>
-        </button>
-      </div>
+      @if (userMenuOpen) {
+      <app-user-menu (click)="closeUserMenu()" />
       }
     </div>
     }

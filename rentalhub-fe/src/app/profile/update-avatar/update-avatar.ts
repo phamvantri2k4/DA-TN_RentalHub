@@ -3,7 +3,6 @@ import { HttpErrorResponse, HttpEvent, HttpEventType } from '@angular/common/htt
 import { Router, RouterLink } from '@angular/router';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
-import { TopbarComponent } from '../../components/topbar/topbar';
 import { ApiError, ApiSuccess, UserProfile } from '../../models/auth.model';
 import { UserProfileDetail } from '../../models/user.model';
 import { AuthService } from '../../services/auth.service';
@@ -19,7 +18,7 @@ const SUPPORTED_EXTENSIONS = ['.jpg', '.jpeg', '.png'];
 
 @Component({
   selector: 'app-update-avatar',
-  imports: [RouterLink, AvatarComponent, TopbarComponent],
+  imports: [RouterLink, AvatarComponent],
   templateUrl: './update-avatar.html',
   styleUrl: './update-avatar.css'
 })

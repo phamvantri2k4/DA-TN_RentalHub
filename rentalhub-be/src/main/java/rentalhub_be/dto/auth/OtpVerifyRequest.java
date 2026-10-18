@@ -1,20 +1,14 @@
 package rentalhub_be.dto.auth;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import jakarta.validation.constraints.Pattern;
 
-@Getter
-@Setter
-@NoArgsConstructor
-public class OtpVerifyRequest {
+public record OtpVerifyRequest(
 
-    @NotBlank(message = "Temp token không được để trống")
-    private String tempToken;
+        @NotBlank(message = "Temp token không được để trống")
+        String tempToken,
 
-    @NotBlank(message = "OTP không được để trống")
-    @Size(min = 6, max = 6, message = "Mã OTP phải gồm 6 chữ số")
-    private String otpCode;
+        @NotBlank(message = "OTP không được để trống")
+        @Pattern(regexp = "^[0-9]{6}$", message = "Mã OTP phải gồm 6 chữ số")
+        String otpCode) {
 }

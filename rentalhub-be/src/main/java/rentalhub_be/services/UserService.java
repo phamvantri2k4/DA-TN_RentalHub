@@ -1,27 +1,32 @@
 package rentalhub_be.services;
 
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
+import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
-import rentalhub_be.dto.user.PatchProfileRequest;
-import rentalhub_be.dto.user.UpdateProfileResponse;
-import rentalhub_be.dto.user.UserProfileDetail;
+import rentalhub_be.dto.users.UserResponse;
+import rentalhub_be.dto.users.UserUpdateProfileRequest;
+import rentalhub_be.dto.users.UserUpdateProfileResponse;
 import rentalhub_be.entities.User;
 
 public interface UserService {
 
-    UserProfileDetail getMyProfile(Long accountId);
+    UserResponse getMyProfile(Long accountId);
 
-    UpdateProfileResponse updateMyProfile(Long accountId, PatchProfileRequest request);
+    UserUpdateProfileResponse updateMyProfile(Long accountId, UserUpdateProfileRequest request);
 
-    UserProfileDetail updateMyAvatar(Long accountId, MultipartFile file);
+    UserResponse updateMyAvatar(Long accountId, MultipartFile file);
 
-    UserProfileDetail removeMyAvatar(Long accountId);
+    UserResponse removeMyAvatar(Long accountId);
 
-    UserProfileDetail verifyEmailChange(Long accountId, OtpVerifyRequest request);
+    UserResponse verifyEmailChange(Long accountId, OtpVerifyRequest request);
 
     OtpChallengeResponse resendEmailChangeOtp(Long accountId, String email);
+
+    PageResponse<UserResponse> searchUsers(SearchRequest request, Pageable pageable);
 
     Optional<User> findByEmail(String email);
 

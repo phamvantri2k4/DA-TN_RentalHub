@@ -1,0 +1,21 @@
+<div class="layout">
+  @if (user) {
+  <app-sidebar [userRole]="user.role" [class.mobile-open]="sidebarOpen" (click)="closeSidebar()" />
+  }
+
+  <div class="layout-main">
+    <app-topbar [user]="user" (sidebarToggle)="toggleSidebar()" />
+
+    <main class="layout-content">
+      <router-outlet />
+    </main>
+  </div>
+
+  <button
+    type="button"
+    class="backdrop"
+    [class.show]="sidebarOpen"
+    (click)="closeSidebar()"
+    aria-label="Đóng menu chức năng"
+  ></button>
+</div>

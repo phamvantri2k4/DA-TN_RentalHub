@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpEvent, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, timeout } from 'rxjs';
 
 import {
@@ -17,7 +17,9 @@ import {
   UserProfile,
   VerifyOtpRequest
 } from '../models/auth.model';
-import { PatchProfileRequest, UpdateProfileResponse, UserProfileDetail } from '../models/user.model';
+import { PageData } from '../models/paging.model';
+import { FilterCriteria, SearchRequest } from '../models/search.model';
+import { PatchProfileRequest, UpdateProfileResponse, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
 
 @Injectable({
   providedIn: 'root'
@@ -168,6 +170,30 @@ export class HttpService {
   resendChangePasswordOtp(): Observable<ApiSuccess<OtpChallengeData>> {
     return this.http
       .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/auth/change-password/resend`, null, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  userList(query: UserListQuery): Observable<ApiSuccess<PageData<UserSummary>>> {
+    const filters: FilterCriteria[] = [];
+
+    if (query.keyword) {
+      filters.push({ field: 'keyword', operation: 'LIKE', value: query.keyword });
+    }
+    if (query.role) {
+      filters.push({ field: 'account.role', operation: 'EQ', value: query.role });
+    }
+    if (query.status) {
+      filters.push({ field: 'account.status', operation: 'EQ', value: query.status });
+    }
+
+    const payload: SearchRequest = { filters };
+    const params = new HttpParams().set('page', query.page).set('size', query.size);
+
+    return this.http
+      .post<ApiSuccess<PageData<UserSummary>>>(`${this.API_BASE}/users/search`, payload, {
+        ...this.jsonOptions,
+        params
+      })
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

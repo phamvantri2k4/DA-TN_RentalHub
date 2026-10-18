@@ -36,3 +36,24 @@ export interface UpdateProfileResponse {
   profile: UserProfileDetail;
   emailChange: EmailChangeChallenge | null;
 }
+
+export interface UserSummary {
+  accountId: number;
+  userId: number;
+  username: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  role: UserRole;
+  status: UserStatus;
+  avatarUrl: string | null;
+  createdAt: string;
+}
+
+export interface UserListQuery {
+  page: number;
+  size: number;
+  keyword?: string;
+  role?: UserRole | '';
+  status?: UserStatus | '';
+}

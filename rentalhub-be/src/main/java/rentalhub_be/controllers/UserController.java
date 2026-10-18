@@ -1,8 +1,11 @@
 package rentalhub_be.controllers;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,14 +16,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
+import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.ResendOtpRequest;
-import rentalhub_be.dto.user.PatchProfileRequest;
-import rentalhub_be.dto.user.UpdateProfileResponse;
-import rentalhub_be.dto.user.UserProfileDetail;
+import rentalhub_be.dto.users.UserResponse;
+import rentalhub_be.dto.users.UserUpdateProfileRequest;
+import rentalhub_be.dto.users.UserUpdateProfileResponse;
 import rentalhub_be.services.AvatarStorageService;
 import rentalhub_be.services.UserService;
 
@@ -36,19 +41,28 @@ public class UserController {
         this.avatarStorageService = avatarStorageService;
     }
 
+    @PostMapping("/search")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<PageResponse<UserResponse>>> searchUsers(
+            @RequestBody SearchRequest request,
+            @PageableDefault(size = 10) Pageable pageable) {
+        PageResponse<UserResponse> users = userService.searchUsers(request, pageable);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách người dùng thành công", users));
+    }
+
     @GetMapping("/me")
-    public ResponseEntity<SuccessResponse<UserProfileDetail>> myProfile(Authentication authentication) {
+    public ResponseEntity<SuccessResponse<UserResponse>> myProfile(Authentication authentication) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
-        UserProfileDetail result = userService.getMyProfile(principal.accountId());
+        UserResponse result = userService.getMyProfile(principal.accountId());
         return ResponseEntity.ok(SuccessResponse.ok("Lấy thông tin cá nhân thành công", result));
     }
 
     @PatchMapping("/me")
-    public ResponseEntity<SuccessResponse<UpdateProfileResponse>> updateMyProfile(
+    public ResponseEntity<SuccessResponse<UserUpdateProfileResponse>> updateMyProfile(
             Authentication authentication,
-            @Valid @RequestBody PatchProfileRequest request) {
+            @Valid @RequestBody UserUpdateProfileRequest request) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
-        UpdateProfileResponse result = userService.updateMyProfile(principal.accountId(), request);
+        UserUpdateProfileResponse result = userService.updateMyProfile(principal.accountId(), request);
         String message = result.emailChange() != null
                 ? "Thông tin đã được lưu. Vui lòng xác thực mã OTP gửi tới email mới."
                 : "Cập nhật thông tin cá nhân thành công";
@@ -56,18 +70,18 @@ public class UserController {
     }
 
     @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<SuccessResponse<UserProfileDetail>> updateMyAvatar(
+    public ResponseEntity<SuccessResponse<UserResponse>> updateMyAvatar(
             Authentication authentication,
             @RequestParam(value = "file", required = false) MultipartFile file) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
-        UserProfileDetail result = userService.updateMyAvatar(principal.accountId(), file);
+        UserResponse result = userService.updateMyAvatar(principal.accountId(), file);
         return ResponseEntity.ok(SuccessResponse.ok("Cập nhật ảnh đại diện thành công", result));
     }
 
     @DeleteMapping("/me/avatar")
-    public ResponseEntity<SuccessResponse<UserProfileDetail>> removeMyAvatar(Authentication authentication) {
+    public ResponseEntity<SuccessResponse<UserResponse>> removeMyAvatar(Authentication authentication) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
-        UserProfileDetail result = userService.removeMyAvatar(principal.accountId());
+        UserResponse result = userService.removeMyAvatar(principal.accountId());
         return ResponseEntity.ok(SuccessResponse.ok("Đã xoá ảnh đại diện", result));
     }
 
@@ -78,11 +92,11 @@ public class UserController {
     }
 
     @PostMapping("/me/email-change/verify")
-    public ResponseEntity<SuccessResponse<UserProfileDetail>> verifyEmailChange(
+    public ResponseEntity<SuccessResponse<UserResponse>> verifyEmailChange(
             Authentication authentication,
             @Valid @RequestBody OtpVerifyRequest request) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
-        UserProfileDetail result = userService.verifyEmailChange(principal.accountId(), request);
+        UserResponse result = userService.verifyEmailChange(principal.accountId(), request);
         return ResponseEntity.ok(SuccessResponse.ok("Xác thực email mới thành công", result));
     }
 
@@ -91,7 +105,7 @@ public class UserController {
             Authentication authentication,
             @Valid @RequestBody ResendOtpRequest request) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
-        OtpChallengeResponse result = userService.resendEmailChangeOtp(principal.accountId(), request.getEmail());
+        OtpChallengeResponse result = userService.resendEmailChangeOtp(principal.accountId(), request.email());
         return ResponseEntity.ok(SuccessResponse.ok("Đã gửi lại mã OTP xác thực email mới", result));
     }
 }
