@@ -3,10 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { ApiError, LoginData, LoginRequest, UserProfile } from '../../models/auth.model';
+import { ApiError, LoginRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
-
-type LoginStep = 'form' | 'success';
 
 @Component({
   selector: 'app-login',
@@ -15,7 +13,6 @@ type LoginStep = 'form' | 'success';
   styleUrl: './login.css'
 })
 export class LoginComponent {
-  step: LoginStep = 'form';
   loading = false;
 
   form = {
@@ -27,11 +24,6 @@ export class LoginComponent {
 
   fieldErrors: Record<string, string> = {};
   errorMessage = '';
-
-  user: UserProfile | null = null;
-  expiresLabel = '';
-  successName = '';
-  successInitials = '';
 
   constructor(
     private auth: AuthService,
@@ -60,8 +52,9 @@ export class LoginComponent {
           this.cdr.markForCheck();
           return;
         }
-        this.openSuccessStep(res.data);
-        this.cdr.markForCheck();
+
+        // Đăng nhập thành công — vào thẳng trang chủ.
+        void this.router.navigate(['/']);
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
@@ -114,107 +107,6 @@ export class LoginComponent {
         break;
       default:
         this.errorMessage = body?.message ?? 'Có lỗi xảy ra, vui lòng thử lại';
-    }
-  }
-
-  private openSuccessStep(data: LoginData): void {
-    this.user = data.user;
-    this.prepareSuccessInfo(data.user);
-    this.expiresLabel = this.formatExpiresIn(data.expiresIn);
-    this.errorMessage = '';
-    this.fieldErrors = {};
-    this.showPassword = false;
-    this.step = 'success';
-  }
-
-  private prepareSuccessInfo(user: UserProfile): void {
-    const fullName = user.fullName.trim();
-    const parts = fullName.split(/\s+/).filter(Boolean);
-    const givenName = parts.length > 1 ? parts.slice(1).join(' ') : (parts[0] ?? '');
-    const name = user.role === 'ADMIN' ? fullName : givenName;
-    this.successName = name || fullName;
-
-    const words = this.successName.split(/\s+/).filter(Boolean);
-    const initials =
-      words.length === 0
-        ? ''
-        : words.length === 1
-          ? words[0].charAt(0)
-          : words[0].charAt(0) + words[words.length - 1].charAt(0);
-    this.successInitials = initials.toUpperCase();
-  }
-
-  private formatExpiresIn(seconds: number): string {
-    if (!seconds || seconds <= 0) return '';
-    const minutes = Math.max(1, Math.round(seconds / 60));
-    return `${minutes} phút`;
-  }
-
-  switchAccount(): void {
-    this.auth.clearSession();
-    this.step = 'form';
-    this.loading = false;
-    this.user = null;
-    this.expiresLabel = '';
-    this.successName = '';
-    this.successInitials = '';
-    this.errorMessage = '';
-    this.fieldErrors = {};
-    this.showPassword = false;
-    this.form.password = '';
-  }
-
-  goHome(): void {
-    this.resetFlow();
-    this.router.navigate(['/']);
-  }
-
-  private resetFlow(): void {
-    this.step = 'form';
-    this.loading = false;
-    this.user = null;
-    this.expiresLabel = '';
-    this.successName = '';
-    this.successInitials = '';
-    this.errorMessage = '';
-    this.fieldErrors = {};
-    this.showPassword = false;
-    this.form = {
-      identifier: '',
-      password: ''
-    };
-  }
-
-  get roleLabel(): string {
-    switch (this.user?.role) {
-      case 'OWNER':
-        return 'Chủ cho thuê';
-      case 'ADMIN':
-        return 'Quản trị viên';
-      default:
-        return 'Người thuê';
-    }
-  }
-
-  get successTitle(): string {
-    switch (this.user?.role) {
-      case 'OWNER':
-        return 'Sẵn sàng đón người thuê!';
-      case 'ADMIN':
-        return 'Sẵn sàng điều hành!';
-      default:
-        return 'Sẵn sàng tìm tổ ấm mới!';
-    }
-  }
-
-  get successSubtitle(): string {
-    switch (this.user?.role) {
-      case 'OWNER':
-        return `Chào ${this.successName}, bạn đã đăng nhập thành công. Cùng đăng tin cho thuê nhé.`;
-      case 'ADMIN':
-        return `Chào ${this.successName}, bạn đã đăng nhập thành công với quyền quản trị viên.`;
-      default:
-        return `Chào ${this.successName}, bạn đã đăng nhập thành công. Cùng khám phá nơi ở phù hợp nhé.`;
     }
   }
 }

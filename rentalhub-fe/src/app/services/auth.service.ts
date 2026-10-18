@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
 
 import {
   ApiSuccess,
@@ -10,15 +10,32 @@ import {
   RegisterRequest,
   ResendOtpRequest,
   ResetPasswordRequest,
+  UserProfile,
   VerifyOtpRequest
 } from '../models/auth.model';
 import { HttpService } from './http-service';
+
+/** Phần còn lại của phiên (không gồm token) — lưu chung một key JSON. */
+interface SessionMeta {
+  tokenType: string;
+  expiresIn: number;
+  refreshExpiresIn: number;
+  user: UserProfile;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private static readonly SESSION_STORAGE_KEY = 'rentalhub.auth.session';
+  private static readonly ACCESS_TOKEN_KEY = 'rentalhub.auth.accessToken';
+  private static readonly REFRESH_TOKEN_KEY = 'rentalhub.auth.refreshToken';
+  private static readonly META_KEY = 'rentalhub.auth.meta';
+
+  /** Key định dạng cũ (một JSON tổng) — chỉ còn dùng để dọn dẹp khi clearSession. */
+  private static readonly LEGACY_SESSION_KEY = 'rentalhub.auth.session';
+
+  /** Gộp các yêu cầu refresh đồng thời thành một lần gọi API duy nhất. */
+  private refreshInFlight$: Observable<LoginData> | null = null;
 
   constructor(private http: HttpService) {}
 
@@ -58,22 +75,108 @@ export class AuthService {
     return this.http.resetPassword(payload);
   }
 
+  /**
+   * Đăng xuất: xoá phiên cục bộ ngay lập tức, đồng thời thu hồi refresh token trên server
+   * (best-effort — dù server lỗi thì người dùng vẫn được coi là đã đăng xuất).
+   */
+  logout(): Observable<void> {
+    const refreshToken = this.getSession()?.refreshToken;
+    this.clearSession();
+
+    if (!refreshToken) {
+      return of(void 0);
+    }
+
+    return this.http.logout({ refreshToken }).pipe(
+      map(() => void 0),
+      catchError(() => of(void 0))
+    );
+  }
+
+  /**
+   * Dùng refresh token để lấy access token mới và cập nhật lại phiên đang lưu.
+   * Thất bại thì xoá phiên và báo lỗi cho phía gọi (interceptor/component).
+   */
+  refreshSession(): Observable<LoginData> {
+    if (this.refreshInFlight$) {
+      return this.refreshInFlight$;
+    }
+
+    const session = this.getSession();
+    const refreshToken = session?.refreshToken;
+
+    if (!session || !refreshToken) {
+      return throwError(() => new Error('Phiên đăng nhập không có refresh token. Vui lòng đăng nhập lại.'));
+    }
+
+    this.refreshInFlight$ = this.http.refresh({ refreshToken }).pipe(
+      map((res) => {
+        if (!res.data) {
+          throw new Error('Máy chủ không trả về access token mới.');
+        }
+
+        const refreshed: LoginData = {
+          ...session,
+          accessToken: res.data.accessToken,
+          tokenType: res.data.tokenType,
+          expiresIn: res.data.expiresIn
+        };
+        this.saveSession(refreshed);
+        return refreshed;
+      }),
+      catchError((error) => {
+        this.clearSession();
+        return throwError(() => error);
+      }),
+      finalize(() => {
+        this.refreshInFlight$ = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false })
+    );
+
+    return this.refreshInFlight$;
+  }
+
+  /**
+   * Phiên được lưu tách key cho dễ quan sát trong DevTools:
+   * - accessToken / refreshToken: giá trị thô, copy trực tiếp được
+   * - meta: phần còn lại của phiên (tokenType, hạn token, thông tin user)
+   */
   getSession(): LoginData | null {
-    const raw = sessionStorage.getItem(AuthService.SESSION_STORAGE_KEY);
-    if (!raw) return null;
+    const accessToken = sessionStorage.getItem(AuthService.ACCESS_TOKEN_KEY);
+    const refreshToken = sessionStorage.getItem(AuthService.REFRESH_TOKEN_KEY);
+    const rawMeta = sessionStorage.getItem(AuthService.META_KEY);
+
+    if (!accessToken || !refreshToken || !rawMeta) {
+      return null;
+    }
+
     try {
-      return JSON.parse(raw) as LoginData;
+      const meta = JSON.parse(rawMeta) as SessionMeta;
+      return { accessToken, refreshToken, ...meta };
     } catch {
-      sessionStorage.removeItem(AuthService.SESSION_STORAGE_KEY);
+      this.clearSession();
       return null;
     }
   }
 
   clearSession(): void {
-    sessionStorage.removeItem(AuthService.SESSION_STORAGE_KEY);
+    sessionStorage.removeItem(AuthService.ACCESS_TOKEN_KEY);
+    sessionStorage.removeItem(AuthService.REFRESH_TOKEN_KEY);
+    sessionStorage.removeItem(AuthService.META_KEY);
+    sessionStorage.removeItem(AuthService.LEGACY_SESSION_KEY);
   }
 
   private saveSession(session: LoginData): void {
-    sessionStorage.setItem(AuthService.SESSION_STORAGE_KEY, JSON.stringify(session));
+    const meta: SessionMeta = {
+      tokenType: session.tokenType,
+      expiresIn: session.expiresIn,
+      refreshExpiresIn: session.refreshExpiresIn,
+      user: session.user
+    };
+
+    sessionStorage.setItem(AuthService.ACCESS_TOKEN_KEY, session.accessToken);
+    sessionStorage.setItem(AuthService.REFRESH_TOKEN_KEY, session.refreshToken);
+    sessionStorage.setItem(AuthService.META_KEY, JSON.stringify(meta));
   }
 }

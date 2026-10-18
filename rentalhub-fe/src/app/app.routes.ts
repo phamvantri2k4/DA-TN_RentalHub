@@ -1,7 +1,14 @@
 import { Routes } from '@angular/router';
 
+import { authGuard } from './services/auth.guard';
+
 export const routes: Routes = [
-  { path: '', redirectTo: 'auth/login', pathMatch: 'full' },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('./home/home').then((m) => m.HomeComponent),
+    title: 'RentalHub — Trang chủ'
+  },
   {
     path: 'auth/login',
     loadComponent: () => import('./auth/login/login').then((m) => m.LoginComponent),

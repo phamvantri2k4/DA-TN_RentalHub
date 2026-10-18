@@ -17,6 +17,8 @@ import rentalhub_be.dto.auth.LoginResponse;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.RegisterRequest;
+import rentalhub_be.dto.auth.RefreshResponse;
+import rentalhub_be.dto.auth.RefreshTokenRequest;
 import rentalhub_be.dto.auth.ResendOtpRequest;
 import rentalhub_be.dto.auth.ResetPasswordRequest;
 import rentalhub_be.dto.auth.UserProfile;
@@ -42,6 +44,19 @@ public class AuthController {
     public ResponseEntity<SuccessResponse<UserProfile>> me(Authentication authentication) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         return ResponseEntity.ok(SuccessResponse.ok(authService.me(principal.accountId())));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<SuccessResponse<RefreshResponse>> refresh(
+            @Valid @RequestBody RefreshTokenRequest request) {
+        RefreshResponse result = authService.refresh(request);
+        return ResponseEntity.ok(SuccessResponse.ok("Cấp lại access token thành công", result));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<SuccessResponse<Void>> logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request);
+        return ResponseEntity.ok(SuccessResponse.ok("Đăng xuất thành công", null));
     }
 
     @PostMapping("/register")

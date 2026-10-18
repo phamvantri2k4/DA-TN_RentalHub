@@ -52,7 +52,6 @@
 
     <div class="card-wrap">
       <section class="card">
-        @if (step === 'form') {
         <form class="step-body" (ngSubmit)="submitForm()" novalidate>
           <h2 class="step-title">Đăng nhập tài khoản</h2>
 
@@ -68,13 +67,13 @@
           }
 
           <div class="field">
-            <label for="identifier">Tên đăng nhập hoặc email</label>
+            <label for="identifier">Tên đăng nhập</label>
             <input
               id="identifier"
               name="identifier"
               type="text"
               [(ngModel)]="form.identifier"
-              placeholder="Tên đăng nhập hoặc email"
+              placeholder="Nhập username hoặc email"
               autocomplete="username"
               [class.invalid]="fieldErrors['identifier']"
             />
@@ -82,10 +81,7 @@
           </div>
 
           <div class="field">
-            <div class="field-head">
-              <label for="password">Mật khẩu</label>
-              <a class="forgot-link" routerLink="/auth/forgot-password">Quên mật khẩu?</a>
-            </div>
+            <label for="password">Mật khẩu</label>
             <div class="input-wrap">
               <input
                 id="password"
@@ -118,6 +114,9 @@
               </button>
             </div>
             @if (fieldErrors['password']) { <p class="field-error">{{ fieldErrors['password'] }}</p> }
+            <div class="field-foot">
+              <a class="forgot-link" routerLink="/auth/forgot-password">Quên mật khẩu?</a>
+            </div>
           </div>
 
           <button type="submit" class="btn-primary" [disabled]="loading">
@@ -130,47 +129,6 @@
           </button>
 
         </form>
-        }
-
-        @if (step === 'success') {
-        <div class="step-body success-body">
-          <div class="success-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
-          </div>
-
-          <h2 class="step-title center">{{ successTitle }}</h2>
-          <p class="step-subtitle center">{{ successSubtitle }}</p>
-
-          <div class="user-card">
-            <span class="avatar">{{ successInitials }}</span>
-            <span class="user-info">
-              <strong>{{ user?.fullName }}</strong>
-              <small>{{ roleLabel }} · {{ user?.email }}</small>
-            </span>
-          </div>
-
-          <button type="button" class="btn-primary" (click)="goHome()">
-            <span>Về trang chủ</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14" />
-              <path d="m12 5 7 7-7 7" />
-            </svg>
-          </button>
-          <button type="button" class="btn-outline" (click)="switchAccount()">Đăng nhập tài khoản khác</button>
-
-          @if (expiresLabel) {
-          <p class="card-note">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 6v6l4 2" />
-            </svg>
-            <span>Phiên đăng nhập có hiệu lực trong {{ expiresLabel }}.</span>
-          </p>
-          }
-        </div>
-        }
       </section>
 
       <p class="auth-prompt">

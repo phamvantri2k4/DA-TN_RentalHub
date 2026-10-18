@@ -47,9 +47,21 @@ export interface UserProfile {
 
 export interface LoginData {
   accessToken: string;
+  refreshToken: string;
   tokenType: string;
   expiresIn: number;
+  refreshExpiresIn: number;
   user: UserProfile;
+}
+
+export interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
+export interface RefreshData {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
 }
 
 export interface ApiSuccess<T = void> {

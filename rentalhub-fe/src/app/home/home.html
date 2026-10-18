@@ -1,0 +1,131 @@
+<div class="home-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" routerLink="/" aria-label="RentalHub — trang chủ">
+        <span class="logo-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V21h14V9.5" />
+            <path d="M10 21v-6h4v6" />
+          </svg>
+        </span>
+        <span class="logo-text">RentalHub</span>
+      </a>
+
+      @if (user) {
+      <div class="topbar-user">
+        <span class="user-chip">
+          <span class="avatar">{{ initials }}</span>
+          <span class="user-chip-info">
+            <strong>{{ user.fullName }}</strong>
+            <small>{{ roleLabel }}</small>
+          </span>
+        </span>
+
+        <button type="button" class="btn-outline logout-btn" (click)="logout()" [disabled]="loggingOut">
+          <span>Đăng xuất</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <path d="m16 17 5-5-5-5" />
+            <path d="M21 12H9" />
+          </svg>
+        </button>
+      </div>
+      }
+    </div>
+  </header>
+
+  <main class="content">
+    @if (user) {
+    <section class="card welcome-card">
+      <div class="welcome-main">
+        <span class="avatar avatar-lg">{{ initials }}</span>
+        <div>
+          <h1 class="welcome-title">Xin chào, {{ greetingName }}!</h1>
+          <p class="welcome-subtitle">{{ roleLabel }} · {{ user.email }}</p>
+        </div>
+      </div>
+
+      <span class="status-badge">
+        <span class="status-dot"></span>
+        Đang hoạt động
+      </span>
+    </section>
+
+    <section class="card session-card">
+      <h2 class="card-title">Phiên đăng nhập</h2>
+      <p class="card-desc">
+        RentalHub dùng access token ngắn hạn kèm refresh token để duy trì đăng nhập an toàn trên thiết bị này.
+      </p>
+
+      <div class="session-rows">
+        <div class="session-row">
+          <span class="row-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+            </svg>
+          </span>
+          <div class="row-body">
+            <strong>Access token</strong>
+            <small>
+              @if (accessLabel) { Hiệu lực {{ accessLabel }} kể từ khi đăng nhập. Hết hạn sẽ được tự động cấp mới khi bạn thao tác. }
+              @else { Hết hạn sẽ được tự động cấp mới khi bạn thao tác. }
+            </small>
+          </div>
+        </div>
+
+        <div class="session-row">
+          <span class="row-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="7.5" cy="15.5" r="4.5" />
+              <path d="m21 2-9.6 9.6" />
+              <path d="m15.5 7.5 3 3L22 7l-3-3" />
+            </svg>
+          </span>
+          <div class="row-body">
+            <strong>Refresh token</strong>
+            <small>
+              @if (refreshLabel) { Duy trì đăng nhập {{ refreshLabel }}. Bấm “Đăng xuất” để kết thúc phiên ngay lập tức. }
+              @else { Duy trì đăng nhập trên thiết bị này. Bấm “Đăng xuất” để kết thúc phiên ngay lập tức. }
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-actions">
+        <button type="button" class="btn-primary check-btn" (click)="checkSession()" [disabled]="checkingSession">
+          @if (!checkingSession) {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+          <span>Kiểm tra phiên đăng nhập</span>
+          } @else {
+          <span class="spinner"></span>
+          <span>Đang kiểm tra...</span>
+          }
+        </button>
+      </div>
+
+      @if (sessionCheckMessage) {
+      <p class="alert" [class.alert-success]="!sessionCheckError" [class.alert-error]="sessionCheckError">
+        @if (!sessionCheckError) {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+        } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        }
+        <span>{{ sessionCheckMessage }}</span>
+      </p>
+      }
+    </section>
+
+    <p class="page-note">Trang chủ là bản xem trước — các tính năng tìm phòng, đăng tin sẽ sớm được bổ sung.</p>
+    }
+  </main>
+</div>

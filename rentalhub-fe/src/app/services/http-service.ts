@@ -8,9 +8,12 @@ import {
   LoginData,
   LoginRequest,
   OtpChallengeData,
+  RefreshData,
+  RefreshTokenRequest,
   RegisterRequest,
   ResendOtpRequest,
   ResetPasswordRequest,
+  UserProfile,
   VerifyOtpRequest
 } from '../models/auth.model';
 
@@ -41,6 +44,24 @@ export class HttpService {
   login(payload: LoginRequest): Observable<ApiSuccess<LoginData>> {
     return this.http
       .post<ApiSuccess<LoginData>>(`${this.API_BASE}/auth/login`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  refresh(payload: RefreshTokenRequest): Observable<ApiSuccess<RefreshData>> {
+    return this.http
+      .post<ApiSuccess<RefreshData>>(`${this.API_BASE}/auth/refresh`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  logout(payload: RefreshTokenRequest): Observable<ApiSuccess<void>> {
+    return this.http
+      .post<ApiSuccess<void>>(`${this.API_BASE}/auth/logout`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  me(): Observable<ApiSuccess<UserProfile>> {
+    return this.http
+      .get<ApiSuccess<UserProfile>>(`${this.API_BASE}/auth/me`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
