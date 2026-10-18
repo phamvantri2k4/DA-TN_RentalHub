@@ -1,15 +1,15 @@
 package rentalhub_be.mapper;
 
 import org.springframework.stereotype.Component;
-import rentalhub_be.dto.user.UserProfileDetail;
+import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.User;
 
 @Component
 public class UserMapper {
 
-    public UserProfileDetail toProfileDetail(Account account, User user) {
-        return new UserProfileDetail(
+    public UserResponse toResponse(Account account, User user) {
+        return new UserResponse(
                 account.getId(),
                 user.getId(),
                 account.getUsername(),

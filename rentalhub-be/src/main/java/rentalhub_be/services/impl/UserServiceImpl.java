@@ -1,24 +1,37 @@
 package rentalhub_be.services.impl;
 
+import jakarta.persistence.criteria.Predicate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.common.specification.FilterCriteria;
+import rentalhub_be.common.specification.GenericSortBuilder;
+import rentalhub_be.common.specification.GenericSpecification;
+import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.otp.ChangeEmailPayload;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
-import rentalhub_be.dto.user.EmailChangeChallenge;
-import rentalhub_be.dto.user.PatchProfileRequest;
-import rentalhub_be.dto.user.UpdateProfileResponse;
-import rentalhub_be.dto.user.UserProfileDetail;
+import rentalhub_be.dto.users.UserResponse;
+import rentalhub_be.dto.users.UserUpdateProfileRequest;
+import rentalhub_be.dto.users.UserUpdateProfileResponse;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.UserMapper;
@@ -33,6 +46,12 @@ import rentalhub_be.services.UserService;
 public class UserServiceImpl implements UserService {
 
     private static final Logger logger = LoggerFactory.getLogger(UserServiceImpl.class);
+
+    private static final String KEYWORD_FIELD = "keyword";
+    private static final int DEFAULT_PAGE_SIZE = 10;
+    private static final int MAX_PAGE_SIZE = 50;
+    private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "createdAt")
+            .and(Sort.by(Sort.Direction.DESC, "id"));
 
     private final UserRepository userRepository;
     private final AccountService accountService;
@@ -53,24 +72,24 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserProfileDetail getMyProfile(Long accountId) {
+    public UserResponse getMyProfile(Long accountId) {
         Account account = accountService.getActiveAccount(accountId);
         User user = userRepository.findByAccountId(accountId)
                 .orElseThrow(this::sessionInvalid);
-        return userMapper.toProfileDetail(account, user);
+        return userMapper.toResponse(account, user);
     }
 
     @Override
     @Transactional
-    public UpdateProfileResponse updateMyProfile(Long accountId, PatchProfileRequest request) {
+    public UserUpdateProfileResponse updateMyProfile(Long accountId, UserUpdateProfileRequest request) {
         Account account = accountService.getActiveAccount(accountId);
         User user = userRepository.findByAccountId(accountId)
                 .orElseThrow(this::sessionInvalid);
 
         boolean profileChanged = false;
 
-        if (request.getFullName() != null) {
-            String fullName = request.getFullName().trim();
+        if (request.fullName() != null) {
+            String fullName = request.fullName().trim();
             if (fullName.isEmpty()) {
                 throw new AppException(ErrorCode.VALIDATION_FAILED,
                         "Họ tên không được để trống", HttpStatus.BAD_REQUEST);
@@ -79,8 +98,8 @@ public class UserServiceImpl implements UserService {
             profileChanged = true;
         }
 
-        if (request.getPhone() != null) {
-            String phone = normalizeOptional(request.getPhone());
+        if (request.phone() != null) {
+            String phone = normalizeOptional(request.phone());
             if (phone != null && userRepository.existsByPhoneAndIdNot(phone, user.getId())) {
                 throw new AppException(ErrorCode.AUTH_PHONE_EXISTS,
                         "Số điện thoại đã được sử dụng bởi tài khoản khác", HttpStatus.CONFLICT);
@@ -89,14 +108,14 @@ public class UserServiceImpl implements UserService {
             profileChanged = true;
         }
 
-        if (request.getAddress() != null) {
-            user.setAddress(normalizeOptional(request.getAddress()));
+        if (request.address() != null) {
+            user.setAddress(normalizeOptional(request.address()));
             profileChanged = true;
         }
 
-        EmailChangeChallenge emailChange = null;
-        if (request.getEmail() != null && !request.getEmail().isBlank()) {
-            String newEmail = request.getEmail().trim();
+        UserUpdateProfileResponse.EmailChangeChallenge emailChange = null;
+        if (request.email() != null && !request.email().isBlank()) {
+            String newEmail = request.email().trim();
             if (!newEmail.equalsIgnoreCase(user.getEmail())) {
                 if (userRepository.existsByEmailAndIdNot(newEmail, user.getId())) {
                     throw new AppException(ErrorCode.AUTH_EMAIL_EXISTS,
@@ -106,7 +125,7 @@ public class UserServiceImpl implements UserService {
                         new ChangeEmailPayload(accountId, newEmail));
                 // Gửi nền để API trả kết quả ngay, không chờ bắt tay SMTP (~1-2 giây).
                 emailService.sendOtpEmailAsync(newEmail, session.otpCode(), "Mã OTP Xác Thực Email Mới");
-                emailChange = new EmailChangeChallenge(session.tempToken(), newEmail);
+                emailChange = new UserUpdateProfileResponse.EmailChangeChallenge(session.tempToken(), newEmail);
             }
         }
 
@@ -115,12 +134,12 @@ public class UserServiceImpl implements UserService {
             userRepository.save(user);
         }
 
-        return new UpdateProfileResponse(userMapper.toProfileDetail(account, user), emailChange);
+        return new UserUpdateProfileResponse(userMapper.toResponse(account, user), emailChange);
     }
 
     @Override
     @Transactional
-    public UserProfileDetail updateMyAvatar(Long accountId, MultipartFile file) {
+    public UserResponse updateMyAvatar(Long accountId, MultipartFile file) {
         Account account = accountService.getActiveAccount(accountId);
         User user = userRepository.findByAccountId(accountId)
                 .orElseThrow(this::sessionInvalid);
@@ -139,12 +158,12 @@ public class UserServiceImpl implements UserService {
             avatarStorageService.deleteAvatar(previousDeleteUrl);
         }
 
-        return userMapper.toProfileDetail(account, user);
+        return userMapper.toResponse(account, user);
     }
 
     @Override
     @Transactional
-    public UserProfileDetail removeMyAvatar(Long accountId) {
+    public UserResponse removeMyAvatar(Long accountId) {
         Account account = accountService.getActiveAccount(accountId);
         User user = userRepository.findByAccountId(accountId)
                 .orElseThrow(this::sessionInvalid);
@@ -162,14 +181,14 @@ public class UserServiceImpl implements UserService {
             avatarStorageService.deleteAvatar(deleteUrl);
         }
 
-        return userMapper.toProfileDetail(account, user);
+        return userMapper.toResponse(account, user);
     }
 
     @Override
     @Transactional
-    public UserProfileDetail verifyEmailChange(Long accountId, OtpVerifyRequest request) {
+    public UserResponse verifyEmailChange(Long accountId, OtpVerifyRequest request) {
         ChangeEmailPayload payload = (ChangeEmailPayload) otpService.verify(OtpPurpose.EMAIL_CHANGE,
-                request.getTempToken(), request.getOtpCode(), "Vui lòng thực hiện lại thao tác đổi email.");
+                request.tempToken(), request.otpCode(), "Vui lòng thực hiện lại thao tác đổi email.");
         if (payload == null || payload.newEmail() == null || !accountId.equals(payload.accountId())) {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
                     "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
@@ -188,9 +207,9 @@ public class UserServiceImpl implements UserService {
         user.setEmail(newEmail);
         user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
-        otpService.consume(request.getTempToken());
+        otpService.consume(request.tempToken());
 
-        return userMapper.toProfileDetail(account, user);
+        return userMapper.toResponse(account, user);
     }
 
     @Override
@@ -207,6 +226,50 @@ public class UserServiceImpl implements UserService {
         // Giữ gửi đồng bộ để báo lỗi ngay nếu email không nhận được thư khi người dùng bấm "Gửi lại".
         emailService.sendOtpEmail(target, otpCode, "Mã OTP Xác Thực Email Mới (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<UserResponse> searchUsers(SearchRequest request, Pageable pageable) {
+        int safePage = Math.max(pageable.getPageNumber(), 0);
+        int safeSize = pageable.getPageSize() < 1 ? DEFAULT_PAGE_SIZE
+                : Math.min(pageable.getPageSize(), MAX_PAGE_SIZE);
+        Pageable basePageable = PageRequest.of(safePage, safeSize, DEFAULT_SORT);
+
+        List<FilterCriteria> filters = request.getFilters();
+        List<FilterCriteria> genericFilters = filters == null ? null : filters.stream()
+                .filter(filter -> !KEYWORD_FIELD.equals(filter.getField()))
+                .toList();
+
+        Specification<User> spec = new GenericSpecification<User>(genericFilters).and(keywordSpecification(filters));
+        Pageable sortedPageable = GenericSortBuilder.applySorts(request.getSorts(), basePageable);
+        Page<User> users = userRepository.findAll(spec, sortedPageable);
+
+        return PageResponse.of(users.map(user -> userMapper.toResponse(user.getAccount(), user)));
+    }
+
+    private Specification<User> keywordSpecification(List<FilterCriteria> filters) {
+        return (root, query, builder) -> {
+            if (filters == null) {
+                return builder.conjunction();
+            }
+            List<Predicate> predicates = new ArrayList<>();
+            for (FilterCriteria filter : filters) {
+                if (!KEYWORD_FIELD.equals(filter.getField()) || filter.getValue() == null) {
+                    continue;
+                }
+                String keyword = String.valueOf(filter.getValue()).trim().toLowerCase(Locale.ROOT);
+                if (keyword.isEmpty()) {
+                    continue;
+                }
+                String pattern = "%" + keyword + "%";
+                predicates.add(builder.like(builder.lower(root.join("account").get("username")), pattern));
+                predicates.add(builder.like(builder.lower(root.get("email")), pattern));
+                predicates.add(builder.like(builder.lower(root.get("fullName")), pattern));
+                predicates.add(builder.like(root.get("phone"), pattern));
+            }
+            return predicates.isEmpty() ? builder.conjunction() : builder.or(predicates.toArray(new Predicate[0]));
+        };
     }
 
     @Override

@@ -1,8 +1,8 @@
-package rentalhub_be.dto.user;
+package rentalhub_be.dto.users;
 
 import java.time.LocalDateTime;
 
-public record UserProfileDetail(
+public record UserResponse(
         Long accountId,
         Long userId,
         String username,

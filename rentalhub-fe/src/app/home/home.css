@@ -3,12 +3,11 @@
 }
 
 .home-page {
-  min-height: 100vh;
   background: var(--rh-page);
 }
 
 .content {
-  max-width: 760px;
+  max-width: 1040px;
   margin: 0 auto;
   padding: 32px 24px 48px;
   display: flex;

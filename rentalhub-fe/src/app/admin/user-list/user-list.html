@@ -1,0 +1,149 @@
+<div class="admin-page">
+  <main class="content">
+    <header class="page-head">
+      <h1 class="page-title">Quản lý người dùng</h1>
+      <span class="total-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        {{ totalElements }} người dùng
+      </span>
+    </header>
+
+    <section class="card">
+      <div class="toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            name="keyword"
+            [(ngModel)]="keyword"
+            (ngModelChange)="onKeywordChange($event)"
+            placeholder="Tìm theo họ tên, tên đăng nhập, email, SĐT"
+            aria-label="Tìm kiếm người dùng"
+          />
+        </div>
+
+        <div class="select-wrap">
+          <select name="role" [ngModel]="role" (ngModelChange)="onRoleChange($event)" aria-label="Lọc theo vai trò">
+            <option value="">Tất cả vai trò</option>
+            <option value="ADMIN">Quản trị viên</option>
+            <option value="OWNER">Chủ cho thuê</option>
+            <option value="RENTER">Người thuê</option>
+          </select>
+          <svg class="select-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </div>
+
+        <div class="select-wrap">
+          <select name="status" [ngModel]="status" (ngModelChange)="onStatusChange($event)" aria-label="Lọc theo trạng thái">
+            <option value="">Tất cả trạng thái</option>
+            <option value="ACTIVE">Đang hoạt động</option>
+            <option value="INACTIVE">Tạm ngưng hoạt động</option>
+            <option value="LOCKED">Đã bị khóa</option>
+          </select>
+          <svg class="select-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </div>
+
+        <button type="button" class="btn-ghost" (click)="resetFilters()" [disabled]="loading || !hasFilters">Xoá bộ lọc</button>
+      </div>
+
+      @if (loadError) {
+      <div class="state-block">
+        <span class="state-icon state-icon-error">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </span>
+        <p class="state-title">Không thể tải danh sách</p>
+        <p class="state-hint">{{ loadError }}</p>
+        <button type="button" class="btn-retry" (click)="loadUsers()">Thử lại</button>
+      </div>
+      } @else if (loading && users.length === 0) {
+      <div class="state-block">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        <p class="state-hint">Đang tải danh sách người dùng…</p>
+      </div>
+      } @else if (users.length === 0) {
+      <div class="state-block">
+        <span class="state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </span>
+        <p class="state-title">Không tìm thấy người dùng nào</p>
+        <p class="state-hint">Thử thay đổi từ khoá hoặc bộ lọc để mở rộng kết quả.</p>
+        @if (hasFilters) {
+        <button type="button" class="btn-retry" (click)="resetFilters()">Xoá bộ lọc</button>
+        }
+      </div>
+      } @else {
+      <div class="table-wrap" #listScroll [class.is-loading]="loading" (scroll)="onListScroll($event)">
+        <table class="user-table">
+          <thead>
+            <tr>
+              <th>Người dùng</th>
+              <th>Email</th>
+              <th class="cell-phone">Số điện thoại</th>
+              <th>Vai trò</th>
+              <th>Trạng thái</th>
+              <th class="cell-date">Ngày tham gia</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users; track user.accountId) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <app-avatar [imageUrl]="user.avatarUrl" [name]="user.fullName" [size]="38" />
+                  <span class="user-cell-text">
+                    <strong>{{ user.fullName }}</strong>
+                    <small>&#64;{{ user.username }}</small>
+                  </span>
+                </div>
+              </td>
+              <td class="cell-email">{{ user.email }}</td>
+              <td class="cell-phone">{{ user.phone || '—' }}</td>
+              <td><span class="chip role-{{ user.role.toLowerCase() }}">{{ roleLabel(user.role) }}</span></td>
+              <td>
+                <span class="chip status-{{ user.status.toLowerCase() }}">
+                  <span class="chip-dot"></span>
+                  {{ statusLabel(user.status) }}
+                </span>
+              </td>
+              <td class="cell-date">{{ joinedAt(user.createdAt) }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (loadingMore) {
+        <div class="load-more">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          <span>Đang tải thêm…</span>
+        </div>
+        } @else if (loadMoreError) {
+        <div class="load-more load-more-error">
+          <span>{{ loadMoreError }}</span>
+          <button type="button" class="btn-retry" (click)="loadMore()">Thử lại</button>
+        </div>
+        }
+      </div>
+      }
+    </section>
+  </main>
+</div>

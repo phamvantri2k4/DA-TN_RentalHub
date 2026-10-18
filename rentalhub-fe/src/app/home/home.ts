@@ -3,7 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 
 import { AvatarComponent } from '../components/avatar/avatar';
-import { TopbarComponent } from '../components/topbar/topbar';
 import { ApiError, LoginData, UserProfile } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
 import { HttpService } from '../services/http-service';
@@ -11,7 +10,7 @@ import { roleLabelOf } from '../utils/display/user-display';
 
 @Component({
   selector: 'app-home',
-  imports: [TopbarComponent, AvatarComponent],
+  imports: [AvatarComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })

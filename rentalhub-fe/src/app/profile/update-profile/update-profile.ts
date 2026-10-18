@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
-import { TopbarComponent } from '../../components/topbar/topbar';
 import { ApiError, UserProfile } from '../../models/auth.model';
 import { EmailChangeChallenge, PatchProfileRequest, UserProfileDetail } from '../../models/user.model';
 import { AuthService } from '../../services/auth.service';
@@ -23,7 +22,7 @@ type UpdateStep = 'form' | 'otp';
 
 @Component({
   selector: 'app-update-profile',
-  imports: [FormsModule, RouterLink, AvatarComponent, OtpVerifyComponent, TopbarComponent],
+  imports: [FormsModule, RouterLink, AvatarComponent, OtpVerifyComponent],
   templateUrl: './update-profile.html',
   styleUrl: './update-profile.css'
 })

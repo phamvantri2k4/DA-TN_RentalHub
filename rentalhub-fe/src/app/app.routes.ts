@@ -1,14 +1,9 @@
 import { Routes } from '@angular/router';
 
+import { adminGuard } from './services/admin.guard';
 import { authGuard } from './services/auth.guard';
 
 export const routes: Routes = [
-  {
-    path: '',
-    canActivate: [authGuard],
-    loadComponent: () => import('./home/home').then((m) => m.HomeComponent),
-    title: 'RentalHub — Trang chủ'
-  },
   {
     path: 'auth/login',
     loadComponent: () => import('./auth/login/login').then((m) => m.LoginComponent),
@@ -25,28 +20,42 @@ export const routes: Routes = [
     title: 'RentalHub — Quên mật khẩu'
   },
   {
-    path: 'profile',
+    path: '',
     canActivate: [authGuard],
-    loadComponent: () => import('./profile/view-profile/view-profile').then((m) => m.ViewProfileComponent),
-    title: 'RentalHub — Thông tin cá nhân'
-  },
-  {
-    path: 'profile/update',
-    canActivate: [authGuard],
-    loadComponent: () => import('./profile/update-profile/update-profile').then((m) => m.UpdateProfileComponent),
-    title: 'RentalHub — Chỉnh sửa hồ sơ'
-  },
-  {
-    path: 'profile/avatar',
-    canActivate: [authGuard],
-    loadComponent: () => import('./profile/update-avatar/update-avatar').then((m) => m.UpdateAvatarComponent),
-    title: 'RentalHub — Cập nhật ảnh đại diện'
-  },
-  {
-    path: 'profile/change-password',
-    canActivate: [authGuard],
-    loadComponent: () => import('./profile/change-password/change-password').then((m) => m.ChangePasswordComponent),
-    title: 'RentalHub — Đổi mật khẩu'
+    loadComponent: () => import('./components/layout/layout').then((m) => m.LayoutComponent),
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./home/home').then((m) => m.HomeComponent),
+        title: 'RentalHub — Trang chủ'
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./profile/view-profile/view-profile').then((m) => m.ViewProfileComponent),
+        title: 'RentalHub — Thông tin cá nhân'
+      },
+      {
+        path: 'profile/update',
+        loadComponent: () => import('./profile/update-profile/update-profile').then((m) => m.UpdateProfileComponent),
+        title: 'RentalHub — Chỉnh sửa hồ sơ'
+      },
+      {
+        path: 'profile/avatar',
+        loadComponent: () => import('./profile/update-avatar/update-avatar').then((m) => m.UpdateAvatarComponent),
+        title: 'RentalHub — Cập nhật ảnh đại diện'
+      },
+      {
+        path: 'profile/change-password',
+        loadComponent: () => import('./profile/change-password/change-password').then((m) => m.ChangePasswordComponent),
+        title: 'RentalHub — Đổi mật khẩu'
+      },
+      {
+        path: 'admin/users',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./admin/user-list/user-list').then((m) => m.AdminUserListComponent),
+        title: 'RentalHub — Quản lý người dùng'
+      }
+    ]
   },
   { path: '**', redirectTo: 'auth/login' }
 ];

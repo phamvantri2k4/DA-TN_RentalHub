@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, tap, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, tap, throwError } from 'rxjs';
 
 import {
   ApiSuccess,
@@ -37,6 +37,10 @@ export class AuthService {
 
   /** Gộp các yêu cầu refresh đồng thời thành một lần gọi API duy nhất. */
   private refreshInFlight$: Observable<LoginData> | null = null;
+
+  private readonly userSubject = new BehaviorSubject<UserProfile | null>(null);
+
+  readonly user$ = this.userSubject.asObservable();
 
   constructor(private http: HttpService) {}
 
@@ -178,6 +182,7 @@ export class AuthService {
     sessionStorage.removeItem(AuthService.REFRESH_TOKEN_KEY);
     sessionStorage.removeItem(AuthService.META_KEY);
     sessionStorage.removeItem(AuthService.LEGACY_SESSION_KEY);
+    this.userSubject.next(null);
   }
 
   /** Đồng bộ lại thông tin user trong phiên sau khi hồ sơ được cập nhật. */
@@ -210,5 +215,6 @@ export class AuthService {
     sessionStorage.setItem(AuthService.ACCESS_TOKEN_KEY, session.accessToken);
     sessionStorage.setItem(AuthService.REFRESH_TOKEN_KEY, session.refreshToken);
     sessionStorage.setItem(AuthService.META_KEY, JSON.stringify(meta));
+    this.userSubject.next(session.user);
   }
 }

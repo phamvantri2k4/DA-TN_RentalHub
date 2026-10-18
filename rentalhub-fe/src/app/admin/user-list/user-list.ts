@@ -1,0 +1,178 @@
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+
+import { AvatarComponent } from '../../components/avatar/avatar';
+import { UserRole, UserStatus, UserSummary } from '../../models/user.model';
+import { HttpService } from '../../services/http-service';
+import { formatDate } from '../../utils/display/date-format';
+import { roleLabelOf, statusLabelOf } from '../../utils/display/user-display';
+import { describeLoadError } from '../../utils/http/api-error';
+
+const PAGE_SIZE = 20;
+
+@Component({
+  selector: 'app-admin-user-list',
+  imports: [FormsModule, AvatarComponent],
+  templateUrl: './user-list.html',
+  styleUrl: './user-list.css'
+})
+export class AdminUserListComponent implements OnInit {
+  keyword = '';
+  role: UserRole | '' = '';
+  status: UserStatus | '' = '';
+  page = 0;
+
+  users: UserSummary[] = [];
+  totalElements = 0;
+
+  loading = false;
+  loadingMore = false;
+  loadError = '';
+  loadMoreError = '';
+
+  @ViewChild('listScroll') listScroll?: ElementRef<HTMLElement>;
+
+  private readonly keywordInput = new Subject<string>();
+  private requestSeq = 0;
+
+  constructor(
+    private http: HttpService,
+    private cdr: ChangeDetectorRef
+  ) {
+    this.keywordInput
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe(() => this.applyFilters());
+  }
+
+  get hasFilters(): boolean {
+    return this.keyword.trim() !== '' || this.role !== '' || this.status !== '';
+  }
+
+  ngOnInit(): void {
+    this.loadUsers();
+  }
+
+  applyFilters(): void {
+    this.page = 0;
+    this.loadUsers();
+
+    if (this.listScroll) {
+      this.listScroll.nativeElement.scrollTop = 0;
+    }
+  }
+
+  onKeywordChange(value: string): void {
+    this.keywordInput.next(value);
+  }
+
+  resetFilters(): void {
+    this.keyword = '';
+    this.role = '';
+    this.status = '';
+    this.applyFilters();
+  }
+
+  onRoleChange(role: UserRole | ''): void {
+    this.role = role;
+    this.applyFilters();
+  }
+
+  onStatusChange(status: UserStatus | ''): void {
+    this.status = status;
+    this.applyFilters();
+  }
+
+  onListScroll(event: Event): void {
+    const el = event.target as HTMLElement;
+
+    if (el.scrollHeight - el.scrollTop - el.clientHeight > 120) {
+      return;
+    }
+
+    this.loadMore();
+  }
+
+  loadMore(): void {
+    if (this.loading || this.loadingMore || this.users.length >= this.totalElements) {
+      return;
+    }
+
+    this.loadPage(true);
+  }
+
+  loadUsers(): void {
+    this.loadPage(false);
+  }
+
+  roleLabel(role: UserRole): string {
+    return roleLabelOf(role);
+  }
+
+  statusLabel(status: UserStatus): string {
+    return statusLabelOf(status);
+  }
+
+  joinedAt(iso: string): string {
+    return formatDate(iso);
+  }
+
+  private loadPage(append: boolean): void {
+    const targetPage = append ? this.page + 1 : this.page;
+    const requestSeq = ++this.requestSeq;
+
+    if (append) {
+      this.loadingMore = true;
+    } else {
+      this.loading = true;
+      this.loadingMore = false;
+    }
+    this.loadError = '';
+    this.loadMoreError = '';
+
+    this.http
+      .userList({
+        page: targetPage,
+        size: PAGE_SIZE,
+        keyword: this.keyword.trim(),
+        role: this.role,
+        status: this.status
+      })
+      .subscribe({
+        next: (res) => {
+          if (requestSeq !== this.requestSeq) {
+            return;
+          }
+
+          this.loading = false;
+          this.loadingMore = false;
+
+          const content = res.data?.content ?? [];
+          this.users = append ? [...this.users, ...content] : content;
+          this.totalElements = res.data?.totalElements ?? 0;
+          this.page = res.data?.page ?? targetPage;
+          this.cdr.markForCheck();
+        },
+        error: (err: HttpErrorResponse) => {
+          if (requestSeq !== this.requestSeq) {
+            return;
+          }
+
+          this.loading = false;
+          this.loadingMore = false;
+
+          if (append) {
+            this.loadMoreError = describeLoadError(err, 'Không thể tải thêm người dùng. Vui lòng thử lại.');
+          } else {
+            this.users = [];
+            this.totalElements = 0;
+            this.loadError = describeLoadError(err, 'Không thể tải danh sách người dùng. Vui lòng thử lại.');
+          }
+
+          this.cdr.markForCheck();
+        }
+      });
+  }
+}

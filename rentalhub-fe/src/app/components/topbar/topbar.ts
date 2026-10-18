@@ -1,60 +1,46 @@
-import { Component, ElementRef, HostListener, Input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, ElementRef, EventEmitter, HostListener, Input, Output } from '@angular/core';
 
 import { AvatarComponent } from '../avatar/avatar';
+import { UserMenuComponent } from '../user-menu/user-menu';
 import { UserProfile } from '../../models/auth.model';
-import { AuthService } from '../../services/auth.service';
 import { roleLabelOf } from '../../utils/display/user-display';
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink, AvatarComponent],
+  imports: [AvatarComponent, UserMenuComponent],
   templateUrl: './topbar.html',
   styleUrl: './topbar.css'
 })
 export class TopbarComponent {
   @Input() user: UserProfile | null = null;
 
-  menuOpen = false;
-  loggingOut = false;
+  @Output() sidebarToggle = new EventEmitter<void>();
 
-  constructor(
-    private auth: AuthService,
-    private router: Router,
-    private elementRef: ElementRef
-  ) {}
+  userMenuOpen = false;
+
+  constructor(private elementRef: ElementRef) {}
 
   get roleLabel(): string {
     return this.user ? roleLabelOf(this.user.role) : '';
   }
 
-  toggleMenu(): void {
-    this.menuOpen = !this.menuOpen;
+  toggleUserMenu(): void {
+    this.userMenuOpen = !this.userMenuOpen;
   }
 
-  closeMenu(): void {
-    this.menuOpen = false;
+  closeUserMenu(): void {
+    this.userMenuOpen = false;
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (this.menuOpen && !this.elementRef.nativeElement.contains(event.target as Node)) {
-      this.closeMenu();
+    if (this.userMenuOpen && !this.elementRef.nativeElement.contains(event.target as Node)) {
+      this.closeUserMenu();
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    this.closeMenu();
-  }
-
-  logout(): void {
-    if (this.loggingOut) return;
-
-    this.loggingOut = true;
-    this.closeMenu();
-
-    this.auth.logout().subscribe();
-    void this.router.navigate(['/auth/login']);
+    this.closeUserMenu();
   }
 }

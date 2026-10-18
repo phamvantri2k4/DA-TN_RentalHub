@@ -10,7 +10,7 @@ import rentalhub_be.dto.auth.RefreshResponse;
 import rentalhub_be.dto.auth.RefreshTokenRequest;
 import rentalhub_be.dto.auth.RegisterRequest;
 import rentalhub_be.dto.auth.ResetPasswordRequest;
-import rentalhub_be.dto.auth.UserProfile;
+import rentalhub_be.dto.users.UserResponse;
 
 public interface AuthService {
 
@@ -40,5 +40,5 @@ public interface AuthService {
 
     void logout(RefreshTokenRequest request);
 
-    UserProfile me(Long accountId);
+    UserResponse me(Long accountId);
 }
