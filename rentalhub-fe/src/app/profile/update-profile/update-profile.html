@@ -158,67 +158,14 @@
           </div>
         </div>
 
-        <div class="field-row">
-          <div class="field">
-            <label for="addressProvince">Tỉnh/Thành phố</label>
-            <app-dropdown
-              controlId="addressProvince"
-              [options]="provinceOptions"
-              [value]="form.addressProvince"
-              [disabled]="provincesLoading || saving"
-              [class.is-placeholder]="!form.addressProvince"
-              ariaLabel="Tỉnh/Thành phố"
-              (valueChange)="onProvinceSelect($event)"
-            ></app-dropdown>
-          </div>
-
-          <div class="field">
-            <label for="addressDistrict">Quận/Huyện</label>
-            <app-dropdown
-              controlId="addressDistrict"
-              [options]="districtOptions"
-              [value]="form.addressDistrict"
-              [disabled]="districtsLoading || !form.addressProvince || saving"
-              [class.is-placeholder]="!form.addressDistrict"
-              ariaLabel="Quận/Huyện"
-              (valueChange)="onDistrictSelect($event)"
-            ></app-dropdown>
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="addressWard">Phường/Xã</label>
-            <app-dropdown
-              controlId="addressWard"
-              [options]="wardOptions"
-              [value]="form.addressWard"
-              [disabled]="wardsLoading || !form.addressDistrict || saving"
-              [class.is-placeholder]="!form.addressWard"
-              ariaLabel="Phường/Xã"
-              (valueChange)="form.addressWard = $event"
-            ></app-dropdown>
-          </div>
-
-          <div class="field">
-            <label for="addressStreet">Số nhà, tên đường</label>
-            <input
-              id="addressStreet"
-              name="addressStreet"
-              type="text"
-              [(ngModel)]="form.addressStreet"
-              placeholder="123 Lê Lợi"
-              autocomplete="address-line1"
-            />
-          </div>
-        </div>
-
-        @if (addressError) {
-        <p class="field-error address-error">
-          {{ addressError }}
-          <a class="inline-link" (click)="retryAddressLoad()">Thử lại</a>
-        </p>
-        }
+        <app-address-fields
+          [street]="form.addressStreet"
+          [ward]="form.addressWard"
+          [district]="form.addressDistrict"
+          [province]="form.addressProvince"
+          [disabled]="saving"
+          (valueChange)="onAddressChange($event)"
+        ></app-address-fields>
 
         @if (fieldErrors['address']) {
         <p class="field-error address-error">{{ fieldErrors['address'] }}</p>

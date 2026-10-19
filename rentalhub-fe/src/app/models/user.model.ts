@@ -68,3 +68,11 @@ export interface CreateUserRequest {
   phone?: string;
   role: UserRole;
 }
+
+/** Payload PATCH /api/users/{accountId} — quản trị viên cập nhật thông tin cơ bản; chuỗi rỗng để xoá phone/address. */
+export interface UpdateUserRequest {
+  fullName: string;
+  phone?: string;
+  address?: string;
+  role: UserRole;
+}

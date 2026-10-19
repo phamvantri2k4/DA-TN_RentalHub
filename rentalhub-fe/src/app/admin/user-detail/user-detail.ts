@@ -18,6 +18,7 @@ export class AdminUserDetailComponent implements OnInit {
   @Input({ required: true }) user!: UserSummary;
 
   @Output() closed = new EventEmitter<void>();
+  @Output() edit = new EventEmitter<UserProfileDetail>();
 
   loading = false;
   loadError = '';
@@ -35,6 +36,12 @@ export class AdminUserDetailComponent implements OnInit {
   @HostListener('document:keydown.escape')
   close(): void {
     this.closed.emit();
+  }
+
+  requestEdit(): void {
+    if (this.detail) {
+      this.edit.emit(this.detail);
+    }
   }
 
   loadDetail(): void {

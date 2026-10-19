@@ -21,6 +21,8 @@ export class DropdownComponent {
 
   open = false;
   activeIndex = -1;
+  /** Panel mở ngược lên trên khi bên dưới không đủ chỗ. */
+  openUp = false;
 
   constructor(private readonly host: ElementRef<HTMLElement>) {}
 
@@ -31,12 +33,12 @@ export class DropdownComponent {
   toggle(): void {
     if (this.disabled) return;
 
-    this.open = !this.open;
-
     if (this.open) {
-      this.syncActive();
-      this.scrollActiveIntoView();
+      this.open = false;
+      return;
     }
+
+    this.openPanel();
   }
 
   choose(option: DropdownOption): void {
@@ -54,9 +56,7 @@ export class DropdownComponent {
         event.preventDefault();
 
         if (!this.open) {
-          this.open = true;
-          this.syncActive();
-          this.scrollActiveIntoView();
+          this.openPanel();
           return;
         }
 
@@ -73,9 +73,7 @@ export class DropdownComponent {
         event.preventDefault();
 
         if (!this.open) {
-          this.open = true;
-          this.syncActive();
-          this.scrollActiveIntoView();
+          this.openPanel();
           return;
         }
 
@@ -106,15 +104,56 @@ export class DropdownComponent {
     }
   }
 
+  private openPanel(): void {
+    this.open = true;
+    this.openUp = this.shouldOpenUp();
+    this.syncActive();
+    this.scrollActiveIntoView();
+  }
+
+  /**
+   * Chọn hướng mở panel trước khi panel được vẽ (dựa trên chiều cao ước lượng),
+   * tránh vẽ ở dưới rồi lật lên gây nhảy/rung giao diện:
+   * panel lật lên khi bên dưới không đủ chỗ hiển thị.
+   */
+  private shouldOpenUp(): boolean {
+    const rect = this.host.nativeElement.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - 10;
+    const spaceAbove = rect.top - 10;
+
+    return spaceBelow < this.estimatedPanelHeight() && spaceAbove > spaceBelow;
+  }
+
+  /** Chiều cao gần đúng của panel trước khi render (kích thước gốc xem trong dropdown.css). */
+  private estimatedPanelHeight(): number {
+    const configured = Number.parseFloat(
+      getComputedStyle(this.host.nativeElement).getPropertyValue('--dropdown-panel-max-height')
+    );
+    const maxHeight = Number.isFinite(configured) ? configured : 280;
+
+    return Math.min(this.options.length * 38 + 14, maxHeight);
+  }
+
   private syncActive(): void {
     const index = this.options.findIndex((option) => option.value === this.value);
     this.activeIndex = index >= 0 ? index : 0;
   }
 
+  /** Cuộn lựa chọn đang xét vào tầm nhìn — chỉ chỉnh scrollTop của panel, không đụng tới scroll của trang. */
   private scrollActiveIntoView(): void {
     setTimeout(() => {
-      const options = this.host.nativeElement.querySelectorAll<HTMLElement>('.dropdown-option');
-      options[this.activeIndex]?.scrollIntoView({ block: 'nearest' });
+      const panel = this.host.nativeElement.querySelector<HTMLElement>('.dropdown-panel');
+      const option = panel?.querySelectorAll<HTMLElement>('.dropdown-option')[this.activeIndex];
+      if (!panel || !option) return;
+
+      const top = option.offsetTop;
+      const bottom = top + option.offsetHeight;
+
+      if (top < panel.scrollTop) {
+        panel.scrollTop = top;
+      } else if (bottom > panel.scrollTop + panel.clientHeight) {
+        panel.scrollTop = bottom - panel.clientHeight;
+      }
     });
   }
 }

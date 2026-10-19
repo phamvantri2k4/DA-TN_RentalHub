@@ -8,6 +8,7 @@ import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.users.CreateUserRequest;
+import rentalhub_be.dto.users.UpdateUserRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.dto.users.UserUpdateProfileRequest;
 import rentalhub_be.dto.users.UserUpdateProfileResponse;
@@ -46,4 +47,6 @@ public interface UserService {
     OtpChallengeResponse resendUserCreationOtp(String email);
 
     UserResponse getUserDetail(Long accountId);
+
+    UserResponse updateUser(Long accountId, UpdateUserRequest request);
 }
