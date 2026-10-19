@@ -44,4 +44,6 @@ public interface UserService {
     UserResponse verifyUserCreation(OtpVerifyRequest request);
 
     OtpChallengeResponse resendUserCreationOtp(String email);
+
+    UserResponse getUserDetail(Long accountId);
 }

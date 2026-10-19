@@ -115,7 +115,7 @@
           </thead>
           <tbody>
             @for (user of users; track user.accountId) {
-            <tr>
+            <tr (click)="openUserDetail(user)" (keydown)="onRowKeydown($event, user)" tabindex="0">
               <td>
                 <div class="user-cell">
                   <app-avatar [imageUrl]="user.avatarUrl" [name]="user.fullName" [size]="38" />
@@ -158,5 +158,9 @@
 
   @if (showCreateUser) {
   <app-admin-create-user (closed)="closeCreateUser()" (created)="onUserCreated($event)" />
+  }
+
+  @if (selectedUser) {
+  <app-admin-user-detail [user]="selectedUser" (closed)="closeUserDetail()" />
   }
 </div>

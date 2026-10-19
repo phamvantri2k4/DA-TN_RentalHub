@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
+import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
 import { ApiError, UserProfile } from '../../models/auth.model';
 import { EmailChangeChallenge, PatchProfileRequest, UserProfileDetail } from '../../models/user.model';
@@ -22,7 +23,7 @@ type UpdateStep = 'form' | 'otp';
 
 @Component({
   selector: 'app-update-profile',
-  imports: [FormsModule, RouterLink, AvatarComponent, OtpVerifyComponent],
+  imports: [FormsModule, RouterLink, AvatarComponent, DropdownComponent, OtpVerifyComponent],
   templateUrl: './update-profile.html',
   styleUrl: './update-profile.css'
 })
@@ -272,6 +273,48 @@ export class UpdateProfileComponent implements OnInit, OnDestroy {
     return !!this.form.addressWard.trim() && !findAddressByName(this.wards, this.form.addressWard);
   }
 
+  get provinceOptions(): DropdownOption[] {
+    const options: DropdownOption[] = [{ value: '', label: this.addressProvincePlaceholder }];
+
+    if (this.unmatchedProvince) {
+      options.push({ value: this.form.addressProvince, label: this.form.addressProvince });
+    }
+
+    for (const province of this.provinces) {
+      options.push({ value: province.name, label: province.name });
+    }
+
+    return options;
+  }
+
+  get districtOptions(): DropdownOption[] {
+    const options: DropdownOption[] = [{ value: '', label: this.addressDistrictPlaceholder }];
+
+    if (this.unmatchedDistrict) {
+      options.push({ value: this.form.addressDistrict, label: this.form.addressDistrict });
+    }
+
+    for (const district of this.districts) {
+      options.push({ value: district.name, label: district.name });
+    }
+
+    return options;
+  }
+
+  get wardOptions(): DropdownOption[] {
+    const options: DropdownOption[] = [{ value: '', label: this.addressWardPlaceholder }];
+
+    if (this.unmatchedWard) {
+      options.push({ value: this.form.addressWard, label: this.form.addressWard });
+    }
+
+    for (const ward of this.wards) {
+      options.push({ value: ward.name, label: ward.name });
+    }
+
+    return options;
+  }
+
   loadProvinces(): void {
     if (this.provincesLoading || this.provinces.length > 0) return;
 
@@ -333,6 +376,16 @@ export class UpdateProfileComponent implements OnInit, OnDestroy {
 
     this.form.addressDistrict = district.name;
     this.loadWards(district.code);
+  }
+
+  onProvinceSelect(name: string): void {
+    this.form.addressProvince = name;
+    this.onProvinceChange();
+  }
+
+  onDistrictSelect(name: string): void {
+    this.form.addressDistrict = name;
+    this.onDistrictChange();
   }
 
   private loadDistricts(provinceCode: number, afterLoad?: (districts: AddressDistrict[]) => void): void {

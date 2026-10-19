@@ -11,6 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -135,5 +136,12 @@ public class UserController {
             @Valid @RequestBody ResendOtpRequest request) {
         OtpChallengeResponse result = userService.resendUserCreationOtp(request.email());
         return ResponseEntity.ok(SuccessResponse.ok("OTP xác nhận tạo tài khoản mới đã được gửi đến email", result));
+    }
+
+    @GetMapping("/{accountId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<UserResponse>> getUserDetail(@PathVariable Long accountId) {
+        UserResponse result = userService.getUserDetail(accountId);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy thông tin người dùng thành công", result));
     }
 }

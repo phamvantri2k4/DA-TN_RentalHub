@@ -5,6 +5,7 @@
   [attr.aria-label]="ariaLabel || null"
   [attr.aria-expanded]="open"
   aria-haspopup="listbox"
+  [disabled]="disabled"
   (click)="toggle()"
   (keydown)="onTriggerKeydown($event)"
 >

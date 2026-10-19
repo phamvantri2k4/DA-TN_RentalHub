@@ -7,6 +7,7 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AvatarComponent } from '../../components/avatar/avatar';
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { AdminCreateUserComponent } from '../create-user/create-user';
+import { AdminUserDetailComponent } from '../user-detail/user-detail';
 import { UserRole, UserStatus, UserSummary } from '../../models/user.model';
 import { HttpService } from '../../services/http-service';
 import { formatDate } from '../../utils/display/date-format';
@@ -17,7 +18,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-admin-user-list',
-  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, DropdownComponent],
+  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, DropdownComponent],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
@@ -42,6 +43,7 @@ export class AdminUserListComponent implements OnInit {
 
   showCreateUser = false;
   createdMessage = '';
+  selectedUser: UserSummary | null = null;
 
   constructor(
     private http: HttpService,
@@ -194,6 +196,23 @@ export class AdminUserListComponent implements OnInit {
     this.showCreateUser = false;
     this.createdMessage = `Đã tạo tài khoản ${user.username} (${user.email}) thành công.`;
     this.applyFilters();
+  }
+
+  openUserDetail(user: UserSummary): void {
+    this.selectedUser = user;
+  }
+
+  closeUserDetail(): void {
+    this.selectedUser = null;
+  }
+
+  onRowKeydown(event: KeyboardEvent, user: UserSummary): void {
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return;
+    }
+
+    event.preventDefault();
+    this.openUserDetail(user);
   }
 
   readonly roleOptions: DropdownOption[] = [
