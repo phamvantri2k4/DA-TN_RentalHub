@@ -419,4 +419,19 @@ public class UserServiceImpl implements UserService {
         emailService.sendOtpEmailAsync(target, session.otpCode(), "Mã OTP Xác Nhận Tạo Tài Khoản (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponse getUserDetail(Long accountId) {
+        User user = userRepository.findByAccountId(accountId)
+                .orElseThrow(this::userNotFound);
+        return userMapper.toResponse(user.getAccount(), user);
+    }
+
+    private AppException userNotFound() {
+        return new AppException(
+                ErrorCode.USER_NOT_FOUND,
+                "Không tìm thấy người dùng",
+                HttpStatus.NOT_FOUND);
+    }
 }

@@ -15,6 +15,7 @@ export class DropdownComponent {
   @Input() value = '';
   @Input() ariaLabel = '';
   @Input() controlId = '';
+  @Input() disabled = false;
 
   @Output() valueChange = new EventEmitter<string>();
 
@@ -28,10 +29,13 @@ export class DropdownComponent {
   }
 
   toggle(): void {
+    if (this.disabled) return;
+
     this.open = !this.open;
 
     if (this.open) {
       this.syncActive();
+      this.scrollActiveIntoView();
     }
   }
 
@@ -42,6 +46,8 @@ export class DropdownComponent {
   }
 
   onTriggerKeydown(event: KeyboardEvent): void {
+    if (this.disabled) return;
+
     switch (event.key) {
       case 'ArrowDown':
       case 'ArrowUp': {
@@ -50,6 +56,7 @@ export class DropdownComponent {
         if (!this.open) {
           this.open = true;
           this.syncActive();
+          this.scrollActiveIntoView();
           return;
         }
 
@@ -58,6 +65,7 @@ export class DropdownComponent {
 
         const step = event.key === 'ArrowDown' ? 1 : -1;
         this.activeIndex = (this.activeIndex + step + count) % count;
+        this.scrollActiveIntoView();
         return;
       }
       case 'Enter':
@@ -67,6 +75,7 @@ export class DropdownComponent {
         if (!this.open) {
           this.open = true;
           this.syncActive();
+          this.scrollActiveIntoView();
           return;
         }
 
@@ -100,5 +109,12 @@ export class DropdownComponent {
   private syncActive(): void {
     const index = this.options.findIndex((option) => option.value === this.value);
     this.activeIndex = index >= 0 ? index : 0;
+  }
+
+  private scrollActiveIntoView(): void {
+    setTimeout(() => {
+      const options = this.host.nativeElement.querySelectorAll<HTMLElement>('.dropdown-option');
+      options[this.activeIndex]?.scrollIntoView({ block: 'nearest' });
+    });
   }
 }

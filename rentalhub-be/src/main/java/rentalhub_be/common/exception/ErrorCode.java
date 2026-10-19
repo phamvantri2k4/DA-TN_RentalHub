@@ -40,4 +40,5 @@ public final class ErrorCode {
     public static final String REGISTRATION_CONFLICT = "REGISTRATION_CONFLICT";
     public static final String VALIDATION_FAILED = "VALIDATION_FAILED";
     public static final String INTERNAL_SERVER_ERROR = "INTERNAL_SERVER_ERROR";
+    public static final String USER_NOT_FOUND = "USER_NOT_FOUND";
 }

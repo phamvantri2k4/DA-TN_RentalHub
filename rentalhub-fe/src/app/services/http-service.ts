@@ -214,4 +214,10 @@ export class HttpService {
       .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/users/creation/resend`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
+
+  getUserDetail(accountId: number): Observable<ApiSuccess<UserProfileDetail>> {
+    return this.http
+      .get<ApiSuccess<UserProfileDetail>>(`${this.API_BASE}/users/${accountId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
 }

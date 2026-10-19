@@ -30,32 +30,41 @@
   box-shadow: 0 20px 50px -42px rgba(13, 63, 49, 0.28);
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  width: fit-content;
-  font-size: 13px;
-  font-weight: 600;
-  color: #3d4d47;
-  transition: color 0.18s ease;
-}
-
-.back-link:hover {
-  color: var(--rh-primary);
-}
-
-.back-link svg {
-  width: 15px;
-  height: 15px;
-}
-
 .form-card {
   animation: rh-rise 0.4s ease both;
 }
 
 .card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   margin-bottom: 16px;
+}
+
+.card-head-text {
+  min-width: 0;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e6f4f1;
+  color: var(--rh-primary);
+  transition: background-color 0.16s ease;
+}
+
+.back-btn:hover {
+  background: #d5ece6;
+}
+
+.back-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
 .card-title {
@@ -73,8 +82,75 @@
 
 .avatar-preview {
   display: flex;
-  justify-content: center;
-  padding: 12px 0 6px;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 16px 20px;
+  border-radius: 16px;
+  background: #f0f7f5;
+}
+
+.avatar-picker {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.avatar-picker:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.avatar-picker-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--rh-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -4px rgba(15, 118, 110, 0.6);
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.avatar-picker:hover:not(:disabled) .avatar-picker-badge {
+  background: var(--rh-primary-dark);
+  transform: scale(1.06);
+}
+
+.avatar-picker-badge svg {
+  width: 15px;
+  height: 15px;
+}
+
+.avatar-preview-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.avatar-preview-meta strong {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #1c2e28;
+  overflow-wrap: anywhere;
+}
+
+.avatar-preview-meta small {
+  font-size: 12.5px;
+  color: #6b7a74;
 }
 
 .file-input {

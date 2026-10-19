@@ -1,15 +1,5 @@
 <div class="profile-page">
   <main class="content" [class.content-center]="step === 'otp'">
-    @if (step === 'form') {
-    <a class="back-link" routerLink="/profile">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m12 19-7-7 7-7" />
-        <path d="M19 12H5" />
-      </svg>
-      <span>Hồ sơ cá nhân</span>
-    </a>
-    }
-
     @if (step === 'otp') {
     <section class="card form-card">
       <app-otp-verify
@@ -55,19 +45,35 @@
     } @else if (profile) {
     <section class="card form-card" aria-labelledby="update-title">
       <header class="card-head">
-        <h1 id="update-title" class="card-title">Chỉnh sửa hồ sơ</h1>
-        <p class="card-subtitle">
-          Cập nhật thông tin liên hệ của bạn. Riêng email mới cần xác thực OTP trước khi được ghi nhận.
-        </p>
+        <a class="back-btn" routerLink="/profile" aria-label="Quay lại hồ sơ" title="Quay lại hồ sơ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 19-7-7 7-7" />
+            <path d="M19 12H5" />
+          </svg>
+        </a>
+
+        <div class="card-head-text">
+          <h1 id="update-title" class="card-title">Chỉnh sửa hồ sơ</h1>
+          <p class="card-subtitle">
+            Cập nhật thông tin liên hệ. Email mới cần xác thực OTP trước khi ghi nhận.
+          </p>
+        </div>
       </header>
 
       <div class="identity">
-        <app-avatar [imageUrl]="profile.avatarUrl" [name]="profile.fullName" [size]="46" />
-        <span class="identity-info">
-          <strong>&#64;{{ profile.username }}</strong>
-          <small>{{ roleLabel }}</small>
-        </span>
-        <a class="inline-link identity-link" routerLink="/profile/avatar">Đổi ảnh</a>
+        <a class="identity-avatar" routerLink="/profile/avatar" title="Đổi ảnh đại diện" aria-label="Đổi ảnh đại diện">
+          <app-avatar [imageUrl]="profile.avatarUrl" [name]="profile.fullName" [size]="56" />
+          <span class="identity-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+          </span>
+        </a>
+        <div class="identity-info">
+          <strong>{{ profile.fullName }}</strong>
+          <small>&#64;{{ profile.username }} · {{ roleLabel }}</small>
+        </div>
       </div>
 
       @if (infoMessage) {
@@ -155,66 +161,43 @@
         <div class="field-row">
           <div class="field">
             <label for="addressProvince">Tỉnh/Thành phố</label>
-            <select
-              id="addressProvince"
-              name="addressProvince"
-              [(ngModel)]="form.addressProvince"
-              (ngModelChange)="onProvinceChange()"
+            <app-dropdown
+              controlId="addressProvince"
+              [options]="provinceOptions"
+              [value]="form.addressProvince"
               [disabled]="provincesLoading || saving"
               [class.is-placeholder]="!form.addressProvince"
-              autocomplete="address-level1"
-            >
-              <option value="">{{ addressProvincePlaceholder }}</option>
-              @if (unmatchedProvince) {
-              <option [ngValue]="form.addressProvince">{{ form.addressProvince }}</option>
-              }
-              @for (province of provinces; track province.code) {
-              <option [ngValue]="province.name">{{ province.name }}</option>
-              }
-            </select>
+              ariaLabel="Tỉnh/Thành phố"
+              (valueChange)="onProvinceSelect($event)"
+            ></app-dropdown>
           </div>
 
           <div class="field">
             <label for="addressDistrict">Quận/Huyện</label>
-            <select
-              id="addressDistrict"
-              name="addressDistrict"
-              [(ngModel)]="form.addressDistrict"
-              (ngModelChange)="onDistrictChange()"
+            <app-dropdown
+              controlId="addressDistrict"
+              [options]="districtOptions"
+              [value]="form.addressDistrict"
               [disabled]="districtsLoading || !form.addressProvince || saving"
               [class.is-placeholder]="!form.addressDistrict"
-              autocomplete="address-level2"
-            >
-              <option value="">{{ addressDistrictPlaceholder }}</option>
-              @if (unmatchedDistrict) {
-              <option [ngValue]="form.addressDistrict">{{ form.addressDistrict }}</option>
-              }
-              @for (district of districts; track district.code) {
-              <option [ngValue]="district.name">{{ district.name }}</option>
-              }
-            </select>
+              ariaLabel="Quận/Huyện"
+              (valueChange)="onDistrictSelect($event)"
+            ></app-dropdown>
           </div>
         </div>
 
         <div class="field-row">
           <div class="field">
             <label for="addressWard">Phường/Xã</label>
-            <select
-              id="addressWard"
-              name="addressWard"
-              [(ngModel)]="form.addressWard"
+            <app-dropdown
+              controlId="addressWard"
+              [options]="wardOptions"
+              [value]="form.addressWard"
               [disabled]="wardsLoading || !form.addressDistrict || saving"
               [class.is-placeholder]="!form.addressWard"
-              autocomplete="address-level3"
-            >
-              <option value="">{{ addressWardPlaceholder }}</option>
-              @if (unmatchedWard) {
-              <option [ngValue]="form.addressWard">{{ form.addressWard }}</option>
-              }
-              @for (ward of wards; track ward.code) {
-              <option [ngValue]="ward.name">{{ ward.name }}</option>
-              }
-            </select>
+              ariaLabel="Phường/Xã"
+              (valueChange)="form.addressWard = $event"
+            ></app-dropdown>
           </div>
 
           <div class="field">
@@ -262,7 +245,7 @@
             <rect x="3" y="5" width="18" height="14" rx="2" />
             <path d="m3 7 9 6 9-6" />
           </svg>
-          <span>Email dùng để nhận thông báo, khôi phục mật khẩu và cần xác thực khi thay đổi.</span>
+          <span>Email dùng để nhận thông báo và khôi phục mật khẩu.</span>
         </p>
       </form>
     </section>
