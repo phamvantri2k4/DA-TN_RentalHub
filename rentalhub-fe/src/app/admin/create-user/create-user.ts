@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
+import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { ApiError } from '../../models/auth.model';
 import { CreateUserRequest, UserRole, UserSummary } from '../../models/user.model';
 import { HttpService } from '../../services/http-service';
@@ -15,14 +16,12 @@ type CreateUserStep = 'form' | 'otp';
 
 @Component({
   selector: 'app-admin-create-user',
-  imports: [FormsModule, OtpVerifyComponent],
+  imports: [FormsModule, OtpVerifyComponent, DropdownComponent],
   templateUrl: './create-user.html',
   styleUrl: './create-user.css'
 })
 export class AdminCreateUserComponent implements OnDestroy {
   private static readonly RESEND_COOLDOWN_SECONDS = 45;
-
-  readonly roles: UserRole[] = ['RENTER', 'OWNER', 'ADMIN'];
 
   @Output() closed = new EventEmitter<void>();
   @Output() created = new EventEmitter<UserSummary>();
@@ -62,10 +61,6 @@ export class AdminCreateUserComponent implements OnDestroy {
   close(): void {
     if (this.saving) return;
     this.closed.emit();
-  }
-
-  roleLabel(role: UserRole): string {
-    return roleLabelOf(role);
   }
 
   submit(): void {
@@ -328,4 +323,13 @@ export class AdminCreateUserComponent implements OnDestroy {
   private stopResendTimer(): void {
     this.cooldown.stop();
   }
+
+  onRoleChange(role: string): void {
+    this.form.role = role as UserRole;
+  }
+
+  readonly roleOptions: DropdownOption[] = [
+    { value: 'RENTER', label: roleLabelOf('RENTER') },
+    { value: 'OWNER', label: roleLabelOf('OWNER') }
+  ];
 }

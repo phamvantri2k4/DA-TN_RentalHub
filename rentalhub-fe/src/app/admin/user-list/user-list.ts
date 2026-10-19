@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
+import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { AdminCreateUserComponent } from '../create-user/create-user';
 import { UserRole, UserStatus, UserSummary } from '../../models/user.model';
 import { HttpService } from '../../services/http-service';
@@ -16,7 +17,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-admin-user-list',
-  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent],
+  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, DropdownComponent],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
@@ -79,13 +80,13 @@ export class AdminUserListComponent implements OnInit {
     this.applyFilters();
   }
 
-  onRoleChange(role: UserRole | ''): void {
-    this.role = role;
+  onRoleChange(role: string): void {
+    this.role = role as UserRole | '';
     this.applyFilters();
   }
 
-  onStatusChange(status: UserStatus | ''): void {
-    this.status = status;
+  onStatusChange(status: string): void {
+    this.status = status as UserStatus | '';
     this.applyFilters();
   }
 
@@ -194,4 +195,18 @@ export class AdminUserListComponent implements OnInit {
     this.createdMessage = `Đã tạo tài khoản ${user.username} (${user.email}) thành công.`;
     this.applyFilters();
   }
+
+  readonly roleOptions: DropdownOption[] = [
+    { value: '', label: 'Tất cả vai trò' },
+    { value: 'ADMIN', label: roleLabelOf('ADMIN') },
+    { value: 'OWNER', label: roleLabelOf('OWNER') },
+    { value: 'RENTER', label: roleLabelOf('RENTER') }
+  ];
+
+  readonly statusOptions: DropdownOption[] = [
+    { value: '', label: 'Tất cả trạng thái' },
+    { value: 'ACTIVE', label: statusLabelOf('ACTIVE') },
+    { value: 'INACTIVE', label: statusLabelOf('INACTIVE') },
+    { value: 'LOCKED', label: statusLabelOf('LOCKED') }
+  ];
 }

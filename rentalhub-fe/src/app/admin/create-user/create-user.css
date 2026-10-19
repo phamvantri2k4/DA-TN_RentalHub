@@ -86,8 +86,7 @@
   margin-bottom: 6px;
 }
 
-.field input,
-.field select {
+.field input {
   width: 100%;
   padding: 11px 14px;
   border: 1px solid #e4ece8;
@@ -100,18 +99,7 @@
   transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
 }
 
-.field select {
-  appearance: none;
-  padding-right: 38px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7a74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 13px center;
-  background-size: 15px;
-  cursor: pointer;
-}
-
-.field input:hover:not(:focus),
-.field select:hover:not(:focus) {
+.field input:hover:not(:focus) {
   border-color: #cfdfd8;
 }
 
@@ -122,8 +110,7 @@
   opacity: 1;
 }
 
-.field input:focus,
-.field select:focus {
+.field input:focus {
   outline: none;
   border-color: var(--rh-primary);
   background-color: #ffffff;
@@ -247,4 +234,16 @@
 
 .dialog-title-hidden {
   display: none;
+}
+
+.field app-dropdown {
+  width: 100%;
+  --dropdown-height: auto;
+  --dropdown-padding: 11px 13px 11px 14px;
+  --dropdown-radius: 12px;
+  --dropdown-border: #e4ece8;
+  --dropdown-hover-border: #cfdfd8;
+  --dropdown-background: #fcfefd;
+  --dropdown-focus-shadow: 0 0 0 4px rgba(15, 118, 110, 0.09);
+  --dropdown-caret-color: #6b7a74;
 }
