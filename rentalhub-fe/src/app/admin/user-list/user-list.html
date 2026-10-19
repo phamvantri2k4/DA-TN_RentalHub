@@ -49,29 +49,19 @@
           />
         </div>
 
-        <div class="select-wrap">
-          <select name="role" [ngModel]="role" (ngModelChange)="onRoleChange($event)" aria-label="Lọc theo vai trò">
-            <option value="">Tất cả vai trò</option>
-            <option value="ADMIN">Quản trị viên</option>
-            <option value="OWNER">Chủ cho thuê</option>
-            <option value="RENTER">Người thuê</option>
-          </select>
-          <svg class="select-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </div>
+        <app-dropdown
+          [options]="roleOptions"
+          [value]="role"
+          (valueChange)="onRoleChange($event)"
+          ariaLabel="Lọc theo vai trò"
+        ></app-dropdown>
 
-        <div class="select-wrap">
-          <select name="status" [ngModel]="status" (ngModelChange)="onStatusChange($event)" aria-label="Lọc theo trạng thái">
-            <option value="">Tất cả trạng thái</option>
-            <option value="ACTIVE">Đang hoạt động</option>
-            <option value="INACTIVE">Tạm ngưng hoạt động</option>
-            <option value="LOCKED">Đã bị khóa</option>
-          </select>
-          <svg class="select-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </div>
+        <app-dropdown
+          [options]="statusOptions"
+          [value]="status"
+          (valueChange)="onStatusChange($event)"
+          ariaLabel="Lọc theo trạng thái"
+        ></app-dropdown>
 
         <button type="button" class="btn-ghost" (click)="resetFilters()" [disabled]="loading || !hasFilters">Xoá bộ lọc</button>
       </div>

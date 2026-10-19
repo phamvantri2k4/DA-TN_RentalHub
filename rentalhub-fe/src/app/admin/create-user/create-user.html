@@ -88,11 +88,12 @@
       <div class="field-row">
         <div class="field">
           <label for="createRole">Vai trò</label>
-          <select id="createRole" name="role" [(ngModel)]="form.role">
-            @for (role of roles; track role) {
-            <option [ngValue]="role">{{ roleLabel(role) }}</option>
-            }
-          </select>
+          <app-dropdown
+            controlId="createRole"
+            [options]="roleOptions"
+            [value]="form.role"
+            (valueChange)="onRoleChange($event)"
+          ></app-dropdown>
         </div>
 
         <div class="field">

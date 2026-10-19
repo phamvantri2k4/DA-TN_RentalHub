@@ -30,7 +30,7 @@ public record CreateUserRequest(
         @Size(max = 30, message = "Số điện thoại không được vượt quá 30 ký tự")
         String phone,
 
-        @Pattern(regexp = "^$|^RENTER$|^OWNER$|^ADMIN$", message = "Vai trò chỉ nhận giá trị RENTER, OWNER hoặc ADMIN")
+        @Pattern(regexp = "^$|^RENTER$|^OWNER$", message = "Vai trò chỉ nhận giá trị RENTER hoặc OWNER")
         String role) {
 
     public CreateUserRequest {
