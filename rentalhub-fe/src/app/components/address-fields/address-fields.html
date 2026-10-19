@@ -1,0 +1,63 @@
+<div class="field-row">
+  <div class="field">
+    <label for="addressProvince">Tỉnh/Thành phố</label>
+    <app-dropdown
+      controlId="addressProvince"
+      [options]="provinceOptions"
+      [value]="parts.province"
+      [disabled]="provincesLoading || disabled"
+      [class.is-placeholder]="!parts.province"
+      ariaLabel="Tỉnh/Thành phố"
+      (valueChange)="onProvinceSelect($event)"
+    ></app-dropdown>
+  </div>
+
+  <div class="field">
+    <label for="addressDistrict">Quận/Huyện</label>
+    <app-dropdown
+      controlId="addressDistrict"
+      [options]="districtOptions"
+      [value]="parts.district"
+      [disabled]="districtsLoading || !parts.province || disabled"
+      [class.is-placeholder]="!parts.district"
+      ariaLabel="Quận/Huyện"
+      (valueChange)="onDistrictSelect($event)"
+    ></app-dropdown>
+  </div>
+</div>
+
+<div class="field-row">
+  <div class="field">
+    <label for="addressWard">Phường/Xã</label>
+    <app-dropdown
+      controlId="addressWard"
+      [options]="wardOptions"
+      [value]="parts.ward"
+      [disabled]="wardsLoading || !parts.district || disabled"
+      [class.is-placeholder]="!parts.ward"
+      ariaLabel="Phường/Xã"
+      (valueChange)="onWardSelect($event)"
+    ></app-dropdown>
+  </div>
+
+  <div class="field">
+    <label for="addressStreet">Số nhà, tên đường</label>
+    <input
+      id="addressStreet"
+      name="addressStreet"
+      type="text"
+      [ngModel]="parts.street"
+      (ngModelChange)="onStreetChange($event)"
+      [disabled]="disabled"
+      placeholder="123 Lê Lợi"
+      autocomplete="address-line1"
+    />
+  </div>
+</div>
+
+@if (addressError) {
+<p class="field-error address-error">
+  {{ addressError }}
+  <a class="inline-link" (click)="retryAddressLoad()">Thử lại</a>
+</p>
+}

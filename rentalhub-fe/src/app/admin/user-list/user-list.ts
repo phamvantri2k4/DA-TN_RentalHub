@@ -7,8 +7,9 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AvatarComponent } from '../../components/avatar/avatar';
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { AdminCreateUserComponent } from '../create-user/create-user';
+import { AdminUpdateUserComponent } from '../update-user/update-user';
 import { AdminUserDetailComponent } from '../user-detail/user-detail';
-import { UserRole, UserStatus, UserSummary } from '../../models/user.model';
+import { UserProfileDetail, UserRole, UserStatus, UserSummary } from '../../models/user.model';
 import { HttpService } from '../../services/http-service';
 import { formatDate } from '../../utils/display/date-format';
 import { roleLabelOf, statusLabelOf } from '../../utils/display/user-display';
@@ -18,7 +19,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-admin-user-list',
-  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, DropdownComponent],
+  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, AdminUpdateUserComponent, DropdownComponent],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
@@ -44,6 +45,8 @@ export class AdminUserListComponent implements OnInit {
   showCreateUser = false;
   createdMessage = '';
   selectedUser: UserSummary | null = null;
+  editTarget: UserProfileDetail | null = null;
+  updatedMessage = '';
 
   constructor(
     private http: HttpService,
@@ -185,6 +188,7 @@ export class AdminUserListComponent implements OnInit {
 
   openCreateUser(): void {
     this.createdMessage = '';
+    this.updatedMessage = '';
     this.showCreateUser = true;
   }
 
@@ -204,6 +208,22 @@ export class AdminUserListComponent implements OnInit {
 
   closeUserDetail(): void {
     this.selectedUser = null;
+  }
+
+  onUserEdit(detail: UserProfileDetail): void {
+    this.selectedUser = null;
+    this.updatedMessage = '';
+    this.editTarget = detail;
+  }
+
+  closeEditUser(): void {
+    this.editTarget = null;
+  }
+
+  onUserUpdated(detail: UserProfileDetail): void {
+    this.editTarget = null;
+    this.updatedMessage = `Đã cập nhật thông tin người dùng ${detail.username} thành công.`;
+    this.loadUsers();
   }
 
   onRowKeydown(event: KeyboardEvent, user: UserSummary): void {

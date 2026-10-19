@@ -1,0 +1,94 @@
+:host {
+  display: block;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 14px;
+}
+
+.field {
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+.field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #3d4d47;
+  margin-bottom: 6px;
+}
+
+.field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e4ece8;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #1f2d28;
+  background: #fcfefd;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+}
+
+.field input:hover:not(:focus):not(:disabled) {
+  border-color: #cfdfd8;
+}
+
+.field input::placeholder {
+  font-size: 13px;
+  font-weight: 400;
+  color: #66756f;
+  opacity: 1;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--rh-primary);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.09);
+}
+
+.field input:disabled {
+  background: #f6faf8;
+  border-color: #e9f0ec;
+  color: #8b9992;
+  cursor: not-allowed;
+}
+
+.field app-dropdown {
+  width: 100%;
+  --dropdown-height: auto;
+  --dropdown-padding: 12px 13px 12px 14px;
+  --dropdown-radius: 12px;
+  --dropdown-border: #e4ece8;
+  --dropdown-hover-border: #cfdfd8;
+  --dropdown-background: #fcfefd;
+  --dropdown-focus-shadow: 0 0 0 4px rgba(15, 118, 110, 0.09);
+  --dropdown-caret-color: #6b7a74;
+  /* Danh mục địa chỉ rất dài — giữ panel thấp để không kéo trang phải cuộn. */
+  --dropdown-panel-max-height: 200px;
+}
+
+app-dropdown.is-placeholder {
+  --dropdown-color: #66756f;
+}
+
+.field-error {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--rh-danger);
+}
+
+.address-error {
+  margin: -10px 0 16px;
+}
+
+@media (max-width: 520px) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,385 @@
+:host {
+  display: block;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(9, 32, 26, 0.45);
+}
+
+.dialog {
+  margin: auto;
+  width: 100%;
+  max-width: 560px;
+  padding: 24px 26px 22px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 30px 70px -30px rgba(13, 63, 49, 0.45);
+  animation: rh-rise 0.3s ease both;
+}
+
+/* ---------- Header ---------- */
+
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.dialog-head-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dialog-title {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: #1c2e28;
+}
+
+/* Khu vực phụ: tên đăng nhập + email, tách khỏi tiêu đề bằng chip nhạt. */
+.dialog-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px solid #e8f1ed;
+  border-radius: 9px;
+  background: #f6faf8;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dialog-meta-handle {
+  font-weight: 600;
+  color: #4a5b55;
+  white-space: nowrap;
+}
+
+.dialog-meta-sep {
+  color: #b7c4be;
+}
+
+.dialog-meta-email {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #7b8a84;
+}
+
+.dialog-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  margin-top: -4px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #6b7a74;
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.dialog-close:hover:not(:disabled) {
+  color: var(--rh-primary);
+  background: #f2f9f7;
+}
+
+.dialog-close:active:not(:disabled) {
+  background: #e6f2ee;
+}
+
+.dialog-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dialog-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Cards (bám theo kiểu card của chi tiết người dùng) ---------- */
+
+.form-card {
+  border: 1px solid #e5ece9;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.form-card + .form-card {
+  margin-top: 12px;
+}
+
+/*
+ * Card KHÔNG dùng overflow: hidden để panel dropdown có thể tràn ra ngoài
+ * mà không bị cắt; head tự bo góc trên bằng border-radius.
+ */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 13px 13px 0 0;
+  border-bottom: 1px solid #eef4f1;
+  background: #f3f9f6;
+}
+
+.card-head-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  background: #e2f1eb;
+  color: var(--rh-primary);
+}
+
+.card-head-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.card-head h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #243b36;
+}
+
+.card-body {
+  padding: 14px;
+}
+
+/* Widget địa chỉ tự chừa 16px sau hàng cuối — bù lại để padding card cân đối. */
+.card-body app-address-fields {
+  display: block;
+  margin-bottom: -16px;
+}
+
+/* ---------- Fields ---------- */
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 14px;
+}
+
+.field {
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+/* Hàng cuối trong card không cần chừa chỗ — padding của card-body lo phần đó. */
+.card-body .field-row:last-child .field {
+  margin-bottom: 0;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #3d4d47;
+  margin-bottom: 6px;
+}
+
+.field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e4ece8;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #1f2d28;
+  background: #fcfefd;
+  transition: border-color 0.18s, box-shadow 0.18s, background-color 0.18s;
+}
+
+.field input:hover:not(:focus):not(:disabled) {
+  border-color: #cfdfd8;
+}
+
+.field input::placeholder {
+  font-size: 13px;
+  font-weight: 400;
+  color: #66756f;
+  opacity: 1;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--rh-primary);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.09);
+}
+
+.field input.invalid {
+  border-color: var(--rh-danger);
+}
+
+.field input.invalid:focus {
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.08);
+}
+
+.field input:disabled {
+  background: #f6faf8;
+  border-color: #e9f0ec;
+  color: #8b9992;
+  cursor: not-allowed;
+}
+
+.field-error {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--rh-danger);
+}
+
+.address-error {
+  margin: -10px 0 16px;
+}
+
+/* Đồng bộ token với các ô input còn lại (cao ~44px, radius 12). */
+.field app-dropdown {
+  width: 100%;
+  --dropdown-height: auto;
+  --dropdown-padding: 12px 13px 12px 14px;
+  --dropdown-radius: 12px;
+  --dropdown-border: #e4ece8;
+  --dropdown-hover-border: #cfdfd8;
+  --dropdown-background: #fcfefd;
+  --dropdown-focus-shadow: 0 0 0 4px rgba(15, 118, 110, 0.09);
+  --dropdown-caret-color: #6b7a74;
+}
+
+/* ---------- Actions + note ---------- */
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.actions .btn-primary,
+.actions .btn-outline {
+  flex: 1;
+  width: auto;
+  margin-top: 0;
+}
+
+.actions .btn-outline:active:not(:disabled) {
+  background: #f1f7f4;
+  border-color: #c8ddd5;
+}
+
+.actions .btn-outline:disabled,
+.actions .btn-outline:disabled:hover {
+  border-color: #e3ebe7;
+  background: #ffffff;
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.form-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #7b8a84;
+}
+
+.form-note svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 2px;
+  color: #9aa8a2;
+}
+
+/* ---------- Motion / responsive ---------- */
+
+@keyframes rh-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    animation: none;
+  }
+}
+
+/* Màn hình thấp: thu gọn padding để modal gọn trong viewport. */
+@media (max-height: 820px) {
+  .dialog {
+    padding: 20px 22px 18px;
+  }
+
+  .dialog-head {
+    margin-bottom: 14px;
+  }
+
+  .card-head {
+    padding: 8px 12px;
+  }
+
+  .card-body {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .overlay {
+    padding: 16px;
+  }
+
+  .dialog {
+    padding: 20px 18px 18px;
+    border-radius: 16px;
+  }
+
+  .dialog-head {
+    margin-bottom: 16px;
+  }
+
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .card-head {
+    padding: 9px 12px;
+  }
+
+  .card-body {
+    padding: 12px;
+  }
+}

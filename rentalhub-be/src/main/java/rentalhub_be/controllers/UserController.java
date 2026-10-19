@@ -26,6 +26,7 @@ import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.ResendOtpRequest;
 import rentalhub_be.dto.users.CreateUserRequest;
+import rentalhub_be.dto.users.UpdateUserRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.dto.users.UserUpdateProfileRequest;
 import rentalhub_be.dto.users.UserUpdateProfileResponse;
@@ -143,5 +144,14 @@ public class UserController {
     public ResponseEntity<SuccessResponse<UserResponse>> getUserDetail(@PathVariable Long accountId) {
         UserResponse result = userService.getUserDetail(accountId);
         return ResponseEntity.ok(SuccessResponse.ok("Lấy thông tin người dùng thành công", result));
+    }
+
+    @PatchMapping("/{accountId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<UserResponse>> updateUser(
+            @PathVariable Long accountId,
+            @Valid @RequestBody UpdateUserRequest request) {
+        UserResponse result = userService.updateUser(accountId, request);
+        return ResponseEntity.ok(SuccessResponse.ok("Cập nhật thông tin người dùng thành công", result));
     }
 }

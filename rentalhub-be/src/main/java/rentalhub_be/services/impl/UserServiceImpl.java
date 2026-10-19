@@ -33,6 +33,7 @@ import rentalhub_be.dto.otp.ChangeEmailPayload;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
 import rentalhub_be.dto.users.CreateUserRequest;
+import rentalhub_be.dto.users.UpdateUserRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.dto.users.UserUpdateProfileRequest;
 import rentalhub_be.dto.users.UserUpdateProfileResponse;
@@ -426,6 +427,40 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findByAccountId(accountId)
                 .orElseThrow(this::userNotFound);
         return userMapper.toResponse(user.getAccount(), user);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateUser(Long accountId, UpdateUserRequest request) {
+        User user = userRepository.findByAccountId(accountId)
+                .orElseThrow(this::userNotFound);
+        Account account = user.getAccount();
+
+        if ("ADMIN".equalsIgnoreCase(account.getRole())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Không thể cập nhật thông tin của quản trị viên", HttpStatus.FORBIDDEN);
+        }
+
+        String phone = normalizeOptional(request.phone());
+        if (phone != null && !phone.equals(user.getPhone())
+                && userRepository.existsByPhoneAndIdNot(phone, user.getId())) {
+            throw new AppException(ErrorCode.AUTH_PHONE_EXISTS,
+                    "Số điện thoại đã được sử dụng bởi tài khoản khác", HttpStatus.CONFLICT);
+        }
+
+        user.setFullName(request.fullName());
+        user.setPhone(phone);
+        user.setAddress(normalizeOptional(request.address()));
+        user.setUpdatedAt(LocalDateTime.now());
+
+        if (!request.role().equals(account.getRole())) {
+            account.setRole(request.role());
+            account.setUpdatedAt(LocalDateTime.now());
+            accountService.save(account);
+        }
+
+        userRepository.save(user);
+        return userMapper.toResponse(account, user);
     }
 
     private AppException userNotFound() {

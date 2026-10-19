@@ -32,6 +32,16 @@
     </div>
     }
 
+    @if (updatedMessage) {
+    <div class="alert alert-success">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <path d="m8.5 12.2 2.3 2.3 4.7-4.9" />
+      </svg>
+      <span>{{ updatedMessage }}</span>
+    </div>
+    }
+
     <section class="card">
       <div class="toolbar">
         <div class="search-box">
@@ -161,6 +171,10 @@
   }
 
   @if (selectedUser) {
-  <app-admin-user-detail [user]="selectedUser" (closed)="closeUserDetail()" />
+  <app-admin-user-detail [user]="selectedUser" (closed)="closeUserDetail()" (edit)="onUserEdit($event)" />
+  }
+
+  @if (editTarget) {
+  <app-admin-update-user [user]="editTarget" (closed)="closeEditUser()" (updated)="onUserUpdated($event)" />
   }
 </div>
