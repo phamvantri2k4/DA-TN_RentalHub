@@ -177,4 +177,11 @@ public class UserController {
         UserResponse result = userService.resetUserPassword(accountId, request);
         return ResponseEntity.ok(SuccessResponse.ok("Đặt lại mật khẩu người dùng thành công", result));
     }
+
+    @DeleteMapping("/{accountId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<Void>> deleteUser(@PathVariable Long accountId) {
+        userService.deleteUser(accountId);
+        return ResponseEntity.ok(SuccessResponse.ok("Xoá người dùng thành công", null));
+    }
 }

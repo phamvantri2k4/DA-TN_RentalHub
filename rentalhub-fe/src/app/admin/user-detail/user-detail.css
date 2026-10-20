@@ -76,6 +76,16 @@
   outline-offset: 2px;
 }
 
+.dialog-close:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dialog-close:disabled:hover {
+  color: #5c6d67;
+  background: #f1f6f4;
+}
+
 .dialog-close svg {
   width: 16px;
   height: 16px;
@@ -403,6 +413,86 @@
   cursor: not-allowed;
 }
 
+.danger-section {
+  display: flex;
+  flex-direction: column;
+  border-color: #f6d5d5;
+}
+
+.danger-section .section-head {
+  flex: none;
+  background: #fff7f7;
+  border-bottom-color: #fae3e3;
+}
+
+.danger-icon {
+  background: #feecec;
+  color: var(--rh-danger);
+}
+
+.danger-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+}
+
+.danger-hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--detail-muted);
+}
+
+.danger-body .btn-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  width: auto;
+  height: 36px;
+  margin-top: 0;
+  padding: 0 12px;
+  border-color: #f3c9c9;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #b91c1c;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.danger-body .btn-delete svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.danger-body .btn-delete:hover:not(:disabled) {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.danger-body .btn-delete:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.delete-confirm {
+  background: #fff7f7;
+}
+
+.btn-danger .spinner {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
 .state-block {
   flex: none;
   display: flex;
@@ -641,6 +731,10 @@
     padding: 9px 12px;
   }
 
+  .danger-body {
+    padding: 8px 12px;
+  }
+
   .row {
     grid-template-columns: 18px 118px minmax(0, 1fr);
     column-gap: 10px;
@@ -654,6 +748,14 @@
     column-gap: 10px;
     row-gap: 2px;
     align-items: start;
+  }
+
+  .danger-body {
+    flex-wrap: wrap;
+  }
+
+  .danger-body .btn-delete {
+    width: 100%;
   }
 
   .row-icon {
@@ -727,6 +829,14 @@
 
   .row {
     padding: 9px 0;
+  }
+
+  .danger-body {
+    padding: 8px 12px;
+  }
+
+  .danger-body .btn-delete {
+    height: 34px;
   }
 
   .dialog-foot {

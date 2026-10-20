@@ -1,1 +1,5 @@
 <router-outlet />
+
+@if (toast.message()) {
+<app-toast [message]="toast.message()" (closed)="toast.dismiss()" />
+}

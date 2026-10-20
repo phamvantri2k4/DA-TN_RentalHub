@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { ApiError, LoginRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-login',
@@ -28,6 +29,7 @@ export class LoginComponent {
   constructor(
     private auth: AuthService,
     private router: Router,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -53,7 +55,7 @@ export class LoginComponent {
           return;
         }
 
-        // Đăng nhập thành công — vào thẳng trang chủ.
+        this.toast.show('Đăng nhập thành công.');
         void this.router.navigate(['/']);
       },
       error: (err: HttpErrorResponse) => {

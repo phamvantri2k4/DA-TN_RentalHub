@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -524,6 +525,38 @@ public class UserServiceImpl implements UserService {
         refreshTokenRepository.deleteByAccountId(account.getId());
 
         return userMapper.toResponse(account, user);
+    }
+
+    @Override
+    @Transactional
+    public void deleteUser(Long accountId) {
+        User user = userRepository.findByAccountId(accountId)
+                .orElseThrow(this::userNotFound);
+        Account account = user.getAccount();
+
+        if ("ADMIN".equalsIgnoreCase(account.getRole())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Không thể xoá tài khoản quản trị viên", HttpStatus.FORBIDDEN);
+        }
+
+        String avatarDeleteUrl = user.getAvatarDeleteUrl();
+        boolean avatarShared = isAvatarShared(user.getAvatarUrl(), user.getId());
+
+        try {
+            refreshTokenRepository.deleteByAccountId(accountId);
+            userRepository.delete(user);
+            userRepository.flush();
+            accountService.delete(account);
+        } catch (DataIntegrityViolationException exception) {
+            logger.warn("[User] Không thể xoá tài khoản {} vì còn dữ liệu liên quan", account.getUsername());
+            throw new AppException(ErrorCode.USER_DELETE_CONFLICT,
+                    "Không thể xoá người dùng vì tài khoản còn dữ liệu liên quan. Hãy vô hiệu hoá tài khoản thay vì xoá.",
+                    HttpStatus.CONFLICT);
+        }
+
+        if (avatarDeleteUrl != null && !avatarShared) {
+            avatarStorageService.deleteAvatar(avatarDeleteUrl);
+        }
     }
 
     private AppException userNotFound() {

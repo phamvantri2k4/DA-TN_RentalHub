@@ -46,6 +46,12 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
+    @Transactional
+    public void delete(Account account) {
+        accountRepository.delete(account);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Account getActiveAccount(Long accountId) {
         return accountRepository.findById(accountId)

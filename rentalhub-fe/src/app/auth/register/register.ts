@@ -6,10 +6,11 @@ import { Router, RouterLink } from '@angular/router';
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
 import { ApiError, RegisterRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 import { ResendCooldown } from '../../utils/form/resend-cooldown';
 import { isValidEmail, isValidPhone } from '../../utils/form/validators';
 
-type RegisterStep = 'form' | 'otp' | 'success';
+type RegisterStep = 'form' | 'otp';
 type RoleChoice = 'RENTER' | 'OWNER';
 
 @Component({
@@ -50,12 +51,10 @@ export class RegisterComponent implements OnDestroy {
     () => this.cdr.markForCheck()
   );
 
-  successName = '';
-  successInitials = '';
-
   constructor(
     private auth: AuthService,
     private router: Router,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -88,7 +87,6 @@ export class RegisterComponent implements OnDestroy {
       next: (res) => {
         this.loading = false;
         this.tempToken = res.data?.tempToken ?? '';
-        this.prepareSuccessInfo();
         this.openOtpStep();
         this.cdr.markForCheck();
       },
@@ -203,8 +201,8 @@ export class RegisterComponent implements OnDestroy {
       next: () => {
         this.loading = false;
         this.stopResendTimer();
-        this.step = 'success';
-        this.cdr.markForCheck();
+        this.toast.show('Đăng ký tài khoản thành công. Vui lòng đăng nhập.');
+        void this.router.navigate(['/auth/login']);
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
@@ -304,76 +302,7 @@ export class RegisterComponent implements OnDestroy {
     this.cooldown.stop();
   }
 
-  private prepareSuccessInfo(): void {
-    const parts = this.form.fullName.trim().split(/\s+/).filter(Boolean);
-    const givenName = parts.length > 1 ? parts.slice(1).join(' ') : (parts[0] ?? '');
-    this.successName = givenName || this.form.fullName.trim();
-
-    const words = givenName.split(/\s+/).filter(Boolean);
-    const initials =
-      words.length === 0
-        ? ''
-        : words.length === 1
-          ? words[0].charAt(0)
-          : words[0].charAt(0) + words[words.length - 1].charAt(0);
-    this.successInitials = initials.toUpperCase();
-  }
-
   get resendCooldown(): number {
     return this.cooldown.seconds;
-  }
-
-  get roleLabel(): string {
-    return this.form.role === 'OWNER' ? 'Chủ cho thuê' : 'Người thuê';
-  }
-
-  get successTitle(): string {
-    return this.form.role === 'OWNER' ? 'Sẵn sàng đón người thuê!' : 'Sẵn sàng tìm tổ ấm mới!';
-  }
-
-  get successSubtitle(): string {
-    return this.form.role === 'OWNER'
-      ? `Chào ${this.successName}, tài khoản chủ cho thuê của bạn đã được tạo thành công. Cùng đăng tin cho thuê nhé.`
-      : `Chào ${this.successName}, tài khoản của bạn đã được tạo thành công. Cùng khám phá nơi ở phù hợp nhé.`;
-  }
-
-  get successCta(): string {
-    return this.form.role === 'OWNER' ? 'Đăng tin cho thuê' : 'Tìm nhà phù hợp';
-  }
-
-  get successNote(): string {
-    return this.form.role === 'OWNER'
-      ? 'Tạo tin đăng để tiếp cận người thuê phù hợp.'
-      : 'Chọn khu vực và ngân sách để tìm nhà theo nhu cầu của bạn.';
-  }
-
-  goHome(): void {
-    this.resetFlow();
-    this.router.navigate(['/']);
-  }
-
-  private resetFlow(): void {
-    this.stopResendTimer();
-    this.step = 'form';
-    this.loading = false;
-    this.errorMessage = '';
-    this.fieldErrors = {};
-    this.otpError = '';
-    this.otpNotice = '';
-    this.tempToken = '';
-    this.sessionDead = false;
-    this.showPassword = false;
-    this.showConfirmPassword = false;
-    this.successName = '';
-    this.successInitials = '';
-    this.form = {
-      fullName: '',
-      username: '',
-      email: '',
-      phone: '',
-      password: '',
-      confirmPassword: '',
-      role: 'RENTER'
-    };
   }
 }

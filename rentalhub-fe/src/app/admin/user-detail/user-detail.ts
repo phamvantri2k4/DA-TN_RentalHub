@@ -22,6 +22,7 @@ export class AdminUserDetailComponent implements OnInit {
   @Output() edit = new EventEmitter<UserProfileDetail>();
   @Output() statusChanged = new EventEmitter<UserProfileDetail>();
   @Output() resetPassword = new EventEmitter<UserProfileDetail>();
+  @Output() deleted = new EventEmitter<UserProfileDetail>();
 
   loading = false;
   loadError = '';
@@ -30,6 +31,10 @@ export class AdminUserDetailComponent implements OnInit {
   statusSaving = false;
   statusError = '';
   confirmingDeactivate = false;
+
+  deleting = false;
+  deleteError = '';
+  confirmingDelete = false;
 
   constructor(
     private http: HttpService,
@@ -42,12 +47,23 @@ export class AdminUserDetailComponent implements OnInit {
 
   @HostListener('document:keydown.escape')
   close(): void {
-    if (this.statusSaving) return;
+    if (this.statusSaving || this.deleting) return;
+
+    if (this.confirmingDelete) {
+      this.cancelDelete();
+      return;
+    }
+
+    if (this.confirmingDeactivate) {
+      this.cancelDeactivate();
+      return;
+    }
+
     this.closed.emit();
   }
 
   requestEdit(): void {
-    if (this.statusSaving) return;
+    if (this.statusSaving || this.deleting) return;
 
     if (this.detail) {
       this.edit.emit(this.detail);
@@ -55,15 +71,17 @@ export class AdminUserDetailComponent implements OnInit {
   }
 
   requestPasswordReset(): void {
-    if (!this.detail || this.statusSaving) return;
+    if (!this.detail || this.statusSaving || this.deleting) return;
     this.resetPassword.emit(this.detail);
   }
 
   /** Nút "Kích hoạt" chạy ngay; "Vô hiệu hoá" cần xác nhận vì là thao tác phá huỷ. */
   requestStatusToggle(): void {
-    if (!this.detail || this.statusSaving) return;
+    if (!this.detail || this.statusSaving || this.deleting) return;
 
     this.statusError = '';
+    this.deleteError = '';
+    this.confirmingDelete = false;
 
     if (this.detail.status === 'ACTIVE') {
       this.confirmingDeactivate = true;
@@ -78,12 +96,54 @@ export class AdminUserDetailComponent implements OnInit {
     this.confirmingDeactivate = false;
   }
 
+  requestDelete(): void {
+    if (!this.detail || !this.canManage || this.statusSaving || this.deleting) return;
+
+    this.statusError = '';
+    this.deleteError = '';
+    this.confirmingDeactivate = false;
+    this.confirmingDelete = true;
+  }
+
+  cancelDelete(): void {
+    if (this.deleting) return;
+    this.confirmingDelete = false;
+    this.deleteError = '';
+  }
+
+  deleteUser(): void {
+    if (!this.detail || this.deleting) return;
+
+    this.deleting = true;
+    this.deleteError = '';
+
+    this.http.deleteUser(this.user.accountId).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.confirmingDelete = false;
+
+        if (this.detail) {
+          this.deleted.emit(this.detail);
+        }
+
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.deleting = false;
+        this.deleteError = this.describeDeleteError(err);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
   applyStatus(status: 'ACTIVE' | 'INACTIVE'): void {
-    if (!this.detail || this.statusSaving) return;
+    if (!this.detail || this.statusSaving || this.deleting) return;
 
     this.statusSaving = true;
     this.statusError = '';
+    this.deleteError = '';
     this.confirmingDeactivate = false;
+    this.confirmingDelete = false;
 
     this.http.updateUserStatus(this.user.accountId, { status }).subscribe({
       next: (res) => {
@@ -117,6 +177,22 @@ export class AdminUserDetailComponent implements OnInit {
         return body?.message ?? 'Không tìm thấy người dùng. Vui lòng tải lại danh sách.';
       default:
         return describeLoadError(err, 'Không thể cập nhật trạng thái. Vui lòng thử lại.');
+    }
+  }
+
+  private describeDeleteError(err: HttpErrorResponse): string {
+    const body = err.error as ApiError | undefined;
+
+    switch (body?.errorCode) {
+      case 'AUTH_FORBIDDEN':
+        return body?.message ?? 'Không thể xoá tài khoản quản trị viên';
+      case 'USER_NOT_FOUND':
+        return body?.message ?? 'Không tìm thấy người dùng. Vui lòng tải lại danh sách.';
+      case 'USER_DELETE_CONFLICT':
+        return body?.message
+          ?? 'Không thể xoá người dùng vì tài khoản còn dữ liệu liên quan. Hãy vô hiệu hoá tài khoản thay vì xoá.';
+      default:
+        return describeLoadError(err, 'Không thể xoá người dùng. Vui lòng thử lại.');
     }
   }
 
