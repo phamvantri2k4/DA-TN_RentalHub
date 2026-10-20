@@ -1,0 +1,66 @@
+<div class="modal-backdrop" (click)="close()">
+  <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title"
+    aria-describedby="delete-dialog-desc" (click)="$event.stopPropagation()">
+    <header class="confirm-head">
+      <span class="confirm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="M19 6l-1 14H6L5 6" />
+          <path d="M10 11v5" />
+          <path d="M14 11v5" />
+        </svg>
+      </span>
+      <div class="confirm-copy">
+        <h2 id="delete-dialog-title" class="confirm-title">Xác nhận xóa tài khoản</h2>
+        <p class="confirm-subtitle">Hãy kiểm tra lại trước khi tiếp tục.</p>
+      </div>
+      <button type="button" class="confirm-close" (click)="close()" [disabled]="requestingDeletion"
+        aria-label="Đóng hộp thoại xác nhận xóa tài khoản">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <p id="delete-dialog-desc" class="confirm-note">
+      Bạn có chắc muốn xóa tài khoản <strong>&#64;{{ username }}</strong>? Tài khoản sẽ bị vô hiệu hóa
+      ngay và xóa vĩnh viễn sau 30 ngày. Đăng nhập lại trong thời gian này để khôi phục tài khoản.
+    </p>
+
+    @if (errorMessage) {
+    <div class="alert alert-error confirm-error" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+        <path d="M12 9v4" />
+        <path d="M12 17h.01" />
+      </svg>
+      <span>{{ errorMessage }}</span>
+    </div>
+    }
+
+    <div class="confirm-actions">
+      <button type="button" class="btn-outline confirm-cancel" (click)="close()"
+        [disabled]="requestingDeletion" autofocus>
+        Hủy
+      </button>
+      <button type="button" class="btn-danger confirm-submit" (click)="confirmDeletion()"
+        [disabled]="requestingDeletion" [attr.aria-busy]="requestingDeletion">
+        @if (requestingDeletion) {
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Đang gửi...</span>
+        } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="M19 6l-1 14H6L5 6" />
+          <path d="M10 11v5" />
+          <path d="M14 11v5" />
+        </svg>
+        <span>Xóa tài khoản</span>
+        }
+      </button>
+    </div>
+  </section>
+</div>

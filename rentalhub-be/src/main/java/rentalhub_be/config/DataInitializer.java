@@ -9,6 +9,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.common.constant.AccountStatus;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.User;
 import rentalhub_be.services.AccountService;
@@ -60,7 +61,7 @@ public class DataInitializer implements ApplicationRunner {
         account.setUsername(adminUsername);
         account.setPasswordHash(passwordEncoder.encode(adminPassword));
         account.setRole("ADMIN");
-        account.setStatus("ACTIVE");
+        account.setStatus(AccountStatus.ACTIVE);
         Account savedAccount = accountService.save(account);
 
         User user = new User();

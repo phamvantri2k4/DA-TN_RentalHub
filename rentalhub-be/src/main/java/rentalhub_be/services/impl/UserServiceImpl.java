@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import rentalhub_be.common.constant.AccountStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
@@ -62,6 +63,7 @@ public class UserServiceImpl implements UserService {
     private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "createdAt")
             .and(Sort.by(Sort.Direction.DESC, "id"));
     private static final int MAX_PASSWORD_BYTES = 72;
+    private static final int DELETION_GRACE_DAYS = 30;
 
     private final UserRepository userRepository;
     private final AccountService accountService;
@@ -447,6 +449,13 @@ public class UserServiceImpl implements UserService {
                     "Không thể cập nhật thông tin của quản trị viên", HttpStatus.FORBIDDEN);
         }
 
+        if (AccountStatus.PENDING_DELETION.equals(account.getStatus())
+                && !request.role().equals(account.getRole())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Tài khoản đang chờ xoá; không thể thay đổi vai trò. Người dùng cần đăng nhập lại để khôi phục.",
+                    HttpStatus.FORBIDDEN);
+        }
+
         String phone = normalizeOptional(request.phone());
         if (phone != null && !phone.equals(user.getPhone())
                 && userRepository.existsByPhoneAndIdNot(phone, user.getId())) {
@@ -481,8 +490,13 @@ public class UserServiceImpl implements UserService {
                     "Không thể thay đổi trạng thái của quản trị viên", HttpStatus.FORBIDDEN);
         }
 
+        if (AccountStatus.PENDING_DELETION.equals(account.getStatus())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Tài khoản đang chờ xoá. Người dùng cần đăng nhập lại để khôi phục.", HttpStatus.FORBIDDEN);
+        }
+
         String status = request.status();
-        if (!"ACTIVE".equals(status) && !"INACTIVE".equals(status)) {
+        if (!AccountStatus.ACTIVE.equals(status) && !AccountStatus.INACTIVE.equals(status)) {
             throw new AppException(ErrorCode.VALIDATION_FAILED,
                     "Trạng thái chỉ nhận giá trị ACTIVE hoặc INACTIVE", HttpStatus.BAD_REQUEST);
         }
@@ -529,6 +543,72 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    public void requestMyAccountDeletion(Long accountId) {
+        Account account = accountService.findByIdForUpdate(accountId)
+                .orElseThrow(this::userNotFound);
+
+        if ("ADMIN".equalsIgnoreCase(account.getRole())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Không thể xoá tài khoản quản trị viên", HttpStatus.FORBIDDEN);
+        }
+
+        if (AccountStatus.PENDING_DELETION.equals(account.getStatus())) {
+            refreshTokenRepository.deleteByAccountId(accountId);
+            return;
+        }
+
+        if (AccountStatus.LOCKED.equals(account.getStatus())) {
+            throw new AppException(ErrorCode.AUTH_ACCOUNT_LOCKED,
+                    "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+        }
+        if (!AccountStatus.ACTIVE.equals(account.getStatus())) {
+            throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
+                    "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+        }
+
+        userRepository.findByAccountId(accountId).orElseThrow(this::sessionInvalid);
+
+        LocalDateTime now = LocalDateTime.now();
+        account.setStatus(AccountStatus.PENDING_DELETION);
+        account.setDeletionRequestedAt(now);
+        account.setDeletionScheduledAt(now.plusDays(DELETION_GRACE_DAYS));
+        account.setUpdatedAt(now);
+        accountService.save(account);
+        refreshTokenRepository.deleteByAccountId(accountId);
+    }
+
+    @Override
+    @Transactional
+    public boolean purgeExpiredAccount(Long accountId, LocalDateTime now) {
+        Account account = accountService.findByIdForUpdate(accountId).orElse(null);
+        if (account == null
+                || !AccountStatus.PENDING_DELETION.equals(account.getStatus())
+                || account.getDeletionScheduledAt() == null
+                || account.getDeletionScheduledAt().isAfter(now)) {
+            return false;
+        }
+
+        User user = userRepository.findByAccountId(accountId).orElse(null);
+        if (user == null) {
+            logger.warn("[AccountDeletion] Tài khoản {} đang chờ xoá nhưng không có hồ sơ người dùng; xoá tài khoản.",
+                    account.getId());
+            refreshTokenRepository.deleteByAccountId(accountId);
+            accountService.delete(account);
+            return true;
+        }
+
+        if ("ADMIN".equalsIgnoreCase(account.getRole())) {
+            logger.warn("[AccountDeletion] Bỏ qua tài khoản ADMIN {} đang ở trạng thái chờ xoá.", account.getUsername());
+            return false;
+        }
+
+        hardDeleteAccount(account, user,
+                "Không thể xoá tài khoản đã hết thời hạn chờ vì còn dữ liệu liên quan.");
+        return true;
+    }
+
+    @Override
+    @Transactional
     public void deleteUser(Long accountId) {
         User user = userRepository.findByAccountId(accountId)
                 .orElseThrow(this::userNotFound);
@@ -539,19 +619,22 @@ public class UserServiceImpl implements UserService {
                     "Không thể xoá tài khoản quản trị viên", HttpStatus.FORBIDDEN);
         }
 
+        hardDeleteAccount(account, user,
+                "Không thể xoá người dùng vì tài khoản còn dữ liệu liên quan. Hãy vô hiệu hoá tài khoản thay vì xoá.");
+    }
+
+    private void hardDeleteAccount(Account account, User user, String conflictMessage) {
         String avatarDeleteUrl = user.getAvatarDeleteUrl();
         boolean avatarShared = isAvatarShared(user.getAvatarUrl(), user.getId());
 
         try {
-            refreshTokenRepository.deleteByAccountId(accountId);
+            refreshTokenRepository.deleteByAccountId(account.getId());
             userRepository.delete(user);
             userRepository.flush();
             accountService.delete(account);
         } catch (DataIntegrityViolationException exception) {
             logger.warn("[User] Không thể xoá tài khoản {} vì còn dữ liệu liên quan", account.getUsername());
-            throw new AppException(ErrorCode.USER_DELETE_CONFLICT,
-                    "Không thể xoá người dùng vì tài khoản còn dữ liệu liên quan. Hãy vô hiệu hoá tài khoản thay vì xoá.",
-                    HttpStatus.CONFLICT);
+            throw new AppException(ErrorCode.USER_DELETE_CONFLICT, conflictMessage, HttpStatus.CONFLICT);
         }
 
         if (avatarDeleteUrl != null && !avatarShared) {

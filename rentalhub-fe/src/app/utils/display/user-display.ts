@@ -25,6 +25,8 @@ export function statusLabelOf(status: UserStatus): string {
       return 'Đã bị khóa';
     case 'INACTIVE':
       return 'Tạm ngưng hoạt động';
+    case 'PENDING_DELETION':
+      return 'Chờ xoá tài khoản';
     default:
       return 'Đang hoạt động';
   }

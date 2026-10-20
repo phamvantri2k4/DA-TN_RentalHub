@@ -1,9 +1,11 @@
 package rentalhub_be.services.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -236,6 +238,37 @@ class UserServiceImplTest {
     }
 
     @Test
+    void updateUserStatus_rejectsPendingDeletionAccount() {
+        Account account = account("RENTER");
+        account.setStatus("PENDING_DELETION");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> userService.updateUserStatus(ACCOUNT_ID, new UpdateUserStatusRequest("INACTIVE")));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, ex.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getHttpStatus());
+        verify(accountService, never()).save(any());
+    }
+
+    @Test
+    void updateUser_rejectsRoleChangeForPendingDeletionAccount() {
+        Account account = account("RENTER");
+        account.setStatus("PENDING_DELETION");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        AppException ex = assertThrows(AppException.class, () -> userService.updateUser(ACCOUNT_ID,
+                new UpdateUserRequest("Nguyễn Văn An", "0912345678", "Hà Nội", "OWNER")));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, ex.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getHttpStatus());
+        verify(accountService, never()).save(any());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
     void resetUserPassword_hashesPasswordAndRevokesSessions() {
         Account account = account("RENTER");
         User user = user(account);
@@ -344,6 +377,144 @@ class UserServiceImplTest {
         userService.deleteUser(ACCOUNT_ID);
 
         verify(avatarStorageService).deleteAvatar("https://img.example/delete/avatar");
+    }
+
+    @Test
+    void requestMyAccountDeletion_schedulesDeletionAndRevokesSessions() {
+        Account account = account("RENTER");
+        User user = user(account);
+        when(accountService.findByIdForUpdate(ACCOUNT_ID)).thenReturn(Optional.of(account));
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        LocalDateTime before = LocalDateTime.now();
+        userService.requestMyAccountDeletion(ACCOUNT_ID);
+        LocalDateTime after = LocalDateTime.now();
+
+        assertEquals("PENDING_DELETION", account.getStatus());
+        assertNotNull(account.getDeletionRequestedAt());
+        assertNotNull(account.getDeletionScheduledAt());
+        assertFalse(account.getDeletionRequestedAt().isBefore(before));
+        assertFalse(account.getDeletionRequestedAt().isAfter(after));
+        assertEquals(account.getDeletionRequestedAt().plusDays(30), account.getDeletionScheduledAt());
+        assertNotNull(account.getUpdatedAt());
+        verify(accountService).save(account);
+        verify(refreshTokenRepository).deleteByAccountId(ACCOUNT_ID);
+        verify(userRepository, never()).delete(any(User.class));
+        verify(accountService, never()).delete(account);
+    }
+
+    @Test
+    void requestMyAccountDeletion_isIdempotentWhenAlreadyPending() {
+        Account account = account("RENTER");
+        LocalDateTime requestedAt = LocalDateTime.now().minusDays(5);
+        account.setStatus("PENDING_DELETION");
+        account.setDeletionRequestedAt(requestedAt);
+        account.setDeletionScheduledAt(requestedAt.plusDays(30));
+        when(accountService.findByIdForUpdate(ACCOUNT_ID)).thenReturn(Optional.of(account));
+
+        userService.requestMyAccountDeletion(ACCOUNT_ID);
+
+        assertEquals(requestedAt, account.getDeletionRequestedAt());
+        assertEquals(requestedAt.plusDays(30), account.getDeletionScheduledAt());
+        verify(accountService, never()).save(any());
+        verify(refreshTokenRepository).deleteByAccountId(ACCOUNT_ID);
+        verify(userRepository, never()).delete(any(User.class));
+        verify(accountService, never()).delete(account);
+    }
+
+    @Test
+    void requestMyAccountDeletion_rejectsAdminTarget() {
+        Account account = account("ADMIN");
+        when(accountService.findByIdForUpdate(ACCOUNT_ID)).thenReturn(Optional.of(account));
+
+        AppException ex = assertThrows(AppException.class, () -> userService.requestMyAccountDeletion(ACCOUNT_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, ex.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getHttpStatus());
+        verify(accountService, never()).save(any());
+        verify(refreshTokenRepository, never()).deleteByAccountId(any());
+    }
+
+    @Test
+    void purgeExpiredAccount_deletesExpiredPendingAccount() {
+        Account account = account("RENTER");
+        account.setStatus("PENDING_DELETION");
+        account.setDeletionScheduledAt(LocalDateTime.now().minusSeconds(1));
+        User user = user(account);
+        when(accountService.findByIdForUpdate(ACCOUNT_ID)).thenReturn(Optional.of(account));
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        boolean deleted = userService.purgeExpiredAccount(ACCOUNT_ID, LocalDateTime.now());
+
+        assertTrue(deleted);
+        verify(refreshTokenRepository).deleteByAccountId(ACCOUNT_ID);
+        verify(userRepository).delete(user);
+        verify(userRepository).flush();
+        verify(accountService).delete(account);
+        verify(avatarStorageService, never()).deleteAvatar(any());
+    }
+
+    @Test
+    void purgeExpiredAccount_skipsAccountRestoredBeforePurge() {
+        Account account = account("RENTER");
+        when(accountService.findByIdForUpdate(ACCOUNT_ID)).thenReturn(Optional.of(account));
+
+        boolean deleted = userService.purgeExpiredAccount(ACCOUNT_ID, LocalDateTime.now());
+
+        assertFalse(deleted);
+        verify(refreshTokenRepository, never()).deleteByAccountId(any());
+        verify(userRepository, never()).delete(any(User.class));
+        verify(accountService, never()).delete(account);
+    }
+
+    @Test
+    void purgeExpiredAccount_skipsAccountBeforeScheduledTime() {
+        Account account = account("RENTER");
+        account.setStatus("PENDING_DELETION");
+        account.setDeletionScheduledAt(LocalDateTime.now().plusDays(1));
+        when(accountService.findByIdForUpdate(ACCOUNT_ID)).thenReturn(Optional.of(account));
+
+        boolean deleted = userService.purgeExpiredAccount(ACCOUNT_ID, LocalDateTime.now());
+
+        assertFalse(deleted);
+        verify(refreshTokenRepository, never()).deleteByAccountId(any());
+        verify(accountService, never()).delete(account);
+    }
+
+    @Test
+    void purgeExpiredAccount_skipsAdminAccount() {
+        Account account = account("ADMIN");
+        account.setStatus("PENDING_DELETION");
+        account.setDeletionScheduledAt(LocalDateTime.now().minusSeconds(1));
+        User user = user(account);
+        when(accountService.findByIdForUpdate(ACCOUNT_ID)).thenReturn(Optional.of(account));
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        boolean deleted = userService.purgeExpiredAccount(ACCOUNT_ID, LocalDateTime.now());
+
+        assertFalse(deleted);
+        verify(refreshTokenRepository, never()).deleteByAccountId(any());
+        verify(userRepository, never()).delete(user);
+        verify(accountService, never()).delete(account);
+    }
+
+    @Test
+    void purgeExpiredAccount_mapsRelatedDataConflict() {
+        Account account = account("RENTER");
+        account.setStatus("PENDING_DELETION");
+        account.setDeletionScheduledAt(LocalDateTime.now().minusSeconds(1));
+        User user = user(account);
+        when(accountService.findByIdForUpdate(ACCOUNT_ID)).thenReturn(Optional.of(account));
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+        doThrow(new DataIntegrityViolationException("foreign key")).when(userRepository).flush();
+
+        AppException ex = assertThrows(AppException.class,
+                () -> userService.purgeExpiredAccount(ACCOUNT_ID, LocalDateTime.now()));
+
+        assertEquals(ErrorCode.USER_DELETE_CONFLICT, ex.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, ex.getHttpStatus());
+        verify(accountService, never()).delete(account);
+        verify(avatarStorageService, never()).deleteAvatar(any());
     }
 
     @Test

@@ -2,7 +2,7 @@
   <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="user-detail-title" (click)="$event.stopPropagation()">
     <header class="dialog-head">
       <h2 id="user-detail-title" class="dialog-title">Chi tiết người dùng</h2>
-      <button type="button" class="dialog-close" (click)="close()" [disabled]="statusSaving || deleting" aria-label="Đóng">
+      <button type="button" class="dialog-close" (click)="close()" [disabled]="statusSaving" aria-label="Đóng">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M18 6 6 18" />
           <path d="m6 6 12 12" />
@@ -169,7 +169,7 @@
           </header>
           <div class="security-body">
             <p class="security-hint">Đặt lại mật khẩu khi người dùng quên hoặc cần cấp mật khẩu mới.</p>
-            <button type="button" class="btn-outline btn-reset" (click)="requestPasswordReset()" [disabled]="statusSaving || deleting">
+            <button type="button" class="btn-outline btn-reset" (click)="requestPasswordReset()" [disabled]="statusSaving">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="8" cy="15" r="4" />
                 <path d="m10.8 12.2 8.2-8.2" />
@@ -241,7 +241,7 @@
             Xoá vĩnh viễn tài khoản khỏi hệ thống. Không thể hoàn tác.
           </p>
           <button type="button" class="btn-outline btn-delete" (click)="requestDelete()"
-            [disabled]="statusSaving || deleting" aria-describedby="delete-user-hint">
+            [disabled]="statusSaving" aria-describedby="delete-user-hint">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 6h18" />
               <path d="M8 6V4h8v2" />
@@ -258,7 +258,7 @@
       }
     </div>
 
-    @if (statusError || deleteError) {
+    @if (statusError) {
     <div class="status-error" role="alert">
       <div class="alert alert-error">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -266,29 +266,13 @@
           <path d="M12 9v4" />
           <path d="M12 17h.01" />
         </svg>
-        <span>{{ statusError || deleteError }}</span>
+        <span>{{ statusError }}</span>
       </div>
     </div>
     }
 
     <footer class="dialog-foot">
-      @if (confirmingDelete) {
-      <div class="confirm-box delete-confirm" role="alert" aria-label="Xoá vĩnh viễn tài khoản này?">
-        <p class="confirm-title">Xoá vĩnh viễn tài khoản này?</p>
-        <div class="confirm-actions">
-          <button type="button" class="btn-outline" (click)="cancelDelete()" [disabled]="deleting">Huỷ</button>
-          <button type="button" class="btn-danger" (click)="deleteUser()" [disabled]="deleting"
-            [attr.aria-busy]="deleting">
-            @if (deleting) {
-            <span class="spinner" aria-hidden="true"></span>
-            <span>Đang xoá...</span>
-            } @else {
-            <span>Xoá vĩnh viễn</span>
-            }
-          </button>
-        </div>
-      </div>
-      } @else if (confirmingDeactivate) {
+      @if (confirmingDeactivate) {
       <div class="confirm-box" role="alert" aria-label="Vô hiệu hoá tài khoản này?">
         <p class="confirm-title">Vô hiệu hoá tài khoản này?</p>
         <div class="confirm-actions">
@@ -298,7 +282,7 @@
       </div>
       } @else {
       @if (canManage) {
-      <button type="button" class="btn-primary" (click)="requestEdit()" [disabled]="statusSaving || deleting">
+      <button type="button" class="btn-primary" (click)="requestEdit()" [disabled]="statusSaving">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 20h9" />
           <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
@@ -306,8 +290,9 @@
         <span>Chỉnh sửa</span>
       </button>
 
+      @if (canToggleStatus) {
       <button type="button" class="btn-status" [class.is-danger]="isActive" (click)="requestStatusToggle()"
-        [disabled]="statusSaving || deleting" [attr.aria-busy]="statusSaving">
+        [disabled]="statusSaving" [attr.aria-busy]="statusSaving">
         @if (statusSaving) {
         <span class="spinner" aria-hidden="true"></span>
         <span>Đang xử lý...</span>
@@ -326,7 +311,8 @@
         }
       </button>
       }
-      <button type="button" class="btn-outline" (click)="close()" [disabled]="statusSaving || deleting">Đóng</button>
+      }
+      <button type="button" class="btn-outline" (click)="close()" [disabled]="statusSaving">Đóng</button>
       }
     </footer>
   </section>

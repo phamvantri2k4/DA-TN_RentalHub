@@ -15,6 +15,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import rentalhub_be.services.AccountService;
 
 @Configuration
 @EnableMethodSecurity
@@ -24,9 +25,10 @@ public class SecurityConfig {
     private final RestAuthenticationEntryPoint restAuthenticationEntryPoint;
     private final RestAccessDeniedHandler restAccessDeniedHandler;
 
-    public SecurityConfig(JwtService jwtService, RestAuthenticationEntryPoint restAuthenticationEntryPoint,
+    public SecurityConfig(JwtService jwtService, AccountService accountService,
+            RestAuthenticationEntryPoint restAuthenticationEntryPoint,
             RestAccessDeniedHandler restAccessDeniedHandler) {
-        this.jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtService);
+        this.jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtService, accountService);
         this.restAuthenticationEntryPoint = restAuthenticationEntryPoint;
         this.restAccessDeniedHandler = restAccessDeniedHandler;
     }

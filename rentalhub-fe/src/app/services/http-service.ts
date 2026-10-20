@@ -77,6 +77,12 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  requestAccountDeletion(): Observable<ApiSuccess<void>> {
+    return this.http
+      .delete<ApiSuccess<void>>(`${this.API_BASE}/users/me`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   updateMyProfile(payload: PatchProfileRequest): Observable<ApiSuccess<UpdateProfileResponse>> {
     return this.http
       .patch<ApiSuccess<UpdateProfileResponse>>(`${this.API_BASE}/users/me`, payload, this.jsonOptions)

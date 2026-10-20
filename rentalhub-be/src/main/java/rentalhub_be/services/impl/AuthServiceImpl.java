@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.common.constant.AccountStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.config.JwtService;
@@ -231,8 +232,8 @@ public class AuthServiceImpl implements AuthService {
                     HttpStatus.BAD_REQUEST);
         }
         String identifier = dto.identifier().trim();
-        Account account = accountService.findByUsername(identifier)
-                .orElseGet(() -> userService.findByEmail(identifier).map(User::getAccount).orElse(null));
+        Account account = accountService.findByUsernameForUpdate(identifier)
+                .orElseGet(() -> accountService.findAccountByUserEmailForUpdate(identifier).orElse(null));
         if (account == null) {
             passwordEncoder.matches(dto.password(), DUMMY_PASSWORD_HASH);
             throw invalidCredentials();
@@ -240,11 +241,25 @@ public class AuthServiceImpl implements AuthService {
         if (!passwordEncoder.matches(dto.password(), account.getPasswordHash())) {
             throw invalidCredentials();
         }
-        if ("LOCKED".equals(account.getStatus())) {
+        if (AccountStatus.LOCKED.equals(account.getStatus())) {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_LOCKED,
                     "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
         }
-        if (!"ACTIVE".equals(account.getStatus())) {
+        LocalDateTime now = LocalDateTime.now();
+        if (AccountStatus.PENDING_DELETION.equals(account.getStatus())) {
+            LocalDateTime deletionScheduledAt = account.getDeletionScheduledAt();
+            if (deletionScheduledAt == null || !deletionScheduledAt.isAfter(now)) {
+                throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
+                        "Tài khoản đã hết thời hạn khôi phục và đang chờ xoá vĩnh viễn. Vui lòng liên hệ quản trị viên nếu cần hỗ trợ.",
+                        HttpStatus.FORBIDDEN);
+            }
+            account.setStatus(AccountStatus.ACTIVE);
+            account.setDeletionRequestedAt(null);
+            account.setDeletionScheduledAt(null);
+            account.setUpdatedAt(now);
+            accountService.save(account);
+            refreshTokenRepository.deleteByAccountId(account.getId());
+        } else if (!AccountStatus.ACTIVE.equals(account.getStatus())) {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
                     "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
         }
@@ -282,11 +297,11 @@ public class AuthServiceImpl implements AuthService {
                     "Refresh token đã hết hạn. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED);
         }
         Account account = stored.getAccount();
-        if ("LOCKED".equals(account.getStatus())) {
+        if (AccountStatus.LOCKED.equals(account.getStatus())) {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_LOCKED,
                     "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
         }
-        if (!"ACTIVE".equals(account.getStatus())) {
+        if (!AccountStatus.ACTIVE.equals(account.getStatus())) {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
                     "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
         }
