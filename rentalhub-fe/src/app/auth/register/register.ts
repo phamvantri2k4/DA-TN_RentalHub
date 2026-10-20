@@ -105,20 +105,20 @@ export class RegisterComponent implements OnDestroy {
     const email = this.form.email.trim();
     const phone = this.form.phone.trim();
 
-    if (!fullName) errors['fullName'] = 'Vui lòng nhập họ và tên';
-    else if (fullName.length > 150) errors['fullName'] = 'Họ và tên không được vượt quá 150 ký tự';
+    if (!fullName) errors['fullName'] = 'Vui lòng nhập họ tên';
+    else if (fullName.length > 150) errors['fullName'] = 'Họ tên tối đa 150 ký tự';
 
     if (!username) errors['username'] = 'Vui lòng nhập tên đăng nhập';
     else if (username.length < 3 || username.length > 100)
-      errors['username'] = 'Tên đăng nhập phải từ 3 đến 100 ký tự';
+      errors['username'] = 'Tên đăng nhập từ 3-100 ký tự';
 
     if (!email) errors['email'] = 'Vui lòng nhập email';
     else if (!isValidEmail(email)) errors['email'] = 'Email không đúng định dạng';
 
-    if (phone && !isValidPhone(phone)) errors['phone'] = 'Số điện thoại phải gồm 10 đến 15 chữ số';
+    if (phone && !isValidPhone(phone)) errors['phone'] = 'Số điện thoại 10-15 chữ số';
 
     if (!this.form.password) errors['password'] = 'Vui lòng nhập mật khẩu';
-    else if (this.form.password.length < 8) errors['password'] = 'Mật khẩu phải có tối thiểu 8 ký tự';
+    else if (this.form.password.length < 8) errors['password'] = 'Mật khẩu tối thiểu 8 ký tự';
 
     if (!this.form.confirmPassword) errors['confirmPassword'] = 'Vui lòng xác nhận mật khẩu';
     else if (this.form.confirmPassword !== this.form.password)
@@ -130,7 +130,7 @@ export class RegisterComponent implements OnDestroy {
 
   private handleRegisterError(err: HttpErrorResponse): void {
     if ((err.name as string) === 'TimeoutError') {
-      this.errorMessage = 'Máy chủ không phản hồi. Vui lòng thử lại sau.';
+      this.errorMessage = 'Máy chủ không phản hồi.';
       return;
     }
 
@@ -142,31 +142,30 @@ export class RegisterComponent implements OnDestroy {
           this.fieldErrors[detail.field] = detail.message;
         }
         if (!body?.details?.length) {
-          this.errorMessage = body?.message ?? 'Dữ liệu đầu vào không hợp lệ';
+          this.errorMessage = body?.message ?? 'Dữ liệu không hợp lệ';
         }
         break;
       case 'AUTH_USERNAME_EXISTS':
-        this.fieldErrors['username'] = body?.message ?? 'Tên đăng nhập đã tồn tại';
+        this.fieldErrors['username'] = body?.message ?? 'Tên đăng nhập đã tồn tại.';
         break;
       case 'AUTH_EMAIL_EXISTS':
-        this.fieldErrors['email'] = body?.message ?? 'Email đã tồn tại';
+        this.fieldErrors['email'] = body?.message ?? 'Email đã được đăng ký.';
         break;
       case 'AUTH_PHONE_EXISTS':
-        this.errorMessage = body?.message ?? 'Số điện thoại đã tồn tại';
+        this.fieldErrors['phone'] = body?.message ?? 'Số điện thoại đã được đăng ký.';
         break;
       case 'AUTH_PASSWORD_TOO_LONG':
-        this.fieldErrors['password'] = body?.message ?? 'Mật khẩu quá dài, vui lòng chọn mật khẩu ngắn hơn';
+        this.fieldErrors['password'] = body?.message ?? 'Mật khẩu quá dài (tối đa 72 bytes).';
         break;
       case 'AUTH_EMAIL_UNDELIVERABLE':
-        this.fieldErrors['email'] =
-          body?.message ?? 'Email không tồn tại hoặc không thể nhận thư. Vui lòng kiểm tra lại địa chỉ email.';
+        this.fieldErrors['email'] = body?.message ?? 'Email không thể nhận thư.';
         break;
       case 'AUTH_EMAIL_SEND_FAILED':
       case 'AUTH_OTP_GENERATION_FAILED':
-        this.errorMessage = body?.message ?? 'Không gửi được email xác minh. Vui lòng thử lại sau.';
+        this.errorMessage = body?.message ?? 'Không gửi được email xác minh.';
         break;
       case 'REGISTRATION_CONFLICT':
-        this.errorMessage = body?.message ?? 'Username, email hoặc số điện thoại đã được sử dụng';
+        this.errorMessage = body?.message ?? 'Thông tin đăng ký đã được sử dụng.';
         break;
       default:
         this.errorMessage = body?.message ?? 'Có lỗi xảy ra, vui lòng thử lại';
@@ -201,7 +200,7 @@ export class RegisterComponent implements OnDestroy {
       next: () => {
         this.loading = false;
         this.stopResendTimer();
-        this.toast.show('Đăng ký tài khoản thành công. Vui lòng đăng nhập.');
+        this.toast.show('Đăng ký thành công.');
         void this.router.navigate(['/auth/login']);
       },
       error: (err: HttpErrorResponse) => {
@@ -214,7 +213,7 @@ export class RegisterComponent implements OnDestroy {
 
   private handleVerifyError(err: HttpErrorResponse): void {
     if ((err.name as string) === 'TimeoutError') {
-      this.otpError = 'Máy chủ không phản hồi. Vui lòng thử lại sau.';
+      this.otpError = 'Máy chủ không phản hồi.';
       return;
     }
 
@@ -222,17 +221,17 @@ export class RegisterComponent implements OnDestroy {
 
     switch (body?.errorCode) {
       case 'AUTH_OTP_INCORRECT':
-        this.otpError = body?.message ?? 'OTP không đúng. Vui lòng thử lại.';
+        this.otpError = body?.message ?? 'OTP không đúng.';
         this.otpPanel?.clearInput(true);
         break;
       case 'AUTH_OTP_EXPIRED':
-        this.otpError = body?.message ?? 'OTP đã hết hạn.';
-        this.otpNotice = 'Bạn có thể bấm "Gửi lại" để nhận mã mới.';
+        this.otpError = body?.message ?? 'OTP đã hết hạn. Vui lòng đăng ký lại.';
+        this.sessionDead = true;
         this.stopResendTimer();
         break;
       case 'AUTH_OTP_MAX_ATTEMPTS':
       case 'AUTH_OTP_SESSION_INVALID':
-        this.otpError = body?.message ?? 'Phiên xác minh đã hết hiệu lực, vui lòng đăng ký lại.';
+        this.otpError = body?.message ?? 'Phiên xác minh đã hết hiệu lực.';
         this.sessionDead = true;
         this.stopResendTimer();
         break;
@@ -258,7 +257,7 @@ export class RegisterComponent implements OnDestroy {
       next: (res) => {
         this.loading = false;
         this.tempToken = res.data?.tempToken ?? this.tempToken;
-        this.otpNotice = 'Mã xác thực mới đã được gửi đến email của bạn.';
+        this.otpNotice = 'Đã gửi mã mới.';
         this.startResendCooldown();
         this.otpPanel?.clearInput(true);
         this.cdr.markForCheck();
@@ -273,7 +272,7 @@ export class RegisterComponent implements OnDestroy {
 
   private handleResendError(err: HttpErrorResponse): void {
     if ((err.name as string) === 'TimeoutError') {
-      this.otpError = 'Máy chủ không phản hồi. Vui lòng thử lại sau.';
+      this.otpError = 'Máy chủ không phản hồi.';
       return;
     }
 
@@ -281,13 +280,13 @@ export class RegisterComponent implements OnDestroy {
 
     switch (body?.errorCode) {
       case 'AUTH_OTP_SESSION_NOT_FOUND':
-        this.otpError = body?.message ?? 'Không tìm thấy phiên đăng ký cho email này. Vui lòng đăng ký lại.';
+        this.otpError = body?.message ?? 'Không tìm thấy phiên đăng ký.';
         this.sessionDead = true;
         this.stopResendTimer();
         break;
       case 'AUTH_EMAIL_SEND_FAILED':
       case 'AUTH_OTP_GENERATION_FAILED':
-        this.otpError = body?.message ?? 'Không gửi được email xác minh. Vui lòng thử lại sau.';
+        this.otpError = body?.message ?? 'Không gửi được email xác minh.';
         break;
       default:
         this.otpError = body?.message ?? 'Có lỗi xảy ra, vui lòng thử lại';

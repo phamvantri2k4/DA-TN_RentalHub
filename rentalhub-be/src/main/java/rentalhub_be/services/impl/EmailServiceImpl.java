@@ -63,11 +63,10 @@ public class EmailServiceImpl implements EmailService {
         } catch (MailException exception) {
             if (isRecipientRejected(exception)) {
                 throw new AppException(ErrorCode.AUTH_EMAIL_UNDELIVERABLE,
-                        "Email không tồn tại hoặc không thể nhận thư. Vui lòng kiểm tra lại địa chỉ email.",
-                        HttpStatus.BAD_REQUEST);
+                        "Email không thể nhận thư.", HttpStatus.BAD_REQUEST);
             }
             throw new AppException(ErrorCode.AUTH_EMAIL_SEND_FAILED,
-                    "Không gửi được email xác minh. Vui lòng thử lại sau.", HttpStatus.SERVICE_UNAVAILABLE);
+                    "Không gửi được email xác minh.", HttpStatus.SERVICE_UNAVAILABLE);
         }
     }
 

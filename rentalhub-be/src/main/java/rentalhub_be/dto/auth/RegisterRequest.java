@@ -7,30 +7,30 @@ import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
 
-        @NotBlank(message = "Username không được để trống")
-        @Size(min = 3, max = 100, message = "Username phải từ 3 đến 100 ký tự")
-        @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "Username chỉ được chứa chữ cái, chữ số, dấu chấm, dấu gạch dưới và dấu gạch ngang")
+        @NotBlank(message = "Vui lòng nhập tên đăng nhập")
+        @Size(min = 3, max = 100, message = "Tên đăng nhập từ 3-100 ký tự")
+        @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "Tên đăng nhập chứa ký tự không hợp lệ")
         String username,
 
-        @NotBlank(message = "Mật khẩu không được để trống")
-        @Size(min = 8, max = 72, message = "Mật khẩu phải từ 8 đến 72 ký tự")
+        @NotBlank(message = "Vui lòng nhập mật khẩu")
+        @Size(min = 8, max = 72, message = "Mật khẩu từ 8-72 ký tự")
         String password,
 
-        @NotBlank(message = "Họ tên không được để trống")
-        @Size(max = 150, message = "Họ tên không được vượt quá 150 ký tự")
-        @Pattern(regexp = "^[\\p{L}\\s.'-]+$", message = "Họ tên chỉ được chứa chữ cái, khoảng trắng và các ký tự . ' -")
+        @NotBlank(message = "Vui lòng nhập họ tên")
+        @Size(max = 150, message = "Họ tên tối đa 150 ký tự")
+        @Pattern(regexp = "^[\\p{L}\\s.'-]+$", message = "Họ tên chứa ký tự không hợp lệ")
         String fullName,
 
-        @NotBlank(message = "Email không được để trống")
+        @NotBlank(message = "Vui lòng nhập email")
         @Email(message = "Email không đúng định dạng")
-        @Size(max = 254, message = "Email không được vượt quá 254 ký tự")
+        @Size(max = 254, message = "Email tối đa 254 ký tự")
         String email,
 
-        @Pattern(regexp = "^$|^[0-9]{10,15}$", message = "Số điện thoại phải gồm 10 đến 15 chữ số")
-        @Size(max = 30, message = "Số điện thoại không được vượt quá 30 ký tự")
+        @Pattern(regexp = "^$|^[0-9]{10,15}$", message = "Số điện thoại 10-15 chữ số")
+        @Size(max = 30, message = "Số điện thoại tối đa 30 ký tự")
         String phone,
 
-        @Pattern(regexp = "^$|^RENTER$|^OWNER$", message = "Vai trò chỉ nhận giá trị RENTER hoặc OWNER")
+        @Pattern(regexp = "^$|^RENTER$|^OWNER$", message = "Vai trò không hợp lệ")
         String role) {
 
     public RegisterRequest {

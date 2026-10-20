@@ -22,6 +22,7 @@ import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.config.JwtService;
 import rentalhub_be.dto.auth.LoginRequest;
 import rentalhub_be.dto.auth.LoginResponse;
+import rentalhub_be.dto.auth.RegisterRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.RefreshToken;
@@ -40,6 +41,9 @@ class AuthServiceImplTest {
     private static final String IDENTIFIER = "minhanh";
     private static final String PASSWORD = "password123";
     private static final String PASSWORD_HASH = "password-hash";
+    private static final String NEW_USERNAME = "newuser";
+    private static final String NEW_EMAIL = "newuser@example.com";
+    private static final String NEW_PHONE = "0987654321";
 
     private PasswordEncoder passwordEncoder;
     private AccountService accountService;
@@ -137,11 +141,55 @@ class AuthServiceImplTest {
         AppException ex = assertThrows(AppException.class,
                 () -> authService.login(new LoginRequest(IDENTIFIER, PASSWORD)));
 
-        assertEquals(ErrorCode.AUTH_INVALID_CREDENTIALS, ex.getErrorCode());
+        assertEquals(ErrorCode.AUTH_PASSWORD_INCORRECT, ex.getErrorCode());
         assertEquals(HttpStatus.UNAUTHORIZED, ex.getHttpStatus());
         assertEquals("PENDING_DELETION", account.getStatus());
         assertNotNull(account.getDeletionScheduledAt());
         verify(accountService, never()).save(any());
+    }
+
+    @Test
+    void login_reportsAccountNotFoundWhenIdentifierDoesNotExist() {
+        when(accountService.findByUsernameForUpdate(IDENTIFIER)).thenReturn(Optional.empty());
+        when(accountService.findAccountByUserEmailForUpdate(IDENTIFIER)).thenReturn(Optional.empty());
+
+        AppException ex = assertThrows(AppException.class,
+                () -> authService.login(new LoginRequest(IDENTIFIER, PASSWORD)));
+
+        assertEquals(ErrorCode.AUTH_ACCOUNT_NOT_FOUND, ex.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus());
+        verify(userService, never()).findByAccountId(any());
+        verify(jwtService, never()).generateToken(any(Account.class), any(User.class));
+    }
+
+    @Test
+    void register_reportsDuplicateUsername() {
+        when(accountService.existsByUsername(NEW_USERNAME)).thenReturn(true);
+
+        AppException ex = assertThrows(AppException.class, () -> authService.register(registerRequest()));
+
+        assertEquals(ErrorCode.AUTH_USERNAME_EXISTS, ex.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, ex.getHttpStatus());
+    }
+
+    @Test
+    void register_reportsDuplicateEmail() {
+        when(userService.existsByEmail(NEW_EMAIL)).thenReturn(true);
+
+        AppException ex = assertThrows(AppException.class, () -> authService.register(registerRequest()));
+
+        assertEquals(ErrorCode.AUTH_EMAIL_EXISTS, ex.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, ex.getHttpStatus());
+    }
+
+    @Test
+    void register_reportsDuplicatePhone() {
+        when(userService.existsByPhone(NEW_PHONE)).thenReturn(true);
+
+        AppException ex = assertThrows(AppException.class, () -> authService.register(registerRequest()));
+
+        assertEquals(ErrorCode.AUTH_PHONE_EXISTS, ex.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, ex.getHttpStatus());
     }
 
     @Test
@@ -168,6 +216,10 @@ class AuthServiceImplTest {
         assertNull(account.getDeletionRequestedAt());
         verify(accountService, never()).save(any());
         verify(accountService).findAccountByUserEmailForUpdate("an@example.com");
+    }
+
+    private RegisterRequest registerRequest() {
+        return new RegisterRequest(NEW_USERNAME, PASSWORD, "Nguyễn Văn Mới", NEW_EMAIL, NEW_PHONE, "RENTER");
     }
 
     private Account account(String status) {

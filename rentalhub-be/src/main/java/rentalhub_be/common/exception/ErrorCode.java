@@ -8,6 +8,7 @@ public final class ErrorCode {
     public static final String AUTH_USERNAME_EXISTS = "AUTH_USERNAME_EXISTS";
     public static final String AUTH_EMAIL_EXISTS = "AUTH_EMAIL_EXISTS";
     public static final String AUTH_EMAIL_NOT_FOUND = "AUTH_EMAIL_NOT_FOUND";
+    public static final String AUTH_ACCOUNT_NOT_FOUND = "AUTH_ACCOUNT_NOT_FOUND";
     public static final String AUTH_PHONE_EXISTS = "AUTH_PHONE_EXISTS";
     public static final String AUTH_PASSWORD_TOO_LONG = "AUTH_PASSWORD_TOO_LONG";
     public static final String AUTH_PASSWORD_INCORRECT = "AUTH_PASSWORD_INCORRECT";
