@@ -19,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.users.UpdateUserRequest;
+import rentalhub_be.dto.users.UpdateUserStatusRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.User;
@@ -60,7 +61,7 @@ class UserServiceImplTest {
         User user = user(account);
         when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
 
-        UserResponse expected = response("OWNER", "Nguyễn Văn Bình", "0912345678", "Hà Nội");
+        UserResponse expected = response("OWNER", "ACTIVE", "Nguyễn Văn Bình", "0912345678", "Hà Nội");
         when(userMapper.toResponse(account, user)).thenReturn(expected);
 
         UserResponse result = userService.updateUser(ACCOUNT_ID,
@@ -132,6 +133,97 @@ class UserServiceImplTest {
         assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus());
     }
 
+    @Test
+    void updateUserStatus_activatesInactiveUser() {
+        Account account = account("RENTER");
+        account.setStatus("INACTIVE");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        UserResponse expected = response("RENTER", "ACTIVE", "Nguyễn Văn An", "0912345678", "Hà Nội");
+        when(userMapper.toResponse(account, user)).thenReturn(expected);
+
+        UserResponse result = userService.updateUserStatus(ACCOUNT_ID, new UpdateUserStatusRequest("active"));
+
+        assertEquals(expected, result);
+        assertEquals("ACTIVE", account.getStatus());
+        assertNotNull(account.getUpdatedAt());
+        verify(accountService).save(account);
+    }
+
+    @Test
+    void updateUserStatus_deactivatesActiveUser() {
+        Account account = account("RENTER");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        UserResponse expected = response("RENTER", "INACTIVE", "Nguyễn Văn An", "0912345678", "Hà Nội");
+        when(userMapper.toResponse(account, user)).thenReturn(expected);
+
+        UserResponse result = userService.updateUserStatus(ACCOUNT_ID, new UpdateUserStatusRequest("INACTIVE"));
+
+        assertEquals(expected, result);
+        assertEquals("INACTIVE", account.getStatus());
+        assertNotNull(account.getUpdatedAt());
+        verify(accountService).save(account);
+    }
+
+    @Test
+    void updateUserStatus_skipsSave_whenStatusUnchanged() {
+        Account account = account("RENTER");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        UserResponse expected = response("RENTER", "ACTIVE", "Nguyễn Văn An", "0912345678", "Hà Nội");
+        when(userMapper.toResponse(account, user)).thenReturn(expected);
+
+        UserResponse result = userService.updateUserStatus(ACCOUNT_ID, new UpdateUserStatusRequest("ACTIVE"));
+
+        assertEquals(expected, result);
+        assertNull(account.getUpdatedAt());
+        verify(accountService, never()).save(any());
+    }
+
+    @Test
+    void updateUserStatus_rejectsAdminTarget() {
+        Account account = account("ADMIN");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> userService.updateUserStatus(ACCOUNT_ID, new UpdateUserStatusRequest("INACTIVE")));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, ex.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getHttpStatus());
+        verify(accountService, never()).save(any());
+    }
+
+    @Test
+    void updateUserStatus_rejectsUnsupportedStatus() {
+        Account account = account("RENTER");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> userService.updateUserStatus(ACCOUNT_ID, new UpdateUserStatusRequest("LOCKED")));
+
+        assertEquals(ErrorCode.VALIDATION_FAILED, ex.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getHttpStatus());
+        assertEquals("ACTIVE", account.getStatus());
+        verify(accountService, never()).save(any());
+    }
+
+    @Test
+    void updateUserStatus_throwsNotFound_whenAccountMissing() {
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.empty());
+
+        AppException ex = assertThrows(AppException.class,
+                () -> userService.updateUserStatus(ACCOUNT_ID, new UpdateUserStatusRequest("INACTIVE")));
+
+        assertEquals(ErrorCode.USER_NOT_FOUND, ex.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus());
+    }
+
     private Account account(String role) {
         Account account = new Account();
         account.setId(ACCOUNT_ID);
@@ -152,8 +244,8 @@ class UserServiceImplTest {
         return user;
     }
 
-    private UserResponse response(String role, String fullName, String phone, String address) {
-        return new UserResponse(ACCOUNT_ID, USER_ID, "minhanh", role, "ACTIVE", fullName, "an@example.com",
+    private UserResponse response(String role, String status, String fullName, String phone, String address) {
+        return new UserResponse(ACCOUNT_ID, USER_ID, "minhanh", role, status, fullName, "an@example.com",
                 phone, address, null, LocalDateTime.now(), LocalDateTime.now(), null);
     }
 }

@@ -9,6 +9,7 @@ import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.users.CreateUserRequest;
 import rentalhub_be.dto.users.UpdateUserRequest;
+import rentalhub_be.dto.users.UpdateUserStatusRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.dto.users.UserUpdateProfileRequest;
 import rentalhub_be.dto.users.UserUpdateProfileResponse;
@@ -49,4 +50,6 @@ public interface UserService {
     UserResponse getUserDetail(Long accountId);
 
     UserResponse updateUser(Long accountId, UpdateUserRequest request);
+
+    UserResponse updateUserStatus(Long accountId, UpdateUserStatusRequest request);
 }

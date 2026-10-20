@@ -19,7 +19,7 @@ import {
 } from '../models/auth.model';
 import { PageData } from '../models/paging.model';
 import { FilterCriteria, SearchRequest } from '../models/search.model';
-import { PatchProfileRequest, CreateUserRequest, UpdateProfileResponse, UpdateUserRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
+import { PatchProfileRequest, CreateUserRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
 
 @Injectable({
   providedIn: 'root'
@@ -224,6 +224,12 @@ export class HttpService {
   updateUser(accountId: number, payload: UpdateUserRequest): Observable<ApiSuccess<UserProfileDetail>> {
     return this.http
       .patch<ApiSuccess<UserProfileDetail>>(`${this.API_BASE}/users/${accountId}`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  updateUserStatus(accountId: number, payload: UpdateUserStatusRequest): Observable<ApiSuccess<UserProfileDetail>> {
+    return this.http
+      .patch<ApiSuccess<UserProfileDetail>>(`${this.API_BASE}/users/${accountId}/status`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

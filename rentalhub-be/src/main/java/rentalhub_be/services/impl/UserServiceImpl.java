@@ -34,6 +34,7 @@ import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
 import rentalhub_be.dto.users.CreateUserRequest;
 import rentalhub_be.dto.users.UpdateUserRequest;
+import rentalhub_be.dto.users.UpdateUserStatusRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.dto.users.UserUpdateProfileRequest;
 import rentalhub_be.dto.users.UserUpdateProfileResponse;
@@ -460,6 +461,33 @@ public class UserServiceImpl implements UserService {
         }
 
         userRepository.save(user);
+        return userMapper.toResponse(account, user);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateUserStatus(Long accountId, UpdateUserStatusRequest request) {
+        User user = userRepository.findByAccountId(accountId)
+                .orElseThrow(this::userNotFound);
+        Account account = user.getAccount();
+
+        if ("ADMIN".equalsIgnoreCase(account.getRole())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Không thể thay đổi trạng thái của quản trị viên", HttpStatus.FORBIDDEN);
+        }
+
+        String status = request.status();
+        if (!"ACTIVE".equals(status) && !"INACTIVE".equals(status)) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Trạng thái chỉ nhận giá trị ACTIVE hoặc INACTIVE", HttpStatus.BAD_REQUEST);
+        }
+
+        if (!status.equals(account.getStatus())) {
+            account.setStatus(status);
+            account.setUpdatedAt(LocalDateTime.now());
+            accountService.save(account);
+        }
+
         return userMapper.toResponse(account, user);
     }
 
