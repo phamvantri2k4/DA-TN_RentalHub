@@ -36,6 +36,7 @@
 .dialog-head-text {
   display: flex;
   flex-direction: column;
+  flex: 1;
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
@@ -49,36 +50,8 @@
   color: #1c2e28;
 }
 
-/* Khu vực phụ: tên đăng nhập + email, tách khỏi tiêu đề bằng chip nhạt. */
-.dialog-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  max-width: 100%;
-  padding: 5px 10px;
-  border: 1px solid #e8f1ed;
-  border-radius: 9px;
-  background: #f6faf8;
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
-.dialog-meta-handle {
-  font-weight: 600;
-  color: #4a5b55;
-  white-space: nowrap;
-}
-
-.dialog-meta-sep {
-  color: #b7c4be;
-}
-
-.dialog-meta-email {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: #7b8a84;
+.dialog-head .back-btn {
+  margin-top: -4px;
 }
 
 .dialog-close {

@@ -26,6 +26,7 @@ import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.ResendOtpRequest;
 import rentalhub_be.dto.users.CreateUserRequest;
+import rentalhub_be.dto.users.ResetUserPasswordRequest;
 import rentalhub_be.dto.users.UpdateUserRequest;
 import rentalhub_be.dto.users.UpdateUserStatusRequest;
 import rentalhub_be.dto.users.UserResponse;
@@ -166,5 +167,14 @@ public class UserController {
                 ? "Đã kích hoạt tài khoản người dùng"
                 : "Đã vô hiệu hoá tài khoản người dùng";
         return ResponseEntity.ok(SuccessResponse.ok(message, result));
+    }
+
+    @PatchMapping("/{accountId}/password")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<UserResponse>> resetUserPassword(
+            @PathVariable Long accountId,
+            @Valid @RequestBody ResetUserPasswordRequest request) {
+        UserResponse result = userService.resetUserPassword(accountId, request);
+        return ResponseEntity.ok(SuccessResponse.ok("Đặt lại mật khẩu người dùng thành công", result));
     }
 }

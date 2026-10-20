@@ -45,28 +45,6 @@
   min-width: 0;
 }
 
-.back-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #e6f4f1;
-  color: var(--rh-primary);
-  transition: background-color 0.16s ease;
-}
-
-.back-btn:hover {
-  background: #d5ece6;
-}
-
-.back-btn svg {
-  width: 18px;
-  height: 18px;
-}
-
 .card-title {
   font-size: 19px;
   font-weight: 700;

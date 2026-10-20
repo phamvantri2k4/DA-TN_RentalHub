@@ -8,6 +8,7 @@ import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.users.CreateUserRequest;
+import rentalhub_be.dto.users.ResetUserPasswordRequest;
 import rentalhub_be.dto.users.UpdateUserRequest;
 import rentalhub_be.dto.users.UpdateUserStatusRequest;
 import rentalhub_be.dto.users.UserResponse;
@@ -52,4 +53,6 @@ public interface UserService {
     UserResponse updateUser(Long accountId, UpdateUserRequest request);
 
     UserResponse updateUserStatus(Long accountId, UpdateUserStatusRequest request);
+
+    UserResponse resetUserPassword(Long accountId, ResetUserPasswordRequest request);
 }

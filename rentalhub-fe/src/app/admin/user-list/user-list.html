@@ -150,12 +150,18 @@
   <app-admin-create-user (closed)="closeCreateUser()" (created)="onUserCreated($event)" />
   }
 
-  @if (selectedUser) {
-  <app-admin-user-detail [user]="selectedUser" (closed)="closeUserDetail()" (edit)="onUserEdit($event)" (statusChanged)="onUserStatusChanged($event)" />
+  @if (selectedUser && !editTarget && !resetTarget) {
+  <app-admin-user-detail [user]="selectedUser" (closed)="closeUserDetail()" (edit)="onUserEdit($event)"
+    (statusChanged)="onUserStatusChanged($event)" (resetPassword)="onUserResetPasswordRequested($event)" />
   }
 
   @if (editTarget) {
   <app-admin-update-user [user]="editTarget" (closed)="closeEditUser()" (updated)="onUserUpdated($event)" />
+  }
+
+  @if (resetTarget) {
+  <app-admin-reset-user-password [user]="resetTarget" (closed)="closeResetPassword()"
+    (passwordReset)="onUserPasswordReset($event)" />
   }
 
   @if (toastMessage) {

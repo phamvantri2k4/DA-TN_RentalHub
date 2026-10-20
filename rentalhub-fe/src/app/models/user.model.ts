@@ -81,3 +81,8 @@ export interface UpdateUserRequest {
 export interface UpdateUserStatusRequest {
   status: 'ACTIVE' | 'INACTIVE';
 }
+
+/** Payload PATCH /api/users/{accountId}/password — ADMIN đặt mật khẩu mới cho người dùng. */
+export interface ResetUserPasswordRequest {
+  newPassword: string;
+}

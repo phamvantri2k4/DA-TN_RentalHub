@@ -144,6 +144,46 @@ a:focus-visible {
   background: #f8fbfa;
 }
 
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #e6f4f1;
+  color: var(--rh-primary);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.back-btn:hover:not(:disabled) {
+  background: #d5ece6;
+}
+
+.back-btn:active:not(:disabled) {
+  background: #c9e5de;
+}
+
+.back-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.back-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-btn {
+    transition: none;
+  }
+}
+
 .spinner {
   width: 16px;
   height: 16px;

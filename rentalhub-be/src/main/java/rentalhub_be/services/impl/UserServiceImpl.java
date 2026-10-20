@@ -33,6 +33,7 @@ import rentalhub_be.dto.otp.ChangeEmailPayload;
 import rentalhub_be.dto.otp.OtpPurpose;
 import rentalhub_be.dto.otp.OtpSession;
 import rentalhub_be.dto.users.CreateUserRequest;
+import rentalhub_be.dto.users.ResetUserPasswordRequest;
 import rentalhub_be.dto.users.UpdateUserRequest;
 import rentalhub_be.dto.users.UpdateUserStatusRequest;
 import rentalhub_be.dto.users.UserResponse;
@@ -41,6 +42,7 @@ import rentalhub_be.dto.users.UserUpdateProfileResponse;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.UserMapper;
+import rentalhub_be.repository.RefreshTokenRepository;
 import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.AccountService;
 import rentalhub_be.services.AvatarStorageService;
@@ -67,10 +69,11 @@ public class UserServiceImpl implements UserService {
     private final EmailService emailService;
     private final AvatarStorageService avatarStorageService;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     public UserServiceImpl(UserRepository userRepository, AccountService accountService, UserMapper userMapper,
             OtpService otpService, EmailService emailService, AvatarStorageService avatarStorageService,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository) {
         this.userRepository = userRepository;
         this.accountService = accountService;
         this.userMapper = userMapper;
@@ -78,6 +81,7 @@ public class UserServiceImpl implements UserService {
         this.emailService = emailService;
         this.avatarStorageService = avatarStorageService;
         this.passwordEncoder = passwordEncoder;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     @Override
@@ -487,6 +491,37 @@ public class UserServiceImpl implements UserService {
             account.setUpdatedAt(LocalDateTime.now());
             accountService.save(account);
         }
+
+        return userMapper.toResponse(account, user);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse resetUserPassword(Long accountId, ResetUserPasswordRequest request) {
+        User user = userRepository.findByAccountId(accountId)
+                .orElseThrow(this::userNotFound);
+        Account account = user.getAccount();
+
+        if ("ADMIN".equalsIgnoreCase(account.getRole())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Không thể đặt lại mật khẩu của quản trị viên", HttpStatus.FORBIDDEN);
+        }
+
+        if (request.newPassword().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new AppException(ErrorCode.AUTH_PASSWORD_TOO_LONG,
+                    "Mật khẩu quá dài. Vui lòng chọn mật khẩu ngắn hơn (tối đa 72 bytes, ký tự tiếng Việt chiếm 2-3 bytes).",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (passwordEncoder.matches(request.newPassword(), account.getPasswordHash())) {
+            throw new AppException(ErrorCode.AUTH_PASSWORD_UNCHANGED,
+                    "Mật khẩu mới không được trùng với mật khẩu hiện tại.", HttpStatus.BAD_REQUEST);
+        }
+
+        account.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        account.setUpdatedAt(LocalDateTime.now());
+        accountService.save(account);
+        refreshTokenRepository.deleteByAccountId(account.getId());
 
         return userMapper.toResponse(account, user);
     }
