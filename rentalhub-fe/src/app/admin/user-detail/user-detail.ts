@@ -21,6 +21,7 @@ export class AdminUserDetailComponent implements OnInit {
   @Output() closed = new EventEmitter<void>();
   @Output() edit = new EventEmitter<UserProfileDetail>();
   @Output() statusChanged = new EventEmitter<UserProfileDetail>();
+  @Output() resetPassword = new EventEmitter<UserProfileDetail>();
 
   loading = false;
   loadError = '';
@@ -51,6 +52,11 @@ export class AdminUserDetailComponent implements OnInit {
     if (this.detail) {
       this.edit.emit(this.detail);
     }
+  }
+
+  requestPasswordReset(): void {
+    if (!this.detail || this.statusSaving) return;
+    this.resetPassword.emit(this.detail);
   }
 
   /** Nút "Kích hoạt" chạy ngay; "Vô hiệu hoá" cần xác nhận vì là thao tác phá huỷ. */

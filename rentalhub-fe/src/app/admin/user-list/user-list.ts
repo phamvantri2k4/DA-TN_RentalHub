@@ -8,6 +8,7 @@ import { AvatarComponent } from '../../components/avatar/avatar';
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { ToastComponent } from '../../components/toast/toast';
 import { AdminCreateUserComponent } from '../create-user/create-user';
+import { AdminResetUserPasswordComponent } from '../reset-user-password/reset-user-password';
 import { AdminUpdateUserComponent } from '../update-user/update-user';
 import { AdminUserDetailComponent } from '../user-detail/user-detail';
 import { UserProfileDetail, UserRole, UserStatus, UserSummary } from '../../models/user.model';
@@ -20,7 +21,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-admin-user-list',
-  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, AdminUpdateUserComponent, DropdownComponent, ToastComponent],
+  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, AdminResetUserPasswordComponent, AdminUpdateUserComponent, DropdownComponent, ToastComponent],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
@@ -48,6 +49,7 @@ export class AdminUserListComponent implements OnInit {
   showCreateUser = false;
   selectedUser: UserSummary | null = null;
   editTarget: UserProfileDetail | null = null;
+  resetTarget: UserProfileDetail | null = null;
 
   constructor(
     private http: HttpService,
@@ -211,7 +213,6 @@ export class AdminUserListComponent implements OnInit {
   }
 
   onUserEdit(detail: UserProfileDetail): void {
-    this.selectedUser = null;
     this.dismissToast();
     this.editTarget = detail;
   }
@@ -231,6 +232,20 @@ export class AdminUserListComponent implements OnInit {
       ? `Đã kích hoạt tài khoản ${detail.username} thành công.`
       : `Đã vô hiệu hoá tài khoản ${detail.username} thành công.`);
     this.loadUsers();
+  }
+
+  onUserResetPasswordRequested(detail: UserProfileDetail): void {
+    this.dismissToast();
+    this.resetTarget = detail;
+  }
+
+  closeResetPassword(): void {
+    this.resetTarget = null;
+  }
+
+  onUserPasswordReset(detail: UserProfileDetail): void {
+    this.resetTarget = null;
+    this.showToast(`Đã đặt lại mật khẩu cho tài khoản ${detail.username}. Hãy chia sẻ mật khẩu mới với người dùng.`);
   }
 
   dismissToast(): void {

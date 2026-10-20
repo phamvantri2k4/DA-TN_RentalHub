@@ -18,12 +18,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.dto.users.ResetUserPasswordRequest;
 import rentalhub_be.dto.users.UpdateUserRequest;
 import rentalhub_be.dto.users.UpdateUserStatusRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.entities.Account;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.UserMapper;
+import rentalhub_be.repository.RefreshTokenRepository;
 import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.AccountService;
 import rentalhub_be.services.AvatarStorageService;
@@ -38,6 +40,8 @@ class UserServiceImplTest {
     private UserRepository userRepository;
     private AccountService accountService;
     private UserMapper userMapper;
+    private PasswordEncoder passwordEncoder;
+    private RefreshTokenRepository refreshTokenRepository;
     private UserServiceImpl userService;
 
     @BeforeEach
@@ -45,6 +49,8 @@ class UserServiceImplTest {
         userRepository = mock(UserRepository.class);
         accountService = mock(AccountService.class);
         userMapper = mock(UserMapper.class);
+        passwordEncoder = mock(PasswordEncoder.class);
+        refreshTokenRepository = mock(RefreshTokenRepository.class);
         userService = new UserServiceImpl(
                 userRepository,
                 accountService,
@@ -52,7 +58,8 @@ class UserServiceImplTest {
                 mock(OtpService.class),
                 mock(EmailService.class),
                 mock(AvatarStorageService.class),
-                mock(PasswordEncoder.class));
+                passwordEncoder,
+                refreshTokenRepository);
     }
 
     @Test
@@ -224,10 +231,93 @@ class UserServiceImplTest {
         assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus());
     }
 
+    @Test
+    void resetUserPassword_hashesPasswordAndRevokesSessions() {
+        Account account = account("RENTER");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("new-pass-123", "old-hash")).thenReturn(false);
+        when(passwordEncoder.encode("new-pass-123")).thenReturn("encoded-new-pass");
+
+        UserResponse expected = response("RENTER", "ACTIVE", "Nguyễn Văn An", "0912345678", "Hà Nội");
+        when(userMapper.toResponse(account, user)).thenReturn(expected);
+
+        UserResponse result = userService.resetUserPassword(ACCOUNT_ID,
+                new ResetUserPasswordRequest("new-pass-123"));
+
+        assertEquals(expected, result);
+        assertEquals("encoded-new-pass", account.getPasswordHash());
+        assertNotNull(account.getUpdatedAt());
+        verify(passwordEncoder).encode("new-pass-123");
+        verify(accountService).save(account);
+        verify(refreshTokenRepository).deleteByAccountId(ACCOUNT_ID);
+    }
+
+    @Test
+    void resetUserPassword_rejectsAdminTarget() {
+        Account account = account("ADMIN");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        AppException ex = assertThrows(AppException.class, () -> userService.resetUserPassword(ACCOUNT_ID,
+                new ResetUserPasswordRequest("new-pass-123")));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, ex.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getHttpStatus());
+        verify(passwordEncoder, never()).encode(any());
+        verify(accountService, never()).save(any());
+        verify(refreshTokenRepository, never()).deleteByAccountId(any());
+    }
+
+    @Test
+    void resetUserPassword_rejectsSamePassword() {
+        Account account = account("RENTER");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("old-hash", "old-hash")).thenReturn(true);
+
+        AppException ex = assertThrows(AppException.class, () -> userService.resetUserPassword(ACCOUNT_ID,
+                new ResetUserPasswordRequest("old-hash")));
+
+        assertEquals(ErrorCode.AUTH_PASSWORD_UNCHANGED, ex.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getHttpStatus());
+        verify(passwordEncoder, never()).encode(any());
+        verify(accountService, never()).save(any());
+        verify(refreshTokenRepository, never()).deleteByAccountId(any());
+    }
+
+    @Test
+    void resetUserPassword_rejectsPasswordOverByteLimit() {
+        Account account = account("RENTER");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        AppException ex = assertThrows(AppException.class, () -> userService.resetUserPassword(ACCOUNT_ID,
+                new ResetUserPasswordRequest("a".repeat(73))));
+
+        assertEquals(ErrorCode.AUTH_PASSWORD_TOO_LONG, ex.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getHttpStatus());
+        verify(passwordEncoder, never()).encode(any());
+        verify(accountService, never()).save(any());
+        verify(refreshTokenRepository, never()).deleteByAccountId(any());
+    }
+
+    @Test
+    void resetUserPassword_throwsNotFound_whenAccountMissing() {
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.empty());
+
+        AppException ex = assertThrows(AppException.class, () -> userService.resetUserPassword(ACCOUNT_ID,
+                new ResetUserPasswordRequest("new-pass-123")));
+
+        assertEquals(ErrorCode.USER_NOT_FOUND, ex.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus());
+    }
+
     private Account account(String role) {
         Account account = new Account();
         account.setId(ACCOUNT_ID);
         account.setUsername("minhanh");
+        account.setPasswordHash("old-hash");
         account.setRole(role);
         account.setStatus("ACTIVE");
         return account;
