@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, EventEmitter, HostListener, Input, OnInit
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
+import { ApiError } from '../../models/auth.model';
 import { UserProfileDetail, UserRole, UserStatus, UserSummary } from '../../models/user.model';
 import { HttpService } from '../../services/http-service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
@@ -19,10 +20,15 @@ export class AdminUserDetailComponent implements OnInit {
 
   @Output() closed = new EventEmitter<void>();
   @Output() edit = new EventEmitter<UserProfileDetail>();
+  @Output() statusChanged = new EventEmitter<UserProfileDetail>();
 
   loading = false;
   loadError = '';
   detail: UserProfileDetail | null = null;
+
+  statusSaving = false;
+  statusError = '';
+  confirmingDeactivate = false;
 
   constructor(
     private http: HttpService,
@@ -35,12 +41,76 @@ export class AdminUserDetailComponent implements OnInit {
 
   @HostListener('document:keydown.escape')
   close(): void {
+    if (this.statusSaving) return;
     this.closed.emit();
   }
 
   requestEdit(): void {
+    if (this.statusSaving) return;
+
     if (this.detail) {
       this.edit.emit(this.detail);
+    }
+  }
+
+  /** Nút "Kích hoạt" chạy ngay; "Vô hiệu hoá" cần xác nhận vì là thao tác phá huỷ. */
+  requestStatusToggle(): void {
+    if (!this.detail || this.statusSaving) return;
+
+    this.statusError = '';
+
+    if (this.detail.status === 'ACTIVE') {
+      this.confirmingDeactivate = true;
+      return;
+    }
+
+    this.applyStatus('ACTIVE');
+  }
+
+  cancelDeactivate(): void {
+    if (this.statusSaving) return;
+    this.confirmingDeactivate = false;
+  }
+
+  applyStatus(status: 'ACTIVE' | 'INACTIVE'): void {
+    if (!this.detail || this.statusSaving) return;
+
+    this.statusSaving = true;
+    this.statusError = '';
+    this.confirmingDeactivate = false;
+
+    this.http.updateUserStatus(this.user.accountId, { status }).subscribe({
+      next: (res) => {
+        this.statusSaving = false;
+
+        if (!res.data) {
+          this.statusError = 'Máy chủ không trả về thông tin người dùng. Vui lòng thử lại.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.detail = res.data;
+        this.statusChanged.emit(res.data);
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.statusSaving = false;
+        this.statusError = this.describeStatusError(err);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private describeStatusError(err: HttpErrorResponse): string {
+    const body = err.error as ApiError | undefined;
+
+    switch (body?.errorCode) {
+      case 'AUTH_FORBIDDEN':
+        return body?.message ?? 'Không thể thay đổi trạng thái của quản trị viên';
+      case 'USER_NOT_FOUND':
+        return body?.message ?? 'Không tìm thấy người dùng. Vui lòng tải lại danh sách.';
+      default:
+        return describeLoadError(err, 'Không thể cập nhật trạng thái. Vui lòng thử lại.');
     }
   }
 
@@ -89,6 +159,14 @@ export class AdminUserDetailComponent implements OnInit {
 
   get status(): UserStatus {
     return this.detail?.status ?? this.user.status;
+  }
+
+  get isActive(): boolean {
+    return this.status === 'ACTIVE';
+  }
+
+  get canManage(): boolean {
+    return this.detail !== null && this.role !== 'ADMIN';
   }
 
   roleLabel(role: UserRole): string {

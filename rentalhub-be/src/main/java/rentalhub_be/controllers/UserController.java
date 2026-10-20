@@ -27,6 +27,7 @@ import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.auth.ResendOtpRequest;
 import rentalhub_be.dto.users.CreateUserRequest;
 import rentalhub_be.dto.users.UpdateUserRequest;
+import rentalhub_be.dto.users.UpdateUserStatusRequest;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.dto.users.UserUpdateProfileRequest;
 import rentalhub_be.dto.users.UserUpdateProfileResponse;
@@ -153,5 +154,17 @@ public class UserController {
             @Valid @RequestBody UpdateUserRequest request) {
         UserResponse result = userService.updateUser(accountId, request);
         return ResponseEntity.ok(SuccessResponse.ok("Cập nhật thông tin người dùng thành công", result));
+    }
+
+    @PatchMapping("/{accountId}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<UserResponse>> updateUserStatus(
+            @PathVariable Long accountId,
+            @Valid @RequestBody UpdateUserStatusRequest request) {
+        UserResponse result = userService.updateUserStatus(accountId, request);
+        String message = "ACTIVE".equals(result.status())
+                ? "Đã kích hoạt tài khoản người dùng"
+                : "Đã vô hiệu hoá tài khoản người dùng";
+        return ResponseEntity.ok(SuccessResponse.ok(message, result));
     }
 }

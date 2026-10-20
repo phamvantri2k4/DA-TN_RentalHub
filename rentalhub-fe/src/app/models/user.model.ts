@@ -76,3 +76,8 @@ export interface UpdateUserRequest {
   address?: string;
   role: UserRole;
 }
+
+/** Payload PATCH /api/users/{accountId}/status — chỉ cho phép kích hoạt / vô hiệu hoá tài khoản (không áp dụng cho ADMIN). */
+export interface UpdateUserStatusRequest {
+  status: 'ACTIVE' | 'INACTIVE';
+}

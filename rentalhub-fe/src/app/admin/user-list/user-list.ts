@@ -6,6 +6,7 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
+import { ToastComponent } from '../../components/toast/toast';
 import { AdminCreateUserComponent } from '../create-user/create-user';
 import { AdminUpdateUserComponent } from '../update-user/update-user';
 import { AdminUserDetailComponent } from '../user-detail/user-detail';
@@ -19,7 +20,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-admin-user-list',
-  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, AdminUpdateUserComponent, DropdownComponent],
+  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, AdminUpdateUserComponent, DropdownComponent, ToastComponent],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
@@ -37,16 +38,16 @@ export class AdminUserListComponent implements OnInit {
   loadError = '';
   loadMoreError = '';
 
+  toastMessage = '';
+
   @ViewChild('listScroll') listScroll?: ElementRef<HTMLElement>;
 
   private readonly keywordInput = new Subject<string>();
   private requestSeq = 0;
 
   showCreateUser = false;
-  createdMessage = '';
   selectedUser: UserSummary | null = null;
   editTarget: UserProfileDetail | null = null;
-  updatedMessage = '';
 
   constructor(
     private http: HttpService,
@@ -187,8 +188,7 @@ export class AdminUserListComponent implements OnInit {
   }
 
   openCreateUser(): void {
-    this.createdMessage = '';
-    this.updatedMessage = '';
+    this.dismissToast();
     this.showCreateUser = true;
   }
 
@@ -198,7 +198,7 @@ export class AdminUserListComponent implements OnInit {
 
   onUserCreated(user: UserSummary): void {
     this.showCreateUser = false;
-    this.createdMessage = `Đã tạo tài khoản ${user.username} (${user.email}) thành công.`;
+    this.showToast(`Đã tạo tài khoản ${user.username} (${user.email}) thành công.`);
     this.applyFilters();
   }
 
@@ -212,7 +212,7 @@ export class AdminUserListComponent implements OnInit {
 
   onUserEdit(detail: UserProfileDetail): void {
     this.selectedUser = null;
-    this.updatedMessage = '';
+    this.dismissToast();
     this.editTarget = detail;
   }
 
@@ -222,8 +222,24 @@ export class AdminUserListComponent implements OnInit {
 
   onUserUpdated(detail: UserProfileDetail): void {
     this.editTarget = null;
-    this.updatedMessage = `Đã cập nhật thông tin người dùng ${detail.username} thành công.`;
+    this.showToast(`Đã cập nhật thông tin người dùng ${detail.username} thành công.`);
     this.loadUsers();
+  }
+
+  onUserStatusChanged(detail: UserProfileDetail): void {
+    this.showToast(detail.status === 'ACTIVE'
+      ? `Đã kích hoạt tài khoản ${detail.username} thành công.`
+      : `Đã vô hiệu hoá tài khoản ${detail.username} thành công.`);
+    this.loadUsers();
+  }
+
+  dismissToast(): void {
+    this.toastMessage = '';
+  }
+
+  private showToast(message: string): void {
+    this.toastMessage = message;
+    this.cdr.markForCheck();
   }
 
   onRowKeydown(event: KeyboardEvent, user: UserSummary): void {

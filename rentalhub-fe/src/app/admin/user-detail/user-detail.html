@@ -39,7 +39,7 @@
             }
             {{ roleLabel(role) }}
           </span>
-          <span class="chip status-{{ status.toLowerCase() }}">
+          <span class="chip status-{{ status.toLowerCase() }}" aria-live="polite">
             <span class="chip-dot"></span>
             {{ statusLabel(status) }}
           </span>
@@ -195,17 +195,60 @@
       }
     </div>
 
+    @if (statusError) {
+    <div class="status-error" role="alert">
+      <div class="alert alert-error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        <span>{{ statusError }}</span>
+      </div>
+    </div>
+    }
+
     <footer class="dialog-foot">
-      @if (detail && role !== 'ADMIN') {
-      <button type="button" class="btn-primary" (click)="requestEdit()">
+      @if (confirmingDeactivate) {
+      <div class="confirm-box" role="alert" aria-label="Vô hiệu hoá tài khoản này?">
+        <p class="confirm-title">Vô hiệu hoá tài khoản này?</p>
+        <div class="confirm-actions">
+          <button type="button" class="btn-outline" (click)="cancelDeactivate()" [disabled]="statusSaving">Huỷ</button>
+          <button type="button" class="btn-danger" (click)="applyStatus('INACTIVE')" [disabled]="statusSaving">Vô hiệu hoá</button>
+        </div>
+      </div>
+      } @else {
+      @if (canManage) {
+      <button type="button" class="btn-primary" (click)="requestEdit()" [disabled]="statusSaving">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 20h9" />
           <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
         </svg>
         <span>Chỉnh sửa</span>
       </button>
+
+      <button type="button" class="btn-status" [class.is-danger]="isActive" (click)="requestStatusToggle()"
+        [disabled]="statusSaving" [attr.aria-busy]="statusSaving">
+        @if (statusSaving) {
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Đang xử lý...</span>
+        } @else if (isActive) {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m4.9 4.9 14.2 14.2" />
+        </svg>
+        <span>Vô hiệu hoá</span>
+        } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m8.5 12.2 2.3 2.3 4.7-4.9" />
+        </svg>
+        <span>Kích hoạt</span>
+        }
+      </button>
       }
-      <button type="button" class="btn-outline" (click)="close()">Đóng</button>
+      <button type="button" class="btn-outline" (click)="close()" [disabled]="statusSaving">Đóng</button>
+      }
     </footer>
   </section>
 </div>
