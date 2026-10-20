@@ -55,4 +55,6 @@ public interface UserService {
     UserResponse updateUserStatus(Long accountId, UpdateUserStatusRequest request);
 
     UserResponse resetUserPassword(Long accountId, ResetUserPasswordRequest request);
+
+    void deleteUser(Long accountId);
 }

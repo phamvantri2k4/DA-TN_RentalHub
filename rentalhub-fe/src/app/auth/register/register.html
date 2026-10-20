@@ -58,8 +58,8 @@
             <span class="label">Thông tin</span>
           </li>
           <li class="connector" [class.done]="step !== 'form'"></li>
-          <li class="step" [class.active]="step === 'otp'" [class.done]="step === 'success'">
-            <span class="dot">{{ step === 'success' ? '✓' : '2' }}</span>
+          <li class="step" [class.active]="step === 'otp'">
+            <span class="dot">2</span>
             <span class="label">Xác thực email</span>
           </li>
         </ol>
@@ -306,53 +306,6 @@
         ></app-otp-verify>
         }
 
-        @if (step === 'success') {
-        <div class="step-body success-body">
-          <div class="success-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
-          </div>
-
-          <h2 class="step-title center">{{ successTitle }}</h2>
-          <p class="step-subtitle center">{{ successSubtitle }}</p>
-
-          <div class="user-card">
-            <span class="avatar">{{ successInitials }}</span>
-            <span class="user-info">
-              <strong>{{ form.fullName }}</strong>
-              <small>{{ roleLabel }} · Email đã xác thực</small>
-            </span>
-            <span class="verified">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <path d="m8.5 12.2 2.3 2.3 4.7-4.9" />
-              </svg>
-            </span>
-          </div>
-
-          <button type="button" class="btn-primary" (click)="goHome()">
-            <span>{{ successCta }}</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14" />
-              <path d="m12 5 7 7-7 7" />
-            </svg>
-          </button>
-          <button type="button" class="btn-outline" (click)="goHome()">Về trang chủ</button>
-
-          <p class="card-note">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-            <span>{{ successNote }}</span>
-          </p>
-        </div>
-        }
       </section>
 
       <p class="login-prompt">

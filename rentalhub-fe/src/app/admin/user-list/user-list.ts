@@ -6,13 +6,13 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { AvatarComponent } from '../../components/avatar/avatar';
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
-import { ToastComponent } from '../../components/toast/toast';
 import { AdminCreateUserComponent } from '../create-user/create-user';
 import { AdminResetUserPasswordComponent } from '../reset-user-password/reset-user-password';
 import { AdminUpdateUserComponent } from '../update-user/update-user';
 import { AdminUserDetailComponent } from '../user-detail/user-detail';
 import { UserProfileDetail, UserRole, UserStatus, UserSummary } from '../../models/user.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { formatDate } from '../../utils/display/date-format';
 import { roleLabelOf, statusLabelOf } from '../../utils/display/user-display';
 import { describeLoadError } from '../../utils/http/api-error';
@@ -21,7 +21,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-admin-user-list',
-  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, AdminResetUserPasswordComponent, AdminUpdateUserComponent, DropdownComponent, ToastComponent],
+  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, AdminResetUserPasswordComponent, AdminUpdateUserComponent, DropdownComponent],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
@@ -39,8 +39,6 @@ export class AdminUserListComponent implements OnInit {
   loadError = '';
   loadMoreError = '';
 
-  toastMessage = '';
-
   @ViewChild('listScroll') listScroll?: ElementRef<HTMLElement>;
 
   private readonly keywordInput = new Subject<string>();
@@ -53,6 +51,7 @@ export class AdminUserListComponent implements OnInit {
 
   constructor(
     private http: HttpService,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef
   ) {
     this.keywordInput
@@ -190,7 +189,7 @@ export class AdminUserListComponent implements OnInit {
   }
 
   openCreateUser(): void {
-    this.dismissToast();
+    this.toast.dismiss();
     this.showCreateUser = true;
   }
 
@@ -200,7 +199,7 @@ export class AdminUserListComponent implements OnInit {
 
   onUserCreated(user: UserSummary): void {
     this.showCreateUser = false;
-    this.showToast(`Đã tạo tài khoản ${user.username} (${user.email}) thành công.`);
+    this.toast.show(`Đã tạo tài khoản ${user.username} (${user.email}) thành công.`);
     this.applyFilters();
   }
 
@@ -213,7 +212,7 @@ export class AdminUserListComponent implements OnInit {
   }
 
   onUserEdit(detail: UserProfileDetail): void {
-    this.dismissToast();
+    this.toast.dismiss();
     this.editTarget = detail;
   }
 
@@ -223,19 +222,30 @@ export class AdminUserListComponent implements OnInit {
 
   onUserUpdated(detail: UserProfileDetail): void {
     this.editTarget = null;
-    this.showToast(`Đã cập nhật thông tin người dùng ${detail.username} thành công.`);
+    this.toast.show(`Đã cập nhật thông tin người dùng ${detail.username} thành công.`);
     this.loadUsers();
   }
 
   onUserStatusChanged(detail: UserProfileDetail): void {
-    this.showToast(detail.status === 'ACTIVE'
+    this.toast.show(detail.status === 'ACTIVE'
       ? `Đã kích hoạt tài khoản ${detail.username} thành công.`
       : `Đã vô hiệu hoá tài khoản ${detail.username} thành công.`);
     this.loadUsers();
   }
 
+  onUserDeleted(detail: UserProfileDetail): void {
+    this.selectedUser = null;
+    this.toast.show(`Đã xoá tài khoản ${detail.username} thành công.`);
+
+    if (this.users.length === 1 && this.page > 0) {
+      this.page -= 1;
+    }
+
+    this.loadUsers();
+  }
+
   onUserResetPasswordRequested(detail: UserProfileDetail): void {
-    this.dismissToast();
+    this.toast.dismiss();
     this.resetTarget = detail;
   }
 
@@ -245,16 +255,7 @@ export class AdminUserListComponent implements OnInit {
 
   onUserPasswordReset(detail: UserProfileDetail): void {
     this.resetTarget = null;
-    this.showToast(`Đã đặt lại mật khẩu cho tài khoản ${detail.username}. Hãy chia sẻ mật khẩu mới với người dùng.`);
-  }
-
-  dismissToast(): void {
-    this.toastMessage = '';
-  }
-
-  private showToast(message: string): void {
-    this.toastMessage = message;
-    this.cdr.markForCheck();
+    this.toast.show(`Đã đặt lại mật khẩu cho tài khoản ${detail.username}. Hãy chia sẻ mật khẩu mới với người dùng.`);
   }
 
   onRowKeydown(event: KeyboardEvent, user: UserSummary): void {

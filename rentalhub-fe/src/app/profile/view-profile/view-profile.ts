@@ -7,6 +7,7 @@ import { UserProfile } from '../../models/auth.model';
 import { UserProfileDetail } from '../../models/user.model';
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { describeLoadError } from '../../utils/http/api-error';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
 import { roleLabelOf, statusLabelOf } from '../../utils/display/user-display';
@@ -23,7 +24,6 @@ export class ViewProfileComponent implements OnInit {
 
   loading = false;
   errorMessage = '';
-  updatedNotice = '';
 
   roleLabel = '';
   statusLabel = '';
@@ -35,6 +35,7 @@ export class ViewProfileComponent implements OnInit {
     private http: HttpService,
     private router: Router,
     private route: ActivatedRoute,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -47,11 +48,11 @@ export class ViewProfileComponent implements OnInit {
     }
 
     if (this.route.snapshot.queryParamMap.get('updated') === '1') {
-      this.updatedNotice = 'Cập nhật thông tin cá nhân thành công.';
+      this.toast.show('Đã cập nhật thông tin cá nhân thành công.');
     } else if (this.route.snapshot.queryParamMap.get('avatar') === '1') {
-      this.updatedNotice = 'Cập nhật ảnh đại diện thành công.';
+      this.toast.show('Đã cập nhật ảnh đại diện thành công.');
     } else if (this.route.snapshot.queryParamMap.get('avatar') === 'removed') {
-      this.updatedNotice = 'Đã xoá ảnh đại diện.';
+      this.toast.show('Đã xoá ảnh đại diện.');
     }
 
     this.roleLabel = roleLabelOf(this.sessionUser.role);

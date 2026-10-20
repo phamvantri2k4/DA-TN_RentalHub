@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import rentalhub_be.common.exception.AppException;
@@ -42,6 +44,7 @@ class UserServiceImplTest {
     private UserMapper userMapper;
     private PasswordEncoder passwordEncoder;
     private RefreshTokenRepository refreshTokenRepository;
+    private AvatarStorageService avatarStorageService;
     private UserServiceImpl userService;
 
     @BeforeEach
@@ -51,13 +54,14 @@ class UserServiceImplTest {
         userMapper = mock(UserMapper.class);
         passwordEncoder = mock(PasswordEncoder.class);
         refreshTokenRepository = mock(RefreshTokenRepository.class);
+        avatarStorageService = mock(AvatarStorageService.class);
         userService = new UserServiceImpl(
                 userRepository,
                 accountService,
                 userMapper,
                 mock(OtpService.class),
                 mock(EmailService.class),
-                mock(AvatarStorageService.class),
+                avatarStorageService,
                 passwordEncoder,
                 refreshTokenRepository);
     }
@@ -311,6 +315,78 @@ class UserServiceImplTest {
 
         assertEquals(ErrorCode.USER_NOT_FOUND, ex.getErrorCode());
         assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus());
+    }
+
+    @Test
+    void deleteUser_removesUserAccountAndRevokesSessions() {
+        Account account = account("RENTER");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        userService.deleteUser(ACCOUNT_ID);
+
+        verify(refreshTokenRepository).deleteByAccountId(ACCOUNT_ID);
+        verify(userRepository).delete(user);
+        verify(userRepository).flush();
+        verify(accountService).delete(account);
+        verify(avatarStorageService, never()).deleteAvatar(any());
+    }
+
+    @Test
+    void deleteUser_deletesStoredAvatar_whenNotShared() {
+        Account account = account("RENTER");
+        User user = user(account);
+        user.setAvatarUrl("https://img.example/avatar.jpg");
+        user.setAvatarDeleteUrl("https://img.example/delete/avatar");
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+        when(userRepository.existsByAvatarUrlAndIdNot("https://img.example/avatar.jpg", USER_ID)).thenReturn(false);
+
+        userService.deleteUser(ACCOUNT_ID);
+
+        verify(avatarStorageService).deleteAvatar("https://img.example/delete/avatar");
+    }
+
+    @Test
+    void deleteUser_rejectsAdminTarget() {
+        Account account = account("ADMIN");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+
+        AppException ex = assertThrows(AppException.class, () -> userService.deleteUser(ACCOUNT_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, ex.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getHttpStatus());
+        verify(refreshTokenRepository, never()).deleteByAccountId(any());
+        verify(userRepository, never()).delete(user);
+        verify(accountService, never()).delete(account);
+        verify(avatarStorageService, never()).deleteAvatar(any());
+    }
+
+    @Test
+    void deleteUser_throwsNotFound_whenAccountMissing() {
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.empty());
+
+        AppException ex = assertThrows(AppException.class, () -> userService.deleteUser(ACCOUNT_ID));
+
+        assertEquals(ErrorCode.USER_NOT_FOUND, ex.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus());
+        verify(userRepository, never()).delete(any(User.class));
+        verify(accountService, never()).delete(any());
+    }
+
+    @Test
+    void deleteUser_mapsRelatedDataConflict() {
+        Account account = account("RENTER");
+        User user = user(account);
+        when(userRepository.findByAccountId(ACCOUNT_ID)).thenReturn(Optional.of(user));
+        doThrow(new DataIntegrityViolationException("foreign key")).when(userRepository).flush();
+
+        AppException ex = assertThrows(AppException.class, () -> userService.deleteUser(ACCOUNT_ID));
+
+        assertEquals(ErrorCode.USER_DELETE_CONFLICT, ex.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, ex.getHttpStatus());
+        verify(accountService, never()).delete(account);
+        verify(avatarStorageService, never()).deleteAvatar(any());
     }
 
     private Account account(String role) {

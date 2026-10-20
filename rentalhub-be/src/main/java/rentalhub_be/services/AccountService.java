@@ -15,5 +15,7 @@ public interface AccountService {
 
     Account save(Account account);
 
+    void delete(Account account);
+
     Account getActiveAccount(Long accountId);
 }

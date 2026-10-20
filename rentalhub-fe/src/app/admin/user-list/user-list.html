@@ -152,7 +152,8 @@
 
   @if (selectedUser && !editTarget && !resetTarget) {
   <app-admin-user-detail [user]="selectedUser" (closed)="closeUserDetail()" (edit)="onUserEdit($event)"
-    (statusChanged)="onUserStatusChanged($event)" (resetPassword)="onUserResetPasswordRequested($event)" />
+    (statusChanged)="onUserStatusChanged($event)" (resetPassword)="onUserResetPasswordRequested($event)"
+    (deleted)="onUserDeleted($event)" />
   }
 
   @if (editTarget) {
@@ -162,9 +163,5 @@
   @if (resetTarget) {
   <app-admin-reset-user-password [user]="resetTarget" (closed)="closeResetPassword()"
     (passwordReset)="onUserPasswordReset($event)" />
-  }
-
-  @if (toastMessage) {
-  <app-toast [message]="toastMessage" (closed)="dismissToast()" />
   }
 </div>

@@ -238,4 +238,10 @@ export class HttpService {
       .patch<ApiSuccess<UserProfileDetail>>(`${this.API_BASE}/users/${accountId}/password`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
+
+  deleteUser(accountId: number): Observable<ApiSuccess<void>> {
+    return this.http
+      .delete<ApiSuccess<void>>(`${this.API_BASE}/users/${accountId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
 }
