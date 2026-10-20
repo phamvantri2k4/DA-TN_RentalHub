@@ -11,10 +11,11 @@ import { ToastService } from '../../services/toast.service';
 import { describeLoadError } from '../../utils/http/api-error';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
 import { roleLabelOf, statusLabelOf } from '../../utils/display/user-display';
+import { DeleteAccountComponent } from '../delete-account/delete-account';
 
 @Component({
   selector: 'app-view-profile',
-  imports: [RouterLink, AvatarComponent],
+  imports: [RouterLink, AvatarComponent, DeleteAccountComponent],
   templateUrl: './view-profile.html',
   styleUrl: './view-profile.css'
 })
@@ -24,6 +25,8 @@ export class ViewProfileComponent implements OnInit {
 
   loading = false;
   errorMessage = '';
+
+  showDeleteDialog = false;
 
   roleLabel = '';
   statusLabel = '';
@@ -87,6 +90,23 @@ export class ViewProfileComponent implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  requestDeleteAccount(): void {
+    if (!this.profile || this.profile.role === 'ADMIN') return;
+    this.showDeleteDialog = true;
+  }
+
+  closeDeleteDialog(): void {
+    this.showDeleteDialog = false;
+  }
+
+  onAccountDeleted(message: string): void {
+    this.showDeleteDialog = false;
+    this.auth.clearSession();
+    this.toast.show(message
+      || 'Đã gửi yêu cầu xoá tài khoản. Bạn có 30 ngày để đăng nhập lại và khôi phục.');
+    void this.router.navigate(['/auth/login']);
   }
 
   private applyProfile(profile: UserProfileDetail): void {

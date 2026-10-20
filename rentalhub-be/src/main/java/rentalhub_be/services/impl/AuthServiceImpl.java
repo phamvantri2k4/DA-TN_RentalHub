@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.common.constant.AccountStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.config.JwtService;
@@ -68,7 +69,7 @@ public class AuthServiceImpl implements AuthService {
     public OtpChallengeResponse register(RegisterRequest dto) {
         if (dto.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             throw new AppException(ErrorCode.AUTH_PASSWORD_TOO_LONG,
-                    "Mật khẩu quá dài. Vui lòng chọn mật khẩu ngắn hơn (tối đa 72 bytes, ký tự tiếng Việt chiếm 2-3 bytes).",
+                    "Mật khẩu quá dài (tối đa 72 bytes).",
                     HttpStatus.BAD_REQUEST);
         }
         String phone = dto.phone() == null || dto.phone().isBlank() ? null : dto.phone().trim();
@@ -102,7 +103,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public OtpChallengeResponse resendRegistrationOtp(String email) {
         OtpSession session = otpService.resendByTarget(OtpPurpose.REGISTER, email,
-                "Không tìm thấy phiên đăng ký cho email này. Vui lòng đăng ký lại.");
+                "Không tìm thấy phiên đăng ký.");
 
         emailService.sendOtpEmailAsync(email, session.otpCode(), "Mã OTP Xác Nhận Đăng Ký (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
@@ -113,7 +114,7 @@ public class AuthServiceImpl implements AuthService {
         String email = dto.email().trim();
         User user = userService.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_EMAIL_NOT_FOUND,
-                        "Email chưa được đăng ký trong hệ thống.", HttpStatus.NOT_FOUND));
+                        "Email chưa được đăng ký.", HttpStatus.NOT_FOUND));
 
         OtpSession session = otpService.issue(OtpPurpose.RESET_PASSWORD, user.getEmail(),
                 new ResetPasswordPayload(user.getAccount().getId()));
@@ -125,13 +126,13 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void verifyPasswordResetOtp(OtpVerifyRequest dto) {
         otpService.verify(OtpPurpose.RESET_PASSWORD, dto.tempToken(), dto.otpCode(),
-                "Vui lòng gửi lại yêu cầu quên mật khẩu.");
+                "Vui lòng thử lại.");
     }
 
     @Override
     public OtpChallengeResponse resendPasswordResetOtp(String email) {
         OtpSession session = otpService.resendByTarget(OtpPurpose.RESET_PASSWORD, email.trim(),
-                "Không tìm thấy phiên đặt lại mật khẩu cho email này. Vui lòng gửi lại yêu cầu quên mật khẩu.");
+                "Không tìm thấy phiên đặt lại mật khẩu.");
 
         emailService.sendOtpEmailAsync(email.trim(), session.otpCode(), "Mã OTP Đặt Lại Mật Khẩu (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
@@ -142,18 +143,18 @@ public class AuthServiceImpl implements AuthService {
     public void resetPassword(ResetPasswordRequest dto) {
         if (dto.newPassword().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             throw new AppException(ErrorCode.AUTH_PASSWORD_TOO_LONG,
-                    "Mật khẩu quá dài. Vui lòng chọn mật khẩu ngắn hơn (tối đa 72 bytes, ký tự tiếng Việt chiếm 2-3 bytes).",
+                    "Mật khẩu quá dài (tối đa 72 bytes).",
                     HttpStatus.BAD_REQUEST);
         }
         ResetPasswordPayload payload = (ResetPasswordPayload) otpService.verify(OtpPurpose.RESET_PASSWORD,
-                dto.tempToken(), dto.otpCode(), "Vui lòng gửi lại yêu cầu quên mật khẩu.");
+                dto.tempToken(), dto.otpCode(), "Vui lòng thử lại.");
         if (payload == null || payload.accountId() == null) {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
-                    "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
+                    "Phiên OTP không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
         Account account = accountService.findById(payload.accountId())
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
-                        "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST));
+                        "Phiên OTP không hợp lệ.", HttpStatus.BAD_REQUEST));
 
         account.setPasswordHash(passwordEncoder.encode(dto.newPassword()));
         account.setUpdatedAt(LocalDateTime.now());
@@ -166,7 +167,7 @@ public class AuthServiceImpl implements AuthService {
     public OtpChallengeResponse changePassword(Long accountId, ChangePasswordRequest dto) {
         if (dto.newPassword().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             throw new AppException(ErrorCode.AUTH_PASSWORD_TOO_LONG,
-                    "Mật khẩu quá dài. Vui lòng chọn mật khẩu ngắn hơn (tối đa 72 bytes, ký tự tiếng Việt chiếm 2-3 bytes).",
+                    "Mật khẩu quá dài (tối đa 72 bytes).",
                     HttpStatus.BAD_REQUEST);
         }
         Account account = accountService.getActiveAccount(accountId);
@@ -177,11 +178,11 @@ public class AuthServiceImpl implements AuthService {
         }
         if (passwordEncoder.matches(dto.newPassword(), account.getPasswordHash())) {
             throw new AppException(ErrorCode.AUTH_PASSWORD_UNCHANGED,
-                    "Mật khẩu mới không được trùng với mật khẩu hiện tại.", HttpStatus.BAD_REQUEST);
+                    "Mật khẩu mới trùng mật khẩu cũ.", HttpStatus.BAD_REQUEST);
         }
         User user = userService.findByAccountId(accountId)
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
-                        "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
+                        "Phiên đăng nhập đã hết hiệu lực.", HttpStatus.UNAUTHORIZED));
 
         OtpSession session = otpService.issue(OtpPurpose.CHANGE_PASSWORD, user.getEmail(),
                 new ChangePasswordPayload(account.getId(), passwordEncoder.encode(dto.newPassword())));
@@ -194,14 +195,14 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void verifyChangePasswordOtp(OtpVerifyRequest dto) {
         ChangePasswordPayload payload = (ChangePasswordPayload) otpService.verify(OtpPurpose.CHANGE_PASSWORD,
-                dto.tempToken(), dto.otpCode(), "Vui lòng thực hiện lại thao tác đổi mật khẩu.");
+                dto.tempToken(), dto.otpCode(), "Vui lòng thử lại.");
         if (payload == null || payload.accountId() == null || payload.encodedPassword() == null) {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
-                    "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
+                    "Phiên OTP không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
         Account account = accountService.findById(payload.accountId())
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
-                        "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST));
+                        "Phiên OTP không hợp lệ.", HttpStatus.BAD_REQUEST));
 
         account.setPasswordHash(payload.encodedPassword());
         account.setUpdatedAt(LocalDateTime.now());
@@ -214,9 +215,9 @@ public class AuthServiceImpl implements AuthService {
     public OtpChallengeResponse resendChangePasswordOtp(Long accountId) {
         User user = userService.findByAccountId(accountId)
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
-                        "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
+                        "Phiên đăng nhập đã hết hiệu lực.", HttpStatus.UNAUTHORIZED));
         OtpSession session = otpService.resendByTarget(OtpPurpose.CHANGE_PASSWORD, user.getEmail(),
-                "Không tìm thấy phiên đổi mật khẩu cho tài khoản này. Vui lòng thực hiện lại thao tác đổi mật khẩu.");
+                "Không tìm thấy phiên đổi mật khẩu.");
 
         emailService.sendOtpEmailAsync(user.getEmail(), session.otpCode(), "Mã OTP Đổi Mật Khẩu (Gửi lại)");
         return new OtpChallengeResponse(session.tempToken());
@@ -227,26 +228,41 @@ public class AuthServiceImpl implements AuthService {
     public LoginResponse login(LoginRequest dto) {
         if (dto.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             throw new AppException(ErrorCode.AUTH_PASSWORD_TOO_LONG,
-                    "Mật khẩu quá dài. Vui lòng chọn mật khẩu ngắn hơn (tối đa 72 bytes, ký tự tiếng Việt chiếm 2-3 bytes).",
+                    "Mật khẩu quá dài (tối đa 72 bytes).",
                     HttpStatus.BAD_REQUEST);
         }
         String identifier = dto.identifier().trim();
-        Account account = accountService.findByUsername(identifier)
-                .orElseGet(() -> userService.findByEmail(identifier).map(User::getAccount).orElse(null));
+        Account account = accountService.findByUsernameForUpdate(identifier)
+                .orElseGet(() -> accountService.findAccountByUserEmailForUpdate(identifier).orElse(null));
         if (account == null) {
             passwordEncoder.matches(dto.password(), DUMMY_PASSWORD_HASH);
-            throw invalidCredentials();
+            throw new AppException(ErrorCode.AUTH_ACCOUNT_NOT_FOUND,
+                    "Tài khoản không tồn tại.", HttpStatus.NOT_FOUND);
         }
         if (!passwordEncoder.matches(dto.password(), account.getPasswordHash())) {
-            throw invalidCredentials();
+            throw new AppException(ErrorCode.AUTH_PASSWORD_INCORRECT,
+                    "Mật khẩu không đúng.", HttpStatus.UNAUTHORIZED);
         }
-        if ("LOCKED".equals(account.getStatus())) {
+        if (AccountStatus.LOCKED.equals(account.getStatus())) {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_LOCKED,
-                    "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+                    "Tài khoản đã bị khóa.", HttpStatus.FORBIDDEN);
         }
-        if (!"ACTIVE".equals(account.getStatus())) {
+        LocalDateTime now = LocalDateTime.now();
+        if (AccountStatus.PENDING_DELETION.equals(account.getStatus())) {
+            LocalDateTime deletionScheduledAt = account.getDeletionScheduledAt();
+            if (deletionScheduledAt == null || !deletionScheduledAt.isAfter(now)) {
+                throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
+                        "Tài khoản đã hết hạn khôi phục.", HttpStatus.FORBIDDEN);
+            }
+            account.setStatus(AccountStatus.ACTIVE);
+            account.setDeletionRequestedAt(null);
+            account.setDeletionScheduledAt(null);
+            account.setUpdatedAt(now);
+            accountService.save(account);
+            refreshTokenRepository.deleteByAccountId(account.getId());
+        } else if (!AccountStatus.ACTIVE.equals(account.getStatus())) {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
-                    "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+                    "Tài khoản đã bị vô hiệu hóa.", HttpStatus.FORBIDDEN);
         }
         User user = userService.findByAccountId(account.getId()).orElse(null);
         if (user == null) {
@@ -271,29 +287,29 @@ public class AuthServiceImpl implements AuthService {
     public RefreshResponse refresh(RefreshTokenRequest dto) {
         RefreshToken stored = refreshTokenRepository.findByTokenHash(jwtService.hashToken(dto.refreshToken()))
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_REFRESH_TOKEN_NOT_FOUND,
-                        "Refresh token không hợp lệ hoặc không tồn tại. Vui lòng đăng nhập lại.",
+                        "Phiên đăng nhập không hợp lệ.",
                         HttpStatus.UNAUTHORIZED));
         if (stored.getRevokedAt() != null) {
             throw new AppException(ErrorCode.AUTH_REFRESH_TOKEN_REVOKED,
-                    "Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED);
+                    "Phiên đăng nhập đã kết thúc.", HttpStatus.UNAUTHORIZED);
         }
         if (stored.getExpiresAt().isBefore(LocalDateTime.now())) {
             throw new AppException(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED,
-                    "Refresh token đã hết hạn. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED);
+                    "Phiên đăng nhập đã hết hạn.", HttpStatus.UNAUTHORIZED);
         }
         Account account = stored.getAccount();
-        if ("LOCKED".equals(account.getStatus())) {
+        if (AccountStatus.LOCKED.equals(account.getStatus())) {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_LOCKED,
-                    "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+                    "Tài khoản đã bị khóa.", HttpStatus.FORBIDDEN);
         }
-        if (!"ACTIVE".equals(account.getStatus())) {
+        if (!AccountStatus.ACTIVE.equals(account.getStatus())) {
             throw new AppException(ErrorCode.AUTH_ACCOUNT_INACTIVE,
-                    "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.", HttpStatus.FORBIDDEN);
+                    "Tài khoản đã bị vô hiệu hóa.", HttpStatus.FORBIDDEN);
         }
         User user = userService.findByAccountId(account.getId()).orElse(null);
         if (user == null) {
             throw new AppException(ErrorCode.AUTH_REFRESH_TOKEN_NOT_FOUND,
-                    "Refresh token không hợp lệ hoặc không tồn tại. Vui lòng đăng nhập lại.",
+                    "Phiên đăng nhập không hợp lệ.",
                     HttpStatus.UNAUTHORIZED);
         }
         String accessToken = jwtService.generateToken(account, user);
@@ -305,7 +321,7 @@ public class AuthServiceImpl implements AuthService {
     public void logout(RefreshTokenRequest dto) {
         RefreshToken stored = refreshTokenRepository.findByTokenHash(jwtService.hashToken(dto.refreshToken()))
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_REFRESH_TOKEN_NOT_FOUND,
-                        "Refresh token không hợp lệ hoặc không tồn tại.", HttpStatus.UNAUTHORIZED));
+                        "Phiên đăng nhập không hợp lệ.", HttpStatus.UNAUTHORIZED));
         if (stored.getRevokedAt() == null) {
             stored.setRevokedAt(LocalDateTime.now());
             refreshTokenRepository.save(stored);
@@ -318,24 +334,27 @@ public class AuthServiceImpl implements AuthService {
         Account account = accountService.getActiveAccount(accountId);
         User user = userService.findByAccountId(accountId)
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_UNAUTHORIZED,
-                        "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.", HttpStatus.UNAUTHORIZED));
+                        "Phiên đăng nhập đã hết hiệu lực.", HttpStatus.UNAUTHORIZED));
         return userMapper.toResponse(account, user);
     }
 
     private AppException invalidCredentials() {
         return new AppException(ErrorCode.AUTH_INVALID_CREDENTIALS,
-                "Username/email hoặc mật khẩu không đúng.", HttpStatus.UNAUTHORIZED);
+                "Thông tin đăng nhập không hợp lệ.", HttpStatus.UNAUTHORIZED);
     }
 
     private void ensureUnique(String username, String email, String phone) {
         if (accountService.existsByUsername(username)) {
-            throw new AppException(ErrorCode.AUTH_USERNAME_EXISTS, "Username đã tồn tại", HttpStatus.CONFLICT);
+            throw new AppException(ErrorCode.AUTH_USERNAME_EXISTS,
+                    "Tên đăng nhập đã tồn tại.", HttpStatus.CONFLICT);
         }
         if (userService.existsByEmail(email)) {
-            throw new AppException(ErrorCode.AUTH_EMAIL_EXISTS, "Email đã tồn tại", HttpStatus.CONFLICT);
+            throw new AppException(ErrorCode.AUTH_EMAIL_EXISTS,
+                    "Email đã được đăng ký.", HttpStatus.CONFLICT);
         }
         if (phone != null && userService.existsByPhone(phone)) {
-            throw new AppException(ErrorCode.AUTH_PHONE_EXISTS, "Số điện thoại đã tồn tại", HttpStatus.CONFLICT);
+            throw new AppException(ErrorCode.AUTH_PHONE_EXISTS,
+                    "Số điện thoại đã được đăng ký.", HttpStatus.CONFLICT);
         }
     }
 }

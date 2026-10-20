@@ -7,6 +7,7 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AvatarComponent } from '../../components/avatar/avatar';
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { AdminCreateUserComponent } from '../create-user/create-user';
+import { AdminDeleteUserComponent } from '../delete-user/delete-user';
 import { AdminResetUserPasswordComponent } from '../reset-user-password/reset-user-password';
 import { AdminUpdateUserComponent } from '../update-user/update-user';
 import { AdminUserDetailComponent } from '../user-detail/user-detail';
@@ -21,7 +22,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-admin-user-list',
-  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminUserDetailComponent, AdminResetUserPasswordComponent, AdminUpdateUserComponent, DropdownComponent],
+  imports: [FormsModule, AvatarComponent, AdminCreateUserComponent, AdminDeleteUserComponent, AdminUserDetailComponent, AdminResetUserPasswordComponent, AdminUpdateUserComponent, DropdownComponent],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
@@ -48,6 +49,7 @@ export class AdminUserListComponent implements OnInit {
   selectedUser: UserSummary | null = null;
   editTarget: UserProfileDetail | null = null;
   resetTarget: UserProfileDetail | null = null;
+  deleteTarget: UserProfileDetail | null = null;
 
   constructor(
     private http: HttpService,
@@ -233,7 +235,17 @@ export class AdminUserListComponent implements OnInit {
     this.loadUsers();
   }
 
+  onUserDeleteRequested(detail: UserProfileDetail): void {
+    this.toast.dismiss();
+    this.deleteTarget = detail;
+  }
+
+  closeDeleteUser(): void {
+    this.deleteTarget = null;
+  }
+
   onUserDeleted(detail: UserProfileDetail): void {
+    this.deleteTarget = null;
     this.selectedUser = null;
     this.toast.show(`Đã xoá tài khoản ${detail.username} thành công.`);
 
@@ -278,6 +290,7 @@ export class AdminUserListComponent implements OnInit {
     { value: '', label: 'Tất cả trạng thái' },
     { value: 'ACTIVE', label: statusLabelOf('ACTIVE') },
     { value: 'INACTIVE', label: statusLabelOf('INACTIVE') },
-    { value: 'LOCKED', label: statusLabelOf('LOCKED') }
+    { value: 'LOCKED', label: statusLabelOf('LOCKED') },
+    { value: 'PENDING_DELETION', label: statusLabelOf('PENDING_DELETION') }
   ];
 }

@@ -13,15 +13,19 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 import rentalhub_be.common.exception.AppException;
+import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.services.AccountService;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final AccountService accountService;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, AccountService accountService) {
         this.jwtService = jwtService;
+        this.accountService = accountService;
     }
 
     @Override
@@ -32,10 +36,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = header.substring(BEARER_PREFIX.length()).trim();
             try {
                 AuthPrincipal principal = jwtService.parseToken(token);
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                        principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + principal.role())));
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                if (!accountService.isActive(principal.accountId())) {
+                    SecurityContextHolder.clearContext();
+                    request.setAttribute(RestAuthenticationEntryPoint.AUTH_ERROR_ATTRIBUTE, ErrorCode.AUTH_UNAUTHORIZED);
+                } else {
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                            principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + principal.role())));
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             } catch (AppException exception) {
                 SecurityContextHolder.clearContext();
                 request.setAttribute(RestAuthenticationEntryPoint.AUTH_ERROR_ATTRIBUTE, exception.getErrorCode());

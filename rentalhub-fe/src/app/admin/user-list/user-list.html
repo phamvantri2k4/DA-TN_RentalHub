@@ -150,10 +150,14 @@
   <app-admin-create-user (closed)="closeCreateUser()" (created)="onUserCreated($event)" />
   }
 
-  @if (selectedUser && !editTarget && !resetTarget) {
+  @if (selectedUser && !editTarget && !resetTarget && !deleteTarget) {
   <app-admin-user-detail [user]="selectedUser" (closed)="closeUserDetail()" (edit)="onUserEdit($event)"
     (statusChanged)="onUserStatusChanged($event)" (resetPassword)="onUserResetPasswordRequested($event)"
-    (deleted)="onUserDeleted($event)" />
+    (deleteRequested)="onUserDeleteRequested($event)" />
+  }
+
+  @if (deleteTarget) {
+  <app-admin-delete-user [user]="deleteTarget" (closed)="closeDeleteUser()" (deleted)="onUserDeleted($event)" />
   }
 
   @if (editTarget) {

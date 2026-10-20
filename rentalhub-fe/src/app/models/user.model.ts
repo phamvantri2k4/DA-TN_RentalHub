@@ -1,6 +1,6 @@
 export type UserRole = 'ADMIN' | 'OWNER' | 'RENTER';
 
-export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
+export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED' | 'PENDING_DELETION';
 
 /** Hồ sơ đầy đủ của người dùng — tổng hợp từ bảng Accounts + Users. */
 export interface UserProfileDetail {

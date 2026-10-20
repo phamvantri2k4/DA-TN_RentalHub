@@ -1,6 +1,7 @@
 package rentalhub_be.mapper;
 
 import org.springframework.stereotype.Component;
+import rentalhub_be.common.constant.AccountStatus;
 import rentalhub_be.dto.otp.AccountCreationPayload;
 import rentalhub_be.dto.users.UserResponse;
 import rentalhub_be.entities.Account;
@@ -31,7 +32,7 @@ public class UserMapper {
         account.setUsername(payload.username());
         account.setPasswordHash(payload.encodedPassword());
         account.setRole(payload.role() == null || payload.role().isBlank() ? "RENTER" : payload.role());
-        account.setStatus("ACTIVE");
+        account.setStatus(AccountStatus.ACTIVE);
         return account;
     }
 

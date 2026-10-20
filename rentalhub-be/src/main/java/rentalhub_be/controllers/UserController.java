@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import rentalhub_be.common.constant.AccountStatus;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.common.specification.SearchRequest;
@@ -89,6 +90,15 @@ public class UserController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         UserResponse result = userService.removeMyAvatar(principal.accountId());
         return ResponseEntity.ok(SuccessResponse.ok("Đã xoá ảnh đại diện", result));
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<SuccessResponse<Void>> requestMyAccountDeletion(Authentication authentication) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        userService.requestMyAccountDeletion(principal.accountId());
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Đã ghi nhận yêu cầu xoá tài khoản. Tài khoản sẽ bị xoá vĩnh viễn sau 30 ngày; đăng nhập lại trong thời gian này để khôi phục.",
+                null));
     }
 
     @PostMapping("/me/avatar/prewarm")
@@ -163,7 +173,7 @@ public class UserController {
             @PathVariable Long accountId,
             @Valid @RequestBody UpdateUserStatusRequest request) {
         UserResponse result = userService.updateUserStatus(accountId, request);
-        String message = "ACTIVE".equals(result.status())
+        String message = AccountStatus.ACTIVE.equals(result.status())
                 ? "Đã kích hoạt tài khoản người dùng"
                 : "Đã vô hiệu hoá tài khoản người dùng";
         return ResponseEntity.ok(SuccessResponse.ok(message, result));

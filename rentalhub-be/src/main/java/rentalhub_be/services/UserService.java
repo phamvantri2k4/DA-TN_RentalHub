@@ -1,5 +1,6 @@
 package rentalhub_be.services;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
@@ -55,6 +56,10 @@ public interface UserService {
     UserResponse updateUserStatus(Long accountId, UpdateUserStatusRequest request);
 
     UserResponse resetUserPassword(Long accountId, ResetUserPasswordRequest request);
+
+    void requestMyAccountDeletion(Long accountId);
+
+    boolean purgeExpiredAccount(Long accountId, LocalDateTime now);
 
     void deleteUser(Long accountId);
 }

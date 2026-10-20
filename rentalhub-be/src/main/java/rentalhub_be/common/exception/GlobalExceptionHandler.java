@@ -50,7 +50,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleMessageNotReadable(HttpMessageNotReadableException exception) {
         ErrorResponse body = new ErrorResponse(400, "Yêu cầu không hợp lệ", ErrorCode.VALIDATION_FAILED,
-                "Dữ liệu đầu vào không hợp lệ hoặc sai định dạng");
+                "Dữ liệu không hợp lệ.");
         return ResponseEntity.badRequest().body(body);
     }
 
@@ -65,7 +65,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataConflict(DataIntegrityViolationException exception) {
         ErrorResponse body = new ErrorResponse(HttpStatus.CONFLICT.value(), HttpStatus.CONFLICT.getReasonPhrase(),
-                ErrorCode.REGISTRATION_CONFLICT, "Username, email hoặc số điện thoại đã được sử dụng");
+                ErrorCode.REGISTRATION_CONFLICT, "Thông tin đăng ký đã được sử dụng.");
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 

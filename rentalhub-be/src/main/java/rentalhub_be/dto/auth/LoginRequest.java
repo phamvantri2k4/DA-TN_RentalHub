@@ -5,11 +5,11 @@ import jakarta.validation.constraints.Size;
 
 public record LoginRequest(
 
-        @NotBlank(message = "Username hoặc email không được để trống")
-        @Size(max = 254, message = "Username hoặc email không được vượt quá 254 ký tự")
+        @NotBlank(message = "Vui lòng nhập tên đăng nhập hoặc email")
+        @Size(max = 254, message = "Tối đa 254 ký tự")
         String identifier,
 
-        @NotBlank(message = "Mật khẩu không được để trống")
-        @Size(min = 8, max = 72, message = "Mật khẩu phải từ 8 đến 72 ký tự")
+        @NotBlank(message = "Vui lòng nhập mật khẩu")
+        @Size(min = 8, max = 72, message = "Mật khẩu từ 8-72 ký tự")
         String password) {
 }

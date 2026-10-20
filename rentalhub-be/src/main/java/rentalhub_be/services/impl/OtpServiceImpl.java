@@ -82,7 +82,7 @@ public class OtpServiceImpl implements OtpService {
         }
         if (otpCode == null) {
             throw new AppException(ErrorCode.AUTH_OTP_GENERATION_FAILED,
-                    "Không thể tạo mã xác minh lúc này. Vui lòng thử lại.", HttpStatus.SERVICE_UNAVAILABLE);
+                    "Không thể tạo mã xác minh.", HttpStatus.SERVICE_UNAVAILABLE);
         }
 
         return new OtpSession(tempToken, otpCode);
@@ -100,11 +100,11 @@ public class OtpServiceImpl implements OtpService {
     public Object verify(OtpPurpose purpose, String tempToken, String otpCode, String retryHint) {
         LoginOtpToken token = otpTokenRepository.findByTempToken(tempToken)
                 .orElseThrow(() -> new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
-                        "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST));
+                        "Phiên OTP không hợp lệ.", HttpStatus.BAD_REQUEST));
 
         if (!purpose.name().equals(token.getPurpose())) {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
-                    "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
+                    "Phiên OTP không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
 
         if (token.getExpiresAt().isBefore(LocalDateTime.now())) {
@@ -147,7 +147,7 @@ public class OtpServiceImpl implements OtpService {
                     HttpStatus.NOT_FOUND);
         }
         throw new AppException(ErrorCode.AUTH_OTP_GENERATION_FAILED,
-                "Không thể tạo mã xác minh lúc này. Vui lòng thử lại.", HttpStatus.SERVICE_UNAVAILABLE);
+                "Không thể tạo mã xác minh.", HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @Override
@@ -156,7 +156,7 @@ public class OtpServiceImpl implements OtpService {
         int deleted = otpTokenRepository.deleteByTempToken(tempToken);
         if (deleted == 0) {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
-                    "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
+                    "Phiên OTP không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
     }
 
@@ -166,7 +166,7 @@ public class OtpServiceImpl implements OtpService {
     }
 
     private String exceededMessage(String retryHint) {
-        return "Vượt quá số lần thử"
+        return "Đã hết lượt thử OTP"
                 + (retryHint == null || retryHint.isBlank() ? "" : ". " + retryHint);
     }
 
@@ -206,7 +206,7 @@ public class OtpServiceImpl implements OtpService {
             purpose = OtpPurpose.valueOf(token.getPurpose());
         } catch (IllegalArgumentException | NullPointerException exception) {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
-                    "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
+                    "Phiên OTP không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
         try {
             return switch (purpose) {
@@ -218,7 +218,7 @@ public class OtpServiceImpl implements OtpService {
             };
         } catch (JacksonException exception) {
             throw new AppException(ErrorCode.AUTH_OTP_SESSION_INVALID,
-                    "Phiên OTP không hợp lệ hoặc không tồn tại", HttpStatus.BAD_REQUEST);
+                    "Phiên OTP không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
     }
 

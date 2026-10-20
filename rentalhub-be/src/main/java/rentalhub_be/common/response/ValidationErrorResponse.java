@@ -10,7 +10,7 @@ public class ValidationErrorResponse extends ErrorResponse {
     private final List<FieldError> details;
 
     public ValidationErrorResponse(List<FieldError> details) {
-        super(400, "Yêu cầu không hợp lệ", ErrorCode.VALIDATION_FAILED, "Dữ liệu đầu vào không hợp lệ");
+        super(400, "Yêu cầu không hợp lệ", ErrorCode.VALIDATION_FAILED, "Dữ liệu không hợp lệ");
         this.details = details;
     }
 

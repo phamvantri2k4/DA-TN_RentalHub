@@ -138,6 +138,10 @@
   background: var(--rh-danger);
 }
 
+.avatar-dot.dot-pending_deletion {
+  background: #d97706;
+}
+
 .profile-text {
   flex: 1 1 160px;
   min-width: 0;
@@ -241,6 +245,17 @@
 .status-locked .chip-dot {
   background: var(--rh-danger);
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+
+.status-pending_deletion {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.status-pending_deletion .chip-dot {
+  background: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
 }
 
 .section {
@@ -481,10 +496,6 @@
 .danger-body .btn-delete:disabled {
   opacity: 0.65;
   cursor: not-allowed;
-}
-
-.delete-confirm {
-  background: #fff7f7;
 }
 
 .btn-danger .spinner {

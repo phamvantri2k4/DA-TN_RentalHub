@@ -40,4 +40,10 @@ public class Account {
 
     @Column(name = "UpdatedAt")
     private LocalDateTime updatedAt;
+
+    @Column(name = "DeletionRequestedAt")
+    private LocalDateTime deletionRequestedAt;
+
+    @Column(name = "DeletionScheduledAt")
+    private LocalDateTime deletionScheduledAt;
 }
