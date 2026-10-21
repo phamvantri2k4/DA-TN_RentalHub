@@ -8,7 +8,8 @@ export interface AddressParts {
 
 /**
  * Tách chuỗi địa chỉ (ngăn bởi dấu phẩy) thành các phần để hiển thị lại trong form.
- * Ba phần cuối lần lượt là phường/xã, quận/huyện, tỉnh/thành; phần đầu là số nhà/đường.
+ * Địa chỉ mới 2 cấp: số nhà/đường, phường/xã, tỉnh/thành.
+ * Địa chỉ cũ 3 cấp (có quận/huyện) vẫn được tách để giữ dữ liệu đã lưu.
  */
 export function parseAddress(address: string | null): AddressParts {
   const parts: AddressParts = { street: '', ward: '', district: '', province: '' };
@@ -29,7 +30,7 @@ export function parseAddress(address: string | null): AddressParts {
   }
   if (segments.length === 3) {
     parts.street = segments[0];
-    parts.district = segments[1];
+    parts.ward = segments[1];
     parts.province = segments[2];
     return parts;
   }
@@ -53,7 +54,7 @@ export function joinAddress(parts: AddressParts): string {
 const ADDRESS_UNIT_PREFIXES = ['thành phố', 'thị trấn', 'thị xã', 'tỉnh', 'quận', 'huyện', 'phường', 'xã', 'tp.', 'tp'];
 
 /** Bỏ tiền tố loại đơn vị, chuẩn hoá chữ thường và khoảng trắng để so khớp tên. */
-function stripAddressUnitPrefix(value: string): string {
+export function stripAddressUnitPrefix(value: string): string {
   const lower = value.trim().toLowerCase().replace(/\s+/g, ' ');
   const prefix = ADDRESS_UNIT_PREFIXES.find((item) => lower.startsWith(`${item} `));
   return prefix ? lower.slice(prefix.length).trim() : lower;

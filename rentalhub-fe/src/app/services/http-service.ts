@@ -17,6 +17,7 @@ import {
   UserProfile,
   VerifyOtpRequest
 } from '../models/auth.model';
+import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest } from '../models/hostel.model';
 import { PageData } from '../models/paging.model';
 import { FilterCriteria, SearchRequest } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
@@ -218,6 +219,18 @@ export class HttpService {
   resendUserCreationOtp(payload: ResendOtpRequest): Observable<ApiSuccess<OtpChallengeData>> {
     return this.http
       .post<ApiSuccess<OtpChallengeData>>(`${this.API_BASE}/users/creation/resend`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  createHostel(payload: CreateHostelRequest): Observable<ApiSuccess<Hostel>> {
+    return this.http
+      .post<ApiSuccess<Hostel>>(`${this.API_BASE}/hostels`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  updateHostelLocation(hostelId: number, payload: UpdateHostelLocationRequest): Observable<ApiSuccess<Hostel>> {
+    return this.http
+      .patch<ApiSuccess<Hostel>>(`${this.API_BASE}/hostels/${hostelId}/location`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 

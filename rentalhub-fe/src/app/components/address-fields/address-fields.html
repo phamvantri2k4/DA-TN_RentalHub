@@ -1,5 +1,5 @@
-<div class="field-row">
-  <div class="field">
+<div class="field-grid" [class.is-wide]="wide">
+  <div class="field field-province">
     <label for="addressProvince">Tỉnh/Thành phố</label>
     <app-dropdown
       controlId="addressProvince"
@@ -7,40 +7,29 @@
       [value]="parts.province"
       [disabled]="provincesLoading || disabled"
       [class.is-placeholder]="!parts.province"
+      [searchable]="true"
+      searchPlaceholder="Tìm tỉnh/thành phố"
       ariaLabel="Tỉnh/Thành phố"
       (valueChange)="onProvinceSelect($event)"
     ></app-dropdown>
   </div>
 
-  <div class="field">
-    <label for="addressDistrict">Quận/Huyện</label>
-    <app-dropdown
-      controlId="addressDistrict"
-      [options]="districtOptions"
-      [value]="parts.district"
-      [disabled]="districtsLoading || !parts.province || disabled"
-      [class.is-placeholder]="!parts.district"
-      ariaLabel="Quận/Huyện"
-      (valueChange)="onDistrictSelect($event)"
-    ></app-dropdown>
-  </div>
-</div>
-
-<div class="field-row">
-  <div class="field">
-    <label for="addressWard">Phường/Xã</label>
+  <div class="field field-ward">
+    <label for="addressWard">Phường/Xã/Đặc khu</label>
     <app-dropdown
       controlId="addressWard"
       [options]="wardOptions"
       [value]="parts.ward"
-      [disabled]="wardsLoading || !parts.district || disabled"
+      [disabled]="wardsLoading || !parts.province || disabled"
       [class.is-placeholder]="!parts.ward"
-      ariaLabel="Phường/Xã"
+      [searchable]="true"
+      searchPlaceholder="Tìm phường/xã/đặc khu"
+      ariaLabel="Phường/Xã/Đặc khu"
       (valueChange)="onWardSelect($event)"
     ></app-dropdown>
   </div>
 
-  <div class="field">
+  <div class="field field-street">
     <label for="addressStreet">Số nhà, tên đường</label>
     <input
       id="addressStreet"
@@ -49,7 +38,7 @@
       [ngModel]="parts.street"
       (ngModelChange)="onStreetChange($event)"
       [disabled]="disabled"
-      placeholder="123 Lê Lợi"
+      placeholder="Ví dụ: 123 Ngọc Hân Công Chúa"
       autocomplete="address-line1"
     />
   </div>

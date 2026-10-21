@@ -1,0 +1,74 @@
+<div class="location-map" [class.is-disabled]="disabled">
+  <div class="location-map-wrap">
+    <div
+      #mapContainer
+      class="location-map-canvas"
+      role="application"
+      aria-label="Bản đồ vị trí nhà trọ"
+    ></div>
+
+    @if (!mapLoading() && !mapError()) {
+    <button
+      type="button"
+      class="locate-btn"
+      (click)="useCurrentLocation()"
+      [disabled]="locating() || disabled"
+      title="Ghim vị trí hiện tại của bạn"
+    >
+      @if (locating()) {
+      <span class="map-spinner" aria-hidden="true"></span>
+      <span>Đang định vị...</span>
+      } @else {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 2v3" />
+        <path d="M12 19v3" />
+        <path d="M2 12h3" />
+        <path d="M19 12h3" />
+      </svg>
+      <span>Vị trí của tôi</span>
+      }
+    </button>
+    }
+
+    @if (mapLoading()) {
+    <div class="map-loading">
+      <span class="map-spinner map-spinner-dark" aria-hidden="true"></span>
+      <span>Đang tải bản đồ...</span>
+    </div>
+    } @else if (mapError()) {
+    <div class="map-loading map-loading-error">{{ mapError() }}</div>
+    }
+  </div>
+
+  <div class="location-map-footer" aria-live="polite">
+    <div class="location-map-status">
+      @if (geocoding()) {
+      <span class="map-spinner map-spinner-dark" aria-hidden="true"></span>
+      <span>Đang tìm vị trí theo địa chỉ...</span>
+      } @else if (locating()) {
+      <span class="map-spinner map-spinner-dark" aria-hidden="true"></span>
+      <span>Đang lấy vị trí hiện tại...</span>
+      } @else if (hasSelection) {
+      <span class="selected-dot" aria-hidden="true"></span>
+      <span>{{ selectionLabel }} <span class="map-coordinates">{{ coordinateText }}</span></span>
+      } @else {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+        <circle cx="12" cy="10" r="3" />
+      </svg>
+      <span>{{ hint() }}</span>
+      }
+    </div>
+
+    @if (hasSelection) {
+    <a class="map-link" [href]="mapsUrl" target="_blank" rel="noopener">
+      Xem trên Google Maps
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 17 17 7" />
+        <path d="M7 7h10v10" />
+      </svg>
+    </a>
+    }
+  </div>
+</div>

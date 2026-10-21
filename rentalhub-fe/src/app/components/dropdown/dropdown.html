@@ -1,3 +1,57 @@
+@if (searchable) {
+<div class="dropdown-control" [class.is-disabled]="disabled" (click)="onSearchClick($event)">
+  <input
+    type="text"
+    class="dropdown-search"
+    [attr.id]="controlId || null"
+    [attr.aria-label]="ariaLabel || null"
+    [attr.placeholder]="searchPlaceholder || null"
+    [value]="displayValue"
+    [disabled]="disabled"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="open"
+    [attr.aria-controls]="controlId ? controlId + '-panel' : null"
+    [attr.aria-activedescendant]="activeIndex >= 0 ? optionId(activeIndex) : null"
+    autocomplete="off"
+    spellcheck="false"
+    (focus)="onSearchFocus()"
+    (input)="onSearchInput($event)"
+    (keydown)="onTriggerKeydown($event)"
+  />
+  <svg class="dropdown-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+</div>
+
+@if (open) {
+<div
+  class="dropdown-panel"
+  role="listbox"
+  [attr.id]="controlId ? controlId + '-panel' : null"
+  [class.is-up]="openUp"
+>
+  @for (option of filteredOptions; track option.value; let index = $index) {
+  <div
+    class="dropdown-option"
+    role="option"
+    [attr.id]="optionId(index)"
+    [class.is-selected]="option.value === value"
+    [class.is-active]="index === activeIndex"
+    [attr.aria-selected]="option.value === value"
+    (mousedown)="$event.preventDefault()"
+    (mouseenter)="activeIndex = index"
+    (click)="choose(option)"
+  >
+    {{ option.label }}
+  </div>
+  } @empty {
+  <div class="dropdown-empty">Không tìm thấy kết quả</div>
+  }
+</div>
+}
+} @else {
 <button
   type="button"
   class="dropdown-trigger"
@@ -37,4 +91,5 @@
   </div>
   }
 </div>
+}
 }

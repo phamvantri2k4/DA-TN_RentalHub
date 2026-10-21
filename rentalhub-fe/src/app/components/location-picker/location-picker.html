@@ -1,0 +1,133 @@
+<div class="overlay" (click)="close()">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="location-picker-title"
+    (click)="$event.stopPropagation()">
+    <header class="dialog-head">
+      <span class="dialog-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+      </span>
+
+      <div class="dialog-copy">
+        <h2 id="location-picker-title">Chọn vị trí nhà trọ</h2>
+        <p>Kéo ghim hoặc bấm trên bản đồ để chọn đúng vị trí nhà trọ.</p>
+      </div>
+
+      <button type="button" class="dialog-close" (click)="close()" aria-label="Đóng hộp thoại chọn vị trí">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="search-area">
+      <div class="search-row">
+        <label class="search-field" for="locationSearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            #searchInput
+            id="locationSearch"
+            type="search"
+            [value]="searchQuery"
+            (input)="onSearchInput($event)"
+            (keydown.enter)="searchAddress()"
+            placeholder="Tìm địa chỉ, ví dụ: 123 Ngọc Hân Công Chúa, Hà Nội"
+            autocomplete="off"
+          />
+        </label>
+
+        <button type="button" class="search-btn" (click)="searchAddress()" [disabled]="searching() || !searchQuery.trim()">
+          @if (searching()) {
+          <span class="search-spinner" aria-hidden="true"></span>
+          <span>Đang tìm...</span>
+          } @else {
+          <span>Tìm</span>
+          }
+        </button>
+      </div>
+
+      @if (searchResults().length) {
+      <div class="search-results" role="listbox" aria-label="Kết quả tìm kiếm địa chỉ">
+        @for (result of searchResults(); track result.place_id) {
+        <button type="button" class="search-result" role="option" (click)="selectSearchResult(result)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span>{{ result.display_name }}</span>
+        </button>
+        }
+      </div>
+      }
+    </div>
+
+    <div class="map-wrap">
+      <div #mapContainer class="map" role="application" aria-label="Bản đồ chọn vị trí nhà trọ"></div>
+
+      @if (!mapLoading()) {
+      <button
+        type="button"
+        class="locate-btn"
+        (click)="useCurrentLocation()"
+        [disabled]="locating()"
+        title="Về vị trí hiện tại của bạn"
+      >
+        @if (locating()) {
+        <span class="locate-spinner" aria-hidden="true"></span>
+        <span>Đang định vị...</span>
+        } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3" />
+          <path d="M12 19v3" />
+          <path d="M2 12h3" />
+          <path d="M19 12h3" />
+        </svg>
+        <span>Vị trí của tôi</span>
+        }
+      </button>
+      }
+
+      @if (mapLoading()) {
+      <div class="map-loading">
+        <span class="search-spinner" aria-hidden="true"></span>
+        <span>Đang tải bản đồ...</span>
+      </div>
+      }
+    </div>
+
+    @if (mapError()) {
+    <p class="map-error" role="alert">{{ mapError() }}</p>
+    }
+
+    <footer class="dialog-foot">
+      <div class="location-coord">
+        @if (hasSelection) {
+        <span class="coord-dot" aria-hidden="true"></span>
+        <span class="coord-value">{{ coordinateText }}</span>
+        <a class="map-link" [href]="mapsUrl" target="_blank" rel="noopener">
+          Xem trên Google Maps
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7" />
+            <path d="M7 7h10v10" />
+          </svg>
+        </a>
+        } @else {
+        <span class="coord-empty">Chưa chọn vị trí trên bản đồ</span>
+        }
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn-outline" (click)="close()">Huỷ</button>
+        <button type="button" class="btn-primary" [disabled]="!hasSelection" (click)="confirm()">
+          Xác nhận vị trí
+        </button>
+      </div>
+    </footer>
+  </section>
+</div>

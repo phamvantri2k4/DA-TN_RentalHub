@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { adminGuard } from './services/admin.guard';
 import { authGuard } from './services/auth.guard';
+import { ownerGuard } from './services/owner.guard';
 
 export const routes: Routes = [
   {
@@ -48,6 +49,12 @@ export const routes: Routes = [
         path: 'profile/change-password',
         loadComponent: () => import('./profile/change-password/change-password').then((m) => m.ChangePasswordComponent),
         title: 'RentalHub — Đổi mật khẩu'
+      },
+      {
+        path: 'owner/hostels/create',
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./owner/create-hostel/create-hostel').then((m) => m.CreateHostelComponent),
+        title: 'RentalHub — Tạo nhà trọ'
       },
       {
         path: 'admin/users',
