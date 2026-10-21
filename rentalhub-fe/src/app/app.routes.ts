@@ -51,10 +51,22 @@ export const routes: Routes = [
         title: 'RentalHub — Đổi mật khẩu'
       },
       {
+        path: 'owner/hostels',
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./owner/hostel-list/hostel-list').then((m) => m.OwnerHostelListComponent),
+        title: 'RentalHub — Nhà trọ của tôi'
+      },
+      {
         path: 'owner/hostels/create',
         canActivate: [ownerGuard],
         loadComponent: () => import('./owner/create-hostel/create-hostel').then((m) => m.CreateHostelComponent),
         title: 'RentalHub — Tạo nhà trọ'
+      },
+      {
+        path: 'owner/hostels/:hostelId',
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./owner/hostel-detail/hostel-detail').then((m) => m.OwnerHostelDetailComponent),
+        title: 'RentalHub — Chi tiết nhà trọ'
       },
       {
         path: 'admin/users',

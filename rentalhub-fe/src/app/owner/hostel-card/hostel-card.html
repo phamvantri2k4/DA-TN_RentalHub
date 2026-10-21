@@ -1,0 +1,45 @@
+<article class="hostel-card">
+  <div class="card-main">
+    <div class="card-head">
+      <span class="hostel-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18" />
+          <path d="M5 21V7l8-4v18" />
+          <path d="M19 21V11l-6-4" />
+          <path d="M9 9h.01" />
+          <path d="M9 13h.01" />
+          <path d="M9 17h.01" />
+        </svg>
+      </span>
+
+      <div class="hostel-title-wrap">
+        <div class="hostel-title-row">
+          <h3 class="hostel-name" [title]="hostel.name">{{ hostel.name }}</h3>
+          <span [class]="'status-chip ' + statusClass">{{ statusLabel }}</span>
+        </div>
+
+        <p class="hostel-address" [title]="address">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span>{{ address }}</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="hostel-meta">
+      <span class="meta-item">Tạo {{ createdDate }}</span>
+    </div>
+  </div>
+
+  <div class="card-actions">
+    <a class="card-action card-action-primary" [routerLink]="['/owner/hostels', hostel.id]">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      <span>Xem chi tiết</span>
+    </a>
+  </div>
+</article>

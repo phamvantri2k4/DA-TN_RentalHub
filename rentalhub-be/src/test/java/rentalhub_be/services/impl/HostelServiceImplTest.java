@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,14 +15,19 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
@@ -230,6 +236,88 @@ class HostelServiceImplTest {
         verifyNoInteractions(hostelRepository, hostelMapper);
     }
 
+    @Test
+    void getMyHostels_returnsOnlyOwnerHostels() {
+        User owner = owner();
+        Hostel hostel = hostel(owner);
+        HostelResponse expected = responseFor(hostel);
+        Pageable requested = PageRequest.of(0, 10);
+
+        when(hostelRepository.findByOwner_Id(eq(OWNER_ID), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(hostel)));
+        when(hostelMapper.toResponse(hostel)).thenReturn(expected);
+
+        PageResponse<HostelResponse> result = hostelService.getMyHostels(OWNER_ID, "   ", requested);
+
+        assertEquals(1, result.content().size());
+        assertSame(expected, result.content().get(0));
+        assertEquals(1, result.totalElements());
+        verify(hostelRepository).findByOwner_Id(eq(OWNER_ID), any(Pageable.class));
+        verify(hostelRepository, never()).searchByOwner(any(), any(), any());
+    }
+
+    @Test
+    void getMyHostels_searchesByKeyword() {
+        User owner = owner();
+        Hostel hostel = hostel(owner);
+        HostelResponse expected = responseFor(hostel);
+        Pageable requested = PageRequest.of(0, 10);
+
+        when(hostelRepository.searchByOwner(eq(OWNER_ID), eq("an"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(hostel)));
+        when(hostelMapper.toResponse(hostel)).thenReturn(expected);
+
+        PageResponse<HostelResponse> result = hostelService.getMyHostels(OWNER_ID, "  an  ", requested);
+
+        assertEquals(1, result.content().size());
+        assertSame(expected, result.content().get(0));
+        verify(hostelRepository).searchByOwner(eq(OWNER_ID), eq("an"), any(Pageable.class));
+        verify(hostelRepository, never()).findByOwner_Id(any(), any());
+    }
+
+    @Test
+    void getMyHostel_returnsHostelForOwner() {
+        User owner = owner();
+        Hostel hostel = hostel(owner);
+        HostelResponse expected = responseFor(hostel);
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(hostelMapper.toResponse(hostel)).thenReturn(expected);
+
+        HostelResponse result = hostelService.getMyHostel(OWNER_ID, HOSTEL_ID);
+
+        assertSame(expected, result);
+        verify(hostelMapper).toResponse(hostel);
+    }
+
+    @Test
+    void getMyHostel_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+        Hostel hostel = hostel(otherOwner);
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.getMyHostel(OWNER_ID, HOSTEL_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verifyNoInteractions(hostelMapper);
+    }
+
+    @Test
+    void getMyHostel_rejectsUnknownHostel() {
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.getMyHostel(OWNER_ID, HOSTEL_ID));
+
+        assertEquals(ErrorCode.HOSTEL_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(hostelMapper);
+    }
+
     private User owner() {
         User owner = new User();
         owner.setId(OWNER_ID);
@@ -247,5 +335,21 @@ class HostelServiceImplTest {
         hostel.setProvince("TP. Hồ Chí Minh");
         hostel.setStatus(HostelStatus.ACTIVE);
         return hostel;
+    }
+
+    private HostelResponse responseFor(Hostel hostel) {
+        return new HostelResponse(
+                hostel.getId(),
+                hostel.getOwner().getId(),
+                hostel.getName(),
+                hostel.getAddress(),
+                hostel.getWard(),
+                hostel.getProvince(),
+                hostel.getLatitude(),
+                hostel.getLongitude(),
+                hostel.getDescription(),
+                hostel.getStatus(),
+                hostel.getCreatedAt(),
+                hostel.getUpdatedAt());
     }
 }

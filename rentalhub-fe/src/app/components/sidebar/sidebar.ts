@@ -16,6 +16,7 @@ interface MenuItem {
   roles: UserRole[];
   paths: string[];
   circles: MenuCircle[];
+  exact?: boolean;
 }
 
 const MENU_ITEMS: MenuItem[] = [
@@ -25,6 +26,14 @@ const MENU_ITEMS: MenuItem[] = [
     roles: ['ADMIN', 'OWNER', 'RENTER'],
     paths: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M10 21v-6h4v6'],
     circles: []
+  },
+  {
+    label: 'Nhà trọ của tôi',
+    route: '/owner/hostels',
+    roles: ['OWNER'],
+    paths: ['M3 21h18', 'M5 21V7l8-4v18', 'M19 21V11l-6-4', 'M9 9h.01', 'M9 13h.01', 'M9 17h.01'],
+    circles: [],
+    exact: true
   },
   {
     label: 'Tạo nhà trọ',
