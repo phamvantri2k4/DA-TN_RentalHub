@@ -15,6 +15,7 @@ import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
+import rentalhub_be.dto.hostels.UpdateHostelRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.HostelMapper;
@@ -129,5 +130,28 @@ public class HostelServiceImpl implements HostelService {
         }
 
         return hostelMapper.toResponse(hostel);
+    }
+
+    @Override
+    @Transactional
+    public HostelResponse updateHostel(Long ownerId, Long hostelId, UpdateHostelRequest request) {
+        Hostel hostel = hostelRepository.findById(hostelId)
+                .orElseThrow(() -> new AppException(ErrorCode.HOSTEL_NOT_FOUND,
+                        "Không tìm thấy nhà trọ.", HttpStatus.NOT_FOUND));
+
+        if (hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền cập nhật nhà trọ này.", HttpStatus.FORBIDDEN);
+        }
+
+        hostel.setName(request.name());
+        hostel.setAddress(request.address());
+        hostel.setWard(request.ward());
+        hostel.setProvince(request.province());
+        hostel.setLatitude(request.latitude());
+        hostel.setLongitude(request.longitude());
+        hostel.setDescription(request.description());
+        hostel.setUpdatedAt(LocalDateTime.now());
+        return hostelMapper.toResponse(hostelRepository.save(hostel));
     }
 }

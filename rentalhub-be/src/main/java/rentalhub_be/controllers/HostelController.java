@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,6 +22,7 @@ import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
+import rentalhub_be.dto.hostels.UpdateHostelRequest;
 import rentalhub_be.services.HostelService;
 
 @RestController
@@ -74,5 +76,16 @@ public class HostelController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         HostelResponse result = hostelService.getMyHostel(principal.userId(), hostelId);
         return ResponseEntity.ok(SuccessResponse.ok("Lấy thông tin nhà trọ thành công", result));
+    }
+
+    @PutMapping("/{hostelId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<HostelResponse>> updateHostel(
+            Authentication authentication,
+            @PathVariable Long hostelId,
+            @Valid @RequestBody UpdateHostelRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        HostelResponse result = hostelService.updateHostel(principal.userId(), hostelId, request);
+        return ResponseEntity.ok(SuccessResponse.ok("Cập nhật thông tin nhà trọ thành công", result));
     }
 }
