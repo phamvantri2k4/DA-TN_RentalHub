@@ -253,6 +253,12 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  deleteHostel(hostelId: number): Observable<ApiSuccess<void>> {
+    return this.http
+      .delete<ApiSuccess<void>>(`${this.API_BASE}/hostels/${hostelId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   updateHostelLocation(hostelId: number, payload: UpdateHostelLocationRequest): Observable<ApiSuccess<Hostel>> {
     return this.http
       .patch<ApiSuccess<Hostel>>(`${this.API_BASE}/hostels/${hostelId}/location`, payload, this.jsonOptions)

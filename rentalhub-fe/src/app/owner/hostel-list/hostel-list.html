@@ -173,7 +173,7 @@
         } @else {
         <section class="hostel-grid" aria-label="Danh sách nhà trọ của tôi">
           @for (hostel of hostels; track hostel.id) {
-          <app-hostel-card [hostel]="hostel" />
+        <app-hostel-card [hostel]="hostel" (deleted)="onHostelDeleted($event)" />
           }
         </section>
         }

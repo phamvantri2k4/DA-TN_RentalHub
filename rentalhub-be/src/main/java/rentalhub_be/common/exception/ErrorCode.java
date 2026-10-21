@@ -44,4 +44,5 @@ public final class ErrorCode {
     public static final String USER_NOT_FOUND = "USER_NOT_FOUND";
     public static final String USER_DELETE_CONFLICT = "USER_DELETE_CONFLICT";
     public static final String HOSTEL_NOT_FOUND = "HOSTEL_NOT_FOUND";
+    public static final String HOSTEL_DELETE_CONFLICT = "HOSTEL_DELETE_CONFLICT";
 }

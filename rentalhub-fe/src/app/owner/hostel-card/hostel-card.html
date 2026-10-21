@@ -48,5 +48,65 @@
       </svg>
       <span>Xem chi tiết</span>
     </a>
+    <button class="card-action card-action-danger" type="button" (click)="openDeleteDialog()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="m19 6-1 14H6L5 6" /><path d="M10 11v5M14 11v5" />
+      </svg>
+      <span>Xoá</span>
+    </button>
   </div>
+  @if (errorMessage) { <p class="delete-error" role="alert">{{ errorMessage }}</p> }
 </article>
+
+@if (showDeleteDialog) {
+<div class="overlay" (click)="closeDeleteDialog()">
+  <section class="delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-hostel-title"
+    aria-describedby="delete-hostel-desc" (click)="$event.stopPropagation()">
+    <header class="dialog-head">
+      <span class="dialog-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="m19 6-1 14H6L5 6" /><path d="M10 11v5M14 11v5" />
+        </svg>
+      </span>
+      <div class="dialog-copy">
+        <h2 id="delete-hostel-title" class="dialog-title">Xoá nhà trọ</h2>
+        <p class="dialog-subtitle">Hành động này không thể hoàn tác.</p>
+      </div>
+      <button type="button" class="dialog-close" (click)="closeDeleteDialog()" [disabled]="deleting" aria-label="Đóng hộp thoại xoá nhà trọ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <p id="delete-hostel-desc" class="dialog-note">
+      Bạn có chắc muốn xoá vĩnh viễn nhà trọ <strong>{{ hostel.name }}</strong> khỏi hệ thống?
+    </p>
+
+    @if (errorMessage) {
+    <div class="alert alert-error dialog-error" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+        <path d="M12 9v4" /><path d="M12 17h.01" />
+      </svg>
+      <span>{{ errorMessage }}</span>
+    </div>
+    }
+
+    <footer class="dialog-actions">
+      <button type="button" class="btn-outline" (click)="closeDeleteDialog()" [disabled]="deleting" autofocus>Hủy</button>
+      <button type="button" class="btn-danger" (click)="deleteHostel()" [disabled]="deleting" [attr.aria-busy]="deleting">
+        @if (deleting) {
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Đang xoá...</span>
+        } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="m19 6-1 14H6L5 6" /><path d="M10 11v5M14 11v5" />
+        </svg>
+        <span>Xoá vĩnh viễn</span>
+        }
+      </button>
+    </footer>
+  </section>
+</div>
+}

@@ -41,6 +41,7 @@ export class OwnerHostelDetailComponent implements OnInit {
       const parsedId = Number(rawId);
 
       if (!rawId || !Number.isInteger(parsedId) || parsedId <= 0) {
+        this.requestSeq++;
         this.hostelId = null;
         this.hostel = null;
         this.loading = false;

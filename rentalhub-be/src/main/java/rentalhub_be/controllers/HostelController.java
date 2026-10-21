@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -87,5 +88,15 @@ public class HostelController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         HostelResponse result = hostelService.updateHostel(principal.userId(), hostelId, request);
         return ResponseEntity.ok(SuccessResponse.ok("Cập nhật thông tin nhà trọ thành công", result));
+    }
+
+    @DeleteMapping("/{hostelId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<Void>> deleteHostel(
+            Authentication authentication,
+            @PathVariable Long hostelId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        hostelService.deleteHostel(principal.userId(), hostelId);
+        return ResponseEntity.ok(SuccessResponse.ok("Xoá nhà trọ thành công", null));
     }
 }

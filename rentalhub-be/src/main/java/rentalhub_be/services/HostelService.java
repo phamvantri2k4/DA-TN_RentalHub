@@ -18,4 +18,6 @@ public interface HostelService {
     HostelResponse getMyHostel(Long ownerId, Long hostelId);
 
     HostelResponse updateHostel(Long ownerId, Long hostelId, UpdateHostelRequest request);
+
+    void deleteHostel(Long ownerId, Long hostelId);
 }
