@@ -246,9 +246,13 @@
 .back-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   width: auto;
+  min-height: 46px;
+  padding: 0 18px;
   margin-top: 0;
+  border-radius: 13px;
   text-decoration: none;
 }
 
@@ -257,10 +261,73 @@
   height: 15px;
 }
 
+.btn-status.status-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  width: 152px;
+  min-height: 46px;
+  padding: 0 12px;
+  white-space: nowrap;
+  border: 1px solid var(--rh-primary);
+  border-radius: 13px;
+  background: var(--rh-primary);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -8px rgba(15, 118, 110, 0.45);
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-status.status-toggle:hover:not(:disabled) {
+  border-color: var(--rh-primary-dark);
+  background: var(--rh-primary-dark);
+}
+
+.btn-status.status-toggle.is-danger {
+  border-color: var(--rh-danger);
+  background: var(--rh-danger);
+  box-shadow: 0 6px 16px -8px rgba(220, 38, 38, 0.45);
+}
+
+.btn-status.status-toggle.is-danger:hover:not(:disabled) {
+  border-color: #b91c1c;
+  background: #b91c1c;
+}
+
+.btn-status.status-toggle:focus-visible {
+  outline: 2px solid var(--rh-primary);
+  outline-offset: 2px;
+}
+
+.btn-status.status-toggle.is-danger:focus-visible {
+  outline-color: var(--rh-danger);
+}
+
+.btn-status.status-toggle:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-status.status-toggle svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.btn-status.status-toggle .spinner {
+  width: 15px;
+  height: 15px;
+  border-width: 2px;
+}
+
 .detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.9fr);
-  align-items: start;
+  align-items: stretch;
   gap: 16px;
 }
 
@@ -270,6 +337,9 @@
 
 .info-card,
 .map-card {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
   min-width: 0;
   overflow: hidden;
   animation: rh-rise 0.35s ease 0.04s both;

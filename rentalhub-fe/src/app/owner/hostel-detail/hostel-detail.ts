@@ -1,11 +1,13 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
 
 import { HostelMiniMapComponent } from '../../components/hostel-minimap/hostel-minimap';
+import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
 import {
   formatHostelAddress,
@@ -20,23 +22,26 @@ import { describeLoadError } from '../../utils/http/api-error';
   templateUrl: './hostel-detail.html',
   styleUrl: './hostel-detail.css'
 })
-export class OwnerHostelDetailComponent implements OnInit {
+export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
   hostel: Hostel | null = null;
   hostelId: number | null = null;
 
   loading = true;
   errorMessage = '';
+  togglingStatus = false;
 
+  private readonly destroy$ = new Subject<void>();
   private requestSeq = 0;
 
   constructor(
     private route: ActivatedRoute,
     private http: HttpService,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+    this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       const rawId = params.get('hostelId');
       const parsedId = Number(rawId);
 
@@ -57,6 +62,11 @@ export class OwnerHostelDetailComponent implements OnInit {
 
   retry(): void {
     this.loadHostel();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   statusLabel(status: Hostel['status']): string {
@@ -90,6 +100,54 @@ export class OwnerHostelDetailComponent implements OnInit {
   coordinateText(hostel: Hostel): string {
     if (hostel.latitude === null || hostel.longitude === null) return '';
     return `${hostel.latitude.toFixed(7)}, ${hostel.longitude.toFixed(7)}`;
+  }
+
+  get canToggleStatus(): boolean {
+    if (!this.hostel) return false;
+    return this.hostel.status === 'ACTIVE' || this.hostel.status === 'INACTIVE';
+  }
+
+  toggleStatus(): void {
+    const hostel = this.hostel;
+    if (!hostel || this.togglingStatus || !this.canToggleStatus) return;
+
+    const targetStatus: Hostel['status'] = hostel.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    this.togglingStatus = true;
+    this.errorMessage = '';
+
+    this.http.updateHostelStatus(hostel.id, { status: targetStatus }).subscribe({
+      next: (res) => {
+        this.togglingStatus = false;
+        if (!res.data) {
+          this.errorMessage = 'Máy chủ không trả về trạng thái mới. Vui lòng thử lại.';
+          this.cdr.markForCheck();
+          return;
+        }
+        this.hostel = res.data;
+        this.toast.show(res.message ?? (targetStatus === 'ACTIVE'
+          ? 'Đã kích hoạt nhà trọ thành công.'
+          : 'Đã tạm ngừng nhà trọ thành công.'));
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.togglingStatus = false;
+        this.errorMessage = this.describeStatusError(err);
+        this.toast.show(this.errorMessage);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private describeStatusError(error: HttpErrorResponse): string {
+    const body = error.error as ApiError | undefined;
+    switch (body?.errorCode) {
+      case 'AUTH_FORBIDDEN':
+        return body?.message ?? 'Bạn không có quyền thay đổi trạng thái nhà trọ này.';
+      case 'HOSTEL_NOT_FOUND':
+        return body?.message ?? 'Nhà trọ không còn tồn tại. Vui lòng tải lại trang.';
+      default:
+        return body?.message ?? 'Không thể thay đổi trạng thái nhà trọ. Vui lòng thử lại.';
+    }
   }
 
   private loadHostel(): void {

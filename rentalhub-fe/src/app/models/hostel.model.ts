@@ -29,6 +29,10 @@ export interface UpdateHostelRequest {
   description?: string | null;
 }
 
+export interface UpdateHostelStatusRequest {
+  status: 'ACTIVE' | 'INACTIVE';
+}
+
 export interface Hostel {
   id: number;
   ownerId: number;

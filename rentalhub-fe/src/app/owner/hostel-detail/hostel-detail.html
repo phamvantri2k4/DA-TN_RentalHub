@@ -72,6 +72,29 @@
           <span class="chip-dot" aria-hidden="true"></span>
           {{ statusLabel(h.status) }}
         </span>
+        <button
+          type="button"
+          class="btn-status status-toggle"
+          [class.is-danger]="h.status === 'ACTIVE'"
+          (click)="toggleStatus()"
+          [disabled]="togglingStatus || !canToggleStatus"
+          [attr.aria-busy]="togglingStatus"
+        >
+          @if (togglingStatus) {
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Đang xử lý...</span>
+          } @else if (h.status === 'ACTIVE') {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 9v7" /><path d="M14 12v4" />
+          </svg>
+          <span>Tạm ngừng</span>
+          } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 3.5c4 2.5 7 7.5 7 8.5s-3 6-7 8.5" />
+          </svg>
+          <span>Kích hoạt</span>
+          }
+        </button>
         <a class="btn-outline back-button" routerLink="/owner/hostels">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m15 18-6-6 6-6" />

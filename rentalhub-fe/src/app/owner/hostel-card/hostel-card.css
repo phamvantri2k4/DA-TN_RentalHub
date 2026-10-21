@@ -1,14 +1,18 @@
 :host {
   display: flex;
   min-width: 0;
+  height: 100%;
+  align-self: stretch;
 }
 
 .hostel-card {
   display: flex;
   flex: 1;
+  align-self: stretch;
   flex-direction: column;
   width: 100%;
   min-width: 0;
+  height: 100%;
   overflow: hidden;
   border: 1px solid #e5eaf0;
   border-radius: 14px;

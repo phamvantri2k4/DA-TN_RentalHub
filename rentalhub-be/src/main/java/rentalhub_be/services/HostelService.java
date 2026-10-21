@@ -6,6 +6,7 @@ import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
 import rentalhub_be.dto.hostels.UpdateHostelRequest;
+import rentalhub_be.dto.hostels.UpdateHostelStatusRequest;
 
 public interface HostelService {
 
@@ -18,6 +19,8 @@ public interface HostelService {
     HostelResponse getMyHostel(Long ownerId, Long hostelId);
 
     HostelResponse updateHostel(Long ownerId, Long hostelId, UpdateHostelRequest request);
+
+    HostelResponse updateHostelStatus(Long ownerId, Long hostelId, UpdateHostelStatusRequest request);
 
     void deleteHostel(Long ownerId, Long hostelId);
 }
