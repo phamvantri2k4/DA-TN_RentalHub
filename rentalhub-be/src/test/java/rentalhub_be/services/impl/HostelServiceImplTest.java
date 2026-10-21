@@ -31,6 +31,7 @@ import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
+import rentalhub_be.dto.hostels.UpdateHostelRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.HostelMapper;
@@ -315,6 +316,62 @@ class HostelServiceImplTest {
 
         assertEquals(ErrorCode.HOSTEL_NOT_FOUND, exception.getErrorCode());
         assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(hostelMapper);
+    }
+
+    @Test
+    void updateHostel_updatesOwnerHostelDetails() {
+        User owner = owner();
+        Hostel hostel = hostel(owner);
+        UpdateHostelRequest request = new UpdateHostelRequest(
+                "Nhà trọ mới", "12 Lê Lợi", "Phường Bến Nghé", "TP. Hồ Chí Minh",
+                new BigDecimal("10.7765300"), new BigDecimal("106.7009800"), "Mô tả mới");
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(hostelRepository.save(hostel)).thenReturn(hostel);
+        when(hostelMapper.toResponse(hostel)).thenAnswer(invocation -> responseFor(hostel));
+
+        HostelResponse result = hostelService.updateHostel(OWNER_ID, HOSTEL_ID, request);
+
+        assertEquals("Nhà trọ mới", result.name());
+        assertEquals("12 Lê Lợi", hostel.getAddress());
+        assertEquals("Phường Bến Nghé", hostel.getWard());
+        assertEquals("TP. Hồ Chí Minh", hostel.getProvince());
+        assertEquals(request.latitude(), hostel.getLatitude());
+        assertEquals(request.longitude(), hostel.getLongitude());
+        assertEquals("Mô tả mới", hostel.getDescription());
+        assertNotNull(hostel.getUpdatedAt());
+        verify(hostelRepository).save(hostel);
+    }
+
+    @Test
+    void updateHostel_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel(otherOwner)));
+        UpdateHostelRequest request = new UpdateHostelRequest(
+                "Nhà trọ mới", "12 Lê Lợi", null, "TP. Hồ Chí Minh", null, null, null);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.updateHostel(OWNER_ID, HOSTEL_ID, request));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(hostelRepository, never()).save(any(Hostel.class));
+        verifyNoInteractions(hostelMapper);
+    }
+
+    @Test
+    void updateHostel_rejectsUnknownHostel() {
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.empty());
+        UpdateHostelRequest request = new UpdateHostelRequest(
+                "Nhà trọ mới", "12 Lê Lợi", null, "TP. Hồ Chí Minh", null, null, null);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.updateHostel(OWNER_ID, HOSTEL_ID, request));
+
+        assertEquals(ErrorCode.HOSTEL_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verify(hostelRepository, never()).save(any(Hostel.class));
         verifyNoInteractions(hostelMapper);
     }
 

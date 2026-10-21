@@ -19,6 +19,16 @@ export interface UpdateHostelLocationRequest {
   province?: string;
 }
 
+export interface UpdateHostelRequest {
+  name: string;
+  address: string;
+  ward?: string | null;
+  province: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  description?: string | null;
+}
+
 export interface Hostel {
   id: number;
   ownerId: number;

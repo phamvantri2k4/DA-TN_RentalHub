@@ -5,6 +5,7 @@ import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
+import rentalhub_be.dto.hostels.UpdateHostelRequest;
 
 public interface HostelService {
 
@@ -15,4 +16,6 @@ public interface HostelService {
     PageResponse<HostelResponse> getMyHostels(Long ownerId, String keyword, Pageable pageable);
 
     HostelResponse getMyHostel(Long ownerId, Long hostelId);
+
+    HostelResponse updateHostel(Long ownerId, Long hostelId, UpdateHostelRequest request);
 }
