@@ -16,6 +16,9 @@ export class DropdownComponent {
   @Input() ariaLabel = '';
   @Input() controlId = '';
   @Input() disabled = false;
+  /** Cho phép gõ để lọc nhanh danh sách lựa chọn. */
+  @Input() searchable = false;
+  @Input() searchPlaceholder = '';
 
   @Output() valueChange = new EventEmitter<string>();
 
@@ -23,6 +26,8 @@ export class DropdownComponent {
   activeIndex = -1;
   /** Panel mở ngược lên trên khi bên dưới không đủ chỗ. */
   openUp = false;
+  /** Từ khóa đang gõ khi dropdown ở chế độ tìm kiếm. */
+  query = '';
 
   constructor(private readonly host: ElementRef<HTMLElement>) {}
 
@@ -30,11 +35,29 @@ export class DropdownComponent {
     return this.options.find((option) => option.value === this.value)?.label ?? '';
   }
 
+  /** Giá trị hiển thị trên ô nhập: lúc mở panel hiển thị từ khóa, lúc đóng hiển thị lựa chọn. */
+  get displayValue(): string {
+    return this.searchable && this.open ? this.query : this.selectedLabel;
+  }
+
+  get filteredOptions(): DropdownOption[] {
+    if (!this.searchable) return this.options;
+
+    const keyword = this.normalize(this.query);
+    if (!keyword) return this.options;
+
+    return this.options.filter((option) => this.normalize(option.label).includes(keyword));
+  }
+
+  optionId(index: number): string | null {
+    return this.controlId ? `${this.controlId}-option-${index}` : null;
+  }
+
   toggle(): void {
     if (this.disabled) return;
 
     if (this.open) {
-      this.open = false;
+      this.close();
       return;
     }
 
@@ -43,8 +66,44 @@ export class DropdownComponent {
 
   choose(option: DropdownOption): void {
     this.open = false;
+    this.query = '';
     this.value = option.value;
     this.valueChange.emit(option.value);
+  }
+
+  onSearchFocus(): void {
+    if (this.disabled || this.open) return;
+    this.openSearchPanel();
+  }
+
+  onSearchClick(event: MouseEvent): void {
+    if (this.disabled || this.open) return;
+
+    const input = this.host.nativeElement.querySelector<HTMLInputElement>('.dropdown-search');
+    if (input && event.target !== input) {
+      input.focus();
+    }
+
+    this.openSearchPanel();
+  }
+
+  onSearchInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const wasOpen = this.open;
+    const selected = this.selectedLabel;
+
+    let next = input.value;
+    if (!wasOpen && selected && next !== selected && next.startsWith(selected)) {
+      next = next.slice(selected.length);
+    }
+
+    this.query = next;
+    if (!wasOpen) {
+      this.openUp = this.shouldOpenUp();
+    }
+    this.open = true;
+    this.syncActive();
+    this.scrollActiveIntoView();
   }
 
   onTriggerKeydown(event: KeyboardEvent): void {
@@ -60,7 +119,7 @@ export class DropdownComponent {
           return;
         }
 
-        const count = this.options.length;
+        const count = this.visibleOptions.length;
         if (count === 0) return;
 
         const step = event.key === 'ArrowDown' ? 1 : -1;
@@ -68,8 +127,7 @@ export class DropdownComponent {
         this.scrollActiveIntoView();
         return;
       }
-      case 'Enter':
-      case ' ': {
+      case 'Enter': {
         event.preventDefault();
 
         if (!this.open) {
@@ -77,7 +135,23 @@ export class DropdownComponent {
           return;
         }
 
-        const option = this.options[this.activeIndex];
+        const option = this.visibleOptions[this.activeIndex];
+        if (option) {
+          this.choose(option);
+        }
+        return;
+      }
+      case ' ': {
+        if (this.searchable) return;
+
+        event.preventDefault();
+
+        if (!this.open) {
+          this.openPanel();
+          return;
+        }
+
+        const option = this.visibleOptions[this.activeIndex];
         if (option) {
           this.choose(option);
         }
@@ -86,11 +160,11 @@ export class DropdownComponent {
       case 'Escape':
         if (this.open) {
           event.stopPropagation();
-          this.open = false;
+          this.close();
         }
         return;
       case 'Tab':
-        this.open = false;
+        this.close();
         return;
       default:
         return;
@@ -99,16 +173,47 @@ export class DropdownComponent {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (this.open && !this.host.nativeElement.contains(event.target as Node)) {
-      this.open = false;
-    }
+    if (!this.open) return;
+
+    const target = event.target as Node;
+    if (this.host.nativeElement.contains(target)) return;
+
+    // Bấm vào label của chính dropdown này vẫn được coi như bấm vào ô nhập.
+    const element = target instanceof Element ? target : null;
+    const label = element?.closest('label[for]');
+    if (label && this.controlId && label.getAttribute('for') === this.controlId) return;
+
+    this.close();
+  }
+
+  private get visibleOptions(): DropdownOption[] {
+    return this.filteredOptions;
   }
 
   private openPanel(): void {
+    if (this.searchable) {
+      this.openSearchPanel();
+      return;
+    }
+
     this.open = true;
     this.openUp = this.shouldOpenUp();
     this.syncActive();
     this.scrollActiveIntoView();
+  }
+
+  private openSearchPanel(): void {
+    this.open = true;
+    this.query = '';
+    this.openUp = this.shouldOpenUp();
+    this.syncActive();
+    this.scrollActiveIntoView();
+  }
+
+  private close(): void {
+    this.open = false;
+    this.query = '';
+    this.activeIndex = -1;
   }
 
   /**
@@ -131,17 +236,20 @@ export class DropdownComponent {
     );
     const maxHeight = Number.isFinite(configured) ? configured : 280;
 
-    return Math.min(this.options.length * 38 + 14, maxHeight);
+    return Math.min(this.visibleOptions.length * 38 + 14, maxHeight);
   }
 
   private syncActive(): void {
-    const index = this.options.findIndex((option) => option.value === this.value);
-    this.activeIndex = index >= 0 ? index : 0;
+    const options = this.visibleOptions;
+    const index = options.findIndex((option) => option.value === this.value);
+    this.activeIndex = index >= 0 ? index : options.length > 0 ? 0 : -1;
   }
 
   /** Cuộn lựa chọn đang xét vào tầm nhìn — chỉ chỉnh scrollTop của panel, không đụng tới scroll của trang. */
   private scrollActiveIntoView(): void {
     setTimeout(() => {
+      if (this.activeIndex < 0) return;
+
       const panel = this.host.nativeElement.querySelector<HTMLElement>('.dropdown-panel');
       const option = panel?.querySelectorAll<HTMLElement>('.dropdown-option')[this.activeIndex];
       if (!panel || !option) return;
@@ -155,5 +263,16 @@ export class DropdownComponent {
         panel.scrollTop = bottom - panel.clientHeight;
       }
     });
+  }
+
+  /** Bỏ dấu tiếng Việt để gõ không dấu vẫn tìm được. */
+  private normalize(text: string): string {
+    return text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase()
+      .trim();
   }
 }

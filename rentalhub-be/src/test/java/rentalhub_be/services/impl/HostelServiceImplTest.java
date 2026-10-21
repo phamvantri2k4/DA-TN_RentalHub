@@ -1,0 +1,251 @@
+package rentalhub_be.services.impl;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
+import rentalhub_be.common.constant.HostelStatus;
+import rentalhub_be.common.exception.AppException;
+import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.dto.hostels.CreateHostelRequest;
+import rentalhub_be.dto.hostels.HostelResponse;
+import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
+import rentalhub_be.entities.Hostel;
+import rentalhub_be.entities.User;
+import rentalhub_be.mapper.HostelMapper;
+import rentalhub_be.repository.HostelRepository;
+import rentalhub_be.repository.UserRepository;
+
+class HostelServiceImplTest {
+
+    private static final Long OWNER_ID = 1L;
+    private static final Long HOSTEL_ID = 5L;
+
+    private HostelRepository hostelRepository;
+    private UserRepository userRepository;
+    private HostelMapper hostelMapper;
+    private HostelServiceImpl hostelService;
+
+    @BeforeEach
+    void setUp() {
+        hostelRepository = mock(HostelRepository.class);
+        userRepository = mock(UserRepository.class);
+        hostelMapper = mock(HostelMapper.class);
+        hostelService = new HostelServiceImpl(hostelRepository, userRepository, hostelMapper);
+    }
+
+    @Test
+    void createHostel_createsActiveHostelForOwner() {
+        User owner = owner();
+        CreateHostelRequest request = new CreateHostelRequest(
+                "  Nhà trọ An  ",
+                "  1 Lê Lợi  ",
+                "   ",
+                "  TP. Hồ Chí Minh  ",
+                null,
+                null,
+                "   ");
+        HostelResponse expected = new HostelResponse(
+                HOSTEL_ID,
+                OWNER_ID,
+                "Nhà trọ An",
+                "1 Lê Lợi",
+                null,
+                "TP. Hồ Chí Minh",
+                null,
+                null,
+                null,
+                HostelStatus.ACTIVE,
+                LocalDateTime.now(),
+                null);
+
+        when(userRepository.findById(OWNER_ID)).thenReturn(Optional.of(owner));
+        when(hostelRepository.save(any(Hostel.class))).thenAnswer(invocation -> {
+            Hostel saved = invocation.getArgument(0);
+            saved.setId(HOSTEL_ID);
+            return saved;
+        });
+        when(hostelMapper.toResponse(any(Hostel.class))).thenReturn(expected);
+
+        HostelResponse result = hostelService.createHostel(OWNER_ID, request);
+
+        assertSame(expected, result);
+        ArgumentCaptor<Hostel> captor = ArgumentCaptor.forClass(Hostel.class);
+        verify(hostelRepository).save(captor.capture());
+        Hostel saved = captor.getValue();
+        assertSame(owner, saved.getOwner());
+        assertEquals("Nhà trọ An", saved.getName());
+        assertEquals("1 Lê Lợi", saved.getAddress());
+        assertNull(saved.getWard());
+        assertEquals("TP. Hồ Chí Minh", saved.getProvince());
+        assertNull(saved.getDescription());
+        assertNull(saved.getLatitude());
+        assertNull(saved.getLongitude());
+        assertEquals(HostelStatus.ACTIVE, saved.getStatus());
+    }
+
+    @Test
+    void createHostel_savesCoordinates() {
+        User owner = owner();
+        CreateHostelRequest request = new CreateHostelRequest(
+                "Nhà trọ An",
+                "1 Lê Lợi",
+                "Phường Bến Nghé",
+                "TP. Hồ Chí Minh",
+                new BigDecimal("10.7765300"),
+                new BigDecimal("106.7009800"),
+                null);
+        HostelResponse expected = new HostelResponse(
+                HOSTEL_ID,
+                OWNER_ID,
+                "Nhà trọ An",
+                "1 Lê Lợi",
+                "Phường Bến Nghé",
+                "TP. Hồ Chí Minh",
+                request.latitude(),
+                request.longitude(),
+                null,
+                HostelStatus.ACTIVE,
+                LocalDateTime.now(),
+                null);
+
+        when(userRepository.findById(OWNER_ID)).thenReturn(Optional.of(owner));
+        when(hostelRepository.save(any(Hostel.class))).thenAnswer(invocation -> {
+            Hostel saved = invocation.getArgument(0);
+            saved.setId(HOSTEL_ID);
+            return saved;
+        });
+        when(hostelMapper.toResponse(any(Hostel.class))).thenReturn(expected);
+
+        HostelResponse result = hostelService.createHostel(OWNER_ID, request);
+
+        assertSame(expected, result);
+        ArgumentCaptor<Hostel> captor = ArgumentCaptor.forClass(Hostel.class);
+        verify(hostelRepository).save(captor.capture());
+        Hostel saved = captor.getValue();
+        assertEquals(request.latitude(), saved.getLatitude());
+        assertEquals(request.longitude(), saved.getLongitude());
+    }
+
+    @Test
+    void updateLocation_updatesCoordinatesForOwner() {
+        User owner = owner();
+        Hostel hostel = hostel(owner);
+        UpdateHostelLocationRequest request = new UpdateHostelLocationRequest(
+                new BigDecimal("21.0288313"),
+                new BigDecimal("105.8525357"),
+                "2 Nguyễn Huệ",
+                "Phường Bến Nghé",
+                "TP. Hồ Chí Minh");
+        HostelResponse expected = new HostelResponse(
+                HOSTEL_ID,
+                OWNER_ID,
+                "Nhà trọ An",
+                "2 Nguyễn Huệ",
+                "Phường Bến Nghé",
+                "TP. Hồ Chí Minh",
+                request.latitude(),
+                request.longitude(),
+                null,
+                HostelStatus.ACTIVE,
+                LocalDateTime.now(),
+                LocalDateTime.now());
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(hostelRepository.save(hostel)).thenReturn(hostel);
+        when(hostelMapper.toResponse(hostel)).thenReturn(expected);
+
+        HostelResponse result = hostelService.updateLocation(OWNER_ID, HOSTEL_ID, request);
+
+        assertSame(expected, result);
+        assertEquals(request.latitude(), hostel.getLatitude());
+        assertEquals(request.longitude(), hostel.getLongitude());
+        assertEquals("2 Nguyễn Huệ", hostel.getAddress());
+        assertEquals("Phường Bến Nghé", hostel.getWard());
+        assertEquals("TP. Hồ Chí Minh", hostel.getProvince());
+        assertNotNull(hostel.getUpdatedAt());
+    }
+
+    @Test
+    void updateLocation_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+        Hostel hostel = hostel(otherOwner);
+        UpdateHostelLocationRequest request = new UpdateHostelLocationRequest(
+                new BigDecimal("21.0288313"), new BigDecimal("105.8525357"), null, null, null);
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.updateLocation(OWNER_ID, HOSTEL_ID, request));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(hostelRepository, never()).save(any(Hostel.class));
+        verifyNoInteractions(hostelMapper);
+    }
+
+    @Test
+    void updateLocation_rejectsUnknownHostel() {
+        UpdateHostelLocationRequest request = new UpdateHostelLocationRequest(
+                new BigDecimal("21.0288313"), new BigDecimal("105.8525357"), null, null, null);
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.updateLocation(OWNER_ID, HOSTEL_ID, request));
+
+        assertEquals(ErrorCode.HOSTEL_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verify(hostelRepository, never()).save(any(Hostel.class));
+        verifyNoInteractions(hostelMapper);
+    }
+
+    @Test
+    void createHostel_rejectsUnknownOwner() {
+        CreateHostelRequest request = new CreateHostelRequest(
+                "Nhà trọ An", "1 Lê Lợi", null, "TP. Hồ Chí Minh", null, null, null);
+        when(userRepository.findById(OWNER_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.createHostel(OWNER_ID, request));
+
+        assertEquals(ErrorCode.USER_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(hostelRepository, hostelMapper);
+    }
+
+    private User owner() {
+        User owner = new User();
+        owner.setId(OWNER_ID);
+        owner.setFullName("Nguyễn Văn Chủ");
+        owner.setEmail("owner@example.com");
+        return owner;
+    }
+
+    private Hostel hostel(User owner) {
+        Hostel hostel = new Hostel();
+        hostel.setId(HOSTEL_ID);
+        hostel.setOwner(owner);
+        hostel.setName("Nhà trọ An");
+        hostel.setAddress("1 Lê Lợi");
+        hostel.setProvince("TP. Hồ Chí Minh");
+        hostel.setStatus(HostelStatus.ACTIVE);
+        return hostel;
+    }
+}

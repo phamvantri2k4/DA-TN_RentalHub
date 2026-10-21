@@ -2,15 +2,15 @@ import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnInit, O
 import { FormsModule } from '@angular/forms';
 
 import { AddressParts, findAddressByName } from '../../utils/address/address';
-import { AddressDistrict, AddressProvince, AddressWard } from '../../utils/address/address.model';
+import { AddressProvince, AddressWard } from '../../utils/address/address.model';
 import { AddressService } from '../../utils/address/address.service';
 import { DropdownComponent, DropdownOption } from '../dropdown/dropdown';
 
 /**
- * Bộ trường địa chỉ liên hệ dùng chung: Tỉnh/Thành phố → Quận/Huyện → Phường/Xã
- * (danh mục tải từ provinces.open-api.vn qua AddressService, cache RAM theo cấp) + số nhà, tên đường.
- * Địa chỉ đã lưu (một chuỗi) được khớp lại vào danh mục; tên không khớp hiển thị như
- * một lựa chọn riêng để không làm mất dữ liệu.
+ * Bộ trường địa chỉ liên hệ dùng chung theo mô hình 2 cấp sau sáp nhập 07/2025:
+ * Tỉnh/Thành phố → Phường/Xã/Đặc khu (danh mục provinces.open-api.vn/api/v2,
+ * cache RAM theo cấp) + số nhà, tên đường.
+ * Địa chỉ cũ 3 cấp vẫn được giữ nguyên để không làm mất dữ liệu đã lưu.
  */
 @Component({
   selector: 'app-address-fields',
@@ -24,27 +24,34 @@ export class AddressFieldsComponent implements OnInit, OnChanges {
 
   @Input() street = '';
   @Input() ward = '';
+  /** Quận/huyện của dữ liệu cũ; không còn hiển thị trong mô hình 2 cấp. */
   @Input() district = '';
   @Input() province = '';
   /** Khóa các dropdown khi form cha đang lưu. */
   @Input() disabled = false;
+  /** Bố cục rộng: các cấp hành chính trên một hàng, số nhà/tên đường chiếm trọn hàng dưới. */
+  @Input() wide = false;
 
   @Output() valueChange = new EventEmitter<AddressParts>();
+  /** Chỉ phát khi người dùng thực sự sửa địa chỉ, không phát khi cha đồng bộ lại dữ liệu. */
+  @Output() userValueChange = new EventEmitter<AddressParts>();
 
   parts: AddressParts = { street: '', ward: '', district: '', province: '' };
 
   provinces: AddressProvince[] = [];
-  districts: AddressDistrict[] = [];
   wards: AddressWard[] = [];
 
   provincesLoading = false;
-  districtsLoading = false;
   wardsLoading = false;
   addressError = '';
 
-  /** Mã tỉnh/quận đã nạp xong danh mục tương ứng — tránh gọi lại API khi giá trị không đổi. */
+  /** Mã tỉnh đã nạp xong danh mục phường/xã — tránh gọi lại API khi giá trị không đổi. */
   private syncedProvinceCode: number | null = null;
-  private syncedDistrictCode: number | null = null;
+
+  /** Hủy kết quả tra cứu cũ khi người dùng đổi tỉnh/phường trong lúc request đang chạy. */
+  private legacyLookupToken = 0;
+  private readonly legacyLookupPending = new Set<string>();
+  private readonly legacyLookupMisses = new Set<string>();
 
   constructor(
     private addressService: AddressService,
@@ -77,25 +84,15 @@ export class AddressFieldsComponent implements OnInit, OnChanges {
     return this.provincesLoading ? 'Đang tải danh sách...' : 'Chọn Tỉnh/Thành phố';
   }
 
-  get districtPlaceholder(): string {
-    if (this.districtsLoading) return 'Đang tải danh sách...';
-    if (!this.parts.province) return 'Chọn Tỉnh/Thành phố trước';
-    return 'Chọn Quận/Huyện';
-  }
-
   get wardPlaceholder(): string {
     if (this.wardsLoading) return 'Đang tải danh sách...';
-    if (!this.parts.district) return 'Chọn Quận/Huyện trước';
-    return 'Chọn Phường/Xã';
+    if (!this.parts.province) return 'Chọn Tỉnh/Thành phố trước';
+    return 'Chọn Phường/Xã/Đặc khu';
   }
 
   /** Giá trị cũ (hoặc không khớp danh mục) được hiển thị như một lựa chọn riêng, không làm mất dữ liệu. */
   get unmatchedProvince(): boolean {
     return !!this.parts.province.trim() && !findAddressByName(this.provinces, this.parts.province);
-  }
-
-  get unmatchedDistrict(): boolean {
-    return !!this.parts.district.trim() && !findAddressByName(this.districts, this.parts.district);
   }
 
   get unmatchedWard(): boolean {
@@ -111,20 +108,6 @@ export class AddressFieldsComponent implements OnInit, OnChanges {
 
     for (const province of this.provinces) {
       options.push({ value: province.name, label: province.name });
-    }
-
-    return options;
-  }
-
-  get districtOptions(): DropdownOption[] {
-    const options: DropdownOption[] = [{ value: '', label: this.districtPlaceholder }];
-
-    if (this.unmatchedDistrict) {
-      options.push({ value: this.parts.district, label: this.parts.district });
-    }
-
-    for (const district of this.districts) {
-      options.push({ value: district.name, label: district.name });
     }
 
     return options;
@@ -146,49 +129,33 @@ export class AddressFieldsComponent implements OnInit, OnChanges {
 
   onStreetChange(street: string): void {
     this.parts.street = street;
-    this.emitChange();
+    this.emitChange(true);
   }
 
   onWardSelect(ward: string): void {
+    this.legacyLookupToken++;
     this.parts.ward = ward;
-    this.emitChange();
+    this.parts.district = '';
+    this.emitChange(true);
   }
 
-  onDistrictSelect(district: string): void {
-    this.parts.district = district;
+  onProvinceSelect(province: string): void {
+    this.legacyLookupToken++;
+    this.parts.province = province;
     this.parts.ward = '';
+    this.parts.district = '';
     this.wards = [];
-    this.syncedDistrictCode = null;
+    this.syncedProvinceCode = null;
 
-    const found = findAddressByName(this.districts, district);
+    const found = findAddressByName(this.provinces, province);
     if (found) {
-      this.parts.district = found.name;
+      this.parts.province = found.name;
       this.loadWards(found.code);
     } else {
       this.wardsLoading = false;
     }
 
-    this.emitChange();
-  }
-
-  onProvinceSelect(province: string): void {
-    this.parts.province = province;
-    this.parts.district = '';
-    this.parts.ward = '';
-    this.districts = [];
-    this.wards = [];
-    this.syncedProvinceCode = null;
-    this.syncedDistrictCode = null;
-
-    const found = findAddressByName(this.provinces, province);
-    if (found) {
-      this.parts.province = found.name;
-      this.loadDistricts(found.code);
-    } else {
-      this.districtsLoading = false;
-    }
-
-    this.emitChange();
+    this.emitChange(true);
   }
 
   retryAddressLoad(): void {
@@ -200,6 +167,7 @@ export class AddressFieldsComponent implements OnInit, OnChanges {
     }
 
     this.addressError = '';
+    this.syncedProvinceCode = null;
     this.syncSelection();
   }
 
@@ -224,55 +192,25 @@ export class AddressFieldsComponent implements OnInit, OnChanges {
     });
   }
 
-  private loadDistricts(provinceCode: number, afterLoad?: (districts: AddressDistrict[]) => void): void {
-    this.districtsLoading = true;
-
-    this.addressService.getDistricts(provinceCode).subscribe({
-      next: (districts) => {
-        if (!this.isCurrentProvince(provinceCode)) {
-          this.cdr.markForCheck();
-          return;
-        }
-
-        this.districts = districts;
-        this.syncedProvinceCode = provinceCode;
-        this.districtsLoading = false;
-        this.addressError = '';
-        afterLoad?.(districts);
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        if (!this.isCurrentProvince(provinceCode)) {
-          this.cdr.markForCheck();
-          return;
-        }
-
-        this.districtsLoading = false;
-        this.addressError = AddressFieldsComponent.ADDRESS_LOAD_ERROR;
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  private loadWards(districtCode: number, afterLoad?: (wards: AddressWard[]) => void): void {
+  private loadWards(provinceCode: number, afterLoad?: (wards: AddressWard[]) => void): void {
     this.wardsLoading = true;
 
-    this.addressService.getWards(districtCode).subscribe({
+    this.addressService.getWards(provinceCode).subscribe({
       next: (wards) => {
-        if (!this.isCurrentDistrict(districtCode)) {
+        if (!this.isCurrentProvince(provinceCode)) {
           this.cdr.markForCheck();
           return;
         }
 
         this.wards = wards;
-        this.syncedDistrictCode = districtCode;
+        this.syncedProvinceCode = provinceCode;
         this.wardsLoading = false;
         this.addressError = '';
         afterLoad?.(wards);
         this.cdr.markForCheck();
       },
       error: () => {
-        if (!this.isCurrentDistrict(districtCode)) {
+        if (!this.isCurrentProvince(provinceCode)) {
           this.cdr.markForCheck();
           return;
         }
@@ -288,10 +226,6 @@ export class AddressFieldsComponent implements OnInit, OnChanges {
     return findAddressByName(this.provinces, this.parts.province)?.code === provinceCode;
   }
 
-  private isCurrentDistrict(districtCode: number): boolean {
-    return findAddressByName(this.districts, this.parts.district)?.code === districtCode;
-  }
-
   /** Khớp địa chỉ cha truyền vào với danh mục sau khi đã có danh sách tỉnh. */
   private syncSelection(): void {
     if (this.provinces.length === 0 || !this.parts.province.trim()) return;
@@ -305,35 +239,103 @@ export class AddressFieldsComponent implements OnInit, OnChanges {
     }
 
     if (this.syncedProvinceCode === province.code) {
-      this.syncDistrict();
+      this.syncWard();
       return;
     }
 
-    this.loadDistricts(province.code, () => this.syncDistrict());
+    this.loadWards(province.code, () => this.syncWard());
   }
 
-  /** Khớp tiếp quận/huyện, phường/xã đã lưu với danh mục vừa tải (nếu có). */
-  private syncDistrict(): void {
-    const district = findAddressByName(this.districts, this.parts.district);
-    if (!district) return;
+  /** Khớp phường/xã đã lưu với danh mục 2 cấp vừa tải (nếu có). */
+  private syncWard(): void {
+    const ward = findAddressByName(this.wards, this.parts.ward);
+    if (ward) {
+      let changed = false;
 
-    if (this.parts.district !== district.name) {
-      this.parts.district = district.name;
-      this.emitChange();
+      if (this.parts.ward !== ward.name) {
+        this.parts.ward = ward.name;
+        changed = true;
+      }
+
+      // Địa chỉ 3 cấp cũ: khi phường/xã đã khớp danh mục mới thì quận/huyện
+      // không còn ý nghĩa, bỏ đi để lưu đúng mô hình 2 cấp.
+      if (this.parts.district.trim()) {
+        this.parts.district = '';
+        changed = true;
+      }
+
+      if (changed) this.emitChange();
+      return;
     }
 
-    if (this.syncedDistrictCode === district.code) return;
+    // Địa chỉ cũ có thể chỉ lưu quận/huyện ở trường ward; nếu trùng tên một
+    // phường/xã mới thì chuyển sang cấp phường/xã và bỏ quận/huyện cũ.
+    if (!this.parts.ward.trim()) {
+      const legacyAsWard = findAddressByName(this.wards, this.parts.district);
+      if (legacyAsWard) {
+        this.parts.ward = legacyAsWard.name;
+        this.parts.district = '';
+        this.emitChange();
+        return;
+      }
+    }
 
-    this.loadWards(district.code, (wards) => {
-      const ward = findAddressByName(wards, this.parts.ward);
-      if (!ward || this.parts.ward === ward.name) return;
+    const province = findAddressByName(this.provinces, this.parts.province);
+    if (!province) return;
 
-      this.parts.ward = ward.name;
-      this.emitChange();
+    const legacyName = (this.parts.ward || this.parts.district).trim();
+    if (!legacyName) return;
+
+    this.resolveLegacyWard(legacyName, province.code);
+  }
+
+  /**
+   * Tên phường/xã do Nominatim hoặc dữ liệu cũ trả về chưa theo danh mục sau
+   * sáp nhập. Tra cứu từ API v2 và thay bằng đơn vị mới cùng tỉnh.
+   *
+   * Một phường cũ có thể được chia về nhiều phường mới; API trả theo độ liên
+   * quan và không kèm ranh giới nên chọn kết quả đầu tiên. Nếu không có kết
+   * quả, giữ nguyên tên cũ (unmatched) để không làm mất địa chỉ.
+   */
+  private resolveLegacyWard(legacyName: string, provinceCode: number): void {
+    const key = `${provinceCode}|${legacyName.toLocaleLowerCase()}`;
+    if (this.legacyLookupPending.has(key) || this.legacyLookupMisses.has(key)) return;
+
+    const token = ++this.legacyLookupToken;
+    this.legacyLookupPending.add(key);
+
+    this.addressService.getWardsFromLegacy(legacyName, provinceCode).subscribe({
+      next: (wards) => {
+        this.legacyLookupPending.delete(key);
+        if (token !== this.legacyLookupToken || !this.isCurrentProvince(provinceCode)) return;
+
+        const currentName = (this.parts.ward || this.parts.district).trim();
+        if (currentName !== legacyName) return;
+
+        const resolved = wards[0];
+        if (!resolved) {
+          this.legacyLookupMisses.add(key);
+          return;
+        }
+
+        this.parts.ward = resolved.name;
+        this.parts.district = '';
+        this.emitChange();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.legacyLookupPending.delete(key);
+        // Lỗi mạng tạm thời: không ghi nhớ là "không tìm thấy" để lần mở
+        // form sau còn thử lại.
+      }
     });
   }
 
-  private emitChange(): void {
-    this.valueChange.emit({ ...this.parts });
+  private emitChange(userInitiated = false): void {
+    const parts = { ...this.parts };
+    this.valueChange.emit(parts);
+    if (userInitiated) {
+      this.userValueChange.emit(parts);
+    }
   }
 }

@@ -1,0 +1,310 @@
+<div class="hostel-page">
+  <main class="content">
+    @if (createdHostel; as hostel) {
+    <section class="card success-card" aria-labelledby="hostel-success-title">
+      <span class="success-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      </span>
+
+      <h1 id="hostel-success-title" class="success-title">Tạo nhà trọ thành công</h1>
+      <p class="success-subtitle">{{ hostel.name }}</p>
+
+      <dl class="summary">
+        <div class="summary-row">
+          <dt>
+            <span class="summary-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </span>
+            <span>Địa chỉ</span>
+          </dt>
+          <dd class="summary-address">{{ fullAddress(hostel) }}</dd>
+        </div>
+
+        <div class="summary-row">
+          <dt>
+            <span class="summary-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </span>
+            <span>Vị trí</span>
+          </dt>
+          <dd>
+            @if (hostel.latitude !== null && hostel.longitude !== null) {
+            <div class="summary-location-actions">
+              <button type="button" class="summary-edit-location" (click)="openCreatedLocationPicker()"
+                [disabled]="locationSaving">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+                <span>{{ locationSaving ? 'Đang lưu...' : 'Chỉnh vị trí' }}</span>
+              </button>
+            </div>
+
+            <span class="summary-coordinates">
+              {{ formatCoordinate(hostel.latitude) }}, {{ formatCoordinate(hostel.longitude) }}
+            </span>
+            } @else {
+            <div class="summary-location-actions">
+              <span class="summary-muted">Chưa cập nhật vị trí trên bản đồ</span>
+
+              <button type="button" class="summary-edit-location" (click)="openCreatedLocationPicker()"
+                [disabled]="locationSaving">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 5v14" />
+                  <path d="M5 12h14" />
+                </svg>
+                <span>{{ locationSaving ? 'Đang lưu...' : 'Thêm vị trí' }}</span>
+              </button>
+            </div>
+            }
+
+            @if (locationError) {
+            <p class="summary-location-error" role="alert">{{ locationError }}</p>
+            }
+          </dd>
+        </div>
+
+        <div class="summary-row">
+          <dt>
+            <span class="summary-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+              </svg>
+            </span>
+            <span>Trạng thái</span>
+          </dt>
+          <dd>
+            <span class="status-badge">
+              <span class="status-dot" aria-hidden="true"></span>
+              Đang hoạt động
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      @if (hostel.latitude !== null && hostel.longitude !== null) {
+      <div class="success-map">
+        <app-hostel-minimap
+          [latitude]="hostel.latitude"
+          [longitude]="hostel.longitude"
+          [hostelName]="hostel.name"
+        ></app-hostel-minimap>
+      </div>
+      }
+
+      <div class="actions">
+        <button type="button" class="btn-primary" (click)="createAnother()" [disabled]="locationSaving">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg>
+          <span>Tạo nhà trọ khác</span>
+        </button>
+        <a class="btn-outline" routerLink="/">Về trang chủ</a>
+      </div>
+    </section>
+    } @else {
+    <form class="card form" (ngSubmit)="submit()" novalidate>
+      <header class="form-head">
+        <div class="form-head-main">
+          <span class="form-head-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l8-4v18" />
+              <path d="M19 21V11l-6-4" />
+              <path d="M9 9h.01" />
+              <path d="M9 13h.01" />
+              <path d="M9 17h.01" />
+            </svg>
+          </span>
+
+          <h1 class="form-title">Tạo nhà trọ</h1>
+        </div>
+
+        <a class="back-link" routerLink="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>Về trang chủ</span>
+        </a>
+      </header>
+
+      <div class="form-body">
+        @if (errorMessage) {
+        <div class="alert alert-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+          <span>{{ errorMessage }}</span>
+        </div>
+        }
+
+        <div class="section-row">
+          <section class="section info-section" aria-labelledby="hostel-info-title">
+            <header class="section-head">
+              <span class="section-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                  <path d="M9 22V12h6v10" />
+                </svg>
+              </span>
+              <h2 id="hostel-info-title">Thông tin nhà trọ</h2>
+
+              <span class="status-chip">
+                <span class="chip-dot" aria-hidden="true"></span>
+                Đang hoạt động
+              </span>
+            </header>
+
+            <div class="section-body">
+              <div class="field">
+                <label for="hostelName">Tên nhà trọ <span class="required">*</span></label>
+                <input
+                  id="hostelName"
+                  name="name"
+                  type="text"
+                  [(ngModel)]="form.name"
+                  maxlength="150"
+                  placeholder="Ví dụ: Nhà trọ Minh Anh"
+                  autocomplete="organization"
+                  [class.invalid]="fieldErrors['name']"
+                  (input)="clearFieldError('name')"
+                />
+                @if (fieldErrors['name']) { <p class="field-error">{{ fieldErrors['name'] }}</p> }
+              </div>
+            </div>
+          </section>
+
+          <section class="section description-section" aria-labelledby="hostel-description-title">
+            <header class="section-head">
+              <span class="section-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 2v6h6" />
+                  <path d="M16 13H8" />
+                  <path d="M16 17H8" />
+                  <path d="M10 9H8" />
+                </svg>
+              </span>
+              <h2 id="hostel-description-title">Mô tả</h2>
+              <span class="char-count">{{ form.description.length }}/2000</span>
+            </header>
+
+            <div class="section-body">
+              <div class="field">
+                <label for="hostelDescription">Mô tả nhà trọ</label>
+                <textarea
+                  id="hostelDescription"
+                  name="description"
+                  rows="2"
+                  [(ngModel)]="form.description"
+                  maxlength="2000"
+                  placeholder="Ví dụ: Nhà trọ nằm gần trung tâm, có chỗ để xe, wifi và camera an ninh..."
+                  [class.invalid]="fieldErrors['description']"
+                  (input)="clearFieldError('description')"
+                ></textarea>
+                @if (fieldErrors['description']) { <p class="field-error">{{ fieldErrors['description'] }}</p> }
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="section address-section" aria-labelledby="hostel-address-title">
+          <header class="section-head">
+            <span class="section-head-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </span>
+            <div class="section-head-text">
+              <h2 id="hostel-address-title">Địa chỉ</h2>
+              <p>Tự động ghim vị trí theo địa chỉ, hoặc kéo ghim để chỉnh.</p>
+            </div>
+          </header>
+
+          <div class="section-body">
+            <app-address-fields
+              [street]="form.addressStreet"
+              [ward]="form.addressWard"
+              [province]="form.addressProvince"
+              [disabled]="saving"
+              [wide]="true"
+              (valueChange)="onAddressChange($event)"
+              (userValueChange)="onUserAddressChange($event)"
+            ></app-address-fields>
+
+            @if (addressErrors.length) {
+            <div class="address-errors" role="alert">
+              @for (error of addressErrors; track error) {
+              <p class="field-error">{{ error }}</p>
+              }
+            </div>
+            }
+
+            <div class="inline-map-block">
+              <app-location-map
+                [address]="mapGeocodeAddress"
+                [latitude]="form.latitude"
+                [longitude]="form.longitude"
+                [disabled]="saving"
+                (locationChange)="onFormLocationChange($event)"
+              ></app-location-map>
+
+              @if (addressResolving) {
+              <p class="map-address-status" role="status">
+                Đang xác định địa chỉ theo vị trí đã chọn trên bản đồ...
+              </p>
+              }
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="form-footer">
+        <div class="actions">
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="saving || addressResolving || !!mapAddressError"
+            [attr.aria-busy]="saving || addressResolving"
+          >
+            @if (!saving) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
+            </svg>
+            <span>Tạo nhà trọ</span>
+            } @else {
+            <span class="spinner"></span>
+            <span>Đang tạo...</span>
+            }
+          </button>
+
+          <a class="btn-outline" routerLink="/">Huỷ</a>
+        </div>
+      </footer>
+    </form>
+    }
+  </main>
+
+  @if (locationPickerOpen) {
+  <app-location-picker
+    [initialLatitude]="locationPickerLatitude()"
+    [initialLongitude]="locationPickerLongitude()"
+    [addressHint]="locationAddressHint()"
+    (confirmed)="onLocationSelected($event)"
+    (closed)="closeLocationPicker()"
+  ></app-location-picker>
+  }
+</div>
