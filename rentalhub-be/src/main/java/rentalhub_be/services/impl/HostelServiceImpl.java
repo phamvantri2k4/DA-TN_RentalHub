@@ -1,6 +1,7 @@
 package rentalhub_be.services.impl;
 
 import java.time.LocalDateTime;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -153,5 +154,26 @@ public class HostelServiceImpl implements HostelService {
         hostel.setDescription(request.description());
         hostel.setUpdatedAt(LocalDateTime.now());
         return hostelMapper.toResponse(hostelRepository.save(hostel));
+    }
+
+    @Override
+    @Transactional
+    public void deleteHostel(Long ownerId, Long hostelId) {
+        Hostel hostel = hostelRepository.findById(hostelId)
+                .orElseThrow(() -> new AppException(ErrorCode.HOSTEL_NOT_FOUND,
+                        "Không tìm thấy nhà trọ.", HttpStatus.NOT_FOUND));
+
+        if (hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền xoá nhà trọ này.", HttpStatus.FORBIDDEN);
+        }
+        try {
+            hostelRepository.delete(hostel);
+            hostelRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw new AppException(ErrorCode.HOSTEL_DELETE_CONFLICT,
+                    "Không thể xoá nhà trọ đang có phòng hoặc dữ liệu liên quan. Hãy xử lý trước khi xoá.",
+                    HttpStatus.CONFLICT);
+        }
     }
 }

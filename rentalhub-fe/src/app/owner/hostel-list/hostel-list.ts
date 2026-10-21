@@ -7,6 +7,7 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { Hostel } from '../../models/hostel.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { describeLoadError } from '../../utils/http/api-error';
 import { HostelCardComponent } from '../hostel-card/hostel-card';
 
@@ -33,6 +34,7 @@ export class OwnerHostelListComponent implements OnInit {
 
   constructor(
     private http: HttpService,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef
   ) {
     this.keywordInput
@@ -88,6 +90,19 @@ export class OwnerHostelListComponent implements OnInit {
 
   retry(): void {
     this.loadHostels();
+  }
+
+  onHostelDeleted(hostelId: number): void {
+    this.hostels = this.hostels.filter((hostel) => hostel.id !== hostelId);
+    this.totalElements = Math.max(0, this.totalElements - 1);
+    this.toast.show(`Đã xoá nhà trọ thành công.`);
+    if (this.hostels.length === 0 && this.page > 0) {
+      this.page -= 1;
+      this.loadHostels();
+      return;
+    }
+    this.totalPages = Math.ceil(this.totalElements / PAGE_SIZE);
+    this.cdr.markForCheck();
   }
 
   private loadHostels(): void {

@@ -375,6 +375,58 @@ class HostelServiceImplTest {
         verifyNoInteractions(hostelMapper);
     }
 
+    @Test
+    void deleteHostel_deletesOwnedHostelWithoutRooms() {
+        Hostel hostel = hostel(owner());
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+
+        hostelService.deleteHostel(OWNER_ID, HOSTEL_ID);
+
+        verify(hostelRepository).delete(hostel);
+        verify(hostelRepository).flush();
+    }
+
+    @Test
+    void deleteHostel_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel(otherOwner)));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.deleteHostel(OWNER_ID, HOSTEL_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(hostelRepository, never()).delete(any(Hostel.class));
+    }
+
+    @Test
+    void deleteHostel_rejectsHostelWithRooms() {
+        Hostel hostel = hostel(owner());
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        org.mockito.Mockito.doThrow(new org.springframework.dao.DataIntegrityViolationException("fk restrict"))
+                .when(hostelRepository).flush();
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.deleteHostel(OWNER_ID, HOSTEL_ID));
+
+        assertEquals(ErrorCode.HOSTEL_DELETE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(hostelRepository).delete(hostel);
+    }
+
+    @Test
+    void deleteHostel_rejectsUnknownHostel() {
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.deleteHostel(OWNER_ID, HOSTEL_ID));
+
+        assertEquals(ErrorCode.HOSTEL_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verify(hostelRepository, never()).delete(any(Hostel.class));
+    }
+
     private User owner() {
         User owner = new User();
         owner.setId(OWNER_ID);
