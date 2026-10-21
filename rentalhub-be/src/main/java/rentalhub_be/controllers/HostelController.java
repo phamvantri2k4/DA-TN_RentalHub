@@ -20,10 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
+import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
 import rentalhub_be.dto.hostels.UpdateHostelRequest;
+import rentalhub_be.dto.hostels.UpdateHostelStatusRequest;
 import rentalhub_be.services.HostelService;
 
 @RestController
@@ -98,5 +100,19 @@ public class HostelController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         hostelService.deleteHostel(principal.userId(), hostelId);
         return ResponseEntity.ok(SuccessResponse.ok("Xoá nhà trọ thành công", null));
+    }
+
+    @PatchMapping("/{hostelId}/status")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<HostelResponse>> updateHostelStatus(
+            Authentication authentication,
+            @PathVariable Long hostelId,
+            @Valid @RequestBody UpdateHostelStatusRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        HostelResponse result = hostelService.updateHostelStatus(principal.userId(), hostelId, request);
+        String message = HostelStatus.ACTIVE.equals(result.status())
+                ? "Đã kích hoạt nhà trọ"
+                : "Đã tạm ngừng nhà trọ";
+        return ResponseEntity.ok(SuccessResponse.ok(message, result));
     }
 }

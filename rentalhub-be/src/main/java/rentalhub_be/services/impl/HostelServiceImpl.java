@@ -17,6 +17,7 @@ import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
 import rentalhub_be.dto.hostels.UpdateHostelRequest;
+import rentalhub_be.dto.hostels.UpdateHostelStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.HostelMapper;
@@ -154,6 +155,33 @@ public class HostelServiceImpl implements HostelService {
         hostel.setDescription(request.description());
         hostel.setUpdatedAt(LocalDateTime.now());
         return hostelMapper.toResponse(hostelRepository.save(hostel));
+    }
+
+    @Override
+    @Transactional
+    public HostelResponse updateHostelStatus(Long ownerId, Long hostelId, UpdateHostelStatusRequest request) {
+        Hostel hostel = hostelRepository.findById(hostelId)
+                .orElseThrow(() -> new AppException(ErrorCode.HOSTEL_NOT_FOUND,
+                        "Không tìm thấy nhà trọ.", HttpStatus.NOT_FOUND));
+
+        if (hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền thay đổi trạng thái nhà trọ này.", HttpStatus.FORBIDDEN);
+        }
+
+        String status = request.status();
+        if (!HostelStatus.ACTIVE.equals(status) && !HostelStatus.INACTIVE.equals(status)) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Trạng thái chỉ nhận giá trị ACTIVE hoặc INACTIVE", HttpStatus.BAD_REQUEST);
+        }
+
+        if (!status.equals(hostel.getStatus())) {
+            hostel.setStatus(status);
+            hostel.setUpdatedAt(LocalDateTime.now());
+            return hostelMapper.toResponse(hostelRepository.save(hostel));
+        }
+
+        return hostelMapper.toResponse(hostel);
     }
 
     @Override

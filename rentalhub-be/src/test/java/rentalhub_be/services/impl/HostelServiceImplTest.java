@@ -32,6 +32,7 @@ import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
 import rentalhub_be.dto.hostels.UpdateHostelRequest;
+import rentalhub_be.dto.hostels.UpdateHostelStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.HostelMapper;
@@ -425,6 +426,97 @@ class HostelServiceImplTest {
         assertEquals(ErrorCode.HOSTEL_NOT_FOUND, exception.getErrorCode());
         assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
         verify(hostelRepository, never()).delete(any(Hostel.class));
+    }
+
+    @Test
+    void updateHostelStatus_deactivatesActiveHostel() {
+        Hostel hostel = hostel(owner());
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(hostelRepository.save(hostel)).thenReturn(hostel);
+        when(hostelMapper.toResponse(hostel)).thenAnswer(invocation -> responseFor(hostel));
+        UpdateHostelStatusRequest request = new UpdateHostelStatusRequest(HostelStatus.INACTIVE);
+
+        HostelResponse result = hostelService.updateHostelStatus(OWNER_ID, HOSTEL_ID, request);
+
+        assertEquals(HostelStatus.INACTIVE, hostel.getStatus());
+        assertEquals(HostelStatus.INACTIVE, result.status());
+        assertNotNull(hostel.getUpdatedAt());
+        verify(hostelRepository).save(hostel);
+    }
+
+    @Test
+    void updateHostelStatus_activatesInactiveHostel() {
+        Hostel inactive = hostel(owner());
+        inactive.setStatus(HostelStatus.INACTIVE);
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(inactive));
+        when(hostelRepository.save(inactive)).thenReturn(inactive);
+        when(hostelMapper.toResponse(inactive)).thenAnswer(invocation -> responseFor(inactive));
+        UpdateHostelStatusRequest request = new UpdateHostelStatusRequest(HostelStatus.ACTIVE);
+
+        HostelResponse result = hostelService.updateHostelStatus(OWNER_ID, HOSTEL_ID, request);
+
+        assertEquals(HostelStatus.ACTIVE, inactive.getStatus());
+        assertEquals(HostelStatus.ACTIVE, result.status());
+        assertNotNull(inactive.getUpdatedAt());
+        verify(hostelRepository).save(inactive);
+    }
+
+    @Test
+    void updateHostelStatus_sameStatusDoesNotSave() {
+        Hostel hostel = hostel(owner());
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(hostelMapper.toResponse(hostel)).thenAnswer(invocation -> responseFor(hostel));
+        UpdateHostelStatusRequest request = new UpdateHostelStatusRequest(HostelStatus.ACTIVE);
+
+        HostelResponse result = hostelService.updateHostelStatus(OWNER_ID, HOSTEL_ID, request);
+
+        assertEquals(HostelStatus.ACTIVE, result.status());
+        verify(hostelRepository, never()).save(any(Hostel.class));
+    }
+
+    @Test
+    void updateHostelStatus_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel(otherOwner)));
+        UpdateHostelStatusRequest request = new UpdateHostelStatusRequest(HostelStatus.INACTIVE);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.updateHostelStatus(OWNER_ID, HOSTEL_ID, request));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(hostelRepository, never()).save(any(Hostel.class));
+        verifyNoInteractions(hostelMapper);
+    }
+
+    @Test
+    void updateHostelStatus_rejectsUnknownHostel() {
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.empty());
+        UpdateHostelStatusRequest request = new UpdateHostelStatusRequest(HostelStatus.INACTIVE);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.updateHostelStatus(OWNER_ID, HOSTEL_ID, request));
+
+        assertEquals(ErrorCode.HOSTEL_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verify(hostelRepository, never()).save(any(Hostel.class));
+        verifyNoInteractions(hostelMapper);
+    }
+
+    @Test
+    void updateHostelStatus_rejectsInvalidStatusViaValidatorGuard() {
+        Hostel hostel = hostel(owner());
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+
+        UpdateHostelStatusRequest request = new UpdateHostelStatusRequest(HostelStatus.SUSPENDED);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> hostelService.updateHostelStatus(OWNER_ID, HOSTEL_ID, request));
+
+        assertEquals(ErrorCode.VALIDATION_FAILED, exception.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        verify(hostelRepository, never()).save(any(Hostel.class));
     }
 
     private User owner() {
