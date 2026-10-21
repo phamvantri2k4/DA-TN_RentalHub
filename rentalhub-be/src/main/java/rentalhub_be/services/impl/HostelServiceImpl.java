@@ -1,12 +1,17 @@
 package rentalhub_be.services.impl;
 
 import java.time.LocalDateTime;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
@@ -19,6 +24,11 @@ import rentalhub_be.services.HostelService;
 
 @Service
 public class HostelServiceImpl implements HostelService {
+
+    private static final int DEFAULT_PAGE_SIZE = 12;
+    private static final int MAX_PAGE_SIZE = 50;
+    private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "createdAt")
+            .and(Sort.by(Sort.Direction.DESC, "id"));
 
     private final HostelRepository hostelRepository;
     private final UserRepository userRepository;
@@ -88,5 +98,36 @@ public class HostelServiceImpl implements HostelService {
     private String blankToNull(String value) {
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<HostelResponse> getMyHostels(Long ownerId, String keyword, Pageable pageable) {
+        int safePage = Math.max(pageable.getPageNumber(), 0);
+        int safeSize = pageable.getPageSize() < 1 ? DEFAULT_PAGE_SIZE
+                : Math.min(pageable.getPageSize(), MAX_PAGE_SIZE);
+        Pageable pageRequest = PageRequest.of(safePage, safeSize, DEFAULT_SORT);
+
+        String normalizedKeyword = keyword == null ? "" : keyword.trim();
+        Page<Hostel> hostels = normalizedKeyword.isEmpty()
+                ? hostelRepository.findByOwner_Id(ownerId, pageRequest)
+                : hostelRepository.searchByOwner(ownerId, normalizedKeyword, pageRequest);
+
+        return PageResponse.of(hostels.map(hostelMapper::toResponse));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public HostelResponse getMyHostel(Long ownerId, Long hostelId) {
+        Hostel hostel = hostelRepository.findById(hostelId)
+                .orElseThrow(() -> new AppException(ErrorCode.HOSTEL_NOT_FOUND,
+                        "Không tìm thấy nhà trọ.", HttpStatus.NOT_FOUND));
+
+        if (hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền xem nhà trọ này.", HttpStatus.FORBIDDEN);
+        }
+
+        return hostelMapper.toResponse(hostel);
     }
 }

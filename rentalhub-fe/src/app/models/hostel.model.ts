@@ -33,3 +33,9 @@ export interface Hostel {
   createdAt: string;
   updatedAt: string | null;
 }
+
+export interface HostelListQuery {
+  page: number;
+  size: number;
+  keyword?: string;
+}

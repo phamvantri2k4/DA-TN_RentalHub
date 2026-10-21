@@ -29,6 +29,9 @@ interface NominatimResult {
   lat: string;
   lon: string;
   display_name: string;
+  importance?: number;
+  type?: string;
+  address?: Record<string, string>;
 }
 
 const VIETNAM_CENTER: [number, number] = [16.047079, 108.20623];
@@ -71,6 +74,8 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
   private requestSerial = 0;
   private initialized = false;
   private destroyed = false;
+  private resizeObserver: ResizeObserver | null = null;
+  private tileLoadFailed = false;
 
   constructor(
     @Inject(PLATFORM_ID) private platformId: object,
@@ -126,6 +131,17 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
       });
 
       addOsmTiles(leaflet, this.map);
+      this.map.on('tileerror', () => {
+        this.tileLoadFailed = true;
+        this.hint.set('Không tải được ảnh bản đồ. Kiểm tra kết nối mạng rồi thử tải lại trang.');
+        this.cdr.markForCheck();
+      });
+      this.map.on('tileload', () => {
+        if (!this.tileLoadFailed) return;
+        this.tileLoadFailed = false;
+        if (!this.hasSelection) this.hint.set('Nhập địa chỉ để tự động ghim vị trí nhà trọ.');
+        this.cdr.markForCheck();
+      });
 
       this.map.on('click', (event) => {
         if (this.disabled) return;
@@ -134,7 +150,11 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
       });
 
       this.mapLoading.set(false);
-      window.setTimeout(() => this.map?.invalidateSize(), 80);
+      this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
+      this.resizeObserver.observe(this.mapContainer.nativeElement);
+      // Leaflet cần kích thước thật của vùng chứa sau khi form/grid layout hoàn tất.
+      window.requestAnimationFrame(() => this.map?.invalidateSize({ pan: false }));
+      window.setTimeout(() => this.map?.invalidateSize({ pan: false }), 250);
       this.initialized = true;
       this.syncMarkerFromInputs();
       this.applyDisabledState();
@@ -171,6 +191,8 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
   ngOnDestroy(): void {
     this.destroyed = true;
     this.cancelGeocode();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.map?.remove();
     this.map = null;
     this.marker = null;
@@ -278,17 +300,27 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
     const controller = new AbortController();
     this.geocodeController = controller;
 
-    const query = address
+    const parts = address
       .split(',')
-      .map((part) => stripAddressUnitPrefix(part))
+      .map((part) => part.trim())
       .filter(Boolean)
-      .join(', ');
+      .map((part) => part.replace(/\s+/g, ' '));
+    const [street = '', ward = '', ...provinceParts] = parts;
+    const province = provinceParts.at(-1) ?? '';
+    const query = parts.join(', ');
 
     try {
       const url = new URL(NOMINATIM_URL);
       url.searchParams.set('format', 'jsonv2');
-      url.searchParams.set('q', `${query}, Việt Nam`);
-      url.searchParams.set('limit', '1');
+      // Use Nominatim's structured search so the street, ward, and province
+      // constrain one another instead of letting a free-text match land in a
+      // similarly named street elsewhere in Vietnam.
+      if (street) url.searchParams.set('street', street);
+      if (ward) url.searchParams.set('city', ward);
+      if (province) url.searchParams.set('state', province);
+      url.searchParams.set('country', 'Vietnam');
+      url.searchParams.set('limit', '10');
+      url.searchParams.set('addressdetails', '1');
       url.searchParams.set('countrycodes', 'vn');
       url.searchParams.set('accept-language', 'vi');
 
@@ -305,10 +337,12 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
       if (this.destroyed || controller.signal.aborted || serial !== this.requestSerial) return;
 
       this.geocoding.set(false);
-      const result = Array.isArray(results) ? results[0] : null;
+      const result = Array.isArray(results)
+        ? this.bestAddressMatch(results, { street, ward, province })
+        : null;
 
       if (!result) {
-        this.hint.set('Không tìm thấy địa chỉ này. Bạn có thể chọn trực tiếp trên bản đồ.');
+        this.hint.set('Chưa xác định được vị trí đủ khớp với địa chỉ. Hãy nhập rõ số nhà/tên đường hoặc chọn ghim trực tiếp trên bản đồ.');
         this.cdr.markForCheck();
         return;
       }
@@ -321,7 +355,7 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
         return;
       }
 
-      this.setPoint(latitude, longitude, 'address', this.zoomForAddress(address));
+      this.setPoint(latitude, longitude, 'address', this.zoomForAddress(address, result));
       this.hint.set('');
       this.cdr.markForCheck();
     } catch {
@@ -443,12 +477,84 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
     return [latitude, longitude];
   }
 
-  private zoomForAddress(address: string): number {
+  private zoomForAddress(address: string, result: NominatimResult): number {
+    if (result.address?.['house_number']) return 18;
+    if (result.address?.['road']) return 17;
     const parts = address.split(',').filter((part) => part.trim().length > 0);
     if (parts.length >= 4) return 16;
     if (parts.length === 3) return 15;
     if (parts.length === 2) return 13;
     return 11;
+  }
+
+  private bestAddressMatch(
+    results: NominatimResult[],
+    query: { street: string; ward: string; province: string }
+  ): NominatimResult | null {
+    const streetWords = this.addressKeywords(query.street);
+    if (!streetWords.length) return null;
+
+    return results
+      .filter((result) => this.validCoordinates(Number(result.lat), Number(result.lon)))
+      .map((result) => {
+        const address = result.address ?? {};
+        const road = this.normalizeAddressText(
+          [address['road'], address['pedestrian'], address['residential'], address['footway'], address['path']]
+            .filter(Boolean)
+            .join(' ')
+        );
+        const resultWard = this.normalizeAddressText(
+          [address['ward'], address['suburb'], address['city_district'], address['village'], address['town']]
+            .filter(Boolean)
+            .join(' ')
+        );
+        const resultProvince = this.normalizeAddressText(
+          [address['state'], address['province'], address['region'], address['city']]
+            .filter(Boolean)
+            .join(' ')
+        );
+        const roadWords = this.addressKeywords(road);
+        const roadMatches = streetWords.filter((word) => roadWords.includes(word)).length;
+        const roadCoverage = roadMatches / streetWords.length;
+        let score = roadCoverage * 100 + Number(result.importance ?? 0);
+
+        if (query.ward) {
+          const ward = this.normalizeAddressText(query.ward);
+          if (resultWard.includes(ward) || ward.includes(resultWard)) score += 20;
+          else if (resultWard) score -= 25;
+        }
+        if (query.province) {
+          const province = this.normalizeAddressText(query.province);
+          if (resultProvince.includes(province) || province.includes(resultProvince)) score += 20;
+          else if (resultProvince) score -= 40;
+        }
+
+        // Exact house-number matches are valuable; do not penalize missing
+        // house numbers because OSM often only maps the street itself.
+        const requestedNumber = query.street.match(/^\s*(\d+[a-zA-Z]?(?:\/\d+)*)/)?.[1];
+        if (requestedNumber && address['house_number'] === requestedNumber) score += 30;
+        if (roadWords.length) score += 10;
+        return { result, score, roadCoverage, hasRoad: roadWords.length > 0 };
+      })
+      .filter((candidate) => candidate.hasRoad && candidate.roadCoverage >= 0.6)
+      .sort((left, right) => right.score - left.score)[0]?.result ?? null;
+  }
+
+  private addressKeywords(value: string): string[] {
+    const ignored = new Set(['duong', 'street', 'road', 'pho', 'so', 'number']);
+    return this.normalizeAddressText(value)
+      .split(' ')
+      .filter((word) => word.length > 1 && !ignored.has(word) && !/^\d+[a-z]?$/.test(word));
+  }
+
+  private normalizeAddressText(value: string): string {
+    return stripAddressUnitPrefix(value)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   private validCoordinates(latitude: number, longitude: number): boolean {

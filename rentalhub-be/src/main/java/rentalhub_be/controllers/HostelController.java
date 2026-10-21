@@ -1,16 +1,21 @@
 package rentalhub_be.controllers;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
@@ -48,5 +53,26 @@ public class HostelController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         HostelResponse result = hostelService.updateLocation(principal.userId(), hostelId, request);
         return ResponseEntity.ok(SuccessResponse.ok("Cập nhật vị trí và địa chỉ nhà trọ thành công", result));
+    }
+
+    @GetMapping
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<PageResponse<HostelResponse>>> getMyHostels(
+            Authentication authentication,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @PageableDefault(size = 12) Pageable pageable) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        PageResponse<HostelResponse> result = hostelService.getMyHostels(principal.userId(), keyword, pageable);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách nhà trọ thành công", result));
+    }
+
+    @GetMapping("/{hostelId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<HostelResponse>> getMyHostel(
+            Authentication authentication,
+            @PathVariable Long hostelId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        HostelResponse result = hostelService.getMyHostel(principal.userId(), hostelId);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy thông tin nhà trọ thành công", result));
     }
 }

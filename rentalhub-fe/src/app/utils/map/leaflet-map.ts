@@ -3,7 +3,6 @@ import type { DivIcon, LayerGroup, Map as LeafletMap } from 'leaflet';
 export const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-
 /** Thêm lớp tile OpenStreetMap dùng chung cho các bản đồ Leaflet. */
 export function addOsmTiles(leaflet: typeof import('leaflet'), map: LeafletMap): void {
   leaflet
