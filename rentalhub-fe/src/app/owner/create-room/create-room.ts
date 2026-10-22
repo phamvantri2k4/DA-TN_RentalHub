@@ -8,6 +8,10 @@ import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { CreateRoomRequest, Room } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
+import {
+  formatRoomArea,
+  formatRoomPrice
+} from '../../utils/display/room-display';
 import { sessionErrorMessage } from '../../utils/http/api-error';
 
 @Component({
@@ -60,13 +64,8 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  formatPrice(value: number): string {
-    return new Intl.NumberFormat('vi-VN').format(value) + ' đ';
-  }
-
-  formatArea(value: number): string {
-    return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value)} m²`;
-  }
+  formatPrice = formatRoomPrice;
+  formatArea = formatRoomArea;
 
   clearFieldError(field: string): void {
     if (!this.fieldErrors[field]) return;

@@ -36,13 +36,6 @@ const MENU_ITEMS: MenuItem[] = [
     exact: true
   },
   {
-    label: 'Tạo nhà trọ',
-    route: '/owner/hostels/create',
-    roles: ['OWNER'],
-    paths: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M12 12v6', 'M9 15h6'],
-    circles: []
-  },
-  {
     label: 'Quản lý người dùng',
     route: '/admin/users',
     roles: ['ADMIN'],

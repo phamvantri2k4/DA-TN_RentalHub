@@ -1,5 +1,6 @@
 package rentalhub_be.services.impl;
 
+import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,14 +34,8 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional
     public RoomResponse createRoom(Long ownerId, CreateRoomRequest request) {
-        Hostel hostel = hostelRepository.findById(request.hostelId())
-                .orElseThrow(() -> new AppException(ErrorCode.HOSTEL_NOT_FOUND,
-                        "Không tìm thấy nhà trọ.", HttpStatus.NOT_FOUND));
-
-        if (hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
-            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
-                    "Bạn không có quyền tạo phòng trong nhà trọ này.", HttpStatus.FORBIDDEN);
-        }
+        Hostel hostel = getOwnedHostel(ownerId, request.hostelId(),
+                "Bạn không có quyền tạo phòng trong nhà trọ này.");
 
         if (roomRepository.existsByHostel_IdAndName(hostel.getId(), request.name())) {
             throw new AppException(ErrorCode.ROOM_NAME_EXISTS,
@@ -62,5 +57,43 @@ public class RoomServiceImpl implements RoomService {
             throw new AppException(ErrorCode.ROOM_NAME_EXISTS,
                     "Tên phòng đã tồn tại trong nhà trọ này.", HttpStatus.CONFLICT);
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RoomResponse getMyRoom(Long ownerId, Long roomId) {
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND,
+                        "Không tìm thấy phòng.", HttpStatus.NOT_FOUND));
+
+        Hostel hostel = room.getHostel();
+        if (hostel == null || hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền xem phòng này.", HttpStatus.FORBIDDEN);
+        }
+
+        return roomMapper.toResponse(room);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoomResponse> getMyHostelRooms(Long ownerId, Long hostelId) {
+        getOwnedHostel(ownerId, hostelId, "Bạn không có quyền xem phòng của nhà trọ này.");
+
+        return roomRepository.findByHostel_IdOrderByCreatedAtDescIdDesc(hostelId).stream()
+                .map(roomMapper::toResponse)
+                .toList();
+    }
+
+    private Hostel getOwnedHostel(Long ownerId, Long hostelId, String forbiddenMessage) {
+        Hostel hostel = hostelRepository.findById(hostelId)
+                .orElseThrow(() -> new AppException(ErrorCode.HOSTEL_NOT_FOUND,
+                        "Không tìm thấy nhà trọ.", HttpStatus.NOT_FOUND));
+
+        if (hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN, forbiddenMessage, HttpStatus.FORBIDDEN);
+        }
+
+        return hostel;
     }
 }

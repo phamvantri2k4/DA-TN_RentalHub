@@ -11,6 +11,7 @@ public class RoomMapper {
         return new RoomResponse(
                 room.getId(),
                 room.getHostel().getId(),
+                room.getHostel().getName(),
                 room.getName(),
                 room.getDescription(),
                 room.getPrice(),

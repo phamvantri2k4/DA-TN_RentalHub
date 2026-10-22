@@ -37,6 +37,7 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
   @Input() latitude: number | null = null;
   @Input() longitude: number | null = null;
   @Input() hostelName = '';
+  @Input() fillHeight = false;
 
   @ViewChild('mapContainer', { static: true }) private mapContainer!: ElementRef<HTMLDivElement>;
 
@@ -51,6 +52,7 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
   private map: LeafletMap | null = null;
   private hostelMarker: Marker | null = null;
   private userLocationLayer: LayerGroup | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private destroyed = false;
 
   constructor(
@@ -131,6 +133,12 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
 
       this.mapLoading.set(false);
       window.setTimeout(() => this.map?.invalidateSize(), 80);
+
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
+        this.resizeObserver.observe(this.mapContainer.nativeElement);
+      }
+
       this.locateUser();
       this.cdr.markForCheck();
     } catch {
@@ -155,6 +163,8 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.map?.remove();
     this.map = null;
     this.hostelMarker = null;

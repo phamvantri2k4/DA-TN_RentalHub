@@ -6,6 +6,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { HostelMiniMapComponent } from '../../components/hostel-minimap/hostel-minimap';
 import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
+import { Room } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
@@ -14,6 +15,12 @@ import {
   hostelStatusClass,
   hostelStatusLabel
 } from '../../utils/display/hostel-display';
+import {
+  formatRoomArea,
+  formatRoomPrice,
+  roomStatusClass,
+  roomStatusLabel
+} from '../../utils/display/room-display';
 import { describeLoadError } from '../../utils/http/api-error';
 
 @Component({
@@ -30,8 +37,13 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
   errorMessage = '';
   togglingStatus = false;
 
+  rooms: Room[] = [];
+  roomsLoading = true;
+  roomsError = '';
+
   private readonly destroy$ = new Subject<void>();
   private requestSeq = 0;
+  private roomsRequestSeq = 0;
 
   constructor(
     private route: ActivatedRoute,
@@ -47,21 +59,32 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
 
       if (!rawId || !Number.isInteger(parsedId) || parsedId <= 0) {
         this.requestSeq++;
+        this.roomsRequestSeq++;
         this.hostelId = null;
         this.hostel = null;
+        this.rooms = [];
         this.loading = false;
+        this.roomsLoading = false;
+        this.roomsError = '';
         this.errorMessage = 'Mã nhà trọ không hợp lệ.';
         this.cdr.markForCheck();
         return;
       }
 
       this.hostelId = parsedId;
+      this.rooms = [];
       this.loadHostel();
+      this.loadRooms();
     });
   }
 
   retry(): void {
     this.loadHostel();
+    this.loadRooms();
+  }
+
+  retryRooms(): void {
+    this.loadRooms();
   }
 
   ngOnDestroy(): void {
@@ -75,6 +98,30 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
 
   statusClass(status: Hostel['status']): string {
     return hostelStatusClass(status);
+  }
+
+  roomPrice(room: Room): string {
+    return formatRoomPrice(room.price);
+  }
+
+  roomDeposit(room: Room): string {
+    return formatRoomPrice(room.deposit);
+  }
+
+  roomArea(room: Room): string {
+    return formatRoomArea(room.area);
+  }
+
+  roomStatusText(status: Room['status']): string {
+    return roomStatusLabel(status);
+  }
+
+  roomStatusTone(status: Room['status']): string {
+    return roomStatusClass(status);
+  }
+
+  roomUpdatedAt(room: Room): string {
+    return formatDateTime(room.updatedAt) || formatDate(room.createdAt) || 'Chưa cập nhật';
   }
 
   fullAddress(hostel: Hostel): string {
@@ -181,6 +228,35 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
         this.errorMessage = describeLoadError(
           err,
           'Không thể tải thông tin nhà trọ. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private loadRooms(): void {
+    if (this.hostelId === null) return;
+
+    const requestSeq = ++this.roomsRequestSeq;
+    this.roomsLoading = true;
+    this.roomsError = '';
+
+    this.http.hostelRooms(this.hostelId).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.roomsRequestSeq) return;
+
+        this.roomsLoading = false;
+        this.rooms = res.data ?? [];
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.roomsRequestSeq) return;
+
+        this.roomsLoading = false;
+        this.rooms = [];
+        this.roomsError = describeLoadError(
+          err,
+          'Không thể tải danh sách phòng. Vui lòng thử lại.'
         );
         this.cdr.markForCheck();
       }
