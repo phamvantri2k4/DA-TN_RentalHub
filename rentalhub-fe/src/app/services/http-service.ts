@@ -18,6 +18,7 @@ import {
   VerifyOtpRequest
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, HostelListQuery, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
+import { CreateRoomRequest, Room } from '../models/room.model';
 import { PageData } from '../models/paging.model';
 import { FilterCriteria, SearchRequest } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
@@ -268,6 +269,12 @@ export class HttpService {
   updateHostelLocation(hostelId: number, payload: UpdateHostelLocationRequest): Observable<ApiSuccess<Hostel>> {
     return this.http
       .patch<ApiSuccess<Hostel>>(`${this.API_BASE}/hostels/${hostelId}/location`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  createRoom(payload: CreateRoomRequest): Observable<ApiSuccess<Room>> {
+    return this.http
+      .post<ApiSuccess<Room>>(`${this.API_BASE}/rooms`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
