@@ -46,6 +46,7 @@ export interface Hostel {
   status: HostelStatus;
   createdAt: string;
   updatedAt: string | null;
+  roomCount: number;
 }
 
 export interface HostelListQuery {

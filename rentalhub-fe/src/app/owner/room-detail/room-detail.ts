@@ -14,6 +14,7 @@ import {
   roomStatusLabel,
 } from '../../utils/display/room-display';
 import { describeLoadError } from '../../utils/http/api-error';
+import { parsePositiveId } from '../../utils/route/route-id';
 
 @Component({
   selector: 'app-owner-room-detail',
@@ -202,11 +203,4 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         return describeLoadError(error, 'Không thể tải thông tin phòng. Vui lòng thử lại.');
     }
   }
-}
-
-function parsePositiveId(value: string | null): number | null {
-  if (!value || !/^[1-9]\d*$/.test(value)) return null;
-
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) ? parsed : null;
 }

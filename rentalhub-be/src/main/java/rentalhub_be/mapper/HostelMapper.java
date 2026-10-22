@@ -7,7 +7,7 @@ import rentalhub_be.entities.Hostel;
 @Component
 public class HostelMapper {
 
-    public HostelResponse toResponse(Hostel hostel) {
+    public HostelResponse toResponse(Hostel hostel, long roomCount) {
         return new HostelResponse(
                 hostel.getId(),
                 hostel.getOwner().getId(),
@@ -20,6 +20,7 @@ public class HostelMapper {
                 hostel.getDescription(),
                 hostel.getStatus(),
                 hostel.getCreatedAt(),
-                hostel.getUpdatedAt());
+                hostel.getUpdatedAt(),
+                roomCount);
     }
 }

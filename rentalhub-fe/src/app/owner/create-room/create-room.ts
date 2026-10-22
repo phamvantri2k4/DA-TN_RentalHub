@@ -12,6 +12,7 @@ import {
   formatRoomArea,
   formatRoomPrice
 } from '../../utils/display/room-display';
+import { emptyRoomForm, RoomFormValue, validateRoomForm } from '../../utils/form/room-form';
 import { sessionErrorMessage } from '../../utils/http/api-error';
 
 @Component({
@@ -21,13 +22,7 @@ import { sessionErrorMessage } from '../../utils/http/api-error';
   styleUrl: './create-room.css'
 })
 export class CreateRoomComponent implements OnInit, OnDestroy {
-  form = {
-    name: '',
-    description: '',
-    price: null as number | null,
-    deposit: '' as number | string,
-    area: '' as number | string
-  };
+  form: RoomFormValue = emptyRoomForm();
 
   hostel: Hostel | null = null;
   loading = true;
@@ -81,13 +76,7 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
     this.createdRoom = null;
     this.errorMessage = '';
     this.fieldErrors = {};
-    this.form = {
-      name: '',
-      description: '',
-      price: null,
-      deposit: '',
-      area: ''
-    };
+    this.form = emptyRoomForm();
   }
 
   retry(): void {
@@ -114,8 +103,11 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
       name: this.form.name.trim(),
       description: this.form.description.trim() || undefined,
       price: this.form.price as number,
-      deposit: this.form.deposit === '' ? undefined : Number(this.form.deposit),
-      area: this.form.area === '' ? null : Number(this.form.area)
+      deposit:
+        this.form.deposit === '' || this.form.deposit === null
+          ? undefined
+          : Number(this.form.deposit),
+      area: this.form.area === '' || this.form.area === null ? null : Number(this.form.area)
     };
 
     this.http.createRoom(payload).subscribe({
@@ -168,42 +160,8 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
   }
 
   private validateForm(): boolean {
-    const errors: Record<string, string> = {};
-    const name = this.form.name.trim();
-    const description = this.form.description.trim();
-    const price = this.form.price;
-    const deposit = this.form.deposit;
-    const area = this.form.area;
-
-    if (!name) errors['name'] = 'Vui lòng nhập tên phòng';
-    else if (name.length > 200) errors['name'] = 'Tên phòng tối đa 200 ký tự';
-
-    if (description.length > 2000) errors['description'] = 'Mô tả tối đa 2000 ký tự';
-
-    if (price === null) errors['price'] = 'Vui lòng nhập giá thuê';
-    else if (Number.isNaN(price) || price < 0) errors['price'] = 'Giá thuê phải là số không âm';
-    else if (price > 9999999999999999.99) errors['price'] = 'Giá thuê quá lớn';
-
-    if (deposit !== '' && deposit !== null) {
-      const depositValue = Number(deposit);
-      if (Number.isNaN(depositValue) || depositValue < 0) {
-        errors['deposit'] = 'Tiền cọc phải là số không âm';
-      } else if (depositValue > 9999999999999999.99) {
-        errors['deposit'] = 'Tiền cọc quá lớn';
-      }
-    }
-
-    if (area !== '' && area !== null) {
-      const areaValue = Number(area);
-      if (Number.isNaN(areaValue) || areaValue <= 0) {
-        errors['area'] = 'Diện tích phải là số lớn hơn 0';
-      } else if (areaValue > 999999.99) {
-        errors['area'] = 'Diện tích quá lớn';
-      }
-    }
-
-    this.fieldErrors = errors;
-    return Object.keys(errors).length === 0;
+    this.fieldErrors = validateRoomForm(this.form);
+    return Object.keys(this.fieldErrors).length === 0;
   }
 
   private handleSubmitError(err: HttpErrorResponse): void {

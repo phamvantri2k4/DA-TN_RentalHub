@@ -9,6 +9,14 @@ export interface CreateRoomRequest {
   area?: number | null;
 }
 
+export interface UpdateRoomRequest {
+  name: string;
+  description?: string;
+  price: number;
+  deposit?: number;
+  area?: number | null;
+}
+
 export interface Room {
   id: number;
   hostelId: number;

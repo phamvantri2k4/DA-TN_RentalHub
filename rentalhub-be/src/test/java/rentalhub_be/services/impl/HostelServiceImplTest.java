@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -30,6 +31,7 @@ import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
+import rentalhub_be.dto.hostels.HostelRoomCount;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
 import rentalhub_be.dto.hostels.UpdateHostelRequest;
 import rentalhub_be.dto.hostels.UpdateHostelStatusRequest;
@@ -37,6 +39,7 @@ import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.HostelMapper;
 import rentalhub_be.repository.HostelRepository;
+import rentalhub_be.repository.RoomRepository;
 import rentalhub_be.repository.UserRepository;
 
 class HostelServiceImplTest {
@@ -46,6 +49,7 @@ class HostelServiceImplTest {
 
     private HostelRepository hostelRepository;
     private UserRepository userRepository;
+    private RoomRepository roomRepository;
     private HostelMapper hostelMapper;
     private HostelServiceImpl hostelService;
 
@@ -53,8 +57,12 @@ class HostelServiceImplTest {
     void setUp() {
         hostelRepository = mock(HostelRepository.class);
         userRepository = mock(UserRepository.class);
+        roomRepository = mock(RoomRepository.class);
         hostelMapper = mock(HostelMapper.class);
-        hostelService = new HostelServiceImpl(hostelRepository, userRepository, hostelMapper);
+        when(roomRepository.countByHostel_Id(HOSTEL_ID)).thenReturn(0L);
+        when(roomRepository.countGroupedByHostelIds(any())).thenReturn(List.of());
+        hostelService = new HostelServiceImpl(
+                hostelRepository, userRepository, roomRepository, hostelMapper);
     }
 
     @Test
@@ -80,7 +88,8 @@ class HostelServiceImplTest {
                 null,
                 HostelStatus.ACTIVE,
                 LocalDateTime.now(),
-                null);
+                null,
+                0L);
 
         when(userRepository.findById(OWNER_ID)).thenReturn(Optional.of(owner));
         when(hostelRepository.save(any(Hostel.class))).thenAnswer(invocation -> {
@@ -88,7 +97,7 @@ class HostelServiceImplTest {
             saved.setId(HOSTEL_ID);
             return saved;
         });
-        when(hostelMapper.toResponse(any(Hostel.class))).thenReturn(expected);
+        when(hostelMapper.toResponse(any(Hostel.class), anyLong())).thenReturn(expected);
 
         HostelResponse result = hostelService.createHostel(OWNER_ID, request);
 
@@ -130,7 +139,8 @@ class HostelServiceImplTest {
                 null,
                 HostelStatus.ACTIVE,
                 LocalDateTime.now(),
-                null);
+                null,
+                0L);
 
         when(userRepository.findById(OWNER_ID)).thenReturn(Optional.of(owner));
         when(hostelRepository.save(any(Hostel.class))).thenAnswer(invocation -> {
@@ -138,7 +148,7 @@ class HostelServiceImplTest {
             saved.setId(HOSTEL_ID);
             return saved;
         });
-        when(hostelMapper.toResponse(any(Hostel.class))).thenReturn(expected);
+        when(hostelMapper.toResponse(any(Hostel.class), anyLong())).thenReturn(expected);
 
         HostelResponse result = hostelService.createHostel(OWNER_ID, request);
 
@@ -172,11 +182,12 @@ class HostelServiceImplTest {
                 null,
                 HostelStatus.ACTIVE,
                 LocalDateTime.now(),
-                LocalDateTime.now());
+                LocalDateTime.now(),
+                0L);
 
         when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
         when(hostelRepository.save(hostel)).thenReturn(hostel);
-        when(hostelMapper.toResponse(hostel)).thenReturn(expected);
+        when(hostelMapper.toResponse(hostel, 0L)).thenReturn(expected);
 
         HostelResponse result = hostelService.updateLocation(OWNER_ID, HOSTEL_ID, request);
 
@@ -242,19 +253,23 @@ class HostelServiceImplTest {
     void getMyHostels_returnsOnlyOwnerHostels() {
         User owner = owner();
         Hostel hostel = hostel(owner);
-        HostelResponse expected = responseFor(hostel);
+        HostelResponse expected = responseFor(hostel, 3L);
         Pageable requested = PageRequest.of(0, 10);
 
         when(hostelRepository.findByOwner_Id(eq(OWNER_ID), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(hostel)));
-        when(hostelMapper.toResponse(hostel)).thenReturn(expected);
+        when(roomRepository.countGroupedByHostelIds(List.of(HOSTEL_ID)))
+                .thenReturn(List.of(new HostelRoomCount(HOSTEL_ID, 3L)));
+        when(hostelMapper.toResponse(hostel, 3L)).thenReturn(expected);
 
         PageResponse<HostelResponse> result = hostelService.getMyHostels(OWNER_ID, "   ", requested);
 
         assertEquals(1, result.content().size());
         assertSame(expected, result.content().get(0));
+        assertEquals(3L, result.content().get(0).roomCount());
         assertEquals(1, result.totalElements());
         verify(hostelRepository).findByOwner_Id(eq(OWNER_ID), any(Pageable.class));
+        verify(roomRepository).countGroupedByHostelIds(List.of(HOSTEL_ID));
         verify(hostelRepository, never()).searchByOwner(any(), any(), any());
     }
 
@@ -262,12 +277,12 @@ class HostelServiceImplTest {
     void getMyHostels_searchesByKeyword() {
         User owner = owner();
         Hostel hostel = hostel(owner);
-        HostelResponse expected = responseFor(hostel);
+        HostelResponse expected = responseFor(hostel, 0L);
         Pageable requested = PageRequest.of(0, 10);
 
         when(hostelRepository.searchByOwner(eq(OWNER_ID), eq("an"), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(hostel)));
-        when(hostelMapper.toResponse(hostel)).thenReturn(expected);
+        when(hostelMapper.toResponse(hostel, 0L)).thenReturn(expected);
 
         PageResponse<HostelResponse> result = hostelService.getMyHostels(OWNER_ID, "  an  ", requested);
 
@@ -284,12 +299,12 @@ class HostelServiceImplTest {
         HostelResponse expected = responseFor(hostel);
 
         when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
-        when(hostelMapper.toResponse(hostel)).thenReturn(expected);
+        when(hostelMapper.toResponse(hostel, 0L)).thenReturn(expected);
 
         HostelResponse result = hostelService.getMyHostel(OWNER_ID, HOSTEL_ID);
 
         assertSame(expected, result);
-        verify(hostelMapper).toResponse(hostel);
+        verify(hostelMapper).toResponse(hostel, 0L);
     }
 
     @Test
@@ -329,7 +344,7 @@ class HostelServiceImplTest {
                 new BigDecimal("10.7765300"), new BigDecimal("106.7009800"), "Mô tả mới");
         when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
         when(hostelRepository.save(hostel)).thenReturn(hostel);
-        when(hostelMapper.toResponse(hostel)).thenAnswer(invocation -> responseFor(hostel));
+        when(hostelMapper.toResponse(hostel, 0L)).thenAnswer(invocation -> responseFor(hostel));
 
         HostelResponse result = hostelService.updateHostel(OWNER_ID, HOSTEL_ID, request);
 
@@ -433,7 +448,7 @@ class HostelServiceImplTest {
         Hostel hostel = hostel(owner());
         when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
         when(hostelRepository.save(hostel)).thenReturn(hostel);
-        when(hostelMapper.toResponse(hostel)).thenAnswer(invocation -> responseFor(hostel));
+        when(hostelMapper.toResponse(hostel, 0L)).thenAnswer(invocation -> responseFor(hostel));
         UpdateHostelStatusRequest request = new UpdateHostelStatusRequest(HostelStatus.INACTIVE);
 
         HostelResponse result = hostelService.updateHostelStatus(OWNER_ID, HOSTEL_ID, request);
@@ -450,7 +465,7 @@ class HostelServiceImplTest {
         inactive.setStatus(HostelStatus.INACTIVE);
         when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(inactive));
         when(hostelRepository.save(inactive)).thenReturn(inactive);
-        when(hostelMapper.toResponse(inactive)).thenAnswer(invocation -> responseFor(inactive));
+        when(hostelMapper.toResponse(inactive, 0L)).thenAnswer(invocation -> responseFor(inactive));
         UpdateHostelStatusRequest request = new UpdateHostelStatusRequest(HostelStatus.ACTIVE);
 
         HostelResponse result = hostelService.updateHostelStatus(OWNER_ID, HOSTEL_ID, request);
@@ -465,7 +480,7 @@ class HostelServiceImplTest {
     void updateHostelStatus_sameStatusDoesNotSave() {
         Hostel hostel = hostel(owner());
         when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
-        when(hostelMapper.toResponse(hostel)).thenAnswer(invocation -> responseFor(hostel));
+        when(hostelMapper.toResponse(hostel, 0L)).thenAnswer(invocation -> responseFor(hostel));
         UpdateHostelStatusRequest request = new UpdateHostelStatusRequest(HostelStatus.ACTIVE);
 
         HostelResponse result = hostelService.updateHostelStatus(OWNER_ID, HOSTEL_ID, request);
@@ -539,6 +554,10 @@ class HostelServiceImplTest {
     }
 
     private HostelResponse responseFor(Hostel hostel) {
+        return responseFor(hostel, 0L);
+    }
+
+    private HostelResponse responseFor(Hostel hostel, long roomCount) {
         return new HostelResponse(
                 hostel.getId(),
                 hostel.getOwner().getId(),
@@ -551,6 +570,7 @@ class HostelServiceImplTest {
                 hostel.getDescription(),
                 hostel.getStatus(),
                 hostel.getCreatedAt(),
-                hostel.getUpdatedAt());
+                hostel.getUpdatedAt(),
+                roomCount);
     }
 }

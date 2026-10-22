@@ -1,6 +1,7 @@
 package rentalhub_be.services.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,6 +27,7 @@ import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
+import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.User;
@@ -220,6 +222,166 @@ class RoomServiceImplTest {
     }
 
     @Test
+    void updateRoom_updatesOwnedRoomFieldsAndTimestamp() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+        UpdateRoomRequest request = new UpdateRoomRequest(
+                " Phòng 202 ",
+                " Phòng mới sửa ",
+                new BigDecimal("2500000"),
+                new BigDecimal("1500000"),
+                new BigDecimal("20.5"));
+        RoomResponse expected = new RoomResponse(
+                ROOM_ID,
+                HOSTEL_ID,
+                "Nhà trọ An",
+                "Phòng 202",
+                "Phòng mới sửa",
+                new BigDecimal("2500000"),
+                new BigDecimal("1500000"),
+                new BigDecimal("20.5"),
+                RoomStatus.AVAILABLE,
+                room.getCreatedAt(),
+                LocalDateTime.now());
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.existsByHostel_IdAndNameAndIdNot(HOSTEL_ID, "Phòng 202", ROOM_ID))
+                .thenReturn(false);
+        when(roomRepository.saveAndFlush(room)).thenReturn(room);
+        when(roomMapper.toResponse(room)).thenReturn(expected);
+
+        RoomResponse result = roomService.updateRoom(OWNER_ID, ROOM_ID, request);
+
+        assertSame(expected, result);
+        assertEquals("Phòng 202", room.getName());
+        assertEquals("Phòng mới sửa", room.getDescription());
+        assertEquals(new BigDecimal("2500000"), room.getPrice());
+        assertEquals(new BigDecimal("1500000"), room.getDeposit());
+        assertEquals(new BigDecimal("20.5"), room.getArea());
+        assertEquals(RoomStatus.AVAILABLE, room.getStatus());
+        assertNotNull(room.getUpdatedAt());
+        verify(roomRepository).existsByHostel_IdAndNameAndIdNot(HOSTEL_ID, "Phòng 202", ROOM_ID);
+        verify(roomRepository).saveAndFlush(room);
+    }
+
+    @Test
+    void updateRoom_clearsOptionalFieldsAndUsesZeroDepositWhenAbsent() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+        UpdateRoomRequest request = new UpdateRoomRequest(
+                "Phòng 202",
+                null,
+                new BigDecimal("2500000"),
+                null,
+                null);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.existsByHostel_IdAndNameAndIdNot(HOSTEL_ID, "Phòng 202", ROOM_ID))
+                .thenReturn(false);
+        when(roomRepository.saveAndFlush(room)).thenReturn(room);
+        when(roomMapper.toResponse(room)).thenReturn(null);
+
+        roomService.updateRoom(OWNER_ID, ROOM_ID, request);
+
+        assertNull(room.getDescription());
+        assertEquals(BigDecimal.ZERO, room.getDeposit());
+        assertNull(room.getArea());
+    }
+
+    @Test
+    void updateRoom_rejectsDuplicateNameInSameHostel() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+        UpdateRoomRequest request = new UpdateRoomRequest(
+                "Phòng 202",
+                null,
+                new BigDecimal("2500000"),
+                null,
+                null);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.existsByHostel_IdAndNameAndIdNot(HOSTEL_ID, "Phòng 202", ROOM_ID))
+                .thenReturn(true);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.updateRoom(OWNER_ID, ROOM_ID, request));
+
+        assertEquals(ErrorCode.ROOM_NAME_EXISTS, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void updateRoom_mapsUniqueConstraintViolationToConflict() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+        UpdateRoomRequest request = new UpdateRoomRequest(
+                "Phòng 202",
+                null,
+                new BigDecimal("2500000"),
+                null,
+                null);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.existsByHostel_IdAndNameAndIdNot(HOSTEL_ID, "Phòng 202", ROOM_ID))
+                .thenReturn(false);
+        when(roomRepository.saveAndFlush(room))
+                .thenThrow(new DataIntegrityViolationException("duplicate name"));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.updateRoom(OWNER_ID, ROOM_ID, request));
+
+        assertEquals(ErrorCode.ROOM_NAME_EXISTS, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void updateRoom_rejectsUnknownRoom() {
+        UpdateRoomRequest request = new UpdateRoomRequest(
+                "Phòng 202",
+                null,
+                new BigDecimal("2500000"),
+                null,
+                null);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.updateRoom(OWNER_ID, ROOM_ID, request));
+
+        assertEquals(ErrorCode.ROOM_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void updateRoom_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+        Room room = room(hostel(otherOwner));
+        UpdateRoomRequest request = new UpdateRoomRequest(
+                "Phòng 202",
+                null,
+                new BigDecimal("2500000"),
+                null,
+                null);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.updateRoom(OWNER_ID, ROOM_ID, request));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(roomRepository, never()).existsByHostel_IdAndNameAndIdNot(any(), any(), any());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
     void getMyRoom_returnsOwnedRoom() {
         Hostel hostel = hostel(owner());
         Room room = room(hostel);
@@ -269,7 +431,7 @@ class RoomServiceImplTest {
         RoomResponse expected = roomResponse();
 
         when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
-        when(roomRepository.findByHostel_IdOrderByCreatedAtDescIdDesc(HOSTEL_ID))
+        when(roomRepository.findByHostel_IdOrderByCreatedAtAscIdAsc(HOSTEL_ID))
                 .thenReturn(List.of(room));
         when(roomMapper.toResponse(room)).thenReturn(expected);
 
@@ -283,7 +445,7 @@ class RoomServiceImplTest {
         Hostel hostel = hostel(owner());
 
         when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
-        when(roomRepository.findByHostel_IdOrderByCreatedAtDescIdDesc(HOSTEL_ID))
+        when(roomRepository.findByHostel_IdOrderByCreatedAtAscIdAsc(HOSTEL_ID))
                 .thenReturn(List.of());
 
         List<RoomResponse> result = roomService.getMyHostelRooms(OWNER_ID, HOSTEL_ID);

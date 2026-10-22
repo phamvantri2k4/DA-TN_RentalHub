@@ -1,6 +1,9 @@
 package rentalhub_be.services.impl;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -15,6 +18,7 @@ import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.hostels.CreateHostelRequest;
 import rentalhub_be.dto.hostels.HostelResponse;
+import rentalhub_be.dto.hostels.HostelRoomCount;
 import rentalhub_be.dto.hostels.UpdateHostelLocationRequest;
 import rentalhub_be.dto.hostels.UpdateHostelRequest;
 import rentalhub_be.dto.hostels.UpdateHostelStatusRequest;
@@ -22,6 +26,7 @@ import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.HostelMapper;
 import rentalhub_be.repository.HostelRepository;
+import rentalhub_be.repository.RoomRepository;
 import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.HostelService;
 
@@ -35,12 +40,14 @@ public class HostelServiceImpl implements HostelService {
 
     private final HostelRepository hostelRepository;
     private final UserRepository userRepository;
+    private final RoomRepository roomRepository;
     private final HostelMapper hostelMapper;
 
     public HostelServiceImpl(HostelRepository hostelRepository, UserRepository userRepository,
-            HostelMapper hostelMapper) {
+            RoomRepository roomRepository, HostelMapper hostelMapper) {
         this.hostelRepository = hostelRepository;
         this.userRepository = userRepository;
+        this.roomRepository = roomRepository;
         this.hostelMapper = hostelMapper;
     }
 
@@ -62,7 +69,7 @@ public class HostelServiceImpl implements HostelService {
         hostel.setDescription(request.description());
         hostel.setStatus(HostelStatus.ACTIVE);
 
-        return hostelMapper.toResponse(hostelRepository.save(hostel));
+        return toResponse(hostelRepository.save(hostel));
     }
 
     @Override
@@ -82,7 +89,7 @@ public class HostelServiceImpl implements HostelService {
         applyAddressIfPresent(hostel, request);
         hostel.setUpdatedAt(LocalDateTime.now());
 
-        return hostelMapper.toResponse(hostelRepository.save(hostel));
+        return toResponse(hostelRepository.save(hostel));
     }
 
     /** Địa chỉ đi kèm vị trí đã xác nhận trên bản đồ; null nghĩa là giữ nguyên địa chỉ cũ. */
@@ -103,6 +110,20 @@ public class HostelServiceImpl implements HostelService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    private HostelResponse toResponse(Hostel hostel) {
+        return hostelMapper.toResponse(hostel, roomRepository.countByHostel_Id(hostel.getId()));
+    }
+
+    private Map<Long, Long> roomCountsByHostelId(List<Hostel> hostels) {
+        if (hostels.isEmpty()) {
+            return Map.of();
+        }
+
+        List<Long> hostelIds = hostels.stream().map(Hostel::getId).toList();
+        return roomRepository.countGroupedByHostelIds(hostelIds).stream()
+                .collect(Collectors.toMap(HostelRoomCount::hostelId, HostelRoomCount::roomCount));
+    }
+
     @Override
     @Transactional(readOnly = true)
     public PageResponse<HostelResponse> getMyHostels(Long ownerId, String keyword, Pageable pageable) {
@@ -116,7 +137,9 @@ public class HostelServiceImpl implements HostelService {
                 ? hostelRepository.findByOwner_Id(ownerId, pageRequest)
                 : hostelRepository.searchByOwner(ownerId, normalizedKeyword, pageRequest);
 
-        return PageResponse.of(hostels.map(hostelMapper::toResponse));
+        Map<Long, Long> roomCounts = roomCountsByHostelId(hostels.getContent());
+        return PageResponse.of(hostels.map(hostel -> hostelMapper.toResponse(
+                hostel, roomCounts.getOrDefault(hostel.getId(), 0L))));
     }
 
     @Override
@@ -131,7 +154,7 @@ public class HostelServiceImpl implements HostelService {
                     "Bạn không có quyền xem nhà trọ này.", HttpStatus.FORBIDDEN);
         }
 
-        return hostelMapper.toResponse(hostel);
+        return toResponse(hostel);
     }
 
     @Override
@@ -154,7 +177,7 @@ public class HostelServiceImpl implements HostelService {
         hostel.setLongitude(request.longitude());
         hostel.setDescription(request.description());
         hostel.setUpdatedAt(LocalDateTime.now());
-        return hostelMapper.toResponse(hostelRepository.save(hostel));
+        return toResponse(hostelRepository.save(hostel));
     }
 
     @Override
@@ -178,10 +201,10 @@ public class HostelServiceImpl implements HostelService {
         if (!status.equals(hostel.getStatus())) {
             hostel.setStatus(status);
             hostel.setUpdatedAt(LocalDateTime.now());
-            return hostelMapper.toResponse(hostelRepository.save(hostel));
+            return toResponse(hostelRepository.save(hostel));
         }
 
-        return hostelMapper.toResponse(hostel);
+        return toResponse(hostel);
     }
 
     @Override

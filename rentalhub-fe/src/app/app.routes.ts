@@ -75,6 +75,12 @@ export const routes: Routes = [
         title: 'RentalHub — Tạo phòng'
       },
       {
+        path: 'owner/hostels/:hostelId/rooms/:roomId/edit',
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./owner/room-edit/room-edit').then((m) => m.OwnerRoomEditComponent),
+        title: 'RentalHub — Chỉnh sửa phòng'
+      },
+      {
         path: 'owner/hostels/:hostelId/rooms/:roomId',
         canActivate: [ownerGuard],
         loadComponent: () => import('./owner/room-detail/room-detail').then((m) => m.OwnerRoomDetailComponent),

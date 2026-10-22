@@ -15,5 +15,6 @@ public record HostelResponse(
         String description,
         String status,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt,
+        long roomCount) {
 }
