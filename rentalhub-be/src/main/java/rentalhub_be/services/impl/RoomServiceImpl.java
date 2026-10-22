@@ -1,5 +1,6 @@
 package rentalhub_be.services.impl;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
+import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Room;
 import rentalhub_be.mapper.RoomMapper;
@@ -60,19 +62,36 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public RoomResponse getMyRoom(Long ownerId, Long roomId) {
-        Room room = roomRepository.findById(roomId)
-                .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND,
-                        "Không tìm thấy phòng.", HttpStatus.NOT_FOUND));
+    @Transactional
+    public RoomResponse updateRoom(Long ownerId, Long roomId, UpdateRoomRequest request) {
+        Room room = getOwnedRoom(ownerId, roomId, "Bạn không có quyền cập nhật phòng này.");
 
-        Hostel hostel = room.getHostel();
-        if (hostel == null || hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
-            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
-                    "Bạn không có quyền xem phòng này.", HttpStatus.FORBIDDEN);
+        if (roomRepository.existsByHostel_IdAndNameAndIdNot(
+                room.getHostel().getId(), request.name(), roomId)) {
+            throw new AppException(ErrorCode.ROOM_NAME_EXISTS,
+                    "Tên phòng đã tồn tại trong nhà trọ này.", HttpStatus.CONFLICT);
         }
 
-        return roomMapper.toResponse(room);
+        room.setName(request.name());
+        room.setDescription(request.description());
+        room.setPrice(request.price());
+        room.setDeposit(request.deposit());
+        room.setArea(request.area());
+        room.setUpdatedAt(LocalDateTime.now());
+
+        try {
+            return roomMapper.toResponse(roomRepository.saveAndFlush(room));
+        } catch (DataIntegrityViolationException exception) {
+            throw new AppException(ErrorCode.ROOM_NAME_EXISTS,
+                    "Tên phòng đã tồn tại trong nhà trọ này.", HttpStatus.CONFLICT);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RoomResponse getMyRoom(Long ownerId, Long roomId) {
+        return roomMapper.toResponse(
+                getOwnedRoom(ownerId, roomId, "Bạn không có quyền xem phòng này."));
     }
 
     @Override
@@ -80,9 +99,22 @@ public class RoomServiceImpl implements RoomService {
     public List<RoomResponse> getMyHostelRooms(Long ownerId, Long hostelId) {
         getOwnedHostel(ownerId, hostelId, "Bạn không có quyền xem phòng của nhà trọ này.");
 
-        return roomRepository.findByHostel_IdOrderByCreatedAtDescIdDesc(hostelId).stream()
+        return roomRepository.findByHostel_IdOrderByCreatedAtAscIdAsc(hostelId).stream()
                 .map(roomMapper::toResponse)
                 .toList();
+    }
+
+    private Room getOwnedRoom(Long ownerId, Long roomId, String forbiddenMessage) {
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND,
+                        "Không tìm thấy phòng.", HttpStatus.NOT_FOUND));
+
+        Hostel hostel = room.getHostel();
+        if (hostel == null || hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN, forbiddenMessage, HttpStatus.FORBIDDEN);
+        }
+
+        return room;
     }
 
     private Hostel getOwnedHostel(Long ownerId, Long hostelId, String forbiddenMessage) {

@@ -150,6 +150,20 @@
   white-space: nowrap;
 }
 
+.meta-item svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: #98a2b3;
+}
+
+.meta-divider {
+  color: #d0d7de;
+  font-size: 10px;
+  line-height: 1;
+  user-select: none;
+}
+
 .card-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

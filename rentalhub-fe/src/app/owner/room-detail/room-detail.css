@@ -219,6 +219,14 @@
   white-space: nowrap;
 }
 
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+}
+
 .room-status-chip.room-status-chip--lg {
   flex: none;
   min-height: 30px;
@@ -230,6 +238,38 @@
 .room-status-chip--lg .chip-dot {
   width: 7px;
   height: 7px;
+}
+
+.edit-room-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  margin-top: 2px;
+  padding: 0 11px;
+  border: 1px solid #cfe3da;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--rh-primary);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.edit-room-btn:hover {
+  border-color: #a9cfc1;
+  background: #f2f9f6;
+  color: var(--rh-primary-dark);
+}
+
+.edit-room-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 
 /* ---------- Quick facts ---------- */
@@ -511,8 +551,12 @@
     font-size: 21px;
   }
 
-  .room-status-chip.room-status-chip--lg {
+  .hero-actions {
     margin-left: 47px;
+  }
+
+  .room-status-chip.room-status-chip--lg {
+    margin-left: 0;
   }
 
   .state-card {

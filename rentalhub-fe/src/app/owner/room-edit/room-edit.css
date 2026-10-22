@@ -1,0 +1,46 @@
+/* Form styles are shared with the create-room page. */
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.state-actions .btn-primary,
+.state-actions .btn-outline {
+  width: auto;
+  height: 42px;
+  margin: 0;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 11px;
+  font-size: 13.5px;
+}
+
+.status-dot--rented {
+  background: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.13);
+}
+
+.status-dot--unavailable {
+  background: #b91c1c;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.13);
+}
+
+@media (max-width: 560px) {
+  .state-actions {
+    flex-direction: column;
+    width: 100%;
+    max-width: 260px;
+  }
+
+  .state-actions .btn-primary,
+  .state-actions .btn-outline {
+    width: 100%;
+  }
+}

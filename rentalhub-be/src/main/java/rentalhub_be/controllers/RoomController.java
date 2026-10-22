@@ -9,6 +9,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -17,6 +18,7 @@ import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
+import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.services.RoomService;
 
 @RestController
@@ -38,6 +40,17 @@ public class RoomController {
         RoomResponse result = roomService.createRoom(principal.userId(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(SuccessResponse.created("Tạo phòng thành công", result));
+    }
+
+    @PutMapping("/{roomId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RoomResponse>> updateRoom(
+            Authentication authentication,
+            @PathVariable Long roomId,
+            @Valid @RequestBody UpdateRoomRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RoomResponse result = roomService.updateRoom(principal.userId(), roomId, request);
+        return ResponseEntity.ok(SuccessResponse.ok("Cập nhật thông tin phòng thành công", result));
     }
 
     @GetMapping("/{roomId}")
