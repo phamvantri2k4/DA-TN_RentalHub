@@ -1,0 +1,212 @@
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
+
+import { ApiError } from '../../models/auth.model';
+import { Room } from '../../models/room.model';
+import { HttpService } from '../../services/http-service';
+import { formatDate, formatDateTime } from '../../utils/display/date-format';
+import {
+  formatRoomArea,
+  formatRoomPrice,
+  roomStatusClass,
+  roomStatusLabel,
+} from '../../utils/display/room-display';
+import { describeLoadError } from '../../utils/http/api-error';
+
+@Component({
+  selector: 'app-owner-room-detail',
+  imports: [RouterLink],
+  templateUrl: './room-detail.html',
+  styleUrl: './room-detail.css',
+})
+export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
+  room: Room | null = null;
+  hostelId: number | null = null;
+  roomId: number | null = null;
+
+  loading = true;
+  errorMessage = '';
+  private errorCode = '';
+
+  private readonly destroy$ = new Subject<void>();
+  private requestSeq = 0;
+
+  constructor(
+    private route: ActivatedRoute,
+    private http: HttpService,
+    private cdr: ChangeDetectorRef,
+  ) {}
+
+  ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      const hostelId = parsePositiveId(params.get('hostelId'));
+      const roomId = parsePositiveId(params.get('roomId'));
+
+      this.hostelId = hostelId;
+      this.roomId = roomId;
+      this.room = null;
+      this.errorCode = '';
+
+      if (hostelId === null) {
+        this.requestSeq++;
+        this.loading = false;
+        this.errorMessage = 'Mã nhà trọ không hợp lệ.';
+        this.errorCode = 'INVALID_ROUTE';
+        this.cdr.markForCheck();
+        return;
+      }
+
+      if (roomId === null) {
+        this.requestSeq++;
+        this.loading = false;
+        this.errorMessage = 'Mã phòng không hợp lệ.';
+        this.errorCode = 'INVALID_ROUTE';
+        this.cdr.markForCheck();
+        return;
+      }
+
+      this.loadRoom(hostelId, roomId);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.requestSeq++;
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  retry(): void {
+    if (this.hostelId === null || this.roomId === null || this.loading) return;
+    this.loadRoom(this.hostelId, this.roomId);
+  }
+
+  get canRetry(): boolean {
+    return (
+      this.hostelId !== null &&
+      this.roomId !== null &&
+      this.errorCode !== 'ROOM_NOT_FOUND' &&
+      this.errorCode !== 'AUTH_FORBIDDEN' &&
+      this.errorCode !== 'INVALID_ROUTE'
+    );
+  }
+
+  get errorTitle(): string {
+    switch (this.errorCode) {
+      case 'ROOM_NOT_FOUND':
+        return 'Không tìm thấy phòng';
+      case 'AUTH_FORBIDDEN':
+        return 'Không có quyền xem phòng';
+      default:
+        return 'Không thể xem phòng';
+    }
+  }
+
+  get backLink(): string {
+    const hostelId = this.hostelId ?? this.room?.hostelId;
+    return hostelId ? `/owner/hostels/${hostelId}` : '/owner/hostels';
+  }
+
+  get backLabel(): string {
+    return this.hostelId !== null ? 'Về chi tiết nhà trọ' : 'Về danh sách nhà trọ';
+  }
+
+  hostelLink(hostelId: number): string {
+    return `/owner/hostels/${hostelId}`;
+  }
+
+  roomPrice(room: Room): string {
+    return formatRoomPrice(room.price);
+  }
+
+  roomDeposit(room: Room): string {
+    return formatRoomPrice(room.deposit);
+  }
+
+  roomArea(room: Room): string {
+    return formatRoomArea(room.area);
+  }
+
+  roomStatusText(status: Room['status']): string {
+    return roomStatusLabel(status);
+  }
+
+  roomStatusTone(status: Room['status']): string {
+    return roomStatusClass(status);
+  }
+
+  roomCreatedAt(room: Room): string {
+    return formatDate(room.createdAt) || 'Chưa cập nhật';
+  }
+
+  roomUpdatedAt(room: Room): string {
+    return formatDateTime(room.updatedAt) || 'Chưa cập nhật';
+  }
+
+  description(room: Room): string {
+    return room.description?.trim() || 'Phòng chưa có mô tả.';
+  }
+
+  private loadRoom(hostelId: number, roomId: number): void {
+    const requestSeq = ++this.requestSeq;
+    this.loading = true;
+    this.errorMessage = '';
+    this.errorCode = '';
+    this.room = null;
+
+    this.http.roomDetail(roomId).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.loading = false;
+
+        if (!res.data) {
+          this.errorMessage = 'Máy chủ không trả về thông tin phòng. Vui lòng thử lại.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        if (res.data.hostelId !== hostelId) {
+          this.errorCode = 'ROOM_NOT_FOUND';
+          this.errorMessage =
+            'Phòng không thuộc nhà trọ đang mở. Vui lòng quay lại danh sách phòng.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.room = res.data;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.loading = false;
+        this.room = null;
+        this.errorMessage = this.describeRoomError(err);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private describeRoomError(error: HttpErrorResponse): string {
+    const body = error.error as ApiError | undefined;
+    this.errorCode = body?.errorCode ?? '';
+
+    switch (body?.errorCode) {
+      case 'ROOM_NOT_FOUND':
+        return body?.message ?? 'Phòng không còn tồn tại. Vui lòng quay lại danh sách phòng.';
+      case 'AUTH_FORBIDDEN':
+        return body?.message ?? 'Bạn không có quyền xem phòng này.';
+      default:
+        return describeLoadError(error, 'Không thể tải thông tin phòng. Vui lòng thử lại.');
+    }
+  }
+}
+
+function parsePositiveId(value: string | null): number | null {
+  if (!value || !/^[1-9]\d*$/.test(value)) return null;
+
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
