@@ -1,12 +1,5 @@
 <div class="hostel-page">
   <main class="content">
-    <a class="back-link" routerLink="/owner/hostels">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m15 18-6-6 6-6" />
-      </svg>
-      <span>Nhà trọ của tôi</span>
-    </a>
-
     @if (loading) {
     <section class="card state-card" aria-live="polite">
       <span class="spinner spinner-dark" aria-hidden="true"></span>
@@ -38,31 +31,52 @@
     </section>
     } @else if (hostel; as h) {
     <header class="card detail-head">
-      <div class="detail-head-main">
-        <span class="detail-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 21h18" />
-            <path d="M5 21V7l8-4v18" />
-            <path d="M19 21V11l-6-4" />
-            <path d="M9 9h.01" />
-            <path d="M9 13h.01" />
-            <path d="M9 17h.01" />
-          </svg>
-        </span>
-
-        <div class="detail-head-copy">
-          <span class="eyebrow">Nhà trọ</span>
-          <h1 class="page-title">{{ h.name }}</h1>
-          <p class="detail-address">
+      <div class="detail-head-top">
+        <div class="detail-identity">
+          <a class="back-btn detail-back" routerLink="/owner/hostels" aria-label="Quay lại danh sách nhà trọ" title="Quay lại danh sách nhà trọ">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-              <circle cx="12" cy="10" r="3" />
+              <path d="m12 19-7-7 7-7" />
+              <path d="M19 12H5" />
             </svg>
-            <span>{{ fullAddress(h) }}</span>
-          </p>
+          </a>
 
+          <span class="detail-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l8-4v18" />
+              <path d="M19 21V11l-6-4" />
+              <path d="M9 9h.01" />
+              <path d="M9 13h.01" />
+              <path d="M9 17h.01" />
+            </svg>
+          </span>
+
+          <div class="detail-head-copy">
+            <span class="eyebrow">Nhà trọ</span>
+            <h1 class="page-title">{{ h.name }}</h1>
+            <p class="detail-address">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>{{ fullAddress(h) }}</span>
+            </p>
+          </div>
+        </div>
+
+        <a class="btn-primary btn-create-room" [routerLink]="['/owner/hostels', h.id, 'rooms', 'create']">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg>
+          <span>Tạo phòng</span>
+        </a>
+      </div>
+
+      <div class="detail-meta">
+        <div class="meta-group meta-group-status">
+          <span class="meta-label">Trạng thái</span>
           <div class="detail-status">
-            <span class="status-label">Trạng thái</span>
             <span [class]="'status-chip ' + statusClass(h.status)">
               <span class="chip-dot" aria-hidden="true"></span>
               {{ statusLabel(h.status) }}
@@ -93,93 +107,165 @@
             </button>
           </div>
         </div>
-      </div>
 
-      <div class="detail-head-actions">
-        <a class="btn-primary btn-create-room" [routerLink]="['/owner/hostels', h.id, 'rooms', 'create']">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 5v14" />
-            <path d="M5 12h14" />
-          </svg>
-          <span>Tạo phòng</span>
-        </a>
+        <div class="meta-group meta-group-dates">
+          <span class="meta-label meta-created-label">Ngày tạo</span>
+          <span class="meta-value meta-created-value">{{ createdAt(h) }}</span>
+
+          <span class="meta-label meta-updated-label">Cập nhật</span>
+          <span class="meta-value meta-updated-value">{{ updatedAt(h) }}</span>
+        </div>
+
+        <div class="meta-group meta-group-description">
+          <span class="meta-label">Mô tả</span>
+          <p class="meta-value detail-description" [title]="description(h)">{{ description(h) }}</p>
+        </div>
       </div>
     </header>
 
-    <div class="detail-layout" [class.detail-layout-single]="!hasCoordinates(h)">
-      <section class="card info-card" aria-labelledby="hostel-info-title">
-        <header class="card-head">
+    <div class="hostel-workspace">
+      <section class="card rooms-card" aria-labelledby="hostel-rooms-title">
+        <header class="card-head rooms-head">
           <span class="card-head-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <path d="M14 2v6h6" />
-              <path d="M16 13H8" />
-              <path d="M16 17H8" />
-              <path d="M10 9H8" />
+              <path d="M3 21h18" />
+              <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+              <path d="M10 12h.01" />
             </svg>
           </span>
           <div>
-            <h2 id="hostel-info-title">Thông tin nhà trọ</h2>
-            <p>Thông tin cơ bản và địa chỉ đang lưu.</p>
+            <h2 id="hostel-rooms-title">Danh sách phòng</h2>
+            <p>Các phòng đang có trong nhà trọ này.</p>
           </div>
+          @if (!roomsLoading && !roomsError) {
+          <span class="rooms-count">{{ rooms.length }} phòng</span>
+          }
         </header>
 
-        <dl class="info-list">
-          <div class="info-row">
-            <dt>Địa chỉ</dt>
-            <dd>{{ h.address }}</dd>
-          </div>
-          <div class="info-row">
-            <dt>Phường/Xã</dt>
-            <dd>{{ h.ward || 'Chưa cập nhật' }}</dd>
-          </div>
-          <div class="info-row">
-            <dt>Tỉnh/Thành phố</dt>
-            <dd>{{ h.province }}</dd>
-          </div>
-          <div class="info-row">
-            <dt>Ngày tạo</dt>
-            <dd>{{ createdAt(h) }}</dd>
-          </div>
-          <div class="info-row">
-            <dt>Cập nhật lần cuối</dt>
-            <dd>{{ updatedAt(h) }}</dd>
-          </div>
-        </dl>
-
-        <div class="description-block">
-          <h3>Mô tả</h3>
-          <p>{{ description(h) }}</p>
+        @if (roomsLoading) {
+        <div class="rooms-state" aria-live="polite">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          <p>Đang tải danh sách phòng...</p>
         </div>
-      </section>
-
-      @if (hasCoordinates(h)) {
-      <section class="card map-card" aria-labelledby="hostel-map-title">
-        <header class="card-head">
-          <span class="card-head-icon" aria-hidden="true">
+        } @else if (roomsError) {
+        <div class="rooms-state rooms-state-error">
+          <p>{{ roomsError }}</p>
+          <button type="button" class="btn-outline" (click)="retryRooms()">Thử lại</button>
+        </div>
+        } @else if (rooms.length === 0) {
+        <div class="rooms-empty">
+          <span class="rooms-empty-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-              <circle cx="12" cy="10" r="3" />
+              <path d="M3 21h18" />
+              <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+              <path d="M10 12h.01" />
             </svg>
           </span>
           <div>
-            <h2 id="hostel-map-title">Vị trí nhà trọ</h2>
-            <p>Vị trí đã ghim khi tạo hoặc cập nhật nhà trọ.</p>
+            <h3>Chưa có phòng nào</h3>
+            <p>Nhấn “Tạo phòng” phía trên để thêm phòng đầu tiên cho nhà trọ.</p>
           </div>
-        </header>
+        </div>
+        } @else {
+        <div class="rooms-list" role="list" tabindex="0" aria-label="Danh sách phòng">
+          @for (room of rooms; track room.id) {
+          <article class="room-card" role="listitem">
+            <div class="room-card-top">
+              <span class="room-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 21h18" />
+                  <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+                  <path d="M10 12h.01" />
+                </svg>
+              </span>
 
-        <app-hostel-minimap
-          [latitude]="h.latitude"
-          [longitude]="h.longitude"
-          [hostelName]="h.name"
-        ></app-hostel-minimap>
+              <span [class]="'room-status-chip ' + roomStatusTone(room.status)">
+                <span class="chip-dot" aria-hidden="true"></span>
+                {{ roomStatusText(room.status) }}
+              </span>
+            </div>
 
-        <p class="coordinate-text">
-          <span>Toạ độ:</span>
-          {{ coordinateText(h) }}
-        </p>
+            <h3 class="room-name">{{ room.name }}</h3>
+
+            <p class="room-price">
+              {{ roomPrice(room) }}<small>/tháng</small>
+            </p>
+
+            <div class="room-card-meta">
+              <div class="room-fact">
+                <span class="room-fact-label">Diện tích</span>
+                <span class="room-fact-value">{{ roomArea(room) }}</span>
+              </div>
+              <div class="room-fact">
+                <span class="room-fact-label">Tiền cọc</span>
+                <span class="room-fact-value">{{ roomDeposit(room) }}</span>
+              </div>
+              <div class="room-fact">
+                <span class="room-fact-label">Cập nhật</span>
+                <span class="room-fact-value">{{ roomUpdatedAt(room) }}</span>
+              </div>
+            </div>
+          </article>
+          }
+        </div>
+        }
       </section>
-      }
+
+      <div class="hostel-side">
+        @if (hasCoordinates(h)) {
+        <section class="card map-card" aria-labelledby="hostel-map-title">
+          <header class="card-head">
+            <span class="card-head-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="hostel-map-title">Vị trí nhà trọ</h2>
+              <p>Vị trí đã ghim khi tạo hoặc cập nhật nhà trọ.</p>
+            </div>
+          </header>
+
+          <app-hostel-minimap
+            [latitude]="h.latitude"
+            [longitude]="h.longitude"
+            [hostelName]="h.name"
+            [fillHeight]="true"
+          ></app-hostel-minimap>
+
+          <p class="coordinate-text">
+            <span>Toạ độ:</span>
+            {{ coordinateText(h) }}
+          </p>
+        </section>
+        } @else {
+        <section class="card map-card" aria-labelledby="hostel-map-title">
+          <header class="card-head">
+            <span class="card-head-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="hostel-map-title">Vị trí nhà trọ</h2>
+              <p>Vị trí đã ghim khi tạo hoặc cập nhật nhà trọ.</p>
+            </div>
+          </header>
+
+          <div class="map-empty">
+            <span class="map-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </span>
+            <p>Nhà trọ chưa có toạ độ để hiển thị trên bản đồ.</p>
+          </div>
+        </section>
+        }
+      </div>
     </div>
     }
   </main>

@@ -1,13 +1,17 @@
 package rentalhub_be.controllers;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
@@ -34,5 +38,25 @@ public class RoomController {
         RoomResponse result = roomService.createRoom(principal.userId(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(SuccessResponse.created("Tạo phòng thành công", result));
+    }
+
+    @GetMapping("/{roomId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RoomResponse>> getMyRoom(
+            Authentication authentication,
+            @PathVariable Long roomId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RoomResponse result = roomService.getMyRoom(principal.userId(), roomId);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy thông tin phòng thành công", result));
+    }
+
+    @GetMapping
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<List<RoomResponse>>> getMyHostelRooms(
+            Authentication authentication,
+            @RequestParam Long hostelId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        List<RoomResponse> result = roomService.getMyHostelRooms(principal.userId(), hostelId);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách phòng thành công", result));
     }
 }

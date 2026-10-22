@@ -278,6 +278,20 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  hostelRooms(hostelId: number): Observable<ApiSuccess<Room[]>> {
+    return this.http
+      .get<ApiSuccess<Room[]>>(`${this.API_BASE}/rooms`, {
+        params: new HttpParams().set('hostelId', hostelId)
+      })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  roomDetail(roomId: number): Observable<ApiSuccess<Room>> {
+    return this.http
+      .get<ApiSuccess<Room>>(`${this.API_BASE}/rooms/${roomId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   getUserDetail(accountId: number): Observable<ApiSuccess<UserProfileDetail>> {
     return this.http
       .get<ApiSuccess<UserProfileDetail>>(`${this.API_BASE}/users/${accountId}`)

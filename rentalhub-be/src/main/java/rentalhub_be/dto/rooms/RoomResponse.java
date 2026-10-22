@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 public record RoomResponse(
         Long id,
         Long hostelId,
+        String hostelName,
         String name,
         String description,
         BigDecimal price,

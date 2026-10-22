@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,7 @@ class RoomServiceImplTest {
         RoomResponse expected = new RoomResponse(
                 ROOM_ID,
                 HOSTEL_ID,
+                "Nhà trọ An",
                 "Phòng 101",
                 "Phòng thoáng mát",
                 new BigDecimal("2000000"),
@@ -215,6 +217,135 @@ class RoomServiceImplTest {
         assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
         verify(roomRepository, never()).saveAndFlush(any(Room.class));
         verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void getMyRoom_returnsOwnedRoom() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+        RoomResponse expected = roomResponse();
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomMapper.toResponse(room)).thenReturn(expected);
+
+        RoomResponse result = roomService.getMyRoom(OWNER_ID, ROOM_ID);
+
+        assertSame(expected, result);
+        verify(roomMapper).toResponse(room);
+    }
+
+    @Test
+    void getMyRoom_rejectsUnknownRoom() {
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.getMyRoom(OWNER_ID, ROOM_ID));
+
+        assertEquals(ErrorCode.ROOM_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void getMyRoom_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+        Room room = room(hostel(otherOwner));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.getMyRoom(OWNER_ID, ROOM_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void getMyHostelRooms_returnsRoomsForOwnedHostel() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+        RoomResponse expected = roomResponse();
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(roomRepository.findByHostel_IdOrderByCreatedAtDescIdDesc(HOSTEL_ID))
+                .thenReturn(List.of(room));
+        when(roomMapper.toResponse(room)).thenReturn(expected);
+
+        List<RoomResponse> result = roomService.getMyHostelRooms(OWNER_ID, HOSTEL_ID);
+
+        assertEquals(List.of(expected), result);
+    }
+
+    @Test
+    void getMyHostelRooms_returnsEmptyListWhenHostelHasNoRooms() {
+        Hostel hostel = hostel(owner());
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(roomRepository.findByHostel_IdOrderByCreatedAtDescIdDesc(HOSTEL_ID))
+                .thenReturn(List.of());
+
+        List<RoomResponse> result = roomService.getMyHostelRooms(OWNER_ID, HOSTEL_ID);
+
+        assertEquals(List.of(), result);
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void getMyHostelRooms_rejectsUnknownHostel() {
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.getMyHostelRooms(OWNER_ID, HOSTEL_ID));
+
+        assertEquals(ErrorCode.HOSTEL_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(roomRepository, roomMapper);
+    }
+
+    @Test
+    void getMyHostelRooms_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel(otherOwner)));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.getMyHostelRooms(OWNER_ID, HOSTEL_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verifyNoInteractions(roomRepository, roomMapper);
+    }
+
+    private Room room(Hostel hostel) {
+        Room room = new Room();
+        room.setId(ROOM_ID);
+        room.setHostel(hostel);
+        room.setName("Phòng 101");
+        room.setDescription("Phòng thoáng mát");
+        room.setPrice(new BigDecimal("2000000"));
+        room.setDeposit(new BigDecimal("1000000"));
+        room.setArea(new BigDecimal("18.5"));
+        room.setStatus(RoomStatus.AVAILABLE);
+        room.setCreatedAt(LocalDateTime.now());
+        return room;
+    }
+
+    private RoomResponse roomResponse() {
+        return new RoomResponse(
+                ROOM_ID,
+                HOSTEL_ID,
+                "Nhà trọ An",
+                "Phòng 101",
+                "Phòng thoáng mát",
+                new BigDecimal("2000000"),
+                new BigDecimal("1000000"),
+                new BigDecimal("18.5"),
+                RoomStatus.AVAILABLE,
+                LocalDateTime.now(),
+                null);
     }
 
     private User owner() {

@@ -12,6 +12,7 @@ export interface CreateRoomRequest {
 export interface Room {
   id: number;
   hostelId: number;
+  hostelName: string;
   name: string;
   description: string | null;
   price: number;

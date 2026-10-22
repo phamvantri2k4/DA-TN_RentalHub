@@ -75,6 +75,10 @@ export const routes: Routes = [
         title: 'RentalHub — Tạo phòng'
       },
       {
+        path: 'owner/hostels/:hostelId/rooms/:roomId',
+        redirectTo: (route) => `/owner/hostels/${route.params['hostelId']}`
+      },
+      {
         path: 'owner/hostels/:hostelId',
         canActivate: [ownerGuard],
         loadComponent: () => import('./owner/hostel-detail/hostel-detail').then((m) => m.OwnerHostelDetailComponent),

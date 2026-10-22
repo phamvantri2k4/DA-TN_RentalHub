@@ -17,6 +17,19 @@
   isolation: isolate;
 }
 
+.minimap.minimap-fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.minimap.minimap-fill .minimap-canvas-wrap {
+  flex: 1;
+  min-height: 220px;
+  height: auto;
+}
+
 .minimap-canvas {
   width: 100%;
   height: 100%;
@@ -170,6 +183,10 @@
 @media (max-width: 520px) {
   .minimap-canvas-wrap {
     height: 150px;
+  }
+
+  .minimap.minimap-fill .minimap-canvas-wrap {
+    min-height: 150px;
   }
 
   .minimap-bar {
