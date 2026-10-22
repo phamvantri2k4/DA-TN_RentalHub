@@ -167,47 +167,56 @@
           </div>
         </div>
         } @else {
-        <div class="rooms-list" role="list" tabindex="0" aria-label="Danh sách phòng">
+        <ul class="rooms-list" tabindex="0" aria-label="Danh sách phòng">
           @for (room of rooms; track room.id) {
-          <article class="room-card" role="listitem">
-            <div class="room-card-top">
-              <span class="room-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 21h18" />
-                  <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
-                  <path d="M10 12h.01" />
+          <li class="room-list-item">
+            <a class="room-card" [routerLink]="['/owner/hostels', h.id, 'rooms', room.id]">
+              <div class="room-card-top">
+                <span class="room-mark" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18" />
+                    <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+                    <path d="M10 12h.01" />
+                  </svg>
+                </span>
+
+                <span [class]="'room-status-chip ' + roomStatusTone(room.status)">
+                  <span class="chip-dot" aria-hidden="true"></span>
+                  {{ roomStatusText(room.status) }}
+                </span>
+              </div>
+
+              <h3 class="room-name">{{ room.name }}</h3>
+
+              <p class="room-price">
+                {{ roomPrice(room) }}<small>/tháng</small>
+              </p>
+
+              <div class="room-card-meta">
+                <div class="room-fact">
+                  <span class="room-fact-label">Diện tích</span>
+                  <span class="room-fact-value">{{ roomArea(room) }}</span>
+                </div>
+                <div class="room-fact">
+                  <span class="room-fact-label">Tiền cọc</span>
+                  <span class="room-fact-value">{{ roomDeposit(room) }}</span>
+                </div>
+                <div class="room-fact">
+                  <span class="room-fact-label">Cập nhật</span>
+                  <span class="room-fact-value">{{ roomUpdatedAt(room) }}</span>
+                </div>
+              </div>
+
+              <span class="room-detail-hint">
+                <span>Xem chi tiết</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
                 </svg>
               </span>
-
-              <span [class]="'room-status-chip ' + roomStatusTone(room.status)">
-                <span class="chip-dot" aria-hidden="true"></span>
-                {{ roomStatusText(room.status) }}
-              </span>
-            </div>
-
-            <h3 class="room-name">{{ room.name }}</h3>
-
-            <p class="room-price">
-              {{ roomPrice(room) }}<small>/tháng</small>
-            </p>
-
-            <div class="room-card-meta">
-              <div class="room-fact">
-                <span class="room-fact-label">Diện tích</span>
-                <span class="room-fact-value">{{ roomArea(room) }}</span>
-              </div>
-              <div class="room-fact">
-                <span class="room-fact-label">Tiền cọc</span>
-                <span class="room-fact-value">{{ roomDeposit(room) }}</span>
-              </div>
-              <div class="room-fact">
-                <span class="room-fact-label">Cập nhật</span>
-                <span class="room-fact-value">{{ roomUpdatedAt(room) }}</span>
-              </div>
-            </div>
-          </article>
+            </a>
+          </li>
           }
-        </div>
+        </ul>
         }
       </section>
 
