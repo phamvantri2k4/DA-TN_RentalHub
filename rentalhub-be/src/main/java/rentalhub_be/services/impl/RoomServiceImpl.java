@@ -1,0 +1,66 @@
+package rentalhub_be.services.impl;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.common.constant.RoomStatus;
+import rentalhub_be.common.exception.AppException;
+import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.dto.rooms.CreateRoomRequest;
+import rentalhub_be.dto.rooms.RoomResponse;
+import rentalhub_be.entities.Hostel;
+import rentalhub_be.entities.Room;
+import rentalhub_be.mapper.RoomMapper;
+import rentalhub_be.repository.HostelRepository;
+import rentalhub_be.repository.RoomRepository;
+import rentalhub_be.services.RoomService;
+
+@Service
+public class RoomServiceImpl implements RoomService {
+
+    private final RoomRepository roomRepository;
+    private final HostelRepository hostelRepository;
+    private final RoomMapper roomMapper;
+
+    public RoomServiceImpl(RoomRepository roomRepository, HostelRepository hostelRepository,
+            RoomMapper roomMapper) {
+        this.roomRepository = roomRepository;
+        this.hostelRepository = hostelRepository;
+        this.roomMapper = roomMapper;
+    }
+
+    @Override
+    @Transactional
+    public RoomResponse createRoom(Long ownerId, CreateRoomRequest request) {
+        Hostel hostel = hostelRepository.findById(request.hostelId())
+                .orElseThrow(() -> new AppException(ErrorCode.HOSTEL_NOT_FOUND,
+                        "Không tìm thấy nhà trọ.", HttpStatus.NOT_FOUND));
+
+        if (hostel.getOwner() == null || !ownerId.equals(hostel.getOwner().getId())) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền tạo phòng trong nhà trọ này.", HttpStatus.FORBIDDEN);
+        }
+
+        if (roomRepository.existsByHostel_IdAndName(hostel.getId(), request.name())) {
+            throw new AppException(ErrorCode.ROOM_NAME_EXISTS,
+                    "Tên phòng đã tồn tại trong nhà trọ này.", HttpStatus.CONFLICT);
+        }
+
+        Room room = new Room();
+        room.setHostel(hostel);
+        room.setName(request.name());
+        room.setDescription(request.description());
+        room.setPrice(request.price());
+        room.setDeposit(request.deposit());
+        room.setArea(request.area());
+        room.setStatus(RoomStatus.AVAILABLE);
+
+        try {
+            return roomMapper.toResponse(roomRepository.saveAndFlush(room));
+        } catch (DataIntegrityViolationException exception) {
+            throw new AppException(ErrorCode.ROOM_NAME_EXISTS,
+                    "Tên phòng đã tồn tại trong nhà trọ này.", HttpStatus.CONFLICT);
+        }
+    }
+}
