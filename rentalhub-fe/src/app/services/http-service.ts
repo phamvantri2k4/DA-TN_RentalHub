@@ -298,6 +298,12 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  deleteRoom(roomId: number): Observable<ApiSuccess<void>> {
+    return this.http
+      .delete<ApiSuccess<void>>(`${this.API_BASE}/rooms/${roomId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   getUserDetail(accountId: number): Observable<ApiSuccess<UserProfileDetail>> {
     return this.http
       .get<ApiSuccess<UserProfileDetail>>(`${this.API_BASE}/users/${accountId}`)

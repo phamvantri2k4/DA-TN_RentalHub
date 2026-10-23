@@ -104,6 +104,21 @@ public class RoomServiceImpl implements RoomService {
                 .toList();
     }
 
+    @Override
+    @Transactional
+    public void deleteRoom(Long ownerId, Long roomId) {
+        Room room = getOwnedRoom(ownerId, roomId, "Bạn không có quyền xoá phòng này.");
+
+        try {
+            roomRepository.delete(room);
+            roomRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw new AppException(ErrorCode.ROOM_DELETE_CONFLICT,
+                    "Không thể xoá phòng đang có bài đăng, yêu cầu thuê hoặc hợp đồng thuê liên quan. Hãy xử lý trước khi xoá.",
+                    HttpStatus.CONFLICT);
+        }
+    }
+
     private Room getOwnedRoom(Long ownerId, Long roomId, String forbiddenMessage) {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND,

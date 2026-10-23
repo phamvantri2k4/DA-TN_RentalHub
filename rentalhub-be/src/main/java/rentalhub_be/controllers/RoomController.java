@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -71,5 +72,15 @@ public class RoomController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         List<RoomResponse> result = roomService.getMyHostelRooms(principal.userId(), hostelId);
         return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách phòng thành công", result));
+    }
+
+    @DeleteMapping("/{roomId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<Void>> deleteRoom(
+            Authentication authentication,
+            @PathVariable Long roomId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        roomService.deleteRoom(principal.userId(), roomId);
+        return ResponseEntity.ok(SuccessResponse.ok("Xoá phòng thành công", null));
     }
 }

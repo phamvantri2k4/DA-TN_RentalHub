@@ -481,6 +481,66 @@ class RoomServiceImplTest {
         verifyNoInteractions(roomRepository, roomMapper);
     }
 
+    @Test
+    void deleteRoom_deletesOwnedRoom() {
+        Room room = room(hostel(owner()));
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        roomService.deleteRoom(OWNER_ID, ROOM_ID);
+
+        verify(roomRepository).delete(room);
+        verify(roomRepository).flush();
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void deleteRoom_rejectsUnknownRoom() {
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.deleteRoom(OWNER_ID, ROOM_ID));
+
+        assertEquals(ErrorCode.ROOM_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verify(roomRepository, never()).delete(any(Room.class));
+        verify(roomRepository, never()).flush();
+    }
+
+    @Test
+    void deleteRoom_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+        Room room = room(hostel(otherOwner));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.deleteRoom(OWNER_ID, ROOM_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(roomRepository, never()).delete(any(Room.class));
+        verify(roomRepository, never()).flush();
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void deleteRoom_mapsConstraintViolationToConflict() {
+        Room room = room(hostel(owner()));
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        org.mockito.Mockito.doThrow(new DataIntegrityViolationException("fk restrict"))
+                .when(roomRepository).flush();
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.deleteRoom(OWNER_ID, ROOM_ID));
+
+        assertEquals(ErrorCode.ROOM_DELETE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(roomRepository).delete(room);
+        verify(roomRepository).flush();
+        verifyNoInteractions(roomMapper);
+    }
+
     private Room room(Hostel hostel) {
         Room room = new Room();
         room.setId(ROOM_ID);

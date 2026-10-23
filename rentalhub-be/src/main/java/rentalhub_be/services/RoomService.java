@@ -14,4 +14,6 @@ public interface RoomService {
     RoomResponse getMyRoom(Long ownerId, Long roomId);
 
     List<RoomResponse> getMyHostelRooms(Long ownerId, Long hostelId);
+
+    void deleteRoom(Long ownerId, Long roomId);
 }
