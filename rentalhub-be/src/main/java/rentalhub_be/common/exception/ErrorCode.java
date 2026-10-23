@@ -49,4 +49,13 @@ public final class ErrorCode {
     public static final String ROOM_NOT_FOUND = "ROOM_NOT_FOUND";
     public static final String ROOM_DELETE_CONFLICT = "ROOM_DELETE_CONFLICT";
     public static final String ROOM_STATUS_UPDATE_CONFLICT = "ROOM_STATUS_UPDATE_CONFLICT";
+    public static final String ROOM_IMAGE_NOT_FOUND = "ROOM_IMAGE_NOT_FOUND";
+    public static final String ROOM_IMAGE_LIMIT_REACHED = "ROOM_IMAGE_LIMIT_REACHED";
+    public static final String ROOM_IMAGE_ORDER_INVALID = "ROOM_IMAGE_ORDER_INVALID";
+    public static final String ROOM_IMAGE_FILE_EMPTY = "ROOM_IMAGE_FILE_EMPTY";
+    public static final String ROOM_IMAGE_FILE_TOO_LARGE = "ROOM_IMAGE_FILE_TOO_LARGE";
+    public static final String ROOM_IMAGE_FILE_UNSUPPORTED = "ROOM_IMAGE_FILE_UNSUPPORTED";
+    public static final String ROOM_IMAGE_INVALID = "ROOM_IMAGE_INVALID";
+    public static final String ROOM_IMAGE_STORAGE_UNAVAILABLE = "ROOM_IMAGE_STORAGE_UNAVAILABLE";
+    public static final String ROOM_IMAGE_STORAGE_FAILED = "ROOM_IMAGE_STORAGE_FAILED";
 }

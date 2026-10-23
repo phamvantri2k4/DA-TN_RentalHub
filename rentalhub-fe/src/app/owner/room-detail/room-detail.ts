@@ -5,10 +5,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
 import { ApiError } from '../../models/auth.model';
+import { Hostel } from '../../models/hostel.model';
 import { Room } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
+import { formatHostelAddress } from '../../utils/display/hostel-display';
 import {
   formatRoomArea,
   formatRoomPrice,
@@ -17,17 +19,34 @@ import {
 } from '../../utils/display/room-display';
 import { describeLoadError } from '../../utils/http/api-error';
 import { parsePositiveId } from '../../utils/route/route-id';
+import { RoomImageGalleryComponent } from './room-image-gallery/room-image-gallery';
+import { RoomTenantCardComponent, RoomTenantSummary } from './room-tenant-card/room-tenant-card';
+import {
+  RoomTransferHistoryCardComponent,
+  RoomTransferRecord,
+} from './room-transfer-history-card/room-transfer-history-card';
 
 @Component({
   selector: 'app-owner-room-detail',
-  imports: [RouterLink, FormsModule],
+  imports: [
+    RouterLink,
+    FormsModule,
+    RoomImageGalleryComponent,
+    RoomTenantCardComponent,
+    RoomTransferHistoryCardComponent,
+  ],
   templateUrl: './room-detail.html',
-  styleUrl: './room-detail.css',
+  styleUrls: ['./room-detail-card-shared.css', './room-detail.css'],
 })
 export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   room: Room | null = null;
+  hostel: Hostel | null = null;
   hostelId: number | null = null;
   roomId: number | null = null;
+
+  // Chưa có API người thuê và giao dịch; giữ rỗng để các card hiển thị empty state.
+  tenant: RoomTenantSummary | null = null;
+  transfers: RoomTransferRecord[] = [];
 
   loading = true;
   errorMessage = '';
@@ -70,6 +89,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.hostelId = hostelId;
       this.roomId = roomId;
       this.room = null;
+      this.hostel = null;
       this.errorCode = '';
       this.showDeleteDialog = false;
       this.deleting = false;
@@ -139,6 +159,10 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   get backLabel(): string {
     return this.hostelId !== null ? 'Về chi tiết nhà trọ' : 'Về danh sách nhà trọ';
+  }
+
+  get hostelAddress(): string {
+    return this.hostel ? formatHostelAddress(this.hostel) : '';
   }
 
   hostelLink(hostelId: number): string {
@@ -266,6 +290,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.errorCode = '';
     this.room = null;
+    this.hostel = null;
 
     this.http.roomDetail(roomId).subscribe({
       next: (res) => {
@@ -289,6 +314,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
         this.room = res.data;
         this.statusSelection = res.data.status;
+        this.loadHostel(res.data.hostelId, requestSeq);
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -300,6 +326,25 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  private loadHostel(hostelId: number, requestSeq: number): void {
+    this.http
+      .hostelDetail(hostelId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (requestSeq !== this.requestSeq) return;
+          this.hostel = res.data ?? null;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          if (requestSeq !== this.requestSeq) return;
+          // Địa chỉ chỉ là thông tin bổ sung; lỗi tải nhà trọ không được chặn trang phòng.
+          this.hostel = null;
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   private describeRoomError(error: HttpErrorResponse): string {

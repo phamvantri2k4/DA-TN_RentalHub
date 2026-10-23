@@ -1,0 +1,97 @@
+@if (images.length === 0) {
+  <app-room-image-upload-control
+    variant="dropzone"
+    [maxImages]="maxImages"
+    [currentCount]="0"
+    [disabled]="disabled"
+    (filesSelected)="handleFiles($event)"
+    (validationError)="handleValidationError($event)"
+  />
+} @else {
+  <div class="selected-image-grid" aria-label="Ảnh đã chọn">
+    @for (image of images; track image.previewUrl; let index = $index) {
+      <article class="selected-image" [class.is-cover]="index === 0">
+        <img [src]="image.previewUrl" [alt]="'Ảnh phòng ' + (index + 1)" />
+        @if (index === 0) {
+          <span class="selected-cover-badge">Ảnh bìa</span>
+        }
+
+        <div class="selected-image-actions">
+          @if (index > 0) {
+            <button
+              type="button"
+              class="selected-image-action"
+              [disabled]="disabled"
+              title="Đặt làm ảnh bìa"
+              aria-label="Đặt làm ảnh bìa"
+              (click)="setCover(index)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" />
+              </svg>
+            </button>
+          }
+          <button
+            type="button"
+            class="selected-image-action"
+            [disabled]="disabled || index === 0"
+            title="Chuyển sang trái"
+            aria-label="Chuyển sang trái"
+            (click)="move(index, -1)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="selected-image-action"
+            [disabled]="disabled || index === images.length - 1"
+            title="Chuyển sang phải"
+            aria-label="Chuyển sang phải"
+            (click)="move(index, 1)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="selected-image-action selected-image-action--danger"
+            [disabled]="disabled"
+            title="Xoá ảnh"
+            aria-label="Xoá ảnh"
+            (click)="remove(index)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="m19 6-1 14H6L5 6" />
+              <path d="M10 11v5" />
+              <path d="M14 11v5" />
+            </svg>
+          </button>
+        </div>
+      </article>
+    }
+
+    @if (images.length < maxImages) {
+      <app-room-image-upload-control
+        variant="tile"
+        label="Thêm ảnh"
+        [maxImages]="maxImages"
+        [currentCount]="images.length"
+        [disabled]="disabled"
+        (filesSelected)="handleFiles($event)"
+        (validationError)="handleValidationError($event)"
+      />
+    }
+  </div>
+  <p class="image-picker-hint">
+    Dùng nút ngôi sao để chọn ảnh bìa; dùng mũi tên để đổi thứ tự ảnh trước khi tạo phòng.
+  </p>
+}
+
+@if (error) {
+  <p class="field-error image-error" role="alert">{{ error }}</p>
+}

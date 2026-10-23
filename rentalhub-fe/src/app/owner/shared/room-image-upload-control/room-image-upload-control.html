@@ -1,0 +1,70 @@
+<input
+  #fileInput
+  type="file"
+  class="image-file-input"
+  accept="image/jpeg,image/png"
+  multiple
+  (change)="onFilesSelected($event)"
+/>
+
+@switch (variant) {
+  @case ('dropzone') {
+    <button
+      type="button"
+      class="upload-dropzone"
+      [disabled]="!canSelect"
+      [title]="computedTitle"
+      (click)="openPicker()"
+    >
+      <span class="upload-dropzone-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+          <circle cx="12" cy="13" r="3.5" />
+          <path d="M18 8h.01" />
+        </svg>
+      </span>
+      <strong>{{ dropzoneTitle }}</strong>
+      <span class="upload-dropzone-text">{{ dropzoneDescription }}</span>
+    </button>
+  }
+  @case ('tile') {
+    <button
+      type="button"
+      class="upload-tile"
+      [disabled]="!canSelect"
+      [title]="computedTitle"
+      (click)="openPicker()"
+    >
+      @if (busy) {
+        <span class="spinner upload-spinner" aria-hidden="true"></span>
+        <span>{{ busyLabel }}</span>
+      } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
+        <span>{{ label }}</span>
+      }
+    </button>
+  }
+  @default {
+    <button
+      type="button"
+      class="upload-button"
+      [disabled]="!canSelect"
+      [title]="computedTitle"
+      (click)="openPicker()"
+    >
+      @if (busy) {
+        <span class="spinner upload-spinner" aria-hidden="true"></span>
+        <span>{{ busyLabel }}</span>
+      } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
+        <span>{{ label }}</span>
+      }
+    </button>
+  }
+}
