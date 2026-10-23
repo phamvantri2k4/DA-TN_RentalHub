@@ -1,11 +1,12 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
 import { ApiError } from '../../models/auth.model';
 import { Room } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
 import {
   formatRoomArea,
@@ -29,6 +30,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   loading = true;
   errorMessage = '';
+  showDeleteDialog = false;
+  deleting = false;
+  deleteErrorMessage = '';
   private errorCode = '';
 
   private readonly destroy$ = new Subject<void>();
@@ -36,9 +40,16 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   constructor(
     private route: ActivatedRoute,
+    private router: Router,
     private http: HttpService,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef,
   ) {}
+
+  @HostListener('document:keydown.escape')
+  handleEscape(): void {
+    this.closeDeleteDialog();
+  }
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -49,6 +60,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.roomId = roomId;
       this.room = null;
       this.errorCode = '';
+      this.showDeleteDialog = false;
+      this.deleting = false;
+      this.deleteErrorMessage = '';
 
       if (hostelId === null) {
         this.requestSeq++;
@@ -149,6 +163,41 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     return room.description?.trim() || 'Phòng chưa có mô tả.';
   }
 
+  openDeleteDialog(): void {
+    if (this.deleting || !this.room) return;
+    this.deleteErrorMessage = '';
+    this.toast.dismiss();
+    this.showDeleteDialog = true;
+  }
+
+  closeDeleteDialog(): void {
+    if (this.deleting) return;
+    this.showDeleteDialog = false;
+  }
+
+  deleteRoom(): void {
+    const room = this.room;
+    if (!room || this.deleting) return;
+
+    this.deleting = true;
+    this.deleteErrorMessage = '';
+
+    this.http.deleteRoom(room.id).subscribe({
+      next: (res) => {
+        this.deleting = false;
+        this.showDeleteDialog = false;
+        this.toast.show(res.message || 'Xoá phòng thành công.');
+        const hostelId = this.hostelId ?? room.hostelId;
+        void this.router.navigate(['/owner/hostels', hostelId]);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.deleting = false;
+        this.deleteErrorMessage = this.describeDeleteError(error);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   private loadRoom(hostelId: number, roomId: number): void {
     const requestSeq = ++this.requestSeq;
     this.loading = true;
@@ -201,6 +250,21 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         return body?.message ?? 'Bạn không có quyền xem phòng này.';
       default:
         return describeLoadError(error, 'Không thể tải thông tin phòng. Vui lòng thử lại.');
+    }
+  }
+
+  private describeDeleteError(error: HttpErrorResponse): string {
+    const body = error.error as ApiError | undefined;
+
+    switch (body?.errorCode) {
+      case 'ROOM_NOT_FOUND':
+        return body?.message ?? 'Phòng không còn tồn tại. Vui lòng tải lại danh sách phòng.';
+      case 'AUTH_FORBIDDEN':
+        return body?.message ?? 'Bạn không có quyền xoá phòng này.';
+      case 'ROOM_DELETE_CONFLICT':
+        return body?.message ?? 'Không thể xoá phòng đang có dữ liệu liên quan.';
+      default:
+        return body?.message ?? 'Không thể xoá phòng. Vui lòng thử lại.';
     }
   }
 }
