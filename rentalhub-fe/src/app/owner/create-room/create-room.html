@@ -13,8 +13,55 @@
         <h1 id="room-success-title" class="success-title">Tạo phòng thành công</h1>
         <p class="success-subtitle">Phòng mới đã được thêm vào nhà trọ.</p>
 
+        @if (uploadingImages) {
+        <div class="image-upload-state" aria-live="polite">
+          <div class="image-upload-copy">
+            <span class="spinner spinner-dark" aria-hidden="true"></span>
+            <div>
+              <strong>Đang tải {{ selectedFiles.length }} ảnh...</strong>
+              <p>Vui lòng chờ trong giây lát.</p>
+            </div>
+          </div>
+          <div
+            class="upload-progress"
+            role="progressbar"
+            [attr.aria-label]="'Đang tải ' + selectedFiles.length + ' ảnh'"
+            [attr.aria-valuenow]="imageUploadProgress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <span [style.width.%]="imageUploadProgress"></span>
+          </div>
+        </div>
+        } @else if (imageUploadError) {
+        <div class="alert alert-error success-alert" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+          <span>{{ imageUploadError }}</span>
+          <button type="button" class="alert-action" (click)="retryImageUpload()">Thử tải lại</button>
+        </div>
+        } @else if (createdRoomImages.length > 0) {
+        <p class="success-images">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          <span>Đã thêm {{ createdRoomImages.length }} ảnh cho phòng.</span>
+        </p>
+        }
+
+        @if (!uploadingImages) {
         <div class="success-actions">
-          <button type="button" class="btn-primary" (click)="submitAnother()">
+          <a class="btn-primary" [routerLink]="['/owner/hostels', hostel?.id, 'rooms', room.id]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>Xem phòng</span>
+          </a>
+          <button type="button" class="btn-outline" (click)="submitAnother()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 5v14" />
               <path d="M5 12h14" />
@@ -28,6 +75,7 @@
             <span>Về chi tiết nhà trọ</span>
           </a>
         </div>
+        }
       </div>
 
       <dl class="summary">
@@ -295,6 +343,29 @@
                   @if (fieldErrors['area']) { <p class="field-error">{{ fieldErrors['area'] }}</p> }
                 </div>
               </div>
+            </div>
+          </section>
+
+          <section class="section section-images" aria-labelledby="room-images-title">
+            <header class="section-head">
+              <span class="section-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="m21 15-5-5L5 21" />
+                </svg>
+              </span>
+              <h2 id="room-images-title">Ảnh phòng</h2>
+              <span class="char-count">{{ selectedFiles.length }}/{{ maxImages }}</span>
+            </header>
+
+            <div class="section-body">
+              <app-room-image-picker
+                #imagePicker
+                [disabled]="saving"
+                [maxImages]="maxImages"
+                (filesChange)="onSelectedImagesChange($event)"
+              ></app-room-image-picker>
             </div>
           </section>
         </div>

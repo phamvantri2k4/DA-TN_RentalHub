@@ -5,6 +5,7 @@ import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
+import rentalhub_be.entities.Room;
 
 public interface RoomService {
 
@@ -19,4 +20,6 @@ public interface RoomService {
     void deleteRoom(Long ownerId, Long roomId);
 
     RoomResponse updateRoomStatus(Long ownerId, Long roomId, UpdateRoomStatusRequest request);
+
+    Room getOwnedRoom(Long ownerId, Long roomId, String forbiddenMessage);
 }

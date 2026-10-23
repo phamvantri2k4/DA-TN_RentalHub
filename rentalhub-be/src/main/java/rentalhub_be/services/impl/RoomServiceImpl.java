@@ -15,9 +15,12 @@ import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Room;
+import rentalhub_be.entities.RoomImage;
 import rentalhub_be.mapper.RoomMapper;
 import rentalhub_be.repository.HostelRepository;
+import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.repository.RoomRepository;
+import rentalhub_be.services.RoomImageStorageService;
 import rentalhub_be.services.RoomService;
 
 @Service
@@ -26,12 +29,17 @@ public class RoomServiceImpl implements RoomService {
     private final RoomRepository roomRepository;
     private final HostelRepository hostelRepository;
     private final RoomMapper roomMapper;
+    private final RoomImageRepository roomImageRepository;
+    private final RoomImageStorageService roomImageStorageService;
 
     public RoomServiceImpl(RoomRepository roomRepository, HostelRepository hostelRepository,
-            RoomMapper roomMapper) {
+            RoomMapper roomMapper, RoomImageRepository roomImageRepository,
+            RoomImageStorageService roomImageStorageService) {
         this.roomRepository = roomRepository;
         this.hostelRepository = hostelRepository;
         this.roomMapper = roomMapper;
+        this.roomImageRepository = roomImageRepository;
+        this.roomImageStorageService = roomImageStorageService;
     }
 
     @Override
@@ -109,6 +117,7 @@ public class RoomServiceImpl implements RoomService {
     @Transactional
     public void deleteRoom(Long ownerId, Long roomId) {
         Room room = getOwnedRoom(ownerId, roomId, "Bạn không có quyền xoá phòng này.");
+        List<RoomImage> images = roomImageRepository.findByRoom_IdOrderBySortOrderAscIdAsc(roomId);
 
         try {
             roomRepository.delete(room);
@@ -118,6 +127,8 @@ public class RoomServiceImpl implements RoomService {
                     "Không thể xoá phòng đang có bài đăng, yêu cầu thuê hoặc hợp đồng thuê liên quan. Hãy xử lý trước khi xoá.",
                     HttpStatus.CONFLICT);
         }
+
+        images.forEach(image -> roomImageStorageService.delete(image.getDeleteUrl()));
     }
 
     @Override
@@ -149,7 +160,9 @@ public class RoomServiceImpl implements RoomService {
         return roomMapper.toResponse(roomRepository.saveAndFlush(room));
     }
 
-    private Room getOwnedRoom(Long ownerId, Long roomId, String forbiddenMessage) {
+    @Override
+    @Transactional(readOnly = true)
+    public Room getOwnedRoom(Long ownerId, Long roomId, String forbiddenMessage) {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND,
                         "Không tìm thấy phòng.", HttpStatus.NOT_FOUND));

@@ -18,7 +18,7 @@ import {
   VerifyOtpRequest
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, HostelListQuery, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
-import { CreateRoomRequest, Room, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
+import { CreateRoomRequest, ReorderRoomImagesRequest, Room, RoomImage, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData } from '../models/paging.model';
 import { FilterCriteria, SearchRequest } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
@@ -31,6 +31,7 @@ export class HttpService {
   private readonly API_BASE = `${this.API_ORIGIN}/api`;
   private readonly REQUEST_TIMEOUT_MS = 30000;
   private readonly UPLOAD_TIMEOUT_MS = 60000;
+  private readonly BATCH_UPLOAD_TIMEOUT_MS = 180000;
   private readonly PREWARM_TIMEOUT_MS = 5000;
 
   constructor(private http: HttpClient) {}
@@ -307,6 +308,36 @@ export class HttpService {
   updateRoomStatus(roomId: number, payload: UpdateRoomStatusRequest): Observable<ApiSuccess<Room>> {
     return this.http
       .patch<ApiSuccess<Room>>(`${this.API_BASE}/rooms/${roomId}/status`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  roomImages(roomId: number): Observable<ApiSuccess<RoomImage[]>> {
+    return this.http
+      .get<ApiSuccess<RoomImage[]>>(`${this.API_BASE}/rooms/${roomId}/images`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  uploadRoomImages(roomId: number, files: File[]): Observable<HttpEvent<ApiSuccess<RoomImage[]>>> {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('files', file, file.name));
+
+    return this.http
+      .post<ApiSuccess<RoomImage[]>>(`${this.API_BASE}/rooms/${roomId}/images`, formData, {
+        reportProgress: true,
+        observe: 'events'
+      })
+      .pipe(timeout(this.BATCH_UPLOAD_TIMEOUT_MS));
+  }
+
+  deleteRoomImage(roomId: number, imageId: number): Observable<ApiSuccess<void>> {
+    return this.http
+      .delete<ApiSuccess<void>>(`${this.API_BASE}/rooms/${roomId}/images/${imageId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  reorderRoomImages(roomId: number, payload: ReorderRoomImagesRequest): Observable<ApiSuccess<RoomImage[]>> {
+    return this.http
+      .patch<ApiSuccess<RoomImage[]>>(`${this.API_BASE}/rooms/${roomId}/images/order`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 

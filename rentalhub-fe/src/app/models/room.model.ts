@@ -21,6 +21,18 @@ export interface UpdateRoomStatusRequest {
   status: RoomStatus;
 }
 
+export interface RoomImage {
+  id: number;
+  roomId: number;
+  imageUrl: string;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface ReorderRoomImagesRequest {
+  imageIds: number[];
+}
+
 export interface Room {
   id: number;
   hostelId: number;

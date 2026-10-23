@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -31,10 +32,13 @@ import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Room;
+import rentalhub_be.entities.RoomImage;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RoomMapper;
 import rentalhub_be.repository.HostelRepository;
+import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.repository.RoomRepository;
+import rentalhub_be.services.RoomImageStorageService;
 
 class RoomServiceImplTest {
 
@@ -45,6 +49,8 @@ class RoomServiceImplTest {
     private RoomRepository roomRepository;
     private HostelRepository hostelRepository;
     private RoomMapper roomMapper;
+    private RoomImageRepository roomImageRepository;
+    private RoomImageStorageService roomImageStorageService;
     private RoomServiceImpl roomService;
 
     @BeforeEach
@@ -52,7 +58,10 @@ class RoomServiceImplTest {
         roomRepository = mock(RoomRepository.class);
         hostelRepository = mock(HostelRepository.class);
         roomMapper = mock(RoomMapper.class);
-        roomService = new RoomServiceImpl(roomRepository, hostelRepository, roomMapper);
+        roomImageRepository = mock(RoomImageRepository.class);
+        roomImageStorageService = mock(RoomImageStorageService.class);
+        roomService = new RoomServiceImpl(roomRepository, hostelRepository, roomMapper,
+                roomImageRepository, roomImageStorageService);
     }
 
     @Test
@@ -716,5 +725,41 @@ class RoomServiceImplTest {
         hostel.setProvince("TP. Hồ Chí Minh");
         hostel.setStatus(HostelStatus.ACTIVE);
         return hostel;
+    }
+
+    @Test
+    void deleteRoom_deletesRemoteRoomImagesAfterDatabaseDelete() {
+        Room room = room(hostel(owner()));
+        RoomImage image = new RoomImage();
+        image.setDeleteUrl("https://ibb.co/delete/room-image");
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomImageRepository.findByRoom_IdOrderBySortOrderAscIdAsc(ROOM_ID))
+                .thenReturn(List.of(image));
+
+        roomService.deleteRoom(OWNER_ID, ROOM_ID);
+
+        verify(roomRepository).delete(room);
+        verify(roomRepository).flush();
+        verify(roomImageStorageService).delete("https://ibb.co/delete/room-image");
+    }
+
+    @Test
+    void deleteRoom_keepsRemoteRoomImagesWhenDatabaseDeleteFails() {
+        Room room = room(hostel(owner()));
+        RoomImage image = new RoomImage();
+        image.setDeleteUrl("https://ibb.co/delete/room-image");
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomImageRepository.findByRoom_IdOrderBySortOrderAscIdAsc(ROOM_ID))
+                .thenReturn(List.of(image));
+        doThrow(new DataIntegrityViolationException("fk")).when(roomRepository).flush();
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.deleteRoom(OWNER_ID, ROOM_ID));
+
+        assertEquals(ErrorCode.ROOM_DELETE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verifyNoInteractions(roomImageStorageService);
     }
 }
