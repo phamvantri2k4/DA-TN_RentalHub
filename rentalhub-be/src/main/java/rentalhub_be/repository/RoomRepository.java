@@ -25,4 +25,11 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
             GROUP BY r.hostel.id
             """)
     List<HostelRoomCount> countGroupedByHostelIds(@Param("hostelIds") Collection<Long> hostelIds);
+
+    @Query(value = """
+            SELECT COUNT(*)
+            FROM `RentalContracts`
+            WHERE `RoomId` = :roomId AND `Status` = 'ACTIVE'
+            """, nativeQuery = true)
+    long countActiveContractsByRoomId(@Param("roomId") Long roomId);
 }

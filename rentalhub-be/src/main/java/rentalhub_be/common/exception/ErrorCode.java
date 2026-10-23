@@ -48,4 +48,5 @@ public final class ErrorCode {
     public static final String ROOM_NAME_EXISTS = "ROOM_NAME_EXISTS";
     public static final String ROOM_NOT_FOUND = "ROOM_NOT_FOUND";
     public static final String ROOM_DELETE_CONFLICT = "ROOM_DELETE_CONFLICT";
+    public static final String ROOM_STATUS_UPDATE_CONFLICT = "ROOM_STATUS_UPDATE_CONFLICT";
 }

@@ -18,7 +18,7 @@ import {
   VerifyOtpRequest
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, HostelListQuery, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
-import { CreateRoomRequest, Room, UpdateRoomRequest } from '../models/room.model';
+import { CreateRoomRequest, Room, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData } from '../models/paging.model';
 import { FilterCriteria, SearchRequest } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
@@ -301,6 +301,12 @@ export class HttpService {
   deleteRoom(roomId: number): Observable<ApiSuccess<void>> {
     return this.http
       .delete<ApiSuccess<void>>(`${this.API_BASE}/rooms/${roomId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  updateRoomStatus(roomId: number, payload: UpdateRoomStatusRequest): Observable<ApiSuccess<Room>> {
+    return this.http
+      .patch<ApiSuccess<Room>>(`${this.API_BASE}/rooms/${roomId}/status`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
