@@ -17,6 +17,10 @@ export interface UpdateRoomRequest {
   area?: number | null;
 }
 
+export interface UpdateRoomStatusRequest {
+  status: RoomStatus;
+}
+
 export interface Room {
   id: number;
   hostelId: number;

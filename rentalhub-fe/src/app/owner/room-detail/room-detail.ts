@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -19,7 +20,7 @@ import { parsePositiveId } from '../../utils/route/route-id';
 
 @Component({
   selector: 'app-owner-room-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule],
   templateUrl: './room-detail.html',
   styleUrl: './room-detail.css',
 })
@@ -33,6 +34,16 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   showDeleteDialog = false;
   deleting = false;
   deleteErrorMessage = '';
+  updatingStatus = false;
+  statusErrorMessage = '';
+  statusSelection: Room['status'] = 'AVAILABLE';
+
+  readonly roomStatusOptions: ReadonlyArray<{ value: Room['status']; label: string }> = [
+    { value: 'AVAILABLE', label: roomStatusLabel('AVAILABLE') },
+    { value: 'RENTED', label: roomStatusLabel('RENTED') },
+    { value: 'UNAVAILABLE', label: roomStatusLabel('UNAVAILABLE') },
+  ];
+
   private errorCode = '';
 
   private readonly destroy$ = new Subject<void>();
@@ -63,6 +74,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.showDeleteDialog = false;
       this.deleting = false;
       this.deleteErrorMessage = '';
+      this.updatingStatus = false;
+      this.statusErrorMessage = '';
+      this.statusSelection = 'AVAILABLE';
 
       if (hostelId === null) {
         this.requestSeq++;
@@ -198,6 +212,54 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  changeRoomStatus(status: Room['status']): void {
+    const room = this.room;
+    const previousStatus = room?.status ?? this.statusSelection;
+
+    if (!room || this.updatingStatus) {
+      this.statusSelection = previousStatus;
+      return;
+    }
+
+    if (status === room.status) {
+      this.statusSelection = room.status;
+      return;
+    }
+
+    const requestSeq = this.requestSeq;
+    this.updatingStatus = true;
+    this.statusErrorMessage = '';
+    this.statusSelection = status;
+
+    this.http.updateRoomStatus(room.id, { status }).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.updatingStatus = false;
+
+        if (!res.data) {
+          this.statusSelection = previousStatus;
+          this.statusErrorMessage = 'Máy chủ không trả về trạng thái mới. Vui lòng thử lại.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.room = res.data;
+        this.statusSelection = res.data.status;
+        this.toast.show(res.message || 'Đã cập nhật trạng thái phòng.');
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.updatingStatus = false;
+        this.statusSelection = this.room?.status ?? previousStatus;
+        this.statusErrorMessage = this.describeStatusError(err);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   private loadRoom(hostelId: number, roomId: number): void {
     const requestSeq = ++this.requestSeq;
     this.loading = true;
@@ -226,6 +288,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         }
 
         this.room = res.data;
+        this.statusSelection = res.data.status;
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -265,6 +328,26 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         return body?.message ?? 'Không thể xoá phòng đang có dữ liệu liên quan.';
       default:
         return body?.message ?? 'Không thể xoá phòng. Vui lòng thử lại.';
+    }
+  }
+
+  private describeStatusError(error: HttpErrorResponse): string {
+    const body = error.error as ApiError | undefined;
+
+    switch (body?.errorCode) {
+      case 'ROOM_STATUS_UPDATE_CONFLICT':
+        return (
+          body?.message ??
+          'Phòng đang có hợp đồng thuê hiệu lực. Vui lòng kết thúc hợp đồng trước khi đổi trạng thái.'
+        );
+      case 'VALIDATION_FAILED':
+        return body?.message ?? 'Trạng thái phòng không hợp lệ.';
+      case 'ROOM_NOT_FOUND':
+        return body?.message ?? 'Phòng không còn tồn tại. Vui lòng tải lại trang.';
+      case 'AUTH_FORBIDDEN':
+        return body?.message ?? 'Bạn không có quyền thay đổi trạng thái phòng này.';
+      default:
+        return body?.message ?? 'Không thể cập nhật trạng thái phòng. Vui lòng thử lại.';
     }
   }
 }

@@ -28,6 +28,7 @@ import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
+import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.User;
@@ -538,6 +539,134 @@ class RoomServiceImplTest {
         assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
         verify(roomRepository).delete(room);
         verify(roomRepository).flush();
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void updateRoomStatus_updatesOwnedRoomStatusAndTimestamp() {
+        Room room = room(hostel(owner()));
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest(RoomStatus.UNAVAILABLE);
+        RoomResponse expected = roomResponse();
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.countActiveContractsByRoomId(ROOM_ID)).thenReturn(0L);
+        when(roomRepository.saveAndFlush(room)).thenReturn(room);
+        when(roomMapper.toResponse(room)).thenReturn(expected);
+
+        RoomResponse result = roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request);
+
+        assertSame(expected, result);
+        assertEquals(RoomStatus.UNAVAILABLE, room.getStatus());
+        assertNotNull(room.getUpdatedAt());
+        verify(roomRepository).countActiveContractsByRoomId(ROOM_ID);
+        verify(roomRepository).saveAndFlush(room);
+    }
+
+    @Test
+    void updateRoomStatus_marksRoomAsRentedWhenThereIsNoActiveContract() {
+        Room room = room(hostel(owner()));
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest(RoomStatus.RENTED);
+        RoomResponse expected = roomResponse();
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.countActiveContractsByRoomId(ROOM_ID)).thenReturn(0L);
+        when(roomRepository.saveAndFlush(room)).thenReturn(room);
+        when(roomMapper.toResponse(room)).thenReturn(expected);
+
+        RoomResponse result = roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request);
+
+        assertSame(expected, result);
+        assertEquals(RoomStatus.RENTED, room.getStatus());
+        assertNotNull(room.getUpdatedAt());
+        verify(roomRepository).saveAndFlush(room);
+    }
+
+    @Test
+    void updateRoomStatus_sameStatusDoesNotSave() {
+        Room room = room(hostel(owner()));
+        room.setStatus(RoomStatus.UNAVAILABLE);
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest(RoomStatus.UNAVAILABLE);
+        RoomResponse expected = roomResponse();
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomMapper.toResponse(room)).thenReturn(expected);
+
+        RoomResponse result = roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request);
+
+        assertSame(expected, result);
+        assertEquals(RoomStatus.UNAVAILABLE, room.getStatus());
+        verify(roomRepository, never()).countActiveContractsByRoomId(any());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+    }
+
+    @Test
+    void updateRoomStatus_rejectsRoomWithActiveContract() {
+        Room room = room(hostel(owner()));
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest(RoomStatus.UNAVAILABLE);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.countActiveContractsByRoomId(ROOM_ID)).thenReturn(1L);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request));
+
+        assertEquals(ErrorCode.ROOM_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        assertEquals(RoomStatus.AVAILABLE, room.getStatus());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void updateRoomStatus_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+        Room room = room(hostel(otherOwner));
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest(RoomStatus.UNAVAILABLE);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(roomRepository, never()).countActiveContractsByRoomId(any());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void updateRoomStatus_rejectsUnknownRoom() {
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest(RoomStatus.UNAVAILABLE);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request));
+
+        assertEquals(ErrorCode.ROOM_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verify(roomRepository, never()).countActiveContractsByRoomId(any());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void updateRoomStatus_rejectsInvalidStatusViaValidatorGuard() {
+        Room room = room(hostel(owner()));
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest("MAINTENANCE");
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request));
+
+        assertEquals(ErrorCode.VALIDATION_FAILED, exception.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        assertEquals(RoomStatus.AVAILABLE, room.getStatus());
+        verify(roomRepository, never()).countActiveContractsByRoomId(any());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
         verifyNoInteractions(roomMapper);
     }
 

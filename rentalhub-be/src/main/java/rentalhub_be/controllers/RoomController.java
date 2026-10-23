@@ -8,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -15,11 +16,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
+import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.services.RoomService;
 
 @RestController
@@ -82,5 +85,22 @@ public class RoomController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         roomService.deleteRoom(principal.userId(), roomId);
         return ResponseEntity.ok(SuccessResponse.ok("Xoá phòng thành công", null));
+    }
+
+    @PatchMapping("/{roomId}/status")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RoomResponse>> updateRoomStatus(
+            Authentication authentication,
+            @PathVariable Long roomId,
+            @Valid @RequestBody UpdateRoomStatusRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RoomResponse result = roomService.updateRoomStatus(principal.userId(), roomId, request);
+        String message = switch (result.status()) {
+            case RoomStatus.AVAILABLE -> "Đã mở cho thuê phòng";
+            case RoomStatus.RENTED -> "Đã đánh dấu phòng đã thuê";
+            case RoomStatus.UNAVAILABLE -> "Đã tạm ngừng cho thuê phòng";
+            default -> "Cập nhật trạng thái phòng thành công";
+        };
+        return ResponseEntity.ok(SuccessResponse.ok(message, result));
     }
 }

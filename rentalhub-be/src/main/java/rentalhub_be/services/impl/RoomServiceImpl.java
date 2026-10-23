@@ -12,6 +12,7 @@ import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
+import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Room;
 import rentalhub_be.mapper.RoomMapper;
@@ -117,6 +118,35 @@ public class RoomServiceImpl implements RoomService {
                     "Không thể xoá phòng đang có bài đăng, yêu cầu thuê hoặc hợp đồng thuê liên quan. Hãy xử lý trước khi xoá.",
                     HttpStatus.CONFLICT);
         }
+    }
+
+    @Override
+    @Transactional
+    public RoomResponse updateRoomStatus(Long ownerId, Long roomId, UpdateRoomStatusRequest request) {
+        Room room = getOwnedRoom(ownerId, roomId, "Bạn không có quyền thay đổi trạng thái phòng này.");
+
+        String status = request.status();
+        if (!RoomStatus.AVAILABLE.equals(status)
+                && !RoomStatus.RENTED.equals(status)
+                && !RoomStatus.UNAVAILABLE.equals(status)) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Trạng thái chỉ nhận giá trị AVAILABLE, RENTED hoặc UNAVAILABLE",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (status.equals(room.getStatus())) {
+            return roomMapper.toResponse(room);
+        }
+
+        if (roomRepository.countActiveContractsByRoomId(roomId) > 0) {
+            throw new AppException(ErrorCode.ROOM_STATUS_UPDATE_CONFLICT,
+                    "Phòng đang có hợp đồng thuê hiệu lực. Vui lòng kết thúc hợp đồng trước khi đổi trạng thái.",
+                    HttpStatus.CONFLICT);
+        }
+
+        room.setStatus(status);
+        room.setUpdatedAt(LocalDateTime.now());
+        return roomMapper.toResponse(roomRepository.saveAndFlush(room));
     }
 
     private Room getOwnedRoom(Long ownerId, Long roomId, String forbiddenMessage) {

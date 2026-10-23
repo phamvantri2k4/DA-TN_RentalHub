@@ -227,17 +227,89 @@
   flex: none;
 }
 
-.room-status-chip.room-status-chip--lg {
+.room-status-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   flex: none;
+  gap: 6px;
   min-height: 30px;
   margin-top: 2px;
-  padding: 0 12px;
+  padding: 0 26px 0 11px;
+  border-radius: 999px;
   font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow 0.18s ease, opacity 0.18s ease;
 }
 
-.room-status-chip--lg .chip-dot {
+.room-status-select .chip-dot {
   width: 7px;
   height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.room-status-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  max-width: 110px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.35;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.room-status-select select:disabled {
+  cursor: wait;
+}
+
+.room-status-select select option {
+  background: #ffffff;
+  color: #1f2d28;
+}
+
+.room-status-select:hover:not(.is-saving) {
+  filter: brightness(0.98);
+}
+
+.room-status-select:focus-within {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.room-status-select.is-saving {
+  opacity: 0.8;
+}
+
+.room-status-select .status-caret {
+  position: absolute;
+  right: 9px;
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: currentColor;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.room-status-select .status-spinner {
+  position: absolute;
+  right: 9px;
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+  border-color: currentColor;
+  border-top-color: transparent;
+  opacity: 0.8;
 }
 
 .edit-room-btn {
@@ -645,6 +717,10 @@
   margin: 14px 0 0;
 }
 
+.status-alert {
+  margin: 12px 0 0;
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -742,6 +818,7 @@
   }
 
   .delete-room-btn,
+  .room-status-select,
   .dialog-close,
   .dialog-actions .btn-danger {
     transition: none;
@@ -794,8 +871,8 @@
     margin-left: 47px;
   }
 
-  .room-status-chip.room-status-chip--lg {
-    margin-left: 0;
+  .room-status-select {
+    max-width: 100%;
   }
 
   .state-card {
