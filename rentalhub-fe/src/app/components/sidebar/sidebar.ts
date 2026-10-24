@@ -36,6 +36,13 @@ const MENU_ITEMS: MenuItem[] = [
     exact: true
   },
   {
+    label: 'Đăng tin',
+    route: '/owner/listings/create',
+    roles: ['OWNER'],
+    paths: ['m3 11 18-5v12L3 13v-2Z', 'M11.6 16.8a3 3 0 1 1-5.8-1.6'],
+    circles: []
+  },
+  {
     label: 'Quản lý người dùng',
     route: '/admin/users',
     roles: ['ADMIN'],

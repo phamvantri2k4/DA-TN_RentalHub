@@ -3,6 +3,8 @@ import { Component, ElementRef, EventEmitter, HostListener, Input, Output } from
 export interface DropdownOption {
   value: string;
   label: string;
+  /** Lựa chọn hiển thị nhưng không cho phép chọn (ví dụ phòng đã có bài đăng). */
+  disabled?: boolean;
 }
 
 @Component({
@@ -65,6 +67,8 @@ export class DropdownComponent {
   }
 
   choose(option: DropdownOption): void {
+    if (option.disabled) return;
+
     this.open = false;
     this.query = '';
     this.value = option.value;
@@ -119,12 +123,7 @@ export class DropdownComponent {
           return;
         }
 
-        const count = this.visibleOptions.length;
-        if (count === 0) return;
-
-        const step = event.key === 'ArrowDown' ? 1 : -1;
-        this.activeIndex = (this.activeIndex + step + count) % count;
-        this.scrollActiveIntoView();
+        this.moveActive(event.key === 'ArrowDown' ? 1 : -1);
         return;
       }
       case 'Enter': {
@@ -136,7 +135,7 @@ export class DropdownComponent {
         }
 
         const option = this.visibleOptions[this.activeIndex];
-        if (option) {
+        if (option && !option.disabled) {
           this.choose(option);
         }
         return;
@@ -152,7 +151,7 @@ export class DropdownComponent {
         }
 
         const option = this.visibleOptions[this.activeIndex];
-        if (option) {
+        if (option && !option.disabled) {
           this.choose(option);
         }
         return;
@@ -239,10 +238,30 @@ export class DropdownComponent {
     return Math.min(this.visibleOptions.length * 38 + 14, maxHeight);
   }
 
+  /** Di chuyển lựa chọn đang xét, bỏ qua các lựa chọn bị khoá. */
+  private moveActive(step: number): void {
+    const options = this.visibleOptions;
+    const count = options.length;
+    if (count === 0) return;
+
+    let index = this.activeIndex;
+    for (let attempt = 0; attempt < count; attempt++) {
+      index = (index + step + count) % count;
+      if (!options[index]?.disabled) {
+        this.activeIndex = index;
+        this.scrollActiveIntoView();
+        return;
+      }
+    }
+  }
+
   private syncActive(): void {
     const options = this.visibleOptions;
-    const index = options.findIndex((option) => option.value === this.value);
-    this.activeIndex = index >= 0 ? index : options.length > 0 ? 0 : -1;
+    const selectedIndex = options.findIndex(
+      (option) => option.value === this.value && !option.disabled
+    );
+    const firstEnabledIndex = options.findIndex((option) => !option.disabled);
+    this.activeIndex = selectedIndex >= 0 ? selectedIndex : firstEnabledIndex;
   }
 
   /** Cuộn lựa chọn đang xét vào tầm nhìn — chỉ chỉnh scrollTop của panel, không đụng tới scroll của trang. */
