@@ -49,6 +49,8 @@ public final class ErrorCode {
     public static final String ROOM_NOT_FOUND = "ROOM_NOT_FOUND";
     public static final String ROOM_DELETE_CONFLICT = "ROOM_DELETE_CONFLICT";
     public static final String ROOM_STATUS_UPDATE_CONFLICT = "ROOM_STATUS_UPDATE_CONFLICT";
+    public static final String POST_ALREADY_EXISTS = "POST_ALREADY_EXISTS";
+    public static final String POST_ROOM_NOT_AVAILABLE = "POST_ROOM_NOT_AVAILABLE";
     public static final String ROOM_IMAGE_NOT_FOUND = "ROOM_IMAGE_NOT_FOUND";
     public static final String ROOM_IMAGE_LIMIT_REACHED = "ROOM_IMAGE_LIMIT_REACHED";
     public static final String ROOM_IMAGE_ORDER_INVALID = "ROOM_IMAGE_ORDER_INVALID";

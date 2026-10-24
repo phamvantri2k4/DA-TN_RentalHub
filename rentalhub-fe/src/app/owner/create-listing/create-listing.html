@@ -1,0 +1,528 @@
+<div class="hostel-page">
+  <main class="content">
+    @if (createdListing; as listing) {
+    <section class="card success-card listing-success" aria-labelledby="listing-success-title">
+      <div class="success-main">
+        <span class="success-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </span>
+
+        <p class="success-eyebrow">Hoàn tất</p>
+        <h1 id="listing-success-title" class="success-title">Đăng tin thành công</h1>
+        <p class="success-subtitle">
+          Tin đăng cho <strong>{{ listing.roomName }}</strong> đã được công khai trên RentalHub.
+        </p>
+
+        <div class="success-actions">
+          <button type="button" class="btn-primary" (click)="startAnother()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
+            </svg>
+            <span>Đăng tin khác</span>
+          </button>
+          <a class="btn-outline" [routerLink]="createdRoomLink">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>Xem lại phòng</span>
+          </a>
+          <a class="btn-outline" [routerLink]="createdHostelLink">
+            <span>Về nhà trọ</span>
+          </a>
+        </div>
+      </div>
+
+      <dl class="summary">
+        <div class="summary-row">
+          <dt>
+            <span class="summary-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 7h16" />
+                <path d="M4 12h10" />
+                <path d="M4 17h7" />
+              </svg>
+            </span>
+            Tiêu đề
+          </dt>
+          <dd>{{ listing.title }}</dd>
+        </div>
+        <div class="summary-row">
+          <dt>
+            <span class="summary-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 21h18" />
+                <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+                <path d="M10 12h.01" />
+              </svg>
+            </span>
+            Phòng
+          </dt>
+          <dd>{{ listing.roomName }} · {{ listing.hostelName }}</dd>
+        </div>
+        <div class="summary-row">
+          <dt>
+            <span class="summary-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </span>
+            Trạng thái
+          </dt>
+          <dd><span class="listing-status">{{ listingStatusText(listing.status) }}</span></dd>
+        </div>
+        <div class="summary-row">
+          <dt>
+            <span class="summary-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v6l4 2" />
+              </svg>
+            </span>
+            Thời gian
+          </dt>
+          <dd>{{ createdAtText(listing.createdAt) }}</dd>
+        </div>
+      </dl>
+    </section>
+    } @else {
+    <form class="card form listing-form" (ngSubmit)="submit()" novalidate>
+      <header class="form-head">
+        <div class="form-head-main">
+          <span class="form-head-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 11 18-5v12L3 13v-2Z" />
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+            </svg>
+          </span>
+          <div class="form-head-text">
+            <h1 class="form-title">Đăng tin cho thuê</h1>
+            <p class="form-subtitle">
+              @if (room; as r) {
+              <strong>{{ r.name }}</strong> · {{ selectedHostel?.name || r.hostelName }}
+              } @else {
+              Chọn nhà trọ và phòng để tạo tin đăng mới
+              }
+            </p>
+          </div>
+        </div>
+
+        <a class="back-link" routerLink="/owner/hostels">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>Về nhà trọ</span>
+        </a>
+      </header>
+
+      <div class="form-body listing-body">
+        @if (hostelsLoading) {
+        <div class="listing-loading" aria-live="polite">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          <p>Đang tải danh sách nhà trọ...</p>
+        </div>
+        } @else if (hostelsError) {
+        <div class="listing-state" role="alert">
+          <span class="state-icon state-icon-error" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+            </svg>
+          </span>
+          <h2 class="state-title">Không thể tải nhà trọ</h2>
+          <p class="state-text">{{ hostelsError }}</p>
+          <button type="button" class="btn-primary" (click)="retryHostels()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            <span>Thử lại</span>
+          </button>
+        </div>
+        } @else if (hostels.length === 0) {
+        <div class="listing-state">
+          <span class="state-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l8-4v18" />
+              <path d="M19 21V11l-6-4" />
+            </svg>
+          </span>
+          <h2 class="state-title">Bạn chưa có nhà trọ nào</h2>
+          <p class="state-text">
+            Hãy tạo nhà trọ và thêm phòng trước khi đăng tin cho thuê.
+          </p>
+          <a class="btn-primary" routerLink="/owner/hostels/create">
+            <span>Tạo nhà trọ</span>
+          </a>
+        </div>
+        } @else {
+        @if (errorMessage) {
+        <div class="alert alert-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+          <span>{{ errorMessage }}</span>
+        </div>
+        }
+
+        @if (noticeMessage) {
+        <div class="alert listing-notice" role="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+          <span>{{ noticeMessage }}</span>
+          <button type="button" class="alert-close" (click)="noticeMessage = ''" aria-label="Đóng thông báo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        }
+
+        <section class="listing-source" aria-labelledby="listing-source-heading">
+          <div class="source-intro">
+            <span class="source-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 21h18" />
+                <path d="M5 21V7l8-4v18" />
+                <path d="M19 21V11l-6-4" />
+                <path d="M9 9h.01" />
+                <path d="M9 13h.01" />
+                <path d="M9 17h.01" />
+              </svg>
+            </span>
+            <div class="source-copy">
+              <h2 id="listing-source-heading">Chọn phòng cho tin đăng</h2>
+              <p>Tiêu đề và mô tả do bạn tự viết; ảnh và thông tin lấy tự động từ phòng.</p>
+            </div>
+          </div>
+
+          <div class="source-fields">
+            <div class="field source-field">
+              <div class="label-row">
+                <label for="listingHostel">Nhà trọ</label>
+              </div>
+              <app-dropdown
+                controlId="listingHostel"
+                ariaLabel="Chọn nhà trọ"
+                [options]="hostelOptions"
+                [value]="hostelValue"
+                [disabled]="hostelsLoading || hostels.length === 0"
+                (valueChange)="onHostelDropdownChange($event)"
+              ></app-dropdown>
+            </div>
+
+            <div class="field source-field">
+              <div class="label-row">
+                <label for="listingRoom">Phòng <span class="required">*</span></label>
+                @if (postedRoomCount > 0) {
+                <span class="label-hint">{{ postedRoomCount }} phòng đã có bài đăng</span>
+                }
+              </div>
+              <app-dropdown
+                controlId="listingRoom"
+                ariaLabel="Chọn phòng để đăng tin"
+                [options]="roomOptions"
+                [value]="roomValue"
+                [disabled]="!hostelId || roomsLoading || !!roomsError || rooms.length === 0"
+                (valueChange)="onRoomDropdownChange($event)"
+              ></app-dropdown>
+
+              @if (roomsError) {
+              <p class="field-error source-error">
+                <span>{{ roomsError }}</span>
+                <button type="button" class="inline-retry" (click)="retryRooms()">Thử lại</button>
+              </p>
+              } @else if (hostelId) {
+              <p class="source-hint">{{ roomAvailabilityHint }}</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (selectedRoomHasListing) {
+        <div class="alert listing-warning" role="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+          <span>
+            Phòng đã có bài đăng đang hoạt động. Hãy chọn phòng khác để đăng tin.
+          </span>
+        </div>
+        }
+
+        @if (selectedRoomUnavailable) {
+        <div class="alert listing-warning" role="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+          <span>
+            Phòng đang ở trạng thái <strong>{{ room?.status === 'RENTED' ? 'đã thuê' : 'ngừng cho thuê' }}</strong>.
+            Hãy mở lại phòng trước khi đăng tin.
+          </span>
+        </div>
+        }
+
+        @if (room; as r) {
+        <div class="listing-layout">
+          <div class="listing-editor">
+            <section class="section" aria-labelledby="listing-title-heading">
+              <header class="section-head">
+                <span class="section-head-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h16" />
+                    <path d="M4 12h10" />
+                    <path d="M4 17h7" />
+                  </svg>
+                </span>
+                <h2 id="listing-title-heading">Tiêu đề tin đăng</h2>
+                <span class="char-count">{{ form.title.length }}/200</span>
+              </header>
+
+              <div class="section-body">
+                <div class="field">
+                  <div class="label-row">
+                    <label for="listingTitle">Tiêu đề <span class="required">*</span></label>
+                    <span class="label-hint">hiển thị công khai</span>
+                  </div>
+                  <input
+                    id="listingTitle"
+                    name="title"
+                    type="text"
+                    [(ngModel)]="form.title"
+                    maxlength="200"
+                    placeholder="Ví dụ: Phòng 101 thoáng mát, gần trung tâm"
+                    autocomplete="off"
+                    [class.invalid]="fieldErrors['title']"
+                    (input)="clearFieldError('title')"
+                  />
+                  @if (fieldErrors['title']) { <p class="field-error">{{ fieldErrors['title'] }}</p> }
+                </div>
+              </div>
+            </section>
+
+            <section class="section section-description listing-description" aria-labelledby="listing-description-heading">
+              <header class="section-head">
+                <span class="section-head-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <path d="M14 2v6h6" />
+                    <path d="M16 13H8" />
+                    <path d="M16 17H8" />
+                  </svg>
+                </span>
+                <h2 id="listing-description-heading">Mô tả tin đăng</h2>
+                <span class="char-count">{{ form.description.length }}/2000</span>
+              </header>
+
+              <div class="section-body">
+                <div class="field">
+                  <label for="listingDescription">Nội dung mô tả <span class="required">*</span></label>
+                  <textarea
+                    id="listingDescription"
+                    name="description"
+                    rows="6"
+                    [(ngModel)]="form.description"
+                    maxlength="2000"
+                    placeholder="Giới thiệu không gian, tiện ích, vị trí và điều kiện thuê..."
+                    [class.invalid]="fieldErrors['description']"
+                    (input)="clearFieldError('description')"
+                  ></textarea>
+                  @if (fieldErrors['description']) { <p class="field-error">{{ fieldErrors['description'] }}</p> }
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <aside class="listing-preview" aria-label="Xem trước tin đăng">
+            <div class="preview-head">
+              <span>Xem trước</span>
+              <span class="preview-chip">Tin công khai</span>
+            </div>
+
+            <div class="preview-gallery">
+              <div class="preview-cover">
+                @if (coverImage; as cover) {
+                <img [src]="cover" [alt]="'Ảnh phòng ' + r.name" />
+                @if (activeImagePosition) {
+                <span class="preview-count">{{ activeImagePosition }}</span>
+                }
+                } @else if (imagesLoading) {
+                <div class="preview-cover-empty">
+                  <span class="spinner spinner-dark" aria-hidden="true"></span>
+                  <span>Đang tải ảnh phòng...</span>
+                </div>
+                } @else {
+                <div class="preview-cover-empty">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <path d="m21 15-5-5L5 21" />
+                  </svg>
+                  <span>Phòng chưa có ảnh</span>
+                </div>
+                }
+              </div>
+
+              @if (images.length > 1) {
+              <div class="preview-thumbs" role="listbox" aria-label="Toàn bộ ảnh của phòng">
+                @for (image of images; track image.id; let index = $index) {
+                <button
+                  type="button"
+                  class="preview-thumb"
+                  role="option"
+                  [class.is-active]="index === activeImageIndex"
+                  [attr.aria-selected]="index === activeImageIndex"
+                  [attr.aria-label]="'Xem ảnh ' + (index + 1) + ' trên ' + images.length"
+                  (click)="selectImage(index)"
+                >
+                  <img [src]="image.imageUrl" [alt]="'Ảnh phòng ' + (index + 1)" loading="lazy" />
+                </button>
+                }
+              </div>
+              }
+            </div>
+
+            <div class="preview-body">
+              <div class="preview-status-row">
+                <span class="preview-status" [class.preview-status-warn]="!roomSelectable">
+                  <span class="preview-dot" aria-hidden="true"></span>
+                  {{ roomSelectable ? 'Sẵn sàng đăng' : 'Chưa thể đăng' }}
+                </span>
+                <span class="preview-room-status" [class.is-warn]="r.status !== 'AVAILABLE'">
+                  {{ previewRoomStatus }}
+                </span>
+              </div>
+
+              <h2 class="preview-title" [class.is-placeholder]="!form.title.trim()">
+                {{ previewTitle }}
+              </h2>
+
+              <p class="preview-price">
+                {{ formatPrice(r.price) }}<span>/ tháng</span>
+              </p>
+
+              <p class="preview-room-name">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 21h18" />
+                  <path d="M5 21V7l8-4v18" />
+                  <path d="M19 21V11l-6-4" />
+                </svg>
+                <span>Phòng {{ r.name }}</span>
+              </p>
+
+              <dl class="preview-facts">
+                <div class="preview-fact">
+                  <dt>Tiền cọc</dt>
+                  <dd>{{ formatDeposit(r.deposit) }}</dd>
+                </div>
+                <div class="preview-fact">
+                  <dt>Diện tích</dt>
+                  <dd>{{ formatArea(r.area) }}</dd>
+                </div>
+                <div class="preview-fact preview-fact--wide">
+                  <dt>Nhà trọ</dt>
+                  <dd>{{ selectedHostel?.name || r.hostelName }}</dd>
+                </div>
+                <div class="preview-fact preview-fact--wide">
+                  <dt>Địa chỉ</dt>
+                  <dd>{{ address }}</dd>
+                </div>
+              </dl>
+
+              <div class="preview-description-block">
+                <p class="preview-description-label">Mô tả tin đăng</p>
+                <p class="preview-description" [class.is-placeholder]="!form.description.trim()">
+                  {{ previewDescription }}
+                </p>
+              </div>
+
+              <p class="preview-source">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="m21 15-5-5L5 21" />
+                </svg>
+                <span>{{ images.length }} ảnh lấy từ phòng</span>
+                <a [routerLink]="['/owner/hostels', r.hostelId, 'rooms', r.id]">Quản lý ảnh</a>
+              </p>
+            </div>
+          </aside>
+        </div>
+        } @else {
+        <section class="listing-empty">
+          <span class="listing-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l8-4v18" />
+              <path d="M19 21V11l-6-4" />
+              <path d="M9 9h.01" />
+              <path d="M9 13h.01" />
+              <path d="M9 17h.01" />
+            </svg>
+          </span>
+          <h2>Chọn phòng để bắt đầu</h2>
+          <p>
+            {{ roomsError
+              ? 'Danh sách phòng chưa tải được. Hãy thử lại để tiếp tục.'
+              : roomsLoading
+                ? 'Đang tải danh sách phòng...'
+                : rooms.length > 0
+                  ? 'Chọn một phòng còn trống ở phía trên. Tiêu đề và mô tả sẽ do bạn tự viết.'
+                  : 'Nhà trọ đã chọn chưa có phòng phù hợp để đăng tin.' }}
+          </p>
+          <div class="listing-empty-steps">
+            <span><strong>1</strong> Chọn nhà trọ</span>
+            <span><strong>2</strong> Chọn phòng</span>
+            <span><strong>3</strong> Viết tiêu đề &amp; mô tả</span>
+          </div>
+        </section>
+        }
+        }
+      </div>
+
+      <footer class="form-footer listing-footer">
+        <div class="status-hint">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>
+            {{ roomSelectable
+              ? 'Tin đăng sẽ hiển thị công khai ngay sau khi tạo.'
+              : 'Chọn một phòng hợp lệ để đăng tin.' }}
+          </span>
+        </div>
+
+        <div class="footer-actions">
+          <a class="cancel-link" routerLink="/owner/hostels">Huỷ</a>
+          <button type="submit" class="btn-primary" [disabled]="saving || !roomSelectable">
+            @if (saving) {
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Đang đăng...</span>
+            } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m3 11 18-5v12L3 13v-2Z" />
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+            </svg>
+            <span>Đăng tin</span>
+            }
+          </button>
+        </div>
+      </footer>
+    </form>
+    }
+  </main>
+</div>

@@ -39,9 +39,11 @@
     [attr.id]="optionId(index)"
     [class.is-selected]="option.value === value"
     [class.is-active]="index === activeIndex"
+    [class.is-disabled]="option.disabled"
     [attr.aria-selected]="option.value === value"
+    [attr.aria-disabled]="option.disabled || null"
     (mousedown)="$event.preventDefault()"
-    (mouseenter)="activeIndex = index"
+    (mouseenter)="!option.disabled && (activeIndex = index)"
     (click)="choose(option)"
   >
     {{ option.label }}
@@ -82,9 +84,11 @@
     role="option"
     [class.is-selected]="option.value === value"
     [class.is-active]="index === activeIndex"
+    [class.is-disabled]="option.disabled"
     [attr.aria-selected]="option.value === value"
+    [attr.aria-disabled]="option.disabled || null"
     (mousedown)="$event.preventDefault()"
-    (mouseenter)="activeIndex = index"
+    (mouseenter)="!option.disabled && (activeIndex = index)"
     (click)="choose(option)"
   >
     {{ option.label }}

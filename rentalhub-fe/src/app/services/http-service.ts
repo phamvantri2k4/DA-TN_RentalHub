@@ -18,6 +18,7 @@ import {
   VerifyOtpRequest
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, HostelListQuery, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
+import { CreateListingRequest, Listing } from '../models/listing.model';
 import { CreateRoomRequest, ReorderRoomImagesRequest, Room, RoomImage, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData } from '../models/paging.model';
 import { FilterCriteria, SearchRequest } from '../models/search.model';
@@ -276,6 +277,20 @@ export class HttpService {
   createRoom(payload: CreateRoomRequest): Observable<ApiSuccess<Room>> {
     return this.http
       .post<ApiSuccess<Room>>(`${this.API_BASE}/rooms`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  createListing(payload: CreateListingRequest): Observable<ApiSuccess<Listing>> {
+    return this.http
+      .post<ApiSuccess<Listing>>(`${this.API_BASE}/posts`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  activeListingRoomIds(hostelId: number): Observable<ApiSuccess<number[]>> {
+    return this.http
+      .get<ApiSuccess<number[]>>(`${this.API_BASE}/posts/active-room-ids`, {
+        params: new HttpParams().set('hostelId', hostelId)
+      })
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
