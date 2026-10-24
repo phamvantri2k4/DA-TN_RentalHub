@@ -1,0 +1,226 @@
+<div class="hostel-page">
+  <main class="content">
+    <section class="hero" aria-labelledby="owner-collection-hero-title">
+      <span class="hero-orb hero-orb-one" aria-hidden="true"></span>
+      <span class="hero-orb hero-orb-two" aria-hidden="true"></span>
+      <div class="hero-copy">
+        <span class="hero-kicker"><span class="hero-kicker-dot"></span>Không gian quản lý</span>
+        <h1 id="owner-collection-hero-title">{{ pageTitle }} <em>của tôi</em></h1>
+        <p class="hero-subtitle">{{ heroSubtitle }}</p>
+      </div>
+      <div class="hero-actions">
+        <div class="hero-count">
+          <strong>{{ totalElements }}</strong>
+          <span>{{ itemNoun }}<br />đang quản lý</span>
+        </div>
+        <a class="hero-cta" [routerLink]="ctaLink">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg>
+          <span>{{ ctaLabel }}</span>
+        </a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="hero-art-ring"></span>
+        <span class="hero-art-building">
+          @if (variant === 'listing') {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 11 18-5v12L3 13v-2Z" />
+            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+          </svg>
+          } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18" />
+            <path d="M5 21V7l8-4v18" />
+            <path d="M19 21V11l-6-4" />
+            <path d="M9 9h.01" />
+            <path d="M9 13h.01" />
+            <path d="M9 17h.01" />
+          </svg>
+          }
+        </span>
+        <span class="hero-art-pin">{{ variant === 'listing' ? '✦' : '⌖' }}</span>
+      </div>
+    </section>
+
+    <section class="hostel-board" aria-labelledby="owner-collection-title">
+      <header class="board-head">
+        <div class="board-title">
+          <span class="board-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h16" />
+              <path d="M4 12h16" />
+              <path d="M4 17h10" />
+            </svg>
+          </span>
+          <div>
+            <span class="board-kicker">Bộ sưu tập của bạn</span>
+            <h2 id="owner-collection-title">Danh sách {{ itemNoun }}</h2>
+          </div>
+        </div>
+
+        <label class="search-field board-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            [name]="variant + 'Keyword'"
+            [ngModel]="keyword"
+            (ngModelChange)="searchChange.emit($event)"
+            [placeholder]="searchPlaceholder"
+            [attr.aria-label]="searchAriaLabel"
+          />
+          @if (keyword) {
+          <button type="button" class="clear-search" (click)="searchClear.emit()" aria-label="Xoá từ khoá tìm kiếm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+          }
+        </label>
+
+        <div class="owner-scope" [attr.aria-label]="'Danh sách ' + itemNoun + ' của bạn'">
+          <span class="owner-scope-icon" aria-hidden="true">
+            @if (variant === 'listing') {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 11 18-5v12L3 13v-2Z" />
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+            </svg>
+            } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l8-4v18" />
+              <path d="M19 21V11l-6-4" />
+              <path d="M9 9h.01M9 13h.01M9 17h.01" />
+            </svg>
+            }
+          </span>
+          <span class="owner-scope-copy">
+            <strong>Không gian của bạn</strong>
+            <span>Quản lý tập trung</span>
+          </span>
+        </div>
+      </header>
+
+      <div class="board-body">
+        @if (loading) {
+        <section class="skeleton-grid" [class.is-listing]="variant === 'listing'" [attr.aria-label]="'Đang tải danh sách ' + itemNoun" aria-live="polite">
+          @for (skeleton of [1, 2, 3]; track skeleton) {
+          <div class="skeleton-card" [class.is-listing]="variant === 'listing'" aria-hidden="true">
+            <div class="skeleton-head">
+              <span class="skeleton-icon"></span>
+              <div class="skeleton-copy">
+                <span class="skeleton-line skeleton-line-title"></span>
+                <span class="skeleton-line skeleton-line-address"></span>
+              </div>
+              <span class="skeleton-pill"></span>
+            </div>
+            <div class="skeleton-meta">
+              <span class="skeleton-line skeleton-line-meta"></span>
+              <span class="skeleton-line skeleton-line-meta skeleton-line-short"></span>
+            </div>
+            @if (variant === 'hostel') {
+            <div class="skeleton-actions"><span></span><span></span><span></span></div>
+            }
+          </div>
+          }
+          <span class="sr-only">Đang tải danh sách {{ itemNoun }}...</span>
+        </section>
+        } @else if (errorMessage) {
+        <section class="state-card">
+          <span class="state-icon state-icon-error" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+            </svg>
+          </span>
+          <h2 class="state-title">Không tải được danh sách {{ itemNoun }}</h2>
+          <p class="state-text">{{ errorMessage }}</p>
+          <button type="button" class="btn-primary" (click)="retry.emit()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            <span>Thử lại</span>
+          </button>
+        </section>
+        } @else if (isEmpty) {
+        <section class="state-card">
+          <span class="state-icon" aria-hidden="true">
+            @if (hasKeyword) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            } @else if (variant === 'listing') {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 11 18-5v12L3 13v-2Z" />
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+            </svg>
+            } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l8-4v18" />
+              <path d="M19 21V11l-6-4" />
+              <path d="M9 9h.01" />
+              <path d="M9 13h.01" />
+              <path d="M9 17h.01" />
+            </svg>
+            }
+          </span>
+          <h2 class="state-title">{{ emptyTitle }}</h2>
+          <p class="state-text">
+            @if (hasKeyword) { Thử một từ khoá khác hoặc xoá bộ lọc để xem toàn bộ {{ itemNoun }} của bạn. }
+            @else { {{ emptyMessage }} }
+          </p>
+          @if (hasKeyword) {
+          <button type="button" class="btn-outline" (click)="searchClear.emit()">Xoá từ khoá</button>
+          } @else {
+          <a class="btn-primary" [routerLink]="ctaLink">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
+            </svg>
+            <span>{{ emptyCtaLabel }}</span>
+          </a>
+          }
+        </section>
+        } @else {
+        <ng-content></ng-content>
+        }
+      </div>
+
+      @if (!loading && !errorMessage && itemCount > 0 && (variant === 'listing' || totalPages > 1)) {
+      <footer class="board-foot">
+        @if (variant === 'listing') {
+        <span class="board-summary">
+          Hiển thị <strong>{{ itemCount }}</strong> / <strong>{{ totalElements }}</strong> {{ itemNoun }}
+        </span>
+        }
+        @if (totalPages > 1) {
+        <nav class="pager" [attr.aria-label]="'Phân trang danh sách ' + itemNoun">
+          <div class="pager-inner">
+            <button type="button" class="pager-btn" (click)="previous.emit()" [disabled]="!canGoPrevious" aria-label="Trang trước">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <span class="pager-label">{{ pageLabel }}</span>
+            <button type="button" class="pager-btn" (click)="next.emit()" [disabled]="!canGoNext" aria-label="Trang sau">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </div>
+        </nav>
+        }
+      </footer>
+      }
+    </section>
+  </main>
+</div>

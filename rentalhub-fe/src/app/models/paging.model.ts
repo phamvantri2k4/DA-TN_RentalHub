@@ -5,3 +5,9 @@ export interface PageData<T> {
   totalElements: number;
   totalPages: number;
 }
+
+export interface PageListQuery {
+  page: number;
+  size: number;
+  keyword?: string;
+}

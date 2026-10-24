@@ -17,10 +17,10 @@ import {
   UserProfile,
   VerifyOtpRequest
 } from '../models/auth.model';
-import { CreateHostelRequest, Hostel, HostelListQuery, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
-import { CreateListingRequest, Listing } from '../models/listing.model';
+import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
+import { CreateListingRequest, Listing, ListingDetail } from '../models/listing.model';
 import { CreateRoomRequest, ReorderRoomImagesRequest, Room, RoomImage, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
-import { PageData } from '../models/paging.model';
+import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
 
@@ -225,16 +225,11 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
-  hostelList(query: HostelListQuery): Observable<ApiSuccess<PageData<Hostel>>> {
-    let params = new HttpParams().set('page', query.page).set('size', query.size);
-    const keyword = query.keyword?.trim();
-
-    if (keyword) {
-      params = params.set('keyword', keyword);
-    }
-
+  hostelList(query: PageListQuery): Observable<ApiSuccess<PageData<Hostel>>> {
     return this.http
-      .get<ApiSuccess<PageData<Hostel>>>(`${this.API_BASE}/hostels`, { params })
+      .get<ApiSuccess<PageData<Hostel>>>(`${this.API_BASE}/hostels`, {
+        params: this.pageParams(query)
+      })
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
@@ -384,5 +379,34 @@ export class HttpService {
     return this.http
       .delete<ApiSuccess<void>>(`${this.API_BASE}/users/${accountId}`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  listingDetail(listingId: number): Observable<ApiSuccess<ListingDetail>> {
+    return this.http
+      .get<ApiSuccess<ListingDetail>>(`${this.API_BASE}/posts/${listingId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  activeListingForRoom(roomId: number): Observable<ApiSuccess<Listing>> {
+    return this.http
+      .get<ApiSuccess<Listing>>(`${this.API_BASE}/posts/active`, {
+        params: new HttpParams().set('roomId', roomId)
+      })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  postList(query: PageListQuery): Observable<ApiSuccess<PageData<Listing>>> {
+    return this.http
+      .get<ApiSuccess<PageData<Listing>>>(`${this.API_BASE}/posts`, {
+        params: this.pageParams(query)
+      })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  private pageParams(query: PageListQuery): HttpParams {
+    let params = new HttpParams().set('page', query.page).set('size', query.size);
+    const keyword = query.keyword?.trim();
+
+    return keyword ? params.set('keyword', keyword) : params;
   }
 }

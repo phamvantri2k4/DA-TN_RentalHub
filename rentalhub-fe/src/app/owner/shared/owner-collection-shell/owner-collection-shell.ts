@@ -1,0 +1,51 @@
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+
+export type OwnerCollectionVariant = 'hostel' | 'listing';
+
+/** Shared presentation shell for the owner hostel and listing collection pages. */
+@Component({
+  selector: 'app-owner-collection-shell',
+  imports: [FormsModule, RouterLink],
+  templateUrl: './owner-collection-shell.html',
+  styleUrls: ['../../hostel-list/hostel-list.css', './owner-collection-shell.css']
+})
+export class OwnerCollectionShellComponent {
+  @Input({ required: true }) pageTitle!: string;
+  @Input({ required: true }) itemNoun!: string;
+  @Input({ required: true }) heroSubtitle!: string;
+  @Input({ required: true }) ctaLink!: string;
+  @Input({ required: true }) ctaLabel!: string;
+  @Input({ required: true }) searchPlaceholder!: string;
+  @Input({ required: true }) searchAriaLabel!: string;
+  @Input({ required: true }) emptyMessage!: string;
+  @Input({ required: true }) emptyCtaLabel!: string;
+  @Input() variant: OwnerCollectionVariant = 'hostel';
+  @Input() totalElements = 0;
+  @Input() keyword = '';
+  @Input() loading = true;
+  @Input() errorMessage = '';
+  @Input() isEmpty = false;
+  @Input() itemCount = 0;
+  @Input() totalPages = 0;
+  @Input() pageLabel = '';
+  @Input() canGoPrevious = false;
+  @Input() canGoNext = false;
+
+  @Output() searchChange = new EventEmitter<string>();
+  @Output() searchClear = new EventEmitter<void>();
+  @Output() retry = new EventEmitter<void>();
+  @Output() previous = new EventEmitter<void>();
+  @Output() next = new EventEmitter<void>();
+
+  get hasKeyword(): boolean {
+    return this.keyword.trim().length > 0;
+  }
+
+  get emptyTitle(): string {
+    return this.hasKeyword
+      ? `Không tìm thấy ${this.itemNoun} phù hợp`
+      : `Bạn chưa có ${this.itemNoun} nào`;
+  }
+}

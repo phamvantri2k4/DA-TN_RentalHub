@@ -11,9 +11,9 @@ import { Room, RoomImage } from '../../models/room.model';
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
-import { formatDateTime } from '../../utils/display/date-format';
+import { formatDateTimeText } from '../../utils/display/date-format';
 import { formatHostelAddress } from '../../utils/display/hostel-display';
-import { listingStatusLabel } from '../../utils/display/listing-display';
+import { listingStatusClass, listingStatusLabel } from '../../utils/display/listing-display';
 import { formatRoomArea, formatRoomPrice, roomStatusLabel } from '../../utils/display/room-display';
 import {
   emptyListingForm,
@@ -29,7 +29,7 @@ const HOSTEL_OPTIONS_SIZE = 100;
   selector: 'app-create-listing',
   imports: [FormsModule, RouterLink, DropdownComponent],
   templateUrl: './create-listing.html',
-  styleUrls: ['../create-room/create-room.css', './create-listing.css']
+  styleUrls: ['../create-room/create-room.css', '../shared/listing-status.css', './create-listing.css']
 })
 export class CreateListingComponent implements OnInit, OnDestroy {
   form: ListingFormValue = emptyListingForm();
@@ -57,6 +57,9 @@ export class CreateListingComponent implements OnInit, OnDestroy {
 
   formatPrice = formatRoomPrice;
   formatArea = formatRoomArea;
+  readonly listingStatusText = listingStatusLabel;
+  readonly listingStatusTone = listingStatusClass;
+  readonly createdAtText = (value: string) => formatDateTimeText(value, 'Vừa xong');
 
   private readonly destroy$ = new Subject<void>();
   private hostelRequestSeq = 0;
@@ -331,14 +334,6 @@ export class CreateListingComponent implements OnInit, OnDestroy {
     }
 
     this.cdr.markForCheck();
-  }
-
-  listingStatusText(status: Listing['status']): string {
-    return listingStatusLabel(status);
-  }
-
-  createdAtText(value: string): string {
-    return formatDateTime(value) || 'Vừa xong';
   }
 
   submit(): void {
@@ -646,5 +641,9 @@ export class CreateListingComponent implements OnInit, OnDestroy {
           body?.message ??
           'Có lỗi xảy ra, vui lòng thử lại.';
     }
+  }
+
+  get createdListingLink(): string {
+    return this.createdListing ? `/owner/listings/${this.createdListing.id}` : '/owner/listings/create';
   }
 }

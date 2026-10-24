@@ -1,6 +1,7 @@
 package rentalhub_be.services.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -15,24 +16,35 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.posts.CreatePostRequest;
+import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.PostMapper;
 import rentalhub_be.repository.PostRepository;
+import rentalhub_be.services.RoomImageService;
 import rentalhub_be.services.RoomService;
 
 class PostServiceImplTest {
@@ -44,6 +56,7 @@ class PostServiceImplTest {
 
     private PostRepository postRepository;
     private RoomService roomService;
+    private RoomImageService roomImageService;
     private PostMapper postMapper;
     private PostServiceImpl postService;
     private Room room;
@@ -52,8 +65,10 @@ class PostServiceImplTest {
     void setUp() {
         postRepository = mock(PostRepository.class);
         roomService = mock(RoomService.class);
+        roomImageService = mock(RoomImageService.class);
         postMapper = mock(PostMapper.class);
-        postService = new PostServiceImpl(postRepository, roomService, postMapper);
+        postService = new PostServiceImpl(postRepository, roomService, roomImageService,
+                postMapper);
 
         room = room(RoomStatus.AVAILABLE);
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString())).thenReturn(room);
@@ -203,8 +218,219 @@ class PostServiceImplTest {
         verifyNoInteractions(postRepository);
     }
 
+    @Test
+    void getMyPost_returnsDetailWithRoomHostelAndImages() {
+        Post post = post();
+        List<RoomImageResponse> images = images();
+        PostDetailResponse expected = detailResponse(images);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString())).thenReturn(room);
+        when(roomImageService.getRoomImages(OWNER_ID, ROOM_ID)).thenReturn(images);
+        when(postMapper.toDetailResponse(post, images)).thenReturn(expected);
+
+        PostDetailResponse result = postService.getMyPost(OWNER_ID, POST_ID);
+
+        assertSame(expected, result);
+        verify(roomService).getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString());
+        verify(roomImageService).getRoomImages(OWNER_ID, ROOM_ID);
+        verify(postMapper).toDetailResponse(post, images);
+    }
+
+    @Test
+    void getMyPost_rejectsUnknownPost() {
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.getMyPost(OWNER_ID, POST_ID));
+
+        assertEquals(ErrorCode.POST_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(roomService, roomImageService, postMapper);
+    }
+
+    @Test
+    void getMyPost_rejectsPostOwnedByAnotherOwner() {
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post()));
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString()))
+                .thenThrow(new AppException(ErrorCode.AUTH_FORBIDDEN,
+                        "Bạn không có quyền xem tin đăng này.", HttpStatus.FORBIDDEN));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.getMyPost(OWNER_ID, POST_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verifyNoInteractions(roomImageService, postMapper);
+    }
+
+    @Test
+    void getActivePostByRoom_returnsActiveListing() {
+        Post post = post();
+        PostResponse expected = postResponse();
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString())).thenReturn(room);
+        when(postRepository.findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, PostStatus.ACTIVE_STATUSES)).thenReturn(Optional.of(post));
+        when(postMapper.toResponse(post)).thenReturn(expected);
+
+        PostResponse result = postService.getActivePostByRoom(OWNER_ID, ROOM_ID);
+
+        assertSame(expected, result);
+        verify(postRepository).findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, PostStatus.ACTIVE_STATUSES);
+    }
+
+    @Test
+    void getActivePostByRoom_returnsNullWhenRoomHasNoActiveListing() {
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString())).thenReturn(room);
+        when(postRepository.findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, PostStatus.ACTIVE_STATUSES)).thenReturn(Optional.empty());
+
+        PostResponse result = postService.getActivePostByRoom(OWNER_ID, ROOM_ID);
+
+        assertNull(result);
+        verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void getActivePostByRoom_rejectsRoomOwnedByAnotherOwner() {
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString()))
+                .thenThrow(new AppException(ErrorCode.AUTH_FORBIDDEN,
+                        "Bạn không có quyền xem tin đăng của phòng này.", HttpStatus.FORBIDDEN));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.getActivePostByRoom(OWNER_ID, ROOM_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verifyNoInteractions(postRepository, postMapper);
+    }
+
+    @Test
+    void getMyPosts_returnsOwnerPosts() {
+        Post post = post();
+        Page<Post> page = new PageImpl<>(List.of(post), PageRequest.of(0, 9), 1);
+        when(postRepository.findByRoom_Hostel_Owner_Id(eq(OWNER_ID), any(Pageable.class)))
+                .thenReturn(page);
+        when(postMapper.toResponse(post)).thenReturn(postResponse());
+
+        PageResponse<PostResponse> result = postService.getMyPosts(OWNER_ID, null,
+                PageRequest.of(0, 9));
+
+        assertEquals(1, result.content().size());
+        assertEquals(1L, result.totalElements());
+        assertEquals(0, result.page());
+        verify(postRepository).findByRoom_Hostel_Owner_Id(eq(OWNER_ID), any(Pageable.class));
+        verifyNoInteractions(roomService, roomImageService);
+    }
+
+    @Test
+    void getMyPosts_searchesByKeywordWhenProvided() {
+        Post post = post();
+        Page<Post> page = new PageImpl<>(List.of(post), PageRequest.of(0, 9), 1);
+        when(postRepository.searchByOwner(eq(OWNER_ID), eq("101"), any(Pageable.class)))
+                .thenReturn(page);
+        when(postMapper.toResponse(post)).thenReturn(postResponse());
+
+        PageResponse<PostResponse> result = postService.getMyPosts(OWNER_ID, "  101  ",
+                PageRequest.of(0, 9));
+
+        assertEquals(1, result.content().size());
+        verify(postRepository).searchByOwner(eq(OWNER_ID), eq("101"), any(Pageable.class));
+        verify(postRepository, never())
+                .findByRoom_Hostel_Owner_Id(eq(OWNER_ID), any(Pageable.class));
+    }
+
+    @Test
+    void getMyPosts_clampsPageSizeAndAppliesNewestFirstSort() {
+        when(postRepository.findByRoom_Hostel_Owner_Id(eq(OWNER_ID), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        PageResponse<PostResponse> result = postService.getMyPosts(OWNER_ID, "   ",
+                PageRequest.of(2, 500));
+
+        assertEquals(0, result.content().size());
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(postRepository).findByRoom_Hostel_Owner_Id(eq(OWNER_ID), captor.capture());
+        Pageable pageRequest = captor.getValue();
+        assertEquals(2, pageRequest.getPageNumber());
+        assertEquals(PageRequestUtils.MAX_PAGE_SIZE, pageRequest.getPageSize());
+        assertEquals(Sort.Direction.DESC,
+                pageRequest.getSort().getOrderFor("createdAt").getDirection());
+        assertEquals(Sort.Direction.DESC,
+                pageRequest.getSort().getOrderFor("id").getDirection());
+    }
+
+    @Test
+    void getMyPosts_usesDefaultSizeAndPageForInvalidPageable() {
+        Pageable invalid = mock(Pageable.class);
+        when(invalid.getPageNumber()).thenReturn(-3);
+        when(invalid.getPageSize()).thenReturn(0);
+        when(postRepository.findByRoom_Hostel_Owner_Id(eq(OWNER_ID), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        postService.getMyPosts(OWNER_ID, null, invalid);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(postRepository).findByRoom_Hostel_Owner_Id(eq(OWNER_ID), captor.capture());
+        Pageable pageRequest = captor.getValue();
+        assertEquals(0, pageRequest.getPageNumber());
+        assertEquals(9, pageRequest.getPageSize());
+    }
+
+    @Test
+    void getMyPosts_escapesLikeWildcardsInKeyword() {
+        when(postRepository.searchByOwner(eq(OWNER_ID), eq("50!%!_!!"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        postService.getMyPosts(OWNER_ID, " 50%_! ", PageRequest.of(0, 9));
+
+        verify(postRepository).searchByOwner(eq(OWNER_ID), eq("50!%!_!!"),
+                any(Pageable.class));
+    }
+
     private CreatePostRequest request() {
         return new CreatePostRequest(ROOM_ID, "Phòng 101 giá tốt", "Phòng thoáng mát");
+    }
+
+    private Post post() {
+        Post post = new Post();
+        post.setId(POST_ID);
+        post.setRoom(room);
+        post.setTitle("Phòng 101 giá tốt");
+        post.setDescription("Phòng thoáng mát, gần trung tâm");
+        post.setStatus(PostStatus.PUBLISHED);
+        post.setCreatedAt(LocalDateTime.now());
+        return post;
+    }
+
+    private List<RoomImageResponse> images() {
+        return List.of(
+                new RoomImageResponse(1L, ROOM_ID, "https://example.com/1.jpg", 0,
+                        LocalDateTime.now()),
+                new RoomImageResponse(2L, ROOM_ID, "https://example.com/2.jpg", 1,
+                        LocalDateTime.now()));
+    }
+
+    private PostDetailResponse detailResponse(List<RoomImageResponse> images) {
+        return new PostDetailResponse(
+                POST_ID,
+                ROOM_ID,
+                HOSTEL_ID,
+                "Nhà trọ An",
+                "1 Lê Lợi",
+                null,
+                "TP. Hồ Chí Minh",
+                "Phòng 101",
+                new BigDecimal("2000000"),
+                new BigDecimal("1000000"),
+                new BigDecimal("18.5"),
+                RoomStatus.AVAILABLE,
+                "Phòng 101 giá tốt",
+                "Phòng thoáng mát, gần trung tâm",
+                PostStatus.PUBLISHED,
+                images,
+                LocalDateTime.now(),
+                null);
     }
 
     private PostResponse postResponse() {

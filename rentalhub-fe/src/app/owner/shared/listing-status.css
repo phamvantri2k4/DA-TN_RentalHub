@@ -1,0 +1,48 @@
+/* Base + variants dùng chung cho trạng thái tin đăng. */
+
+.listing-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.listing-status-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.listing-status-published {
+  background: #e8f7ef;
+  color: #15803d;
+}
+
+.listing-status-pending {
+  background: #fff4e5;
+  color: #b45309;
+}
+
+.listing-status-rented {
+  background: #eaf1ff;
+  color: #1d4ed8;
+}
+
+.listing-status-rejected {
+  background: #fef1f1;
+  color: #b91c1c;
+}
+
+.listing-status-muted,
+.listing-status-draft {
+  background: #f1f5f3;
+  color: #5b6b64;
+}

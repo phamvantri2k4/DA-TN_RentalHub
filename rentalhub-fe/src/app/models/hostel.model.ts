@@ -48,9 +48,3 @@ export interface Hostel {
   updatedAt: string | null;
   roomCount: number;
 }
-
-export interface HostelListQuery {
-  page: number;
-  size: number;
-  keyword?: string;
-}
