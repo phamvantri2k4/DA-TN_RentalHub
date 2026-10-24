@@ -36,10 +36,10 @@ const MENU_ITEMS: MenuItem[] = [
     exact: true
   },
   {
-    label: 'Đăng tin',
-    route: '/owner/listings/create',
+    label: 'Tin đăng',
+    route: '/owner/listings',
     roles: ['OWNER'],
-    paths: ['m3 11 18-5v12L3 13v-2Z', 'M11.6 16.8a3 3 0 1 1-5.8-1.6'],
+    paths: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'],
     circles: []
   },
   {

@@ -11,9 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,6 +26,7 @@ import rentalhub_be.common.specification.FilterCriteria;
 import rentalhub_be.common.specification.GenericSortBuilder;
 import rentalhub_be.common.specification.GenericSpecification;
 import rentalhub_be.common.specification.SearchRequest;
+import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.auth.OtpChallengeResponse;
 import rentalhub_be.dto.auth.OtpVerifyRequest;
 import rentalhub_be.dto.otp.AccountCreationPayload;
@@ -59,9 +58,6 @@ public class UserServiceImpl implements UserService {
 
     private static final String KEYWORD_FIELD = "keyword";
     private static final int DEFAULT_PAGE_SIZE = 10;
-    private static final int MAX_PAGE_SIZE = 50;
-    private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "createdAt")
-            .and(Sort.by(Sort.Direction.DESC, "id"));
     private static final int MAX_PASSWORD_BYTES = 72;
     private static final int DELETION_GRACE_DAYS = 30;
 
@@ -246,10 +242,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> searchUsers(SearchRequest request, Pageable pageable) {
-        int safePage = Math.max(pageable.getPageNumber(), 0);
-        int safeSize = pageable.getPageSize() < 1 ? DEFAULT_PAGE_SIZE
-                : Math.min(pageable.getPageSize(), MAX_PAGE_SIZE);
-        Pageable basePageable = PageRequest.of(safePage, safeSize, DEFAULT_SORT);
+        Pageable basePageable = PageRequestUtils.sanitize(pageable, DEFAULT_PAGE_SIZE);
 
         List<FilterCriteria> filters = request.getFilters();
         List<FilterCriteria> genericFilters = filters == null ? null : filters.stream()

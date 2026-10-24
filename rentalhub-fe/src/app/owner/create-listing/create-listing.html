@@ -23,6 +23,13 @@
             </svg>
             <span>Đăng tin khác</span>
           </button>
+          <a class="btn-outline" [routerLink]="createdListingLink">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m3 11 18-5v12L3 13v-2Z" />
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+            </svg>
+            <span>Xem tin đăng</span>
+          </a>
           <a class="btn-outline" [routerLink]="createdRoomLink">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
@@ -73,7 +80,7 @@
             </span>
             Trạng thái
           </dt>
-          <dd><span class="listing-status">{{ listingStatusText(listing.status) }}</span></dd>
+          <dd><span [class]="'listing-status ' + listingStatusTone(listing.status)">{{ listingStatusText(listing.status) }}</span></dd>
         </div>
         <div class="summary-row">
           <dt>
@@ -111,11 +118,11 @@
           </div>
         </div>
 
-        <a class="back-link" routerLink="/owner/hostels">
+        <a class="back-link" routerLink="/owner/listings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m15 18-6-6 6-6" />
           </svg>
-          <span>Về nhà trọ</span>
+          <span>Về tin đăng</span>
         </a>
       </header>
 
@@ -507,7 +514,7 @@
         </div>
 
         <div class="footer-actions">
-          <a class="cancel-link" routerLink="/owner/hostels">Huỷ</a>
+          <a class="cancel-link" routerLink="/owner/listings">Huỷ</a>
           <button type="submit" class="btn-primary" [disabled]="saving || !roomSelectable">
             @if (saving) {
             <span class="spinner" aria-hidden="true"></span>

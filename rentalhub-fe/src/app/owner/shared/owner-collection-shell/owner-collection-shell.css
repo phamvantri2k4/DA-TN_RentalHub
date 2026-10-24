@@ -1,0 +1,16 @@
+/* Phần khung dùng chung; hostel-list.css cung cấp hero/board/search/pager. */
+
+.skeleton-grid.is-listing {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.skeleton-card.is-listing {
+  min-height: 158px;
+}
+
+@media (max-width: 680px) {
+  .skeleton-grid.is-listing {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}

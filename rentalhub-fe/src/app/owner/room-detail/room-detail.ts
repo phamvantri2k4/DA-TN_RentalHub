@@ -6,6 +6,7 @@ import { Subject, takeUntil } from 'rxjs';
 
 import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
+import { Listing } from '../../models/listing.model';
 import { Room } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
@@ -67,6 +68,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
   private requestSeq = 0;
+  activeListing: Listing | null = null;
+  activeListingLoading = false;
+  activeListingError = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -90,6 +94,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.roomId = roomId;
       this.room = null;
       this.hostel = null;
+      this.activeListing = null;
+      this.activeListingLoading = false;
+      this.activeListingError = false;
       this.errorCode = '';
       this.showDeleteDialog = false;
       this.deleting = false;
@@ -291,6 +298,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.errorCode = '';
     this.room = null;
     this.hostel = null;
+    this.activeListing = null;
+    this.activeListingLoading = false;
+    this.activeListingError = false;
 
     this.http.roomDetail(roomId).subscribe({
       next: (res) => {
@@ -315,6 +325,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         this.room = res.data;
         this.statusSelection = res.data.status;
         this.loadHostel(res.data.hostelId, requestSeq);
+        this.loadActiveListing(res.data.id, requestSeq);
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -394,5 +405,36 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       default:
         return body?.message ?? 'Không thể cập nhật trạng thái phòng. Vui lòng thử lại.';
     }
+  }
+
+  retryActiveListing(): void {
+    if (this.roomId === null || this.loading) return;
+    this.loadActiveListing(this.roomId, this.requestSeq);
+  }
+
+  private loadActiveListing(roomId: number, requestSeq: number): void {
+    this.activeListingLoading = true;
+    this.activeListingError = false;
+
+    this.http
+      .activeListingForRoom(roomId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (requestSeq !== this.requestSeq) return;
+          this.activeListingLoading = false;
+          this.activeListing = res.data ?? null;
+          this.activeListingError = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          if (requestSeq !== this.requestSeq) return;
+          // Không suy ra "chưa có tin" từ lỗi tải dữ liệu: giữ CTA trung tính.
+          this.activeListingLoading = false;
+          this.activeListing = null;
+          this.activeListingError = true;
+          this.cdr.markForCheck();
+        },
+      });
   }
 }

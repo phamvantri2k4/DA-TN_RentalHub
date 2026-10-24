@@ -1,7 +1,10 @@
 package rentalhub_be.services;
 
 import java.util.List;
+import org.springframework.data.domain.Pageable;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.posts.CreatePostRequest;
+import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
 
 public interface PostService {
@@ -9,4 +12,10 @@ public interface PostService {
     PostResponse createPost(Long ownerId, CreatePostRequest request);
 
     List<Long> getActiveRoomIds(Long ownerId, Long hostelId);
+
+    PostDetailResponse getMyPost(Long ownerId, Long postId);
+
+    PostResponse getActivePostByRoom(Long ownerId, Long roomId);
+
+    PageResponse<PostResponse> getMyPosts(Long ownerId, String keyword, Pageable pageable);
 }

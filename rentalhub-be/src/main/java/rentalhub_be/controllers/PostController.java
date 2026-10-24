@@ -2,19 +2,24 @@ package rentalhub_be.controllers;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.posts.CreatePostRequest;
+import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.services.PostService;
 
@@ -48,5 +53,38 @@ public class PostController {
         PostResponse result = postService.createPost(principal.userId(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(SuccessResponse.created("Đăng tin thành công", result));
+    }
+
+    @GetMapping("/active")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<PostResponse>> getActivePostByRoom(
+            Authentication authentication,
+            @RequestParam Long roomId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        PostResponse result = postService.getActivePostByRoom(principal.userId(), roomId);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Lấy tin đăng đang hoạt động của phòng thành công", result));
+    }
+
+    @GetMapping("/{postId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<PostDetailResponse>> getMyPost(
+            Authentication authentication,
+            @PathVariable Long postId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        PostDetailResponse result = postService.getMyPost(principal.userId(), postId);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Lấy chi tiết tin đăng thành công", result));
+    }
+
+    @GetMapping
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<PageResponse<PostResponse>>> getMyPosts(
+            Authentication authentication,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @PageableDefault(size = 9) Pageable pageable) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        PageResponse<PostResponse> result = postService.getMyPosts(principal.userId(), keyword, pageable);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách tin đăng thành công", result));
     }
 }

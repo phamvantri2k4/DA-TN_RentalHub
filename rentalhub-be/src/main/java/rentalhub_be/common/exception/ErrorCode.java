@@ -60,4 +60,5 @@ public final class ErrorCode {
     public static final String ROOM_IMAGE_INVALID = "ROOM_IMAGE_INVALID";
     public static final String ROOM_IMAGE_STORAGE_UNAVAILABLE = "ROOM_IMAGE_STORAGE_UNAVAILABLE";
     public static final String ROOM_IMAGE_STORAGE_FAILED = "ROOM_IMAGE_STORAGE_FAILED";
+    public static final String POST_NOT_FOUND = "POST_NOT_FOUND";
 }

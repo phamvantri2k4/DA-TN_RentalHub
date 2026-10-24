@@ -2,6 +2,8 @@ package rentalhub_be.services.impl;
 
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,26 +11,34 @@ import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.posts.CreatePostRequest;
+import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
 import rentalhub_be.mapper.PostMapper;
 import rentalhub_be.repository.PostRepository;
 import rentalhub_be.services.PostService;
+import rentalhub_be.services.RoomImageService;
 import rentalhub_be.services.RoomService;
 
 @Service
 public class PostServiceImpl implements PostService {
 
+    private static final int DEFAULT_PAGE_SIZE = 9;
+
     private final PostRepository postRepository;
     private final RoomService roomService;
+    private final RoomImageService roomImageService;
     private final PostMapper postMapper;
 
     public PostServiceImpl(PostRepository postRepository, RoomService roomService,
-            PostMapper postMapper) {
+            RoomImageService roomImageService, PostMapper postMapper) {
         this.postRepository = postRepository;
         this.roomService = roomService;
+        this.roomImageService = roomImageService;
         this.postMapper = postMapper;
     }
 
@@ -72,5 +82,45 @@ public class PostServiceImpl implements PostService {
                     "Phòng đã có tin đăng đang hoạt động. Vui lòng quản lý tin đăng hiện có.",
                     HttpStatus.CONFLICT);
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PostDetailResponse getMyPost(Long ownerId, Long postId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND,
+                        "Không tìm thấy tin đăng.", HttpStatus.NOT_FOUND));
+
+        Room room = post.getRoom();
+        roomService.getOwnedRoom(ownerId, room.getId(),
+                "Bạn không có quyền xem tin đăng này.");
+
+        return postMapper.toDetailResponse(post,
+                roomImageService.getRoomImages(ownerId, room.getId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PostResponse getActivePostByRoom(Long ownerId, Long roomId) {
+        roomService.getOwnedRoom(ownerId, roomId,
+                "Bạn không có quyền xem tin đăng của phòng này.");
+
+        return postRepository.findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                roomId, PostStatus.ACTIVE_STATUSES)
+                .map(postMapper::toResponse)
+                .orElse(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<PostResponse> getMyPosts(Long ownerId, String keyword, Pageable pageable) {
+        Pageable pageRequest = PageRequestUtils.sanitize(pageable, DEFAULT_PAGE_SIZE);
+        String normalizedKeyword = PageRequestUtils.normalizeKeyword(keyword);
+        Page<Post> posts = normalizedKeyword.isEmpty()
+                ? postRepository.findByRoom_Hostel_Owner_Id(ownerId, pageRequest)
+                : postRepository.searchByOwner(ownerId,
+                        PageRequestUtils.escapeLikePattern(normalizedKeyword), pageRequest);
+
+        return PageResponse.of(posts.map(postMapper::toResponse));
     }
 }

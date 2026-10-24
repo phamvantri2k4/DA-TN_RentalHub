@@ -1,0 +1,72 @@
+<app-owner-collection-shell
+  pageTitle="Tin đăng"
+  itemNoun="tin đăng"
+  variant="listing"
+  heroSubtitle="Theo dõi toàn bộ tin đăng cho thuê và trạng thái hiển thị của từng tin."
+  ctaLink="/owner/listings/create"
+  ctaLabel="Tạo tin"
+  searchPlaceholder="Tìm tiêu đề, phòng hoặc nhà trọ..."
+  searchAriaLabel="Tìm kiếm tin đăng theo tiêu đề, phòng hoặc nhà trọ"
+  emptyMessage="Tạo tin đầu tiên cho phòng đang trống để bắt đầu tiếp cận người thuê."
+  emptyCtaLabel="Tạo tin đầu tiên"
+  [totalElements]="totalElements"
+  [keyword]="keyword"
+  [loading]="loading"
+  [errorMessage]="errorMessage"
+  [isEmpty]="listings.length === 0"
+  [itemCount]="listings.length"
+  [totalPages]="totalPages"
+  [pageLabel]="pageLabel"
+  [canGoPrevious]="canGoPrevious"
+  [canGoNext]="canGoNext"
+  (searchChange)="onKeywordChange($event)"
+  (searchClear)="clearSearch()"
+  (retry)="retry()"
+  (previous)="previousPage()"
+  (next)="nextPage()"
+>
+  <section class="listing-grid" aria-label="Danh sách tin đăng của tôi">
+    @for (listing of listings; track listing.id) {
+    <a class="listing-card" [routerLink]="['/owner/listings', listing.id]">
+      <div class="listing-card-head">
+        <span class="listing-card-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 11 18-5v12L3 13v-2Z" />
+            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+          </svg>
+        </span>
+        <div class="listing-card-titles">
+          <h3 [title]="listing.title">{{ listing.title }}</h3>
+          <p class="listing-card-place">
+            <span [title]="listing.hostelName">{{ listing.hostelName || 'Nhà trọ' }}</span>
+            <span class="listing-card-dot" aria-hidden="true">•</span>
+            <span [title]="listing.roomName">{{ listing.roomName }}</span>
+          </p>
+        </div>
+        <span [class]="'listing-status ' + listingStatusTone(listing.status)">
+          <span class="listing-status-dot" aria-hidden="true"></span>
+          {{ listingStatusText(listing.status) }}
+        </span>
+      </div>
+
+      <p class="listing-card-description">{{ descriptionPreview(listing.description) || 'Tin đăng chưa có mô tả.' }}</p>
+
+      <div class="listing-card-foot">
+        <span class="listing-card-time">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 6v6l4 2" />
+          </svg>
+          {{ createdAtText(listing.createdAt) }}
+        </span>
+        <span class="listing-card-open">
+          Xem chi tiết
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </span>
+      </div>
+    </a>
+    }
+  </section>
+</app-owner-collection-shell>

@@ -20,3 +20,21 @@ export function listingStatusLabel(status: ListingStatus | string): string {
       return status;
   }
 }
+
+export function listingStatusClass(status: ListingStatus | string): string {
+  switch (status) {
+    case 'PUBLISHED':
+      return 'listing-status-published';
+    case 'PENDING_REVIEW':
+      return 'listing-status-pending';
+    case 'RENTED':
+      return 'listing-status-rented';
+    case 'REJECTED':
+      return 'listing-status-rejected';
+    case 'HIDDEN':
+    case 'ARCHIVED':
+      return 'listing-status-muted';
+    default:
+      return 'listing-status-draft';
+  }
+}

@@ -1,0 +1,168 @@
+/* Trang danh sách tin đăng dùng khung chung của owner-collection-shell. */
+
+.listing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.listing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 158px;
+  padding: 14px;
+  border: 1px solid #e5eaf0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.listing-card:hover {
+  border-color: #bfe5da;
+  box-shadow: 0 12px 24px -20px rgba(9, 79, 69, 0.55);
+  transform: translateY(-1px);
+}
+
+.listing-card:focus-visible {
+  outline: 2px solid var(--rh-primary);
+  outline-offset: 2px;
+}
+
+.listing-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.listing-card-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  background: #e8f7f2;
+  color: var(--rh-primary);
+}
+
+.listing-card-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.listing-card-titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.listing-card-titles h3 {
+  margin: 0;
+  color: #111827;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listing-card-place {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-top: 3px;
+  color: #6f8078;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.listing-card-place span:not(.listing-card-dot) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listing-card-place span:first-child {
+  flex: 0 1 auto;
+  color: #344054;
+  font-weight: 600;
+}
+
+.listing-card-dot {
+  flex: none;
+  color: #b6c2bc;
+}
+
+.listing-card-description {
+  display: -webkit-box;
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  color: #667085;
+  font-size: 11.5px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.listing-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #eef2f6;
+  color: #7b8794;
+  font-size: 10.5px;
+}
+
+.listing-card-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.listing-card-time svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.listing-card-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  color: var(--rh-primary);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.listing-card-open svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 680px) {
+  .listing-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .listing-card {
+    padding: 12px;
+  }
+
+  .listing-card-open {
+    font-size: 10px;
+  }
+}
