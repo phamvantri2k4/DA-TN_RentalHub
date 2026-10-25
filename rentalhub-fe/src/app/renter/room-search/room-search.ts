@@ -1,12 +1,14 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { ApiSuccess } from '../../models/auth.model';
 import { PageData } from '../../models/paging.model';
 import { RoomSearchQuery, RoomSearchResult, RoomSearchSort } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import {
   ROOM_SEARCH_SORT_OPTIONS,
   formatRoomArea,
@@ -20,7 +22,7 @@ const PAGE_SIZE = 9;
 
 @Component({
   selector: 'app-room-search',
-  imports: [DropdownComponent, FormsModule],
+  imports: [DropdownComponent, FormsModule, RouterLink],
   templateUrl: './room-search.html',
   styleUrl: './room-search.css'
 })
@@ -37,6 +39,9 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
   totalElements = 0;
   totalPages = 0;
   page = 0;
+
+  favoriteRoomIds = new Set<number>();
+  private readonly pendingFavoriteRoomIds = new Set<number>();
 
   loading = true;
   errorMessage = '';
@@ -56,11 +61,13 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
 
   constructor(
     private http: HttpService,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.loadRooms();
+    this.loadFavoriteRoomIds();
   }
 
   ngOnDestroy(): void {
@@ -92,6 +99,46 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
 
   addressOf(room: RoomSearchResult): string {
     return [room.hostelAddress, room.hostelWard, room.hostelProvince].filter(Boolean).join(', ');
+  }
+
+  isFavorite(roomId: number): boolean {
+    return this.favoriteRoomIds.has(roomId);
+  }
+
+  isFavoritePending(roomId: number): boolean {
+    return this.pendingFavoriteRoomIds.has(roomId);
+  }
+
+  toggleFavorite(room: RoomSearchResult): void {
+    if (this.pendingFavoriteRoomIds.has(room.id)) return;
+
+    const removing = this.favoriteRoomIds.has(room.id);
+    this.pendingFavoriteRoomIds.add(room.id);
+    this.cdr.markForCheck();
+
+    const request = removing
+      ? this.http.removeFavoriteRoom(room.id)
+      : this.http.addFavoriteRoom(room.id);
+
+    request.subscribe({
+      next: () => {
+        this.pendingFavoriteRoomIds.delete(room.id);
+        if (removing) {
+          this.favoriteRoomIds.delete(room.id);
+        } else {
+          this.favoriteRoomIds.add(room.id);
+        }
+        this.toast.show(removing
+          ? 'Đã bỏ phòng khỏi danh sách yêu thích.'
+          : 'Đã thêm phòng vào danh sách yêu thích.');
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.pendingFavoriteRoomIds.delete(room.id);
+        this.toast.show(describeLoadError(err, 'Không thể cập nhật phòng yêu thích. Vui lòng thử lại.'));
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   onFiltersInput(): void {
@@ -175,6 +222,19 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
     this.formError = validationMessage;
     this.cdr.markForCheck();
     return false;
+  }
+
+  private loadFavoriteRoomIds(): void {
+    this.http.favoriteRoomIds().subscribe({
+      next: (res: ApiSuccess<number[]>) => {
+        this.favoriteRoomIds = new Set(res.data ?? []);
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.toast.show(describeLoadError(err, 'Không thể tải trạng thái phòng yêu thích.'));
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   private loadRooms(): void {

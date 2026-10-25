@@ -1,0 +1,4 @@
+/* Trang yêu thích dùng lại khung, thẻ phòng và các trạng thái của trang tìm phòng. */
+.favorite-remove-btn {
+  flex: none;
+}

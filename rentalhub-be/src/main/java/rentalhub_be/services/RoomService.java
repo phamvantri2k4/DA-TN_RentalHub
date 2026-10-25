@@ -30,4 +30,6 @@ public interface RoomService {
     PageResponse<RoomSearchResponse> searchRooms(SearchRequest request, Pageable pageable);
 
     PageResponse<RoomResponse> searchHostelRooms(Long ownerId, Long hostelId, SearchRequest request, Pageable pageable);
+
+    Room getPublicRoom(Long roomId);
 }

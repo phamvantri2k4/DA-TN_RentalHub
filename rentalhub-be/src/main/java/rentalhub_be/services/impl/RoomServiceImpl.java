@@ -307,4 +307,15 @@ public class RoomServiceImpl implements RoomService {
             return builder.or(predicates.toArray(new Predicate[0]));
         };
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Room getPublicRoom(Long roomId) {
+        Specification<Room> publicRoom = publicSearchSpecification()
+                .and((root, query, builder) -> builder.equal(root.get("id"), roomId));
+
+        return roomRepository.findOne(publicRoom)
+                .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND,
+                        "Không tìm thấy phòng.", HttpStatus.NOT_FOUND));
+    }
 }

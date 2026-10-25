@@ -117,4 +117,46 @@ describe('HttpService room search payloads', () => {
 
     request.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
   });
+
+  it('loads favorite rooms with paging params', () => {
+    service.favoriteRooms(1, 9).subscribe();
+
+    const request = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/favorites/rooms'
+    );
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('page')).toBe('1');
+    expect(request.request.params.get('size')).toBe('9');
+
+    request.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
+  });
+
+  it('loads favorite room ids for search-card state', () => {
+    service.favoriteRoomIds().subscribe();
+
+    const request = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/favorites/rooms/ids'
+    );
+    expect(request.request.method).toBe('GET');
+
+    request.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: [9] });
+  });
+
+  it('adds and removes a favorite room by id', () => {
+    service.addFavoriteRoom(9).subscribe();
+
+    const addRequest = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/favorites/rooms/9'
+    );
+    expect(addRequest.request.method).toBe('POST');
+    addRequest.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
+
+    service.removeFavoriteRoom(9).subscribe();
+
+    const removeRequest = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/favorites/rooms/9'
+    );
+    expect(removeRequest.request.method).toBe('DELETE');
+    removeRequest.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
+  });
 });

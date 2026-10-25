@@ -56,6 +56,11 @@ export const routes: Routes = [
         title: 'RentalHub — Tìm phòng'
       },
       {
+        path: 'rooms/favorites',
+        loadComponent: () => import('./renter/favorite-rooms/favorite-rooms').then((m) => m.FavoriteRoomsComponent),
+        title: 'RentalHub — Phòng yêu thích'
+      },
+      {
         path: 'owner/hostels',
         canActivate: [ownerGuard],
         loadComponent: () => import('./owner/hostel-list/hostel-list').then((m) => m.OwnerHostelListComponent),

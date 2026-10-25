@@ -1,0 +1,133 @@
+<div class="search-page">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p class="page-kicker">Phòng đã lưu</p>
+        <h1 class="page-title">Phòng yêu thích</h1>
+        <p class="page-subtitle">
+          Những phòng bạn đã lưu để xem lại. Danh sách vẫn giữ phòng đã lưu kể cả khi phòng tạm thời ngừng nhận thuê.
+        </p>
+      </div>
+      <div class="page-head-actions">
+        <a class="favorites-link" routerLink="/rooms/search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 20l-3.5-3.5" />
+            <circle cx="11" cy="11" r="7" />
+          </svg>
+          Tìm thêm phòng
+        </a>
+        <span class="total-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+          </svg>
+          {{ totalElements }} phòng
+        </span>
+      </div>
+    </header>
+
+    @if (errorMessage) {
+    <section class="card state-card" aria-live="polite">
+      <span class="state-icon state-icon-error" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+      </span>
+      <h2 class="state-title">Không thể tải phòng yêu thích</h2>
+      <p class="state-text">{{ errorMessage }}</p>
+      <button type="button" class="btn-primary" (click)="retry()">Thử lại</button>
+    </section>
+    } @else if (loading && rooms.length === 0) {
+    <section class="card state-card" aria-live="polite">
+      <span class="spinner spinner-dark" aria-hidden="true"></span>
+      <p class="state-text">Đang tải danh sách phòng yêu thích...</p>
+    </section>
+    } @else if (rooms.length === 0) {
+    <section class="card state-card" aria-live="polite">
+      <span class="state-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+        </svg>
+      </span>
+      <h2 class="state-title">Chưa có phòng yêu thích</h2>
+      <p class="state-text">
+        Nhấn vào biểu tượng trái tim trên trang tìm phòng để lưu lại những chỗ ở bạn quan tâm.
+      </p>
+      <a class="btn-primary" routerLink="/rooms/search">Tìm phòng ngay</a>
+    </section>
+    } @else {
+    <div class="result-summary" aria-live="polite">
+      @if (loading) {
+      <span class="searching-label">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        Đang tải...
+      </span>
+      } @else {
+      <span>Hiển thị <strong>{{ rooms.length }}</strong> trong <strong>{{ totalElements }}</strong> phòng yêu thích</span>
+      }
+      <span>{{ pageLabel }}</span>
+    </div>
+
+    <section class="room-grid" [class.is-loading]="loading" aria-label="Danh sách phòng yêu thích">
+      @for (room of rooms; track room.id) {
+      <article class="room-card">
+        <div class="room-card-head">
+          <div class="room-card-badges">
+            <span class="status-chip">{{ statusLabel(room.status) }}</span>
+            <button
+              type="button"
+              class="favorite-btn is-favorite favorite-remove-btn"
+              [disabled]="isRemoving(room.id)"
+              [attr.aria-label]="'Bỏ phòng ' + room.name + ' khỏi danh sách yêu thích'"
+              (click)="removeFavorite(room)"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+              </svg>
+            </button>
+          </div>
+          <span class="room-price">{{ formatPrice(room.price) }}<small>/tháng</small></span>
+        </div>
+
+        <h2 class="room-name">{{ room.name }}</h2>
+        <p class="hostel-name">{{ room.hostelName }}</p>
+
+        <p class="room-address">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span>{{ addressOf(room) }}</span>
+        </p>
+
+        <div class="room-meta">
+          <span>Diện tích: <strong>{{ formatArea(room.area) }}</strong></span>
+          <span>Đặt cọc: <strong>{{ formatPrice(room.deposit) }}</strong></span>
+        </div>
+
+        @if (room.description) {
+        <p class="room-desc">{{ room.description }}</p>
+        }
+      </article>
+      }
+    </section>
+
+    <nav class="pager" aria-label="Phân trang phòng yêu thích">
+      <div class="pager-inner">
+        <button type="button" class="pager-btn" (click)="previousPage()" [disabled]="!canGoPrevious" aria-label="Trang trước">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <span class="pager-label">{{ pageLabel }}</span>
+        <button type="button" class="pager-btn" (click)="nextPage()" [disabled]="!canGoNext" aria-label="Trang sau">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+    }
+  </main>
+</div>
