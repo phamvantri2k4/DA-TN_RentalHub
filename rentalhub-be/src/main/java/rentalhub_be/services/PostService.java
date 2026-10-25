@@ -6,10 +6,13 @@ import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.UpdatePostRequest;
 
 public interface PostService {
 
     PostResponse createPost(Long ownerId, CreatePostRequest request);
+
+    PostResponse updatePost(Long ownerId, Long postId, UpdatePostRequest request);
 
     List<Long> getActiveRoomIds(Long ownerId, Long hostelId);
 

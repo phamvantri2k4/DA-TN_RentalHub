@@ -11,6 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,6 +22,7 @@ import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.services.PostService;
 
 @RestController
@@ -53,6 +55,17 @@ public class PostController {
         PostResponse result = postService.createPost(principal.userId(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(SuccessResponse.created("Đăng tin thành công", result));
+    }
+
+    @PutMapping("/{postId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<PostResponse>> updatePost(
+            Authentication authentication,
+            @PathVariable Long postId,
+            @Valid @RequestBody UpdatePostRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        PostResponse result = postService.updatePost(principal.userId(), postId, request);
+        return ResponseEntity.ok(SuccessResponse.ok("Cập nhật tin đăng thành công", result));
     }
 
     @GetMapping("/active")

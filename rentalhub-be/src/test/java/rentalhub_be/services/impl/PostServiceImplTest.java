@@ -1,6 +1,7 @@
 package rentalhub_be.services.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -37,6 +38,7 @@ import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
@@ -176,6 +178,61 @@ class PostServiceImplTest {
         assertEquals(ErrorCode.ROOM_NOT_FOUND, exception.getErrorCode());
         assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
         verifyNoInteractions(postRepository, postMapper);
+    }
+
+    @Test
+    void updatePost_updatesTitleDescriptionAndTimestampWithoutChangingStatus() {
+        Post post = post();
+        post.setStatus(PostStatus.RENTED);
+        PostResponse expected = postResponse();
+        UpdatePostRequest request = new UpdatePostRequest(
+                " Tiêu đề mới ",
+                " Mô tả mới cho tin đăng ");
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(postMapper.toResponse(post)).thenReturn(expected);
+
+        PostResponse result = postService.updatePost(OWNER_ID, POST_ID, request);
+
+        assertSame(expected, result);
+        assertEquals("Tiêu đề mới", post.getTitle());
+        assertEquals("Mô tả mới cho tin đăng", post.getDescription());
+        assertEquals(PostStatus.RENTED, post.getStatus());
+        assertNotNull(post.getUpdatedAt());
+        verify(roomService).getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString());
+        verify(postRepository).saveAndFlush(post);
+        verify(postMapper).toResponse(post);
+    }
+
+    @Test
+    void updatePost_rejectsUnknownPost() {
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePost(OWNER_ID, POST_ID,
+                        new UpdatePostRequest("Tiêu đề mới", "Mô tả mới")));
+
+        assertEquals(ErrorCode.POST_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(roomService, postMapper);
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+    }
+
+    @Test
+    void updatePost_rejectsPostOwnedByAnotherOwner() {
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post()));
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString()))
+                .thenThrow(new AppException(ErrorCode.AUTH_FORBIDDEN,
+                        "Bạn không có quyền cập nhật tin đăng này.", HttpStatus.FORBIDDEN));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePost(OWNER_ID, POST_ID,
+                        new UpdatePostRequest("Tiêu đề mới", "Mô tả mới")));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+        verifyNoInteractions(postMapper);
     }
 
     @Test
