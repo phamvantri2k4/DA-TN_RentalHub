@@ -138,11 +138,50 @@
             <p>Các phòng đang có trong nhà trọ này.</p>
           </div>
           @if (!roomsLoading && !roomsError) {
-          <span class="rooms-count">{{ rooms.length }} phòng</span>
+          <span class="rooms-count">{{ roomTotalElements }} phòng</span>
           }
         </header>
 
-        @if (roomsLoading) {
+        <form class="rooms-toolbar" aria-label="Tìm kiếm phòng">
+          <label class="rooms-search-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              name="roomKeyword"
+              [(ngModel)]="roomKeyword"
+              (input)="onRoomKeywordInput()"
+              (keyup.enter)="onRoomSearchSubmit()"
+              placeholder="Tìm theo tên hoặc mô tả phòng..."
+              aria-label="Tìm phòng theo tên hoặc mô tả"
+              autocomplete="off"
+            />
+          </label>
+
+          <div class="rooms-filter-row">
+            <app-dropdown
+              [options]="roomStatusOptions"
+              [value]="roomStatus"
+              (valueChange)="onRoomStatusChange($event)"
+              ariaLabel="Lọc theo trạng thái phòng"
+            ></app-dropdown>
+
+            <app-dropdown
+              [options]="roomSortOptions"
+              [value]="roomSort"
+              (valueChange)="onRoomSortChange($event)"
+              ariaLabel="Sắp xếp danh sách phòng"
+            ></app-dropdown>
+
+            <button type="button" class="btn-outline rooms-search-reset" (click)="resetRoomFilters()">
+              Xoá lọc
+            </button>
+          </div>
+        </form>
+
+        @if (roomsLoading && rooms.length === 0) {
         <div class="rooms-state" aria-live="polite">
           <span class="spinner spinner-dark" aria-hidden="true"></span>
           <p>Đang tải danh sách phòng...</p>
@@ -162,12 +201,24 @@
             </svg>
           </span>
           <div>
+            @if (hasRoomFilters) {
+            <h3>Không tìm thấy phòng phù hợp</h3>
+            <p>Thử thay đổi từ khoá hoặc trạng thái để mở rộng kết quả.</p>
+            <button type="button" class="btn-outline rooms-empty-reset" (click)="resetRoomFilters()">Xoá bộ lọc</button>
+            } @else {
             <h3>Chưa có phòng nào</h3>
             <p>Nhấn “Tạo phòng” phía trên để thêm phòng đầu tiên cho nhà trọ.</p>
+            }
           </div>
         </div>
         } @else {
-        <ul class="rooms-list" tabindex="0" aria-label="Danh sách phòng">
+        <ul
+          class="rooms-list"
+          [class.is-loading]="roomsLoading"
+          [attr.aria-busy]="roomsLoading"
+          tabindex="0"
+          aria-label="Danh sách phòng"
+        >
           @for (room of rooms; track room.id) {
           <li class="room-list-item">
             <a class="room-card" [routerLink]="['/owner/hostels', h.id, 'rooms', room.id]">
@@ -217,6 +268,22 @@
           </li>
           }
         </ul>
+
+        @if (roomTotalPages > 1) {
+        <nav class="rooms-pager" aria-label="Phân trang danh sách phòng">
+          <button type="button" class="rooms-pager-btn" (click)="previousRoomPage()" [disabled]="!canGoPreviousRoomPage" aria-label="Trang trước">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+          <span class="rooms-pager-label">{{ roomPageLabel }}</span>
+          <button type="button" class="rooms-pager-btn" (click)="nextRoomPage()" [disabled]="!canGoNextRoomPage" aria-label="Trang sau">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        </nav>
+        }
         }
       </section>
 

@@ -90,39 +90,23 @@
               <div class="hero-title-row">
                 <h1 id="room-detail-title" class="page-title">{{ r.name }}</h1>
 
-                <label
-                  [class]="'room-status-select ' + roomStatusTone(statusSelection) + (updatingStatus ? ' is-saving' : '')"
+                <div
+                  [class]="'room-status-field ' + roomStatusTone(statusSelection) + (updatingStatus ? ' is-saving' : '')"
                   [title]="'Trạng thái: ' + roomStatusText(statusSelection) + '. Chọn để thay đổi.'"
                   [attr.aria-busy]="updatingStatus"
                 >
                   <span class="chip-dot" aria-hidden="true"></span>
-                  <select
-                    [ngModel]="statusSelection"
-                    (ngModelChange)="changeRoomStatus($event)"
+                  <app-dropdown
+                    [options]="roomStatusOptions"
+                    [value]="statusSelection"
+                    (valueChange)="changeRoomStatus($event)"
                     [disabled]="updatingStatus"
-                    [attr.aria-label]="'Trạng thái phòng ' + r.name + ': ' + roomStatusText(statusSelection)"
-                  >
-                    @for (option of roomStatusOptions; track option.value) {
-                      <option [value]="option.value">{{ option.label }}</option>
-                    }
-                  </select>
+                    [ariaLabel]="'Trạng thái phòng ' + r.name + ': ' + roomStatusText(statusSelection)"
+                  ></app-dropdown>
                   @if (updatingStatus) {
                     <span class="spinner status-spinner" aria-hidden="true"></span>
-                  } @else {
-                    <svg
-                      class="status-caret"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
                   }
-                </label>
+                </div>
               </div>
 
               <div class="hero-hostel">

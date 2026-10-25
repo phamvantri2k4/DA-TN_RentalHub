@@ -19,9 +19,9 @@ import {
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
 import { CreateListingRequest, Listing, ListingDetail, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
-import { CreateRoomRequest, ReorderRoomImagesRequest, Room, RoomImage, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
+import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData, PageListQuery } from '../models/paging.model';
-import { FilterCriteria, SearchRequest } from '../models/search.model';
+import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
 
 @Injectable({
@@ -426,5 +426,88 @@ export class HttpService {
     return this.http
       .patch<ApiSuccess<Listing>>(`${this.API_BASE}/posts/${listingId}/status`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  searchRooms(query: RoomSearchQuery): Observable<ApiSuccess<PageData<RoomSearchResult>>> {
+    const filters: FilterCriteria[] = [];
+
+    const keyword = query.keyword?.trim();
+    if (keyword) {
+      filters.push({ field: 'keyword', operation: 'LIKE', value: keyword });
+    }
+
+    const province = query.province?.trim();
+    if (province) {
+      filters.push({ field: 'hostel.province', operation: 'LIKE', value: province });
+    }
+    if (query.minPrice != null) {
+      filters.push({ field: 'price', operation: 'GTE', value: query.minPrice });
+    }
+    if (query.maxPrice != null) {
+      filters.push({ field: 'price', operation: 'LTE', value: query.maxPrice });
+    }
+    if (query.minArea != null) {
+      filters.push({ field: 'area', operation: 'GTE', value: query.minArea });
+    }
+    if (query.maxArea != null) {
+      filters.push({ field: 'area', operation: 'LTE', value: query.maxArea });
+    }
+
+    const payload: SearchRequest = { filters, sorts: this.roomSearchSorts(query.sort) };
+    const params = new HttpParams().set('page', query.page).set('size', query.size);
+
+    return this.http
+      .post<ApiSuccess<PageData<RoomSearchResult>>>(`${this.API_BASE}/rooms/search`, payload, {
+        ...this.jsonOptions,
+        params
+      })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  searchHostelRooms(hostelId: number, query: HostelRoomSearchQuery): Observable<ApiSuccess<PageData<Room>>> {
+    const filters: FilterCriteria[] = [];
+
+    const keyword = query.keyword?.trim();
+    if (keyword) {
+      filters.push({ field: 'keyword', operation: 'LIKE', value: keyword });
+    }
+    if (query.status) {
+      filters.push({ field: 'status', operation: 'EQ', value: query.status });
+    }
+
+    const payload: SearchRequest = { filters, sorts: this.roomSearchSorts(query.sort) };
+    const params = new HttpParams().set('page', query.page).set('size', query.size);
+
+    return this.http
+      .post<ApiSuccess<PageData<Room>>>(`${this.API_BASE}/rooms/hostel/${hostelId}/search`, payload, {
+        ...this.jsonOptions,
+        params
+      })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  private roomSearchSorts(sort?: RoomSearchSort): SortCriteria[] {
+    const sorts: SortCriteria[] = [];
+
+    switch (sort) {
+      case 'price-asc':
+        sorts.push({ field: 'price', direction: 'ASC' });
+        break;
+      case 'price-desc':
+        sorts.push({ field: 'price', direction: 'DESC' });
+        break;
+      case 'area-asc':
+        sorts.push({ field: 'area', direction: 'ASC' });
+        break;
+      case 'area-desc':
+        sorts.push({ field: 'area', direction: 'DESC' });
+        break;
+      default:
+        sorts.push({ field: 'createdAt', direction: 'DESC' });
+        break;
+    }
+    sorts.push({ field: 'id', direction: 'DESC' });
+
+    return sorts;
   }
 }

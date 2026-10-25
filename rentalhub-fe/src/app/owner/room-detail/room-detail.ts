@@ -1,9 +1,9 @@
 import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
+import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { Listing } from '../../models/listing.model';
@@ -13,8 +13,10 @@ import { ToastService } from '../../services/toast.service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
 import { formatHostelAddress } from '../../utils/display/hostel-display';
 import {
+  ROOM_STATUS_OPTIONS,
   formatRoomArea,
   formatRoomPrice,
+  isRoomStatus,
   roomStatusClass,
   roomStatusLabel,
 } from '../../utils/display/room-display';
@@ -31,7 +33,7 @@ import {
   selector: 'app-owner-room-detail',
   imports: [
     RouterLink,
-    FormsModule,
+    DropdownComponent,
     RoomImageGalleryComponent,
     RoomTenantCardComponent,
     RoomTransferHistoryCardComponent,
@@ -58,11 +60,10 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   statusErrorMessage = '';
   statusSelection: Room['status'] = 'AVAILABLE';
 
-  readonly roomStatusOptions: ReadonlyArray<{ value: Room['status']; label: string }> = [
-    { value: 'AVAILABLE', label: roomStatusLabel('AVAILABLE') },
-    { value: 'RENTED', label: roomStatusLabel('RENTED') },
-    { value: 'UNAVAILABLE', label: roomStatusLabel('UNAVAILABLE') },
-  ];
+  readonly roomStatusOptions: DropdownOption[] = ROOM_STATUS_OPTIONS.map((option) => ({
+    value: option.value,
+    label: option.label,
+  }));
 
   private errorCode = '';
 
@@ -243,9 +244,14 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  changeRoomStatus(status: Room['status']): void {
+  changeRoomStatus(status: string): void {
     const room = this.room;
     const previousStatus = room?.status ?? this.statusSelection;
+
+    if (!isRoomStatus(status)) {
+      this.statusSelection = previousStatus;
+      return;
+    }
 
     if (!room || this.updatingStatus) {
       this.statusSelection = previousStatus;

@@ -17,7 +17,7 @@
   background: var(--dropdown-background, #fbfdfc);
   font-family: inherit;
   font-size: var(--dropdown-font-size, 14px);
-  font-weight: 400;
+  font-weight: var(--dropdown-font-weight, 400);
   line-height: 1.25;
   color: var(--dropdown-color, #1f2d28);
   text-align: left;
@@ -97,13 +97,13 @@
 
 .dropdown-trigger:disabled {
   cursor: not-allowed;
-  color: #8b9992;
-  background-color: #f6faf8;
+  color: var(--dropdown-disabled-color, #8b9992);
+  background-color: var(--dropdown-disabled-background, #f6faf8);
 }
 
 .dropdown-trigger:focus {
-  border-color: var(--rh-primary);
-  background-color: #ffffff;
+  border-color: var(--dropdown-focus-border, var(--rh-primary));
+  background-color: var(--dropdown-focus-background, #ffffff);
   box-shadow: var(--dropdown-focus-shadow, 0 0 0 3px rgba(15, 118, 110, 0.12));
 }
 

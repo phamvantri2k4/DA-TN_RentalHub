@@ -2,6 +2,8 @@ package rentalhub_be.controllers;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,10 +19,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import rentalhub_be.common.constant.RoomStatus;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
+import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
+import rentalhub_be.dto.rooms.RoomSearchResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.services.RoomService;
@@ -102,5 +107,27 @@ public class RoomController {
             default -> "Cập nhật trạng thái phòng thành công";
         };
         return ResponseEntity.ok(SuccessResponse.ok(message, result));
+    }
+
+    @PostMapping("/search")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<SuccessResponse<PageResponse<RoomSearchResponse>>> searchRooms(
+            @RequestBody SearchRequest request,
+            @PageableDefault(size = 9) Pageable pageable) {
+        PageResponse<RoomSearchResponse> result = roomService.searchRooms(request, pageable);
+        return ResponseEntity.ok(SuccessResponse.ok("Tìm kiếm phòng thành công", result));
+    }
+
+    @PostMapping("/hostel/{hostelId}/search")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<PageResponse<RoomResponse>>> searchHostelRooms(
+            Authentication authentication,
+            @PathVariable Long hostelId,
+            @RequestBody SearchRequest request,
+            @PageableDefault(size = 12) Pageable pageable) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        PageResponse<RoomResponse> result = roomService.searchHostelRooms(
+                principal.userId(), hostelId, request, pageable);
+        return ResponseEntity.ok(SuccessResponse.ok("Tìm kiếm phòng thành công", result));
     }
 }

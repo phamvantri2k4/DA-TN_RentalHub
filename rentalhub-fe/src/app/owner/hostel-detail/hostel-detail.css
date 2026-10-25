@@ -608,6 +608,12 @@
   overscroll-behavior: contain;
   scrollbar-color: #cfe2d9 transparent;
   scrollbar-width: thin;
+  transition: opacity 0.18s ease;
+}
+
+.rooms-list.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .rooms-list:focus-visible {

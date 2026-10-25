@@ -1,0 +1,190 @@
+<div class="search-page">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p class="page-kicker">Tìm phòng cho thuê</p>
+        <h1 class="page-title">Tìm phòng phù hợp</h1>
+        <p class="page-subtitle">
+          Lọc theo khu vực, giá thuê và diện tích để tìm chỗ ở đang còn trống.
+        </p>
+      </div>
+      <span class="total-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 21h18" />
+          <path d="M5 21V7l8-4v18" />
+          <path d="M19 21V11l-6-4" />
+          <path d="M9 9h.01" />
+          <path d="M9 13h.01" />
+          <path d="M9 17h.01" />
+        </svg>
+        {{ totalElements }} phòng
+      </span>
+    </header>
+
+    <section class="card filter-card">
+      <form>
+        <div class="filter-grid">
+          <label class="field field-wide">
+            <span class="field-label">Từ khoá</span>
+            <input
+              type="search"
+              name="keyword"
+              [(ngModel)]="keyword"
+              (input)="onFiltersInput()"
+              (keyup.enter)="onSubmit()"
+              placeholder="Tên phòng, nhà trọ hoặc địa chỉ..."
+              autocomplete="off"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field-label">Tỉnh/Thành phố</span>
+            <input
+              type="text"
+              name="province"
+              [(ngModel)]="province"
+              (input)="onFiltersInput()"
+              placeholder="VD: Hà Nội"
+              autocomplete="off"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field-label">Giá từ (đ)</span>
+            <input type="number" name="minPrice" [(ngModel)]="minPrice" (input)="onFiltersInput()" min="0" step="100000" placeholder="Không giới hạn" />
+          </label>
+
+          <label class="field">
+            <span class="field-label">Giá đến (đ)</span>
+            <input type="number" name="maxPrice" [(ngModel)]="maxPrice" (input)="onFiltersInput()" min="0" step="100000" placeholder="Không giới hạn" />
+          </label>
+
+          <label class="field">
+            <span class="field-label">Diện tích từ (m²)</span>
+            <input type="number" name="minArea" [(ngModel)]="minArea" (input)="onFiltersInput()" min="0" step="0.5" placeholder="Không giới hạn" />
+          </label>
+
+          <label class="field">
+            <span class="field-label">Diện tích đến (m²)</span>
+            <input type="number" name="maxArea" [(ngModel)]="maxArea" (input)="onFiltersInput()" min="0" step="0.5" placeholder="Không giới hạn" />
+          </label>
+        </div>
+
+        @if (formError) {
+        <p class="form-error" role="alert">{{ formError }}</p>
+        }
+
+        <div class="filter-actions">
+          <button type="button" class="btn-ghost search-reset" (click)="resetFilters()">
+            Xoá bộ lọc
+          </button>
+
+          <div class="sort-field">
+            <span class="field-label">Sắp xếp</span>
+            <app-dropdown
+              [options]="sortOptions"
+              [value]="sort"
+              (valueChange)="onSortChange($event)"
+              ariaLabel="Sắp xếp kết quả tìm phòng"
+            ></app-dropdown>
+          </div>
+        </div>
+
+        <p class="field-hint">Kết quả tự động cập nhật khi bạn nhập hoặc đổi bộ lọc.</p>
+      </form>
+    </section>
+
+    @if (errorMessage) {
+    <section class="card state-card" aria-live="polite">
+      <span class="state-icon state-icon-error" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+      </span>
+      <h2 class="state-title">Không thể tìm phòng</h2>
+      <p class="state-text">{{ errorMessage }}</p>
+      <button type="button" class="btn-primary" (click)="retry()">Thử lại</button>
+    </section>
+    } @else if (loading && rooms.length === 0) {
+    <section class="card state-card" aria-live="polite">
+      <span class="spinner spinner-dark" aria-hidden="true"></span>
+      <p class="state-text">Đang tìm phòng phù hợp...</p>
+    </section>
+    } @else if (rooms.length === 0) {
+    <section class="card state-card" aria-live="polite">
+      <span class="state-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      </span>
+      <h2 class="state-title">Không tìm thấy phòng phù hợp</h2>
+      <p class="state-text">Thử thay đổi từ khoá, khu vực hoặc khoảng giá để mở rộng kết quả.</p>
+      @if (hasFilters) {
+      <button type="button" class="btn-outline" (click)="resetFilters()">Xoá bộ lọc</button>
+      }
+    </section>
+    } @else {
+    <div class="result-summary" aria-live="polite">
+      @if (loading) {
+      <span class="searching-label">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        Đang tìm...
+      </span>
+      } @else {
+      <span>Hiển thị <strong>{{ rooms.length }}</strong> trong <strong>{{ totalElements }}</strong> phòng</span>
+      }
+      <span>{{ pageLabel }}</span>
+    </div>
+
+    <section class="room-grid" [class.is-loading]="loading" aria-label="Danh sách phòng cho thuê">
+      @for (room of rooms; track room.id) {
+      <article class="room-card">
+        <div class="room-card-head">
+          <span class="status-chip">{{ statusLabel(room.status) }}</span>
+          <span class="room-price">{{ formatPrice(room.price) }}<small>/tháng</small></span>
+        </div>
+
+        <h2 class="room-name">{{ room.name }}</h2>
+        <p class="hostel-name">{{ room.hostelName }}</p>
+
+        <p class="room-address">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span>{{ addressOf(room) }}</span>
+        </p>
+
+        <div class="room-meta">
+          <span>Diện tích: <strong>{{ formatArea(room.area) }}</strong></span>
+          <span>Đặt cọc: <strong>{{ formatPrice(room.deposit) }}</strong></span>
+        </div>
+
+        @if (room.description) {
+        <p class="room-desc">{{ room.description }}</p>
+        }
+      </article>
+      }
+    </section>
+
+    <nav class="pager" aria-label="Phân trang kết quả tìm phòng">
+      <div class="pager-inner">
+        <button type="button" class="pager-btn" (click)="previousPage()" [disabled]="!canGoPrevious" aria-label="Trang trước">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <span class="pager-label">{{ pageLabel }}</span>
+        <button type="button" class="pager-btn" (click)="nextPage()" [disabled]="!canGoNext" aria-label="Trang sau">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+    }
+  </main>
+</div>

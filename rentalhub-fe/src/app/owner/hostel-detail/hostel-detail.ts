@@ -1,12 +1,14 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
+import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { HostelMiniMapComponent } from '../../components/hostel-minimap/hostel-minimap';
 import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
-import { Room } from '../../models/room.model';
+import { HostelRoomSearchQuery, Room, RoomSearchSort, RoomStatus } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
@@ -16,16 +18,19 @@ import {
   hostelStatusLabel
 } from '../../utils/display/hostel-display';
 import {
+  ROOM_SEARCH_SORT_OPTIONS,
+  ROOM_STATUS_FILTER_OPTIONS,
   formatRoomArea,
   formatRoomPrice,
   roomStatusClass,
   roomStatusLabel
 } from '../../utils/display/room-display';
 import { describeLoadError } from '../../utils/http/api-error';
+import { createDebouncedSearch } from '../../utils/search/live-search';
 
 @Component({
   selector: 'app-owner-hostel-detail',
-  imports: [RouterLink, HostelMiniMapComponent],
+  imports: [RouterLink, HostelMiniMapComponent, DropdownComponent, FormsModule],
   templateUrl: './hostel-detail.html',
   styleUrl: './hostel-detail.css'
 })
@@ -41,9 +46,25 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
   roomsLoading = true;
   roomsError = '';
 
+  roomKeyword = '';
+  roomStatus: RoomStatus | '' = '';
+  roomSort: RoomSearchSort = 'newest';
+  roomPage = 0;
+  roomTotalElements = 0;
+  roomTotalPages = 0;
+
+  readonly roomPageSize = 12;
+
+  readonly roomStatusOptions: DropdownOption[] = [...ROOM_STATUS_FILTER_OPTIONS];
+  readonly roomSortOptions: DropdownOption[] = [...ROOM_SEARCH_SORT_OPTIONS];
+
   private readonly destroy$ = new Subject<void>();
   private requestSeq = 0;
   private roomsRequestSeq = 0;
+  private readonly liveRoomSearch = createDebouncedSearch(() => {
+    this.roomPage = 0;
+    this.loadRooms();
+  });
 
   constructor(
     private route: ActivatedRoute,
@@ -54,6 +75,7 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      this.liveRoomSearch.cancel();
       const rawId = params.get('hostelId');
       const parsedId = Number(rawId);
 
@@ -63,6 +85,8 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
         this.hostelId = null;
         this.hostel = null;
         this.rooms = [];
+        this.roomTotalElements = 0;
+        this.roomTotalPages = 0;
         this.loading = false;
         this.roomsLoading = false;
         this.roomsError = '';
@@ -73,6 +97,12 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
 
       this.hostelId = parsedId;
       this.rooms = [];
+      this.roomKeyword = '';
+      this.roomStatus = '';
+      this.roomSort = 'newest';
+      this.roomPage = 0;
+      this.roomTotalElements = 0;
+      this.roomTotalPages = 0;
       this.loadHostel();
       this.loadRooms();
     });
@@ -80,14 +110,89 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
 
   retry(): void {
     this.loadHostel();
-    this.loadRooms();
+    this.retryRooms();
   }
 
   retryRooms(): void {
+    if (this.flushPendingRoomSearch()) return;
     this.loadRooms();
   }
 
+  get hasRoomFilters(): boolean {
+    return !!(this.roomKeyword.trim() || this.roomStatus);
+  }
+
+  get roomPageLabel(): string {
+    return `Trang ${this.roomPage + 1} / ${Math.max(this.roomTotalPages, 1)}`;
+  }
+
+  get canGoPreviousRoomPage(): boolean {
+    return this.roomPage > 0 && !this.roomsLoading;
+  }
+
+  get canGoNextRoomPage(): boolean {
+    return this.roomPage + 1 < this.roomTotalPages && !this.roomsLoading;
+  }
+
+  onRoomKeywordInput(): void {
+    this.liveRoomSearch.schedule();
+  }
+
+  onRoomSearchSubmit(): void {
+    this.liveRoomSearch.cancel();
+    this.roomPage = 0;
+    this.loadRooms();
+  }
+
+  onRoomStatusChange(value: string): void {
+    this.liveRoomSearch.cancel();
+    this.roomStatus = this.roomStatusOptions.some((option) => option.value === value)
+      ? (value as RoomStatus | '')
+      : '';
+    this.roomPage = 0;
+    this.loadRooms();
+  }
+
+  onRoomSortChange(value: string): void {
+    this.liveRoomSearch.cancel();
+    this.roomSort = this.roomSortOptions.some((option) => option.value === value)
+      ? (value as RoomSearchSort)
+      : 'newest';
+    this.roomPage = 0;
+    this.loadRooms();
+  }
+
+  resetRoomFilters(): void {
+    this.liveRoomSearch.cancel();
+    this.roomKeyword = '';
+    this.roomStatus = '';
+    this.roomPage = 0;
+    this.loadRooms();
+  }
+
+  previousRoomPage(): void {
+    if (this.flushPendingRoomSearch()) return;
+    if (!this.canGoPreviousRoomPage) return;
+    this.roomPage -= 1;
+    this.loadRooms();
+  }
+
+  nextRoomPage(): void {
+    if (this.flushPendingRoomSearch()) return;
+    if (!this.canGoNextRoomPage) return;
+    this.roomPage += 1;
+    this.loadRooms();
+  }
+
+  /** Pager phải áp dụng từ khoá mới từ trang 1 thay vì huỷ mất lần tìm đang chờ. */
+  private flushPendingRoomSearch(): boolean {
+    if (!this.liveRoomSearch.isPending()) return false;
+    this.liveRoomSearch.flush();
+    return true;
+  }
+
   ngOnDestroy(): void {
+    this.liveRoomSearch.cancel();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -240,13 +345,25 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
     const requestSeq = ++this.roomsRequestSeq;
     this.roomsLoading = true;
     this.roomsError = '';
+    this.cdr.markForCheck();
 
-    this.http.hostelRooms(this.hostelId).subscribe({
+    const query: HostelRoomSearchQuery = {
+      keyword: this.roomKeyword,
+      status: this.roomStatus,
+      sort: this.roomSort,
+      page: this.roomPage,
+      size: this.roomPageSize
+    };
+
+    this.http.searchHostelRooms(this.hostelId, query).subscribe({
       next: (res) => {
         if (requestSeq !== this.roomsRequestSeq) return;
 
         this.roomsLoading = false;
-        this.rooms = res.data ?? [];
+        this.rooms = res.data?.content ?? [];
+        this.roomTotalElements = res.data?.totalElements ?? 0;
+        this.roomTotalPages = res.data?.totalPages ?? 0;
+        this.roomPage = res.data?.page ?? this.roomPage;
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -254,6 +371,8 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
 
         this.roomsLoading = false;
         this.rooms = [];
+        this.roomTotalElements = 0;
+        this.roomTotalPages = 0;
         this.roomsError = describeLoadError(
           err,
           'Không thể tải danh sách phòng. Vui lòng thử lại.'

@@ -3,12 +3,13 @@ package rentalhub_be.repository;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import rentalhub_be.dto.hostels.HostelRoomCount;
 import rentalhub_be.entities.Room;
 
-public interface RoomRepository extends JpaRepository<Room, Long> {
+public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificationExecutor<Room> {
 
     boolean existsByHostel_IdAndName(Long hostelId, String name);
 

@@ -28,6 +28,13 @@ const MENU_ITEMS: MenuItem[] = [
     circles: []
   },
   {
+    label: 'Tìm phòng',
+    route: '/rooms/search',
+    roles: ['RENTER'],
+    paths: ['M20 20l-3.5-3.5'],
+    circles: [{ cx: 11, cy: 11, r: 7 }]
+  },
+  {
     label: 'Nhà trọ của tôi',
     route: '/owner/hostels',
     roles: ['OWNER'],
