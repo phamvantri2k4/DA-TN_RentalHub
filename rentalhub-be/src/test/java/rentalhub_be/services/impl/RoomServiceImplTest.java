@@ -1016,6 +1016,46 @@ class RoomServiceImplTest {
         verifyNoInteractions(roomRepository, roomMapper);
     }
 
+    @Test
+    void getPublicRoom_returnsRoomWhenVisibleInPublicSearch() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.findOne(any(Specification.class))).thenReturn(Optional.of(room));
+
+        Room result = roomService.getPublicRoom(ROOM_ID);
+
+        assertSame(room, result);
+
+        ArgumentCaptor<Specification<Room>> captor = ArgumentCaptor.forClass(Specification.class);
+        verify(roomRepository).findOne(captor.capture());
+
+        Root<Room> root = mock(Root.class, RETURNS_DEEP_STUBS);
+        CriteriaQuery<?> query = mock(CriteriaQuery.class, RETURNS_DEEP_STUBS);
+        CriteriaBuilder builder = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
+        Subquery<Long> publishedPost = mock(Subquery.class, RETURNS_DEEP_STUBS);
+        when(query.subquery(Long.class)).thenReturn(publishedPost);
+
+        captor.getValue().toPredicate(root, query, builder);
+
+        verify(builder).equal(any(Expression.class), eq(ROOM_ID));
+        verify(builder).equal(any(Expression.class), eq(RoomStatus.AVAILABLE));
+        verify(builder).equal(any(Expression.class), eq(HostelStatus.ACTIVE));
+        verify(builder).equal(any(Expression.class), eq(PostStatus.PUBLISHED));
+        verify(builder).exists(publishedPost);
+    }
+
+    @Test
+    void getPublicRoom_rejectsRoomOutsidePublicSearch() {
+        when(roomRepository.findOne(any(Specification.class))).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.getPublicRoom(ROOM_ID));
+
+        assertEquals(ErrorCode.ROOM_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(roomMapper);
+    }
+
     private RoomSearchResponse roomSearchResponse() {
         return new RoomSearchResponse(
                 ROOM_ID,

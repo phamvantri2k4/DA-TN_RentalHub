@@ -1,13 +1,15 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { provideRouter } from '@angular/router';
+import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiSuccess } from '../../models/auth.model';
 import { PageData } from '../../models/paging.model';
 import { RoomSearchQuery, RoomSearchResult } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { LIVE_SEARCH_DEBOUNCE_MS } from '../../utils/search/live-search';
 import { RoomSearchComponent } from './room-search';
 
@@ -30,6 +32,10 @@ describe('RoomSearchComponent', () => {
   };
 
   let searchRooms: ReturnType<typeof vi.fn>;
+  let favoriteRoomIds: ReturnType<typeof vi.fn>;
+  let addFavoriteRoom: ReturnType<typeof vi.fn>;
+  let removeFavoriteRoom: ReturnType<typeof vi.fn>;
+  let toastShow: ReturnType<typeof vi.fn>;
 
   function page(
     content: RoomSearchResult[],
@@ -58,11 +64,17 @@ describe('RoomSearchComponent', () => {
 
   beforeEach(() => {
     searchRooms = vi.fn(() => of(page([room])));
+    favoriteRoomIds = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: [] }));
+    addFavoriteRoom = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: null }));
+    removeFavoriteRoom = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: null }));
+    toastShow = vi.fn();
     TestBed.configureTestingModule({
       imports: [RoomSearchComponent],
       providers: [
         provideZonelessChangeDetection(),
-        { provide: HttpService, useValue: { searchRooms } }
+        provideRouter([]),
+        { provide: HttpService, useValue: { searchRooms, favoriteRoomIds, addFavoriteRoom, removeFavoriteRoom } },
+        { provide: ToastService, useValue: { show: toastShow } }
       ]
     });
   });
@@ -324,5 +336,89 @@ describe('RoomSearchComponent', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('marks rooms returned by the favorite ids endpoint', () => {
+    favoriteRoomIds.mockReturnValue(
+      of({ status: 200, code: 'SUCCESS', message: 'OK', data: [room.id] })
+    );
+
+    const fixture = createComponent();
+    const button = fixture.nativeElement.querySelector('.favorite-btn') as HTMLButtonElement;
+
+    expect(button).toBeTruthy();
+    expect(button.classList.contains('is-favorite')).toBe(true);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('adds a room to favorites and updates the heart state', () => {
+    const fixture = createComponent();
+    const button = fixture.nativeElement.querySelector('.favorite-btn') as HTMLButtonElement;
+
+    expect(button.classList.contains('is-favorite')).toBe(false);
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(addFavoriteRoom).toHaveBeenCalledWith(room.id);
+    expect(button.classList.contains('is-favorite')).toBe(true);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(toastShow).toHaveBeenCalledWith('Đã thêm phòng vào danh sách yêu thích.');
+  });
+
+  it('removes a favorited room and updates the heart state', () => {
+    favoriteRoomIds.mockReturnValue(
+      of({ status: 200, code: 'SUCCESS', message: 'OK', data: [room.id] })
+    );
+
+    const fixture = createComponent();
+    const button = fixture.nativeElement.querySelector('.favorite-btn') as HTMLButtonElement;
+
+    expect(button.classList.contains('is-favorite')).toBe(true);
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(removeFavoriteRoom).toHaveBeenCalledWith(room.id);
+    expect(button.classList.contains('is-favorite')).toBe(false);
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(toastShow).toHaveBeenCalledWith('Đã bỏ phòng khỏi danh sách yêu thích.');
+  });
+
+  it('ignores repeated favorite clicks while the request is pending', () => {
+    const pending = new Subject<ApiSuccess<void>>();
+    addFavoriteRoom.mockReturnValue(pending.asObservable());
+
+    const fixture = createComponent();
+    const button = fixture.nativeElement.querySelector('.favorite-btn') as HTMLButtonElement;
+
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+
+    button.click();
+    expect(addFavoriteRoom).toHaveBeenCalledTimes(1);
+
+    pending.next({ status: 200, code: 'SUCCESS', message: 'OK' });
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(button.disabled).toBe(false);
+    expect(button.classList.contains('is-favorite')).toBe(true);
+  });
+
+  it('keeps the heart state when saving a favorite fails', () => {
+    addFavoriteRoom.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 500, error: { message: 'Không lưu được.' } }))
+    );
+
+    const fixture = createComponent();
+    const button = fixture.nativeElement.querySelector('.favorite-btn') as HTMLButtonElement;
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(button.classList.contains('is-favorite')).toBe(false);
+    expect(toastShow).toHaveBeenCalledWith('Không lưu được.');
   });
 });

@@ -8,17 +8,25 @@
           Lọc theo khu vực, giá thuê và diện tích để tìm chỗ ở đang còn trống.
         </p>
       </div>
-      <span class="total-pill">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 21h18" />
-          <path d="M5 21V7l8-4v18" />
-          <path d="M19 21V11l-6-4" />
-          <path d="M9 9h.01" />
-          <path d="M9 13h.01" />
-          <path d="M9 17h.01" />
-        </svg>
-        {{ totalElements }} phòng
-      </span>
+      <div class="page-head-actions">
+        <a class="favorites-link" routerLink="/rooms/favorites">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+          </svg>
+          Phòng yêu thích
+        </a>
+        <span class="total-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 21h18" />
+            <path d="M5 21V7l8-4v18" />
+            <path d="M19 21V11l-6-4" />
+            <path d="M9 9h.01" />
+            <path d="M9 13h.01" />
+            <path d="M9 17h.01" />
+          </svg>
+          {{ totalElements }} phòng
+        </span>
+      </div>
     </header>
 
     <section class="card filter-card">
@@ -143,7 +151,24 @@
       @for (room of rooms; track room.id) {
       <article class="room-card">
         <div class="room-card-head">
-          <span class="status-chip">{{ statusLabel(room.status) }}</span>
+          <div class="room-card-badges">
+            <span class="status-chip">{{ statusLabel(room.status) }}</span>
+            <button
+              type="button"
+              class="favorite-btn"
+              [class.is-favorite]="isFavorite(room.id)"
+              [disabled]="isFavoritePending(room.id)"
+              [attr.aria-pressed]="isFavorite(room.id)"
+              [attr.aria-label]="isFavorite(room.id)
+                ? 'Bỏ phòng ' + room.name + ' khỏi danh sách yêu thích'
+                : 'Thêm phòng ' + room.name + ' vào danh sách yêu thích'"
+              (click)="toggleFavorite(room)"
+            >
+              <svg viewBox="0 0 24 24" [attr.fill]="isFavorite(room.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+              </svg>
+            </button>
+          </div>
           <span class="room-price">{{ formatPrice(room.price) }}<small>/tháng</small></span>
         </div>
 

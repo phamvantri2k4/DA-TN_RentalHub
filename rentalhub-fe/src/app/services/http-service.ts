@@ -464,6 +464,32 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  favoriteRooms(page: number, size: number): Observable<ApiSuccess<PageData<RoomSearchResult>>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+
+    return this.http
+      .get<ApiSuccess<PageData<RoomSearchResult>>>(`${this.API_BASE}/favorites/rooms`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  favoriteRoomIds(): Observable<ApiSuccess<number[]>> {
+    return this.http
+      .get<ApiSuccess<number[]>>(`${this.API_BASE}/favorites/rooms/ids`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  addFavoriteRoom(roomId: number): Observable<ApiSuccess<void>> {
+    return this.http
+      .post<ApiSuccess<void>>(`${this.API_BASE}/favorites/rooms/${roomId}`, null, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  removeFavoriteRoom(roomId: number): Observable<ApiSuccess<void>> {
+    return this.http
+      .delete<ApiSuccess<void>>(`${this.API_BASE}/favorites/rooms/${roomId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   searchHostelRooms(hostelId: number, query: HostelRoomSearchQuery): Observable<ApiSuccess<PageData<Room>>> {
     const filters: FilterCriteria[] = [];
 
