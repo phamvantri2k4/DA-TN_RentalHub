@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -529,5 +530,65 @@ class PostServiceImplTest {
         result.setStatus(status);
         result.setCreatedAt(LocalDateTime.now());
         return result;
+    }
+
+    @Test
+    void deletePost_deletesOwnedPost() {
+        Post post = post();
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+
+        postService.deletePost(OWNER_ID, POST_ID);
+
+        verify(roomService).getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString());
+        verify(postRepository).delete(post);
+        verify(postRepository).flush();
+        verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void deletePost_rejectsUnknownPost() {
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.deletePost(OWNER_ID, POST_ID));
+
+        assertEquals(ErrorCode.POST_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(roomService, postMapper);
+        verify(postRepository, never()).delete(any(Post.class));
+        verify(postRepository, never()).flush();
+    }
+
+    @Test
+    void deletePost_rejectsPostOwnedByAnotherOwner() {
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post()));
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString()))
+                .thenThrow(new AppException(ErrorCode.AUTH_FORBIDDEN,
+                        "Bạn không có quyền xoá tin đăng này.", HttpStatus.FORBIDDEN));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.deletePost(OWNER_ID, POST_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(postRepository, never()).delete(any(Post.class));
+        verify(postRepository, never()).flush();
+        verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void deletePost_mapsRelatedDataConstraintViolationToConflict() {
+        Post post = post();
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        doThrow(new DataIntegrityViolationException("post has reports"))
+                .when(postRepository).delete(post);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.deletePost(OWNER_ID, POST_ID));
+
+        assertEquals(ErrorCode.POST_DELETE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(postRepository).delete(post);
+        verify(postRepository, never()).flush();
     }
 }

@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -99,5 +100,15 @@ public class PostController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         PageResponse<PostResponse> result = postService.getMyPosts(principal.userId(), keyword, pageable);
         return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách tin đăng thành công", result));
+    }
+
+    @DeleteMapping("/{postId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<Void>> deletePost(
+            Authentication authentication,
+            @PathVariable Long postId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        postService.deletePost(principal.userId(), postId);
+        return ResponseEntity.ok(SuccessResponse.ok("Xoá tin đăng thành công", null));
     }
 }

@@ -142,4 +142,24 @@ public class PostServiceImpl implements PostService {
 
         return PageResponse.of(posts.map(postMapper::toResponse));
     }
+
+    @Override
+    @Transactional
+    public void deletePost(Long ownerId, Long postId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND,
+                        "Không tìm thấy tin đăng.", HttpStatus.NOT_FOUND));
+
+        roomService.getOwnedRoom(ownerId, post.getRoom().getId(),
+                "Bạn không có quyền xoá tin đăng này.");
+
+        try {
+            postRepository.delete(post);
+            postRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw new AppException(ErrorCode.POST_DELETE_CONFLICT,
+                    "Không thể xoá tin đăng đang có báo cáo hoặc dữ liệu kiểm duyệt liên quan. Hãy xử lý trước khi xoá.",
+                    HttpStatus.CONFLICT);
+        }
+    }
 }

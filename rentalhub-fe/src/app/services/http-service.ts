@@ -415,4 +415,10 @@ export class HttpService {
 
     return keyword ? params.set('keyword', keyword) : params;
   }
+
+  deleteListing(listingId: number): Observable<ApiSuccess<void>> {
+    return this.http
+      .delete<ApiSuccess<void>>(`${this.API_BASE}/posts/${listingId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
 }
