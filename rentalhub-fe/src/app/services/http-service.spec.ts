@@ -1,0 +1,120 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { HostelRoomSearchQuery, RoomSearchQuery } from '../models/room.model';
+import { HttpService } from './http-service';
+
+describe('HttpService room search payloads', () => {
+  let service: HttpService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    });
+    service = TestBed.inject(HttpService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    TestBed.resetTestingModule();
+  });
+
+  it('maps public filters, paging and sorts to the search contract', () => {
+    const query: RoomSearchQuery = {
+      keyword: ' 101 ',
+      province: ' Hồ Chí Minh ',
+      minPrice: 1000000,
+      maxPrice: 3000000,
+      minArea: 15,
+      maxArea: 25,
+      sort: 'price-asc',
+      page: 2,
+      size: 9
+    };
+
+    service.searchRooms(query).subscribe();
+
+    const request = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/rooms/search'
+    );
+    expect(request.request.method).toBe('POST');
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('size')).toBe('9');
+    expect(request.request.body).toEqual({
+      filters: [
+        { field: 'keyword', operation: 'LIKE', value: '101' },
+        { field: 'hostel.province', operation: 'LIKE', value: 'Hồ Chí Minh' },
+        { field: 'price', operation: 'GTE', value: 1000000 },
+        { field: 'price', operation: 'LTE', value: 3000000 },
+        { field: 'area', operation: 'GTE', value: 15 },
+        { field: 'area', operation: 'LTE', value: 25 }
+      ],
+      sorts: [
+        { field: 'price', direction: 'ASC' },
+        { field: 'id', direction: 'DESC' }
+      ]
+    });
+
+    request.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
+  });
+
+  it('omits empty owner filters and sends the hostel scope in the URL', () => {
+    const query: HostelRoomSearchQuery = {
+      keyword: '   ',
+      status: '',
+      sort: 'newest',
+      page: 0,
+      size: 12
+    };
+
+    service.searchHostelRooms(5, query).subscribe();
+
+    const request = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/rooms/hostel/5/search'
+    );
+    expect(request.request.method).toBe('POST');
+    expect(request.request.params.get('page')).toBe('0');
+    expect(request.request.params.get('size')).toBe('12');
+    expect(request.request.body).toEqual({
+      filters: [],
+      sorts: [
+        { field: 'createdAt', direction: 'DESC' },
+        { field: 'id', direction: 'DESC' }
+      ]
+    });
+
+    request.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
+  });
+
+  it('maps owner keyword, status and price sort', () => {
+    const query: HostelRoomSearchQuery = {
+      keyword: ' 101 ',
+      status: 'RENTED',
+      sort: 'price-desc',
+      page: 1,
+      size: 12
+    };
+
+    service.searchHostelRooms(5, query).subscribe();
+
+    const request = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/rooms/hostel/5/search'
+    );
+    expect(request.request.body).toEqual({
+      filters: [
+        { field: 'keyword', operation: 'LIKE', value: '101' },
+        { field: 'status', operation: 'EQ', value: 'RENTED' }
+      ],
+      sorts: [
+        { field: 'price', direction: 'DESC' },
+        { field: 'id', direction: 'DESC' }
+      ]
+    });
+
+    request.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
+  });
+});

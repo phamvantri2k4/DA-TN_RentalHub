@@ -46,3 +46,42 @@ export interface Room {
   createdAt: string;
   updatedAt: string | null;
 }
+
+export type RoomSearchSort = 'newest' | 'price-asc' | 'price-desc' | 'area-asc' | 'area-desc';
+
+export interface RoomSearchResult {
+  id: number;
+  hostelId: number;
+  hostelName: string;
+  hostelAddress: string;
+  hostelWard: string | null;
+  hostelProvince: string;
+  name: string;
+  description: string | null;
+  price: number;
+  deposit: number;
+  area: number | null;
+  status: RoomStatus;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export interface RoomSearchQuery {
+  keyword?: string;
+  province?: string;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  minArea?: number | null;
+  maxArea?: number | null;
+  sort?: RoomSearchSort;
+  page: number;
+  size: number;
+}
+
+export interface HostelRoomSearchQuery {
+  keyword?: string;
+  status?: RoomStatus | '';
+  sort?: RoomSearchSort;
+  page: number;
+  size: number;
+}

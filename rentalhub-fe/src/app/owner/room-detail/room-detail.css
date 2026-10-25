@@ -116,7 +116,8 @@
   background:
     radial-gradient(130% 180% at 100% 0%, rgba(204, 251, 241, 0.42) 0%, rgba(204, 251, 241, 0) 54%),
     #ffffff;
-  animation: rh-rise 0.35s ease both;
+  /* Không giữ fill-mode để tránh stacking context làm dropdown trạng thái bị card bên dưới đè. */
+  animation: rh-rise 0.35s ease;
 }
 
 .hero-top {
@@ -253,75 +254,56 @@
   flex: none;
 }
 
-.room-status-select {
+.room-status-field {
   position: relative;
+  z-index: 1;
   display: inline-flex;
-  align-items: center;
   flex: none;
-  gap: 5px;
-  min-height: 26px;
-  padding: 0 22px 0 9px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.35;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
-.room-status-select .chip-dot {
+.room-status-field .chip-dot {
+  position: absolute;
+  top: 50%;
+  left: 9px;
   width: 6px;
   height: 6px;
-  flex: none;
   border-radius: 50%;
   background: currentColor;
-}
-
-.room-status-select select {
-  appearance: none;
-  -webkit-appearance: none;
-  max-width: 104px;
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 650;
-  line-height: 1.35;
-  cursor: pointer;
-  text-overflow: ellipsis;
-}
-
-.room-status-select select:disabled {
-  cursor: wait;
-}
-
-.room-status-select select option {
-  background: #ffffff;
-  color: #1f2d28;
-}
-
-.room-status-select:focus-within {
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-}
-
-.room-status-select.is-saving {
-  opacity: 0.8;
-}
-
-.room-status-select .status-caret {
-  position: absolute;
-  right: 8px;
-  width: 12px;
-  height: 12px;
-  flex: none;
-  color: currentColor;
-  opacity: 0.75;
+  transform: translateY(-50%);
   pointer-events: none;
 }
 
-.room-status-select .status-spinner {
+.room-status-field app-dropdown {
+  --dropdown-height: 26px;
+  --dropdown-padding: 0 8px 0 19px;
+  --dropdown-border: transparent;
+  --dropdown-background: transparent;
+  --dropdown-disabled-background: transparent;
+  --dropdown-disabled-color: currentColor;
+  --dropdown-color: currentColor;
+  --dropdown-caret-color: currentColor;
+  --dropdown-focus-border: transparent;
+  --dropdown-focus-background: transparent;
+  --dropdown-focus-shadow: none;
+  --dropdown-font-size: 11px;
+  --dropdown-font-weight: 650;
+  max-width: 150px;
+}
+
+.room-status-field:focus-within {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.room-status-field.is-saving {
+  opacity: 0.8;
+}
+
+.room-status-field.is-saving app-dropdown {
+  --dropdown-caret-color: transparent;
+}
+
+.room-status-field .status-spinner {
   position: absolute;
   right: 8px;
   width: 11px;

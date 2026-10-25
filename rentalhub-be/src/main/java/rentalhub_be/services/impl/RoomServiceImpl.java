@@ -1,19 +1,38 @@
 package rentalhub_be.services.impl;
 
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.common.constant.HostelStatus;
+import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.common.specification.FilterCriteria;
+import rentalhub_be.common.specification.GenericSortBuilder;
+import rentalhub_be.common.specification.GenericSpecification;
+import rentalhub_be.common.specification.SearchRequest;
+import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
+import rentalhub_be.dto.rooms.RoomSearchResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
+import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.RoomImage;
 import rentalhub_be.mapper.RoomMapper;
@@ -25,6 +44,10 @@ import rentalhub_be.services.RoomService;
 
 @Service
 public class RoomServiceImpl implements RoomService {
+
+    private static final String KEYWORD_FIELD = "keyword";
+    private static final int PUBLIC_PAGE_SIZE = 9;
+    private static final int HOSTEL_PAGE_SIZE = 12;
 
     private final RoomRepository roomRepository;
     private final HostelRepository hostelRepository;
@@ -185,5 +208,103 @@ public class RoomServiceImpl implements RoomService {
         }
 
         return hostel;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RoomSearchResponse> searchRooms(SearchRequest request, Pageable pageable) {
+        Page<Room> rooms = findRoomPage(publicSearchSpecification(), request, pageable,
+                PUBLIC_PAGE_SIZE, true);
+
+        return PageResponse.of(rooms.map(roomMapper::toSearchResponse));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RoomResponse> searchHostelRooms(Long ownerId, Long hostelId, SearchRequest request,
+            Pageable pageable) {
+        getOwnedHostel(ownerId, hostelId, "Bạn không có quyền xem phòng của nhà trọ này.");
+
+        Page<Room> rooms = findRoomPage(hostelScopeSpecification(hostelId), request, pageable,
+                HOSTEL_PAGE_SIZE, false);
+
+        return PageResponse.of(rooms.map(roomMapper::toResponse));
+    }
+
+    /** Dùng chung pipeline lọc/sắp xếp/phân trang cho cả tìm kiếm công khai và theo nhà trọ. */
+    private Page<Room> findRoomPage(Specification<Room> scope, SearchRequest request, Pageable pageable,
+            int defaultPageSize, boolean includeHostelFields) {
+        Pageable basePageable = PageRequestUtils.sanitize(pageable, defaultPageSize);
+
+        List<FilterCriteria> filters = request.getFilters();
+        List<FilterCriteria> genericFilters = filters == null ? null : filters.stream()
+                .filter(filter -> !KEYWORD_FIELD.equals(filter.getField()))
+                .toList();
+
+        Specification<Room> spec = scope
+                .and(new GenericSpecification<Room>(genericFilters))
+                .and(keywordSpecification(filters, includeHostelFields));
+        Pageable sortedPageable = GenericSortBuilder.applySorts(request.getSorts(), basePageable);
+
+        return roomRepository.findAll(spec, sortedPageable);
+    }
+
+    /** Giới hạn danh sách phòng trong một nhà trọ đã được kiểm tra quyền sở hữu. */
+    private Specification<Room> hostelScopeSpecification(Long hostelId) {
+        return (root, query, builder) -> builder.equal(root.get("hostel").get("id"), hostelId);
+    }
+
+    /** Chỉ phòng đang trống trong nhà trọ hoạt động và có tin đăng đã công khai mới được tìm thấy. */
+    private Specification<Room> publicSearchSpecification() {
+        return (root, query, builder) -> {
+            Subquery<Long> publishedPost = query.subquery(Long.class);
+            Root<Post> post = publishedPost.from(Post.class);
+            publishedPost.select(post.get("id"))
+                    .where(
+                            builder.equal(post.get("room").get("id"), root.get("id")),
+                            builder.equal(post.get("status"), PostStatus.PUBLISHED));
+
+            return builder.and(
+                    builder.equal(root.get("status"), RoomStatus.AVAILABLE),
+                    builder.equal(root.get("hostel").get("status"), HostelStatus.ACTIVE),
+                    builder.exists(publishedPost));
+        };
+    }
+
+    private Specification<Room> keywordSpecification(List<FilterCriteria> filters, boolean includeHostelFields) {
+        return (root, query, builder) -> {
+            if (filters == null) {
+                return builder.conjunction();
+            }
+
+            String keyword = null;
+            for (FilterCriteria filter : filters) {
+                if (!KEYWORD_FIELD.equals(filter.getField()) || filter.getValue() == null) {
+                    continue;
+                }
+                String candidate = PageRequestUtils.normalizeKeyword(String.valueOf(filter.getValue()));
+                if (!candidate.isEmpty()) {
+                    keyword = candidate.toLowerCase(Locale.ROOT);
+                    break;
+                }
+            }
+            if (keyword == null) {
+                return builder.conjunction();
+            }
+
+            String pattern = "%" + PageRequestUtils.escapeLikePattern(keyword) + "%";
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(builder.like(builder.lower(root.get("name")), pattern, '!'));
+            predicates.add(builder.like(builder.lower(root.get("description")), pattern, '!'));
+            if (includeHostelFields) {
+                Join<Room, Hostel> hostel = root.join("hostel");
+                predicates.add(builder.like(builder.lower(hostel.get("name")), pattern, '!'));
+                predicates.add(builder.like(builder.lower(hostel.get("address")), pattern, '!'));
+                predicates.add(builder.like(builder.lower(hostel.get("ward")), pattern, '!'));
+                predicates.add(builder.like(builder.lower(hostel.get("province")), pattern, '!'));
+            }
+
+            return builder.or(predicates.toArray(new Predicate[0]));
+        };
     }
 }

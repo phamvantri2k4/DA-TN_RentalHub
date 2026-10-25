@@ -6,13 +6,22 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,13 +30,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.constant.HostelStatus;
+import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.common.specification.FilterCriteria;
+import rentalhub_be.common.specification.FilterOperation;
+import rentalhub_be.common.specification.SearchRequest;
+import rentalhub_be.common.specification.SortCriteria;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
+import rentalhub_be.dto.rooms.RoomSearchResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
@@ -761,5 +782,255 @@ class RoomServiceImplTest {
         assertEquals(ErrorCode.ROOM_DELETE_CONFLICT, exception.getErrorCode());
         assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
         verifyNoInteractions(roomImageStorageService);
+    }
+
+    @Test
+    void searchRooms_returnsMappedPageWithRequestedPagingAndSorts() {
+        Room room = room(hostel(owner()));
+        RoomSearchResponse expected = roomSearchResponse();
+        SearchRequest request = new SearchRequest(
+                List.of(new FilterCriteria("hostel.province", "Hồ Chí Minh", FilterOperation.LIKE)),
+                List.of(new SortCriteria("price", "ASC"), new SortCriteria("id", "DESC")));
+
+        when(roomRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room), PageRequest.of(1, 9), 10));
+        when(roomMapper.toSearchResponse(room)).thenReturn(expected);
+
+        PageResponse<RoomSearchResponse> result = roomService.searchRooms(request, PageRequest.of(1, 9));
+
+        assertEquals(List.of(expected), result.content());
+        assertEquals(1, result.page());
+        assertEquals(9, result.size());
+        assertEquals(10, result.totalElements());
+        assertEquals(2, result.totalPages());
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(roomRepository).findAll(any(Specification.class), captor.capture());
+        assertEquals(1, captor.getValue().getPageNumber());
+        assertEquals(9, captor.getValue().getPageSize());
+        assertEquals(Sort.by(Sort.Order.asc("price"), Sort.Order.desc("id")),
+                captor.getValue().getSort());
+    }
+
+    @Test
+    void searchRooms_usesDefaultSortWhenNoSortsProvided() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room), PageRequest.of(0, 9), 1));
+        when(roomMapper.toSearchResponse(room)).thenReturn(roomSearchResponse());
+
+        roomService.searchRooms(new SearchRequest(null, null), PageRequest.of(0, 9));
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(roomRepository).findAll(any(Specification.class), captor.capture());
+        assertEquals(Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")),
+                captor.getValue().getSort());
+    }
+
+    @Test
+    void searchRooms_clampsPageSizeToMaximum() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room)));
+        when(roomMapper.toSearchResponse(room)).thenReturn(roomSearchResponse());
+
+        roomService.searchRooms(new SearchRequest(null, null), PageRequest.of(0, 100));
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(roomRepository).findAll(any(Specification.class), captor.capture());
+        assertEquals(50, captor.getValue().getPageSize());
+    }
+
+    @Test
+    void searchRooms_usesPublicDefaultPageSizeWhenPageableSizeIsMissing() {
+        Room room = room(hostel(owner()));
+        Pageable pageable = mock(Pageable.class);
+
+        when(pageable.getPageNumber()).thenReturn(0);
+        when(pageable.getPageSize()).thenReturn(0);
+        when(roomRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room)));
+        when(roomMapper.toSearchResponse(room)).thenReturn(roomSearchResponse());
+
+        roomService.searchRooms(new SearchRequest(null, null), pageable);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(roomRepository).findAll(any(Specification.class), captor.capture());
+        assertEquals(9, captor.getValue().getPageSize());
+    }
+
+    @Test
+    void searchRooms_appliesPublicScopeAndAllFilters() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room)));
+        when(roomMapper.toSearchResponse(room)).thenReturn(roomSearchResponse());
+
+        SearchRequest request = new SearchRequest(List.of(
+                new FilterCriteria("keyword", " 100% ", FilterOperation.LIKE),
+                new FilterCriteria("status", "RENTED", FilterOperation.EQ),
+                new FilterCriteria("hostel.province", "Hồ Chí Minh", FilterOperation.LIKE),
+                new FilterCriteria("price", 1000000, FilterOperation.GTE),
+                new FilterCriteria("price", 3000000, FilterOperation.LTE),
+                new FilterCriteria("area", 15, FilterOperation.GTE),
+                new FilterCriteria("area", 25, FilterOperation.LTE)), null);
+
+        roomService.searchRooms(request, PageRequest.of(0, 9));
+
+        ArgumentCaptor<Specification<Room>> captor = ArgumentCaptor.forClass(Specification.class);
+        verify(roomRepository).findAll(captor.capture(), any(Pageable.class));
+
+        Root<Room> root = mock(Root.class, RETURNS_DEEP_STUBS);
+        CriteriaQuery<?> query = mock(CriteriaQuery.class, RETURNS_DEEP_STUBS);
+        CriteriaBuilder builder = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
+        Subquery<Long> publishedPost = mock(Subquery.class, RETURNS_DEEP_STUBS);
+        when(query.subquery(Long.class)).thenReturn(publishedPost);
+
+        captor.getValue().toPredicate(root, query, builder);
+
+        verify(builder).equal(any(Expression.class), eq(RoomStatus.AVAILABLE));
+        verify(builder).equal(any(Expression.class), eq(HostelStatus.ACTIVE));
+        verify(builder).equal(any(Expression.class), eq(PostStatus.PUBLISHED));
+        verify(builder).equal(any(Expression.class), eq("RENTED"));
+        verify(builder).exists(publishedPost);
+        verify(builder, times(6)).like(any(), eq("%100!%%"), eq('!'));
+        verify(builder).like(any(Expression.class), eq("%hồ chí minh%"));
+        verify(builder).greaterThanOrEqualTo(any(), eq(1000000));
+        verify(builder).lessThanOrEqualTo(any(), eq(3000000));
+        verify(builder).greaterThanOrEqualTo(any(), eq(15));
+        verify(builder).lessThanOrEqualTo(any(), eq(25));
+    }
+
+    @Test
+    void searchHostelRooms_returnsMappedPageForOwnedHostel() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+        RoomResponse expected = roomResponse();
+        SearchRequest request = new SearchRequest(
+                List.of(new FilterCriteria("status", RoomStatus.AVAILABLE, FilterOperation.EQ)),
+                List.of(new SortCriteria("price", "ASC"), new SortCriteria("id", "DESC")));
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(roomRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room), PageRequest.of(0, 12), 1));
+        when(roomMapper.toResponse(room)).thenReturn(expected);
+
+        PageResponse<RoomResponse> result = roomService.searchHostelRooms(
+                OWNER_ID, HOSTEL_ID, request, PageRequest.of(0, 12));
+
+        assertEquals(List.of(expected), result.content());
+        assertEquals(1, result.totalElements());
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(roomRepository).findAll(any(Specification.class), captor.capture());
+        assertEquals(Sort.by(Sort.Order.asc("price"), Sort.Order.desc("id")),
+                captor.getValue().getSort());
+    }
+
+    @Test
+    void searchHostelRooms_usesDefaultSortWhenNoSortsProvided() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(roomRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room)));
+        when(roomMapper.toResponse(room)).thenReturn(roomResponse());
+
+        roomService.searchHostelRooms(
+                OWNER_ID, HOSTEL_ID, new SearchRequest(null, null), PageRequest.of(0, 12));
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(roomRepository).findAll(any(Specification.class), captor.capture());
+        assertEquals(Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")),
+                captor.getValue().getSort());
+    }
+
+    @Test
+    void searchHostelRooms_usesHostelDefaultPageSizeWhenPageableSizeIsMissing() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+        Pageable pageable = mock(Pageable.class);
+
+        when(pageable.getPageNumber()).thenReturn(0);
+        when(pageable.getPageSize()).thenReturn(0);
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(roomRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room)));
+        when(roomMapper.toResponse(room)).thenReturn(roomResponse());
+
+        roomService.searchHostelRooms(OWNER_ID, HOSTEL_ID, new SearchRequest(null, null), pageable);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(roomRepository).findAll(any(Specification.class), captor.capture());
+        assertEquals(12, captor.getValue().getPageSize());
+    }
+
+    @Test
+    void searchHostelRooms_appliesHostelScopeAndOwnerFilters() {
+        Hostel hostel = hostel(owner());
+        Room room = room(hostel);
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel));
+        when(roomRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room)));
+        when(roomMapper.toResponse(room)).thenReturn(roomResponse());
+
+        SearchRequest request = new SearchRequest(List.of(
+                new FilterCriteria("keyword", "Phòng_101", FilterOperation.LIKE),
+                new FilterCriteria("status", RoomStatus.RENTED, FilterOperation.EQ)), null);
+
+        roomService.searchHostelRooms(OWNER_ID, HOSTEL_ID, request, PageRequest.of(0, 12));
+
+        ArgumentCaptor<Specification<Room>> captor = ArgumentCaptor.forClass(Specification.class);
+        verify(roomRepository).findAll(captor.capture(), any(Pageable.class));
+
+        Root<Room> root = mock(Root.class, RETURNS_DEEP_STUBS);
+        CriteriaQuery<?> query = mock(CriteriaQuery.class, RETURNS_DEEP_STUBS);
+        CriteriaBuilder builder = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
+
+        captor.getValue().toPredicate(root, query, builder);
+
+        verify(builder).equal(any(Expression.class), eq(HOSTEL_ID));
+        verify(builder).equal(any(Expression.class), eq(RoomStatus.RENTED));
+        verify(builder, times(2)).like(any(), eq("%phòng!_101%"), eq('!'));
+        verify(root, never()).join(anyString());
+    }
+
+    @Test
+    void searchHostelRooms_rejectsOtherOwner() {
+        User otherOwner = owner();
+        otherOwner.setId(OWNER_ID + 1);
+
+        when(hostelRepository.findById(HOSTEL_ID)).thenReturn(Optional.of(hostel(otherOwner)));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.searchHostelRooms(OWNER_ID, HOSTEL_ID,
+                        new SearchRequest(null, null), PageRequest.of(0, 12)));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verifyNoInteractions(roomRepository, roomMapper);
+    }
+
+    private RoomSearchResponse roomSearchResponse() {
+        return new RoomSearchResponse(
+                ROOM_ID,
+                HOSTEL_ID,
+                "Nhà trọ An",
+                "1 Lê Lợi",
+                "Phường Bến Nghé",
+                "TP. Hồ Chí Minh",
+                "Phòng 101",
+                "Phòng thoáng mát",
+                new BigDecimal("2000000"),
+                new BigDecimal("1000000"),
+                new BigDecimal("18.5"),
+                RoomStatus.AVAILABLE,
+                LocalDateTime.now(),
+                null);
     }
 }

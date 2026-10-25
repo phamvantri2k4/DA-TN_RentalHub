@@ -4,7 +4,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
-/** Shared normalization for owner/admin list endpoints. */
+/** Shared normalization for paged list endpoints. */
 public final class PageRequestUtils {
 
     public static final int MAX_PAGE_SIZE = 50;

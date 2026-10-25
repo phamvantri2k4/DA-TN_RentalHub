@@ -1,8 +1,12 @@
 package rentalhub_be.services;
 
 import java.util.List;
+import org.springframework.data.domain.Pageable;
+import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
+import rentalhub_be.dto.rooms.RoomSearchResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Room;
@@ -22,4 +26,8 @@ public interface RoomService {
     RoomResponse updateRoomStatus(Long ownerId, Long roomId, UpdateRoomStatusRequest request);
 
     Room getOwnedRoom(Long ownerId, Long roomId, String forbiddenMessage);
+
+    PageResponse<RoomSearchResponse> searchRooms(SearchRequest request, Pageable pageable);
+
+    PageResponse<RoomResponse> searchHostelRooms(Long ownerId, Long hostelId, SearchRequest request, Pageable pageable);
 }

@@ -13,7 +13,7 @@ import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { OwnerRoomDetailComponent } from './room-detail';
 
-describe('OwnerRoomDetailComponent active listing CTA', () => {
+describe('OwnerRoomDetailComponent', () => {
   const room: Room = {
     id: 9,
     hostelId: 5,
@@ -147,5 +147,69 @@ describe('OwnerRoomDetailComponent active listing CTA', () => {
     const { fixture } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
 
     expect(ctaText(fixture)).toContain('Đăng tin');
+  });
+
+  it('changes the room status through the shared dropdown', () => {
+    const { fixture, http } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' })
+    );
+    http['updateRoomStatus'].mockReturnValue(of(success({ ...room, status: 'RENTED' })));
+
+    const field = fixture.nativeElement.querySelector('.room-status-field') as HTMLElement;
+    const trigger = field.querySelector('.dropdown-trigger') as HTMLButtonElement;
+    const selectedValue = (): string =>
+      field.querySelector('.dropdown-value')?.textContent?.trim() ?? '';
+
+    expect(field).toBeTruthy();
+    expect(field.querySelector('select')).toBeNull();
+    expect(selectedValue()).toBe('Trống');
+    expect(trigger.getAttribute('aria-label')).toContain('Trạng thái phòng Phòng 101');
+
+    trigger.click();
+    fixture.detectChanges();
+
+    const rentedOption = Array.from(
+      field.querySelectorAll<HTMLElement>('.dropdown-option')
+    ).find((option) => option.textContent?.trim() === 'Đã thuê');
+    expect(rentedOption).toBeTruthy();
+
+    rentedOption?.click();
+    fixture.detectChanges();
+
+    expect(http['updateRoomStatus']).toHaveBeenCalledWith(9, { status: 'RENTED' });
+    expect(fixture.componentInstance.statusSelection).toBe('RENTED');
+    expect(fixture.componentInstance.room?.status).toBe('RENTED');
+    expect(field.className).toContain('room-status-rented');
+    expect(selectedValue()).toBe('Đã thuê');
+  });
+
+  it('disables the status dropdown and shows a spinner while saving', () => {
+    const pending = new Subject<ApiSuccess<Room>>();
+    const { fixture, http } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' })
+    );
+    http['updateRoomStatus'].mockReturnValue(pending);
+
+    const field = fixture.nativeElement.querySelector('.room-status-field') as HTMLElement;
+    (field.querySelector('.dropdown-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const rentedOption = Array.from(
+      field.querySelectorAll<HTMLElement>('.dropdown-option')
+    ).find((option) => option.textContent?.trim() === 'Đã thuê');
+    rentedOption?.click();
+    fixture.detectChanges();
+
+    const savingTrigger = field.querySelector('.dropdown-trigger') as HTMLButtonElement;
+    expect(savingTrigger.disabled).toBe(true);
+    expect(field.querySelector('.status-spinner')).toBeTruthy();
+
+    pending.next(success({ ...room, status: 'RENTED' }));
+    pending.complete();
+    fixture.detectChanges();
+
+    const savedTrigger = field.querySelector('.dropdown-trigger') as HTMLButtonElement;
+    expect(savedTrigger.disabled).toBe(false);
+    expect(field.querySelector('.status-spinner')).toBeNull();
   });
 });
