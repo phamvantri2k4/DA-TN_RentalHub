@@ -18,6 +18,7 @@ import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
+import rentalhub_be.dto.posts.UpdatePostStatusRequest;
 import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
 import rentalhub_be.mapper.PostMapper;
@@ -161,5 +162,68 @@ public class PostServiceImpl implements PostService {
                     "Không thể xoá tin đăng đang có báo cáo hoặc dữ liệu kiểm duyệt liên quan. Hãy xử lý trước khi xoá.",
                     HttpStatus.CONFLICT);
         }
+    }
+
+    @Override
+    @Transactional
+    public PostResponse updatePostStatus(Long ownerId, Long postId, UpdatePostStatusRequest request) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND,
+                        "Không tìm thấy tin đăng.", HttpStatus.NOT_FOUND));
+
+        Room room = post.getRoom();
+        roomService.getOwnedRoom(ownerId, room.getId(),
+                "Bạn không có quyền thay đổi trạng thái tin đăng này.");
+
+        String status = request.status();
+        if (!PostStatus.PUBLISHED.equals(status) && !PostStatus.HIDDEN.equals(status)) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Trạng thái chỉ nhận giá trị PUBLISHED hoặc HIDDEN",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (status.equals(post.getStatus())) {
+            return postMapper.toResponse(post);
+        }
+
+        if (PostStatus.PUBLISHED.equals(status)) {
+            if (!PostStatus.HIDDEN.equals(post.getStatus())) {
+                throw new AppException(ErrorCode.POST_STATUS_UPDATE_CONFLICT,
+                        "Chỉ có thể hiển thị lại tin đăng đang ẩn.",
+                        HttpStatus.CONFLICT);
+            }
+
+            if (!RoomStatus.AVAILABLE.equals(room.getStatus())) {
+                throw new AppException(ErrorCode.POST_ROOM_NOT_AVAILABLE,
+                        "Phòng không ở trạng thái sẵn cho thuê nên chưa thể đăng tin.",
+                        HttpStatus.CONFLICT);
+            }
+
+            if (postRepository.existsByRoom_IdAndStatusIn(room.getId(),
+                    PostStatus.ACTIVE_STATUSES)) {
+                throw new AppException(ErrorCode.POST_ALREADY_EXISTS,
+                        "Phòng đã có tin đăng đang hoạt động. Vui lòng quản lý tin đăng hiện có.",
+                        HttpStatus.CONFLICT);
+            }
+        } else if (!PostStatus.PUBLISHED.equals(post.getStatus())) {
+            throw new AppException(ErrorCode.POST_STATUS_UPDATE_CONFLICT,
+                    "Chỉ có thể ẩn tin đăng đang hiển thị.",
+                    HttpStatus.CONFLICT);
+        }
+
+        post.setStatus(status);
+        post.setUpdatedAt(LocalDateTime.now());
+
+        if (PostStatus.PUBLISHED.equals(status)) {
+            try {
+                return postMapper.toResponse(postRepository.saveAndFlush(post));
+            } catch (DataIntegrityViolationException exception) {
+                throw new AppException(ErrorCode.POST_ALREADY_EXISTS,
+                        "Phòng đã có tin đăng đang hoạt động. Vui lòng quản lý tin đăng hiện có.",
+                        HttpStatus.CONFLICT);
+            }
+        }
+
+        return postMapper.toResponse(postRepository.saveAndFlush(post));
     }
 }

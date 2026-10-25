@@ -7,6 +7,7 @@ import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
+import rentalhub_be.dto.posts.UpdatePostStatusRequest;
 
 public interface PostService {
 
@@ -23,4 +24,6 @@ public interface PostService {
     PageResponse<PostResponse> getMyPosts(Long ownerId, String keyword, Pageable pageable);
 
     void deletePost(Long ownerId, Long postId);
+
+    PostResponse updatePostStatus(Long ownerId, Long postId, UpdatePostStatusRequest request);
 }

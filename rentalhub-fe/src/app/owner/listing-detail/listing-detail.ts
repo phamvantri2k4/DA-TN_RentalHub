@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
 import { ApiError } from '../../models/auth.model';
-import { ListingDetail } from '../../models/listing.model';
+import { ListingDetail, ListingVisibilityStatus } from '../../models/listing.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { formatDateText, formatDateTimeText } from '../../utils/display/date-format';
@@ -39,6 +39,8 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
   showDeleteDialog = false;
   deleting = false;
   deleteErrorMessage = '';
+  updatingStatus = false;
+  statusErrorMessage = '';
 
   formatPrice = formatRoomPrice;
   formatArea = formatRoomArea;
@@ -73,6 +75,8 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
       this.showDeleteDialog = false;
       this.deleting = false;
       this.deleteErrorMessage = '';
+      this.updatingStatus = false;
+      this.statusErrorMessage = '';
       this.errorCode = '';
 
       if (listingId === null) {
@@ -152,6 +156,27 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
 
   get activeImagePosition(): string {
     return this.imageCount > 0 ? `${this.activeImageIndex + 1}/${this.imageCount}` : '';
+  }
+
+  get statusToggleTarget(): ListingVisibilityStatus | null {
+    switch (this.listing?.status) {
+      case 'PUBLISHED':
+        return 'HIDDEN';
+      case 'HIDDEN':
+        return 'PUBLISHED';
+      default:
+        return null;
+    }
+  }
+
+  get statusToggleLabel(): string {
+    return this.statusToggleTarget === 'HIDDEN' ? 'Ẩn tin' : 'Hiển thị tin';
+  }
+
+  get statusToggleTitle(): string {
+    return this.statusToggleTarget === 'HIDDEN'
+      ? 'Ẩn tin đăng khỏi người thuê'
+      : 'Hiển thị lại tin đăng với người thuê';
   }
 
   selectImage(index: number): void {
@@ -265,6 +290,79 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
         return body?.message ?? 'Không thể xoá tin đăng đang có dữ liệu liên quan.';
       default:
         return body?.message ?? 'Không thể xoá tin đăng. Vui lòng thử lại.';
+    }
+  }
+
+  toggleListingStatus(): void {
+    const listing = this.listing;
+    const target = this.statusToggleTarget;
+    if (!listing || !target || this.updatingStatus || this.deleting) return;
+
+    const requestSeq = this.requestSeq;
+    this.updatingStatus = true;
+    this.statusErrorMessage = '';
+
+    this.http.updateListingStatus(listing.id, { status: target }).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.updatingStatus = false;
+
+        if (!res.data) {
+          this.statusErrorMessage = 'Máy chủ không trả về trạng thái mới. Vui lòng thử lại.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.listing = {
+          ...listing,
+          status: res.data.status,
+          updatedAt: res.data.updatedAt,
+        };
+        this.toast.show(
+          res.message || (target === 'HIDDEN' ? 'Đã ẩn tin đăng.' : 'Đã hiển thị tin đăng.'),
+        );
+        this.cdr.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.updatingStatus = false;
+        this.statusErrorMessage = this.describeStatusError(error, target);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private describeStatusError(
+    error: HttpErrorResponse,
+    target: ListingVisibilityStatus,
+  ): string {
+    const body = error.error as ApiError | undefined;
+
+    switch (body?.errorCode) {
+      case 'POST_NOT_FOUND':
+        return body?.message ?? 'Tin đăng không còn tồn tại. Vui lòng tải lại danh sách tin đăng.';
+      case 'AUTH_FORBIDDEN':
+        return body?.message ?? 'Bạn không có quyền thay đổi trạng thái tin đăng này.';
+      case 'POST_STATUS_UPDATE_CONFLICT':
+        return (
+          body?.message ??
+          (target === 'HIDDEN'
+            ? 'Chỉ có thể ẩn tin đăng đang hiển thị.'
+            : 'Chỉ có thể hiển thị lại tin đăng đang ẩn.')
+        );
+      case 'POST_ROOM_NOT_AVAILABLE':
+        return body?.message ?? 'Phòng không ở trạng thái sẵn cho thuê nên chưa thể đăng tin.';
+      case 'POST_ALREADY_EXISTS':
+        return (
+          body?.message ??
+          'Phòng đã có tin đăng đang hoạt động. Vui lòng quản lý tin đăng hiện có.'
+        );
+      case 'VALIDATION_FAILED':
+        return body?.message ?? 'Trạng thái tin đăng không hợp lệ.';
+      default:
+        return body?.message ?? 'Không thể cập nhật trạng thái tin đăng. Vui lòng thử lại.';
     }
   }
 }

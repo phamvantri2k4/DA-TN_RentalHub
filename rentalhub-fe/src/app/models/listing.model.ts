@@ -53,3 +53,9 @@ export interface ListingDetail {
   createdAt: string;
   updatedAt: string | null;
 }
+
+export type ListingVisibilityStatus = Extract<ListingStatus, 'PUBLISHED' | 'HIDDEN'>;
+
+export interface UpdateListingStatusRequest {
+  status: ListingVisibilityStatus;
+}

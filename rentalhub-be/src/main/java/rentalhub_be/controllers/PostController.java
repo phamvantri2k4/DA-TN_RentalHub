@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -24,6 +25,7 @@ import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
+import rentalhub_be.dto.posts.UpdatePostStatusRequest;
 import rentalhub_be.services.PostService;
 
 @RestController
@@ -110,5 +112,17 @@ public class PostController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         postService.deletePost(principal.userId(), postId);
         return ResponseEntity.ok(SuccessResponse.ok("Xoá tin đăng thành công", null));
+    }
+
+    @PatchMapping("/{postId}/status")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<PostResponse>> updatePostStatus(
+            Authentication authentication,
+            @PathVariable Long postId,
+            @Valid @RequestBody UpdatePostStatusRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        PostResponse result = postService.updatePostStatus(principal.userId(), postId, request);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Cập nhật trạng thái tin đăng thành công", result));
     }
 }
