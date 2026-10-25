@@ -40,6 +40,7 @@ import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
+import rentalhub_be.dto.posts.UpdatePostStatusRequest;
 import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
@@ -590,5 +591,200 @@ class PostServiceImplTest {
         assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
         verify(postRepository).delete(post);
         verify(postRepository, never()).flush();
+    }
+
+    @Test
+    void updatePostStatus_hidesPublishedListing() {
+        Post post = post();
+        PostResponse expected = postResponse();
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(postMapper.toResponse(post)).thenReturn(expected);
+
+        PostResponse result = postService.updatePostStatus(OWNER_ID, POST_ID,
+                new UpdatePostStatusRequest(" hidden "));
+
+        assertSame(expected, result);
+        assertEquals(PostStatus.HIDDEN, post.getStatus());
+        assertNotNull(post.getUpdatedAt());
+        verify(roomService).getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString());
+        verify(postRepository).saveAndFlush(post);
+        verify(postRepository, never()).existsByRoom_IdAndStatusIn(any(), any());
+    }
+
+    @Test
+    void updatePostStatus_publishesHiddenListingForAvailableRoom() {
+        Post post = post();
+        post.setStatus(PostStatus.HIDDEN);
+        PostResponse expected = postResponse();
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(postMapper.toResponse(post)).thenReturn(expected);
+
+        PostResponse result = postService.updatePostStatus(OWNER_ID, POST_ID,
+                new UpdatePostStatusRequest(PostStatus.PUBLISHED));
+
+        assertSame(expected, result);
+        assertEquals(PostStatus.PUBLISHED, post.getStatus());
+        assertNotNull(post.getUpdatedAt());
+        verify(postRepository).existsByRoom_IdAndStatusIn(ROOM_ID, PostStatus.ACTIVE_STATUSES);
+        verify(postRepository).saveAndFlush(post);
+    }
+
+    @Test
+    void updatePostStatus_returnsCurrentListingWhenStatusIsUnchanged() {
+        Post post = post();
+        PostResponse expected = postResponse();
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postMapper.toResponse(post)).thenReturn(expected);
+
+        PostResponse result = postService.updatePostStatus(OWNER_ID, POST_ID,
+                new UpdatePostStatusRequest(PostStatus.PUBLISHED));
+
+        assertSame(expected, result);
+        assertEquals(PostStatus.PUBLISHED, post.getStatus());
+        assertNull(post.getUpdatedAt());
+        verify(postRepository, never()).existsByRoom_IdAndStatusIn(any(), any());
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+    }
+
+    @Test
+    void updatePostStatus_rejectsUnknownPost() {
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePostStatus(OWNER_ID, POST_ID,
+                        new UpdatePostStatusRequest(PostStatus.HIDDEN)));
+
+        assertEquals(ErrorCode.POST_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(roomService, postMapper);
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+    }
+
+    @Test
+    void updatePostStatus_rejectsPostOwnedByAnotherOwner() {
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post()));
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString()))
+                .thenThrow(new AppException(ErrorCode.AUTH_FORBIDDEN,
+                        "Bạn không có quyền thay đổi trạng thái tin đăng này.",
+                        HttpStatus.FORBIDDEN));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePostStatus(OWNER_ID, POST_ID,
+                        new UpdatePostStatusRequest(PostStatus.HIDDEN)));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+        verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void updatePostStatus_rejectsPublishingWhenRoomIsNotAvailable() {
+        Post post = post();
+        post.setStatus(PostStatus.HIDDEN);
+        room.setStatus(RoomStatus.RENTED);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePostStatus(OWNER_ID, POST_ID,
+                        new UpdatePostStatusRequest(PostStatus.PUBLISHED)));
+
+        assertEquals(ErrorCode.POST_ROOM_NOT_AVAILABLE, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        assertEquals(PostStatus.HIDDEN, post.getStatus());
+        verify(postRepository, never()).existsByRoom_IdAndStatusIn(any(), any());
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+        verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void updatePostStatus_rejectsPublishingWhenRoomHasAnotherActiveListing() {
+        Post post = post();
+        post.setStatus(PostStatus.HIDDEN);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.existsByRoom_IdAndStatusIn(ROOM_ID, PostStatus.ACTIVE_STATUSES))
+                .thenReturn(true);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePostStatus(OWNER_ID, POST_ID,
+                        new UpdatePostStatusRequest(PostStatus.PUBLISHED)));
+
+        assertEquals(ErrorCode.POST_ALREADY_EXISTS, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        assertEquals(PostStatus.HIDDEN, post.getStatus());
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+        verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void updatePostStatus_rejectsHidingListingThatIsNotPublished() {
+        Post post = post();
+        post.setStatus(PostStatus.RENTED);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePostStatus(OWNER_ID, POST_ID,
+                        new UpdatePostStatusRequest(PostStatus.HIDDEN)));
+
+        assertEquals(ErrorCode.POST_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        assertEquals(PostStatus.RENTED, post.getStatus());
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+        verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void updatePostStatus_rejectsPublishingListingThatIsNotHidden() {
+        Post post = post();
+        post.setStatus(PostStatus.REJECTED);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePostStatus(OWNER_ID, POST_ID,
+                        new UpdatePostStatusRequest(PostStatus.PUBLISHED)));
+
+        assertEquals(ErrorCode.POST_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        assertEquals(PostStatus.REJECTED, post.getStatus());
+        verify(postRepository, never()).existsByRoom_IdAndStatusIn(any(), any());
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+        verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void updatePostStatus_rejectsUnsupportedStatus() {
+        Post post = post();
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePostStatus(OWNER_ID, POST_ID,
+                        new UpdatePostStatusRequest(PostStatus.DRAFT)));
+
+        assertEquals(ErrorCode.VALIDATION_FAILED, exception.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        assertEquals(PostStatus.PUBLISHED, post.getStatus());
+        verify(postRepository, never()).existsByRoom_IdAndStatusIn(any(), any());
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
+        verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void updatePostStatus_mapsActiveListingConstraintViolationToConflict() {
+        Post post = post();
+        post.setStatus(PostStatus.HIDDEN);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post))
+                .thenThrow(new DataIntegrityViolationException("duplicate active post"));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updatePostStatus(OWNER_ID, POST_ID,
+                        new UpdatePostStatusRequest(PostStatus.PUBLISHED)));
+
+        assertEquals(ErrorCode.POST_ALREADY_EXISTS, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(postRepository).saveAndFlush(post);
+        verifyNoInteractions(postMapper);
     }
 }

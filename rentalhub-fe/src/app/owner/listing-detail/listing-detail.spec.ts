@@ -6,7 +6,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiSuccess } from '../../models/auth.model';
-import { ListingDetail } from '../../models/listing.model';
+import { Listing, ListingDetail } from '../../models/listing.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { ListingDetailComponent } from './listing-detail';
@@ -46,21 +46,46 @@ describe('ListingDetailComponent', () => {
     message: 'Xoá tin đăng thành công'
   };
 
+  const listing: Listing = {
+    id: 31,
+    roomId: 9,
+    hostelId: 5,
+    hostelName: 'Nhà trọ An',
+    roomName: 'Phòng 101',
+    title: 'Phòng 101 giá tốt',
+    description: 'Phòng thoáng mát, gần trung tâm',
+    status: 'PUBLISHED',
+    createdAt: '2026-10-20T10:15:00',
+    updatedAt: null
+  };
+
+  function listingSuccess(status: Listing['status']): ApiSuccess<Listing> {
+    return {
+      status: 200,
+      code: 'SUCCESS',
+      message: 'Cập nhật trạng thái tin đăng thành công',
+      data: { ...listing, status }
+    };
+  }
+
   function createComponent(options?: {
     detailResponse?: Observable<ApiSuccess<ListingDetail>>;
     deleteResponse?: Observable<ApiSuccess<void>>;
+    statusResponse?: Observable<ApiSuccess<Listing>>;
   }): {
     fixture: ComponentFixture<ListingDetailComponent>;
     http: {
       listingDetail: ReturnType<typeof vi.fn>;
       deleteListing: ReturnType<typeof vi.fn>;
+      updateListingStatus: ReturnType<typeof vi.fn>;
     };
     toast: { show: ReturnType<typeof vi.fn>; dismiss: ReturnType<typeof vi.fn> };
     router: Router;
   } {
     const http = {
       listingDetail: vi.fn(() => options?.detailResponse ?? of(success(detail))),
-      deleteListing: vi.fn(() => options?.deleteResponse ?? of(deleteSuccess))
+      deleteListing: vi.fn(() => options?.deleteResponse ?? of(deleteSuccess)),
+      updateListingStatus: vi.fn(() => options?.statusResponse ?? of(listingSuccess('HIDDEN')))
     };
     const toast = { show: vi.fn(), dismiss: vi.fn() };
 
@@ -223,5 +248,80 @@ describe('ListingDetailComponent', () => {
     expect(fixture.componentInstance.deleting).toBe(false);
     expect(toast.show).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('hides a published listing and updates the status chip', () => {
+    const { fixture, http, toast } = createComponent({
+      detailResponse: of(success(detail)),
+      statusResponse: of(listingSuccess('HIDDEN'))
+    });
+
+    const button = fixture.nativeElement.querySelector('.status-toggle-btn') as HTMLButtonElement;
+    expect(button.textContent).toContain('Ẩn tin');
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(http.updateListingStatus).toHaveBeenCalledWith(31, { status: 'HIDDEN' });
+    expect(fixture.componentInstance.listing?.status).toBe('HIDDEN');
+    expect(fixture.nativeElement.querySelector('.listing-status').textContent).toContain('Đã ẩn');
+    expect(toast.show).toHaveBeenCalledWith('Cập nhật trạng thái tin đăng thành công');
+    expect(fixture.componentInstance.updatingStatus).toBe(false);
+  });
+
+  it('publishes a hidden listing again', () => {
+    const { fixture, http, toast } = createComponent({
+      detailResponse: of(success({ ...detail, status: 'HIDDEN' })),
+      statusResponse: of(listingSuccess('PUBLISHED'))
+    });
+
+    const button = fixture.nativeElement.querySelector('.status-toggle-btn') as HTMLButtonElement;
+    expect(button.textContent).toContain('Hiển thị tin');
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(http.updateListingStatus).toHaveBeenCalledWith(31, { status: 'PUBLISHED' });
+    expect(fixture.componentInstance.listing?.status).toBe('PUBLISHED');
+    expect(fixture.nativeElement.querySelector('.listing-status').textContent).toContain(
+      'Đang hiển thị'
+    );
+    expect(toast.show).toHaveBeenCalledWith('Cập nhật trạng thái tin đăng thành công');
+  });
+
+  it('keeps the current status and shows the conflict message when publishing fails', () => {
+    const { fixture, toast } = createComponent({
+      detailResponse: of(success({ ...detail, status: 'HIDDEN' })),
+      statusResponse: throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: {
+              errorCode: 'POST_ALREADY_EXISTS',
+              message: 'Phòng đã có tin đăng đang hoạt động. Vui lòng quản lý tin đăng hiện có.'
+            }
+          })
+      )
+    });
+
+    (fixture.nativeElement.querySelector('.status-toggle-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.status-alert')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Phòng đã có tin đăng đang hoạt động. Vui lòng quản lý tin đăng hiện có.'
+    );
+    expect(fixture.componentInstance.listing?.status).toBe('HIDDEN');
+    expect(fixture.componentInstance.updatingStatus).toBe(false);
+    expect(toast.show).not.toHaveBeenCalled();
+  });
+
+  it('offers no publish or hide action for a rented listing', () => {
+    const { fixture } = createComponent({
+      detailResponse: of(success({ ...detail, status: 'RENTED' }))
+    });
+
+    expect(fixture.nativeElement.querySelector('.status-toggle-btn')).toBeNull();
+    expect(fixture.componentInstance.statusToggleTarget).toBeNull();
   });
 });
