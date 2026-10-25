@@ -1,0 +1,136 @@
+/* Form shell, fields and state cards are shared with the create-room page. */
+.form {
+  min-height: clamp(440px, calc(100vh - 250px), 560px);
+}
+
+.form-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.form-title-row .listing-status {
+  margin-top: 1px;
+}
+
+.listing-edit-body {
+  justify-content: flex-start;
+}
+
+.listing-edit-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.listing-edit-description {
+  flex: 1;
+  min-height: 0;
+}
+
+.listing-edit-description .section-body,
+.listing-edit-description .field {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.listing-edit-description textarea {
+  min-height: 160px;
+}
+
+/* ---------- Footer ---------- */
+
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.cancel-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--hostel-border);
+  border-radius: 11px;
+  background: #ffffff;
+  color: #4b5d56;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.cancel-link:hover {
+  border-color: #c8ddd5;
+  color: var(--rh-primary);
+  background: #f2f9f7;
+}
+
+/* ---------- State (loading / error) ---------- */
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.state-actions .btn-primary,
+.state-actions .btn-outline {
+  width: auto;
+  height: 42px;
+  margin: 0;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 11px;
+  font-size: 13.5px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 560px) {
+  .state-actions {
+    flex-direction: column;
+    width: 100%;
+    max-width: 260px;
+  }
+
+  .state-actions .btn-primary,
+  .state-actions .btn-outline {
+    width: 100%;
+  }
+
+  .listing-edit-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .status-hint {
+    justify-content: center;
+  }
+
+  .footer-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .footer-actions .btn-primary,
+  .cancel-link {
+    width: 100%;
+  }
+}

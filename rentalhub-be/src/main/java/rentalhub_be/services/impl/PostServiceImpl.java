@@ -1,5 +1,6 @@
 package rentalhub_be.services.impl;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -16,6 +17,7 @@ import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
 import rentalhub_be.mapper.PostMapper;
@@ -82,6 +84,23 @@ public class PostServiceImpl implements PostService {
                     "Phòng đã có tin đăng đang hoạt động. Vui lòng quản lý tin đăng hiện có.",
                     HttpStatus.CONFLICT);
         }
+    }
+
+    @Override
+    @Transactional
+    public PostResponse updatePost(Long ownerId, Long postId, UpdatePostRequest request) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND,
+                        "Không tìm thấy tin đăng.", HttpStatus.NOT_FOUND));
+
+        roomService.getOwnedRoom(ownerId, post.getRoom().getId(),
+                "Bạn không có quyền cập nhật tin đăng này.");
+
+        post.setTitle(request.title());
+        post.setDescription(request.description());
+        post.setUpdatedAt(LocalDateTime.now());
+
+        return postMapper.toResponse(postRepository.saveAndFlush(post));
     }
 
     @Override

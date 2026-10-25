@@ -68,6 +68,9 @@ describe('ListingDetailComponent', () => {
       'Phòng 101 giá tốt'
     );
     expect(fixture.nativeElement.querySelectorAll('.gallery-thumb').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('.secondary-action').getAttribute('href')).toBe(
+      '/owner/listings/31/edit'
+    );
     expect(component.imageCount).toBe(2);
     expect(component.backLink).toBe('/owner/hostels/5/rooms/9');
     expect(component.backLabel).toBe('Về chi tiết phòng');

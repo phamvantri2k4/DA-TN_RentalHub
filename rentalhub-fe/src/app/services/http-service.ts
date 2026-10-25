@@ -18,7 +18,7 @@ import {
   VerifyOtpRequest
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
-import { CreateListingRequest, Listing, ListingDetail } from '../models/listing.model';
+import { CreateListingRequest, Listing, ListingDetail, UpdateListingRequest } from '../models/listing.model';
 import { CreateRoomRequest, ReorderRoomImagesRequest, Room, RoomImage, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest } from '../models/search.model';
@@ -278,6 +278,12 @@ export class HttpService {
   createListing(payload: CreateListingRequest): Observable<ApiSuccess<Listing>> {
     return this.http
       .post<ApiSuccess<Listing>>(`${this.API_BASE}/posts`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  updateListing(listingId: number, payload: UpdateListingRequest): Observable<ApiSuccess<Listing>> {
+    return this.http
+      .put<ApiSuccess<Listing>>(`${this.API_BASE}/posts/${listingId}`, payload, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 

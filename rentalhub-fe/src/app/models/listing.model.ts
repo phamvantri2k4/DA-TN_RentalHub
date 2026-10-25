@@ -15,6 +15,11 @@ export interface CreateListingRequest {
   description: string;
 }
 
+export interface UpdateListingRequest {
+  title: string;
+  description: string;
+}
+
 export interface Listing {
   id: number;
   roomId: number;

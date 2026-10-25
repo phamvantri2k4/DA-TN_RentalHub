@@ -87,6 +87,12 @@ export const routes: Routes = [
         title: 'RentalHub — Đăng tin cho thuê'
       },
       {
+        path: 'owner/listings/:listingId/edit',
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./owner/listing-edit/listing-edit').then((m) => m.ListingEditComponent),
+        title: 'RentalHub — Chỉnh sửa tin đăng'
+      },
+      {
         path: 'owner/listings/:listingId',
         canActivate: [ownerGuard],
         loadComponent: () => import('./owner/listing-detail/listing-detail').then((m) => m.ListingDetailComponent),
