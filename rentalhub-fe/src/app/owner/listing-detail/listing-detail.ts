@@ -1,11 +1,12 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
 import { ApiError } from '../../models/auth.model';
 import { ListingDetail } from '../../models/listing.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { formatDateText, formatDateTimeText } from '../../utils/display/date-format';
 import { formatHostelAddress } from '../../utils/display/hostel-display';
 import { listingStatusClass, listingStatusLabel } from '../../utils/display/listing-display';
@@ -35,6 +36,9 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
   loading = true;
   errorMessage = '';
   activeImageIndex = 0;
+  showDeleteDialog = false;
+  deleting = false;
+  deleteErrorMessage = '';
 
   formatPrice = formatRoomPrice;
   formatArea = formatRoomArea;
@@ -53,7 +57,9 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
 
   constructor(
     private route: ActivatedRoute,
+    private router: Router,
     private http: HttpService,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef,
   ) {}
 
@@ -64,6 +70,9 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
       this.listingId = listingId;
       this.listing = null;
       this.activeImageIndex = 0;
+      this.showDeleteDialog = false;
+      this.deleting = false;
+      this.deleteErrorMessage = '';
       this.errorCode = '';
 
       if (listingId === null) {
@@ -197,6 +206,65 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
         return body?.message ?? 'Bạn không có quyền xem tin đăng này.';
       default:
         return describeLoadError(error, 'Không thể tải thông tin tin đăng. Vui lòng thử lại.');
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  handleEscape(): void {
+    this.closeDeleteDialog();
+  }
+
+  openDeleteDialog(): void {
+    if (this.deleting || !this.listing) return;
+    this.deleteErrorMessage = '';
+    this.toast.dismiss();
+    this.showDeleteDialog = true;
+  }
+
+  closeDeleteDialog(): void {
+    if (this.deleting) return;
+    this.showDeleteDialog = false;
+  }
+
+  deleteListing(): void {
+    const listing = this.listing;
+    if (!listing || this.deleting) return;
+
+    this.deleting = true;
+    this.deleteErrorMessage = '';
+
+    this.http.deleteListing(listing.id).subscribe({
+      next: (res) => {
+        this.deleting = false;
+        this.showDeleteDialog = false;
+        this.toast.show(res.message || 'Xoá tin đăng thành công.');
+        void this.router.navigate([
+          '/owner/hostels',
+          listing.hostelId,
+          'rooms',
+          listing.roomId,
+        ]);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.deleting = false;
+        this.deleteErrorMessage = this.describeDeleteError(error);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private describeDeleteError(error: HttpErrorResponse): string {
+    const body = error.error as ApiError | undefined;
+
+    switch (body?.errorCode) {
+      case 'POST_NOT_FOUND':
+        return body?.message ?? 'Tin đăng không còn tồn tại. Vui lòng tải lại danh sách tin đăng.';
+      case 'AUTH_FORBIDDEN':
+        return body?.message ?? 'Bạn không có quyền xoá tin đăng này.';
+      case 'POST_DELETE_CONFLICT':
+        return body?.message ?? 'Không thể xoá tin đăng đang có dữ liệu liên quan.';
+      default:
+        return body?.message ?? 'Không thể xoá tin đăng. Vui lòng thử lại.';
     }
   }
 }

@@ -21,4 +21,6 @@ public interface PostService {
     PostResponse getActivePostByRoom(Long ownerId, Long roomId);
 
     PageResponse<PostResponse> getMyPosts(Long ownerId, String keyword, Pageable pageable);
+
+    void deletePost(Long ownerId, Long postId);
 }
