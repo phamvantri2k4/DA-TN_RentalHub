@@ -159,4 +159,20 @@ describe('HttpService room search payloads', () => {
     expect(removeRequest.request.method).toBe('DELETE');
     removeRequest.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
   });
+
+  it('creates a rental request with the room, type and note', () => {
+    service.createRentalRequest({ roomId: 9, requestType: 'VIEWING', note: 'Xem cuối tuần' }).subscribe();
+
+    const request = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/rental-requests'
+    );
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      roomId: 9,
+      requestType: 'VIEWING',
+      note: 'Xem cuối tuần'
+    });
+
+    request.flush({ status: 201, code: 'CREATED', message: 'OK', data: null });
+  });
 });

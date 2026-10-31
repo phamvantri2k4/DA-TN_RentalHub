@@ -1,0 +1,22 @@
+export type RentalRequestType = 'RENT' | 'VIEWING';
+
+export type RentalRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'WITHDRAWN';
+
+export interface CreateRentalRequest {
+  roomId: number;
+  requestType: RentalRequestType;
+  note?: string | null;
+}
+
+export interface RentalRequest {
+  id: number;
+  roomId: number;
+  roomName: string;
+  hostelName: string;
+  renterId: number;
+  requestType: RentalRequestType;
+  status: RentalRequestStatus;
+  note: string | null;
+  sentAt: string;
+  updatedAt: string | null;
+}

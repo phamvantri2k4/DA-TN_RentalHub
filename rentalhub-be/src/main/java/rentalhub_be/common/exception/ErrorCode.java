@@ -63,4 +63,5 @@ public final class ErrorCode {
     public static final String POST_NOT_FOUND = "POST_NOT_FOUND";
     public static final String POST_DELETE_CONFLICT = "POST_DELETE_CONFLICT";
     public static final String POST_STATUS_UPDATE_CONFLICT = "POST_STATUS_UPDATE_CONFLICT";
+    public static final String RENTAL_REQUEST_ALREADY_EXISTS = "RENTAL_REQUEST_ALREADY_EXISTS";
 }

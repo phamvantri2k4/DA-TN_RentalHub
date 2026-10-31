@@ -35,6 +35,7 @@ describe('RoomSearchComponent', () => {
   let favoriteRoomIds: ReturnType<typeof vi.fn>;
   let addFavoriteRoom: ReturnType<typeof vi.fn>;
   let removeFavoriteRoom: ReturnType<typeof vi.fn>;
+  let createRentalRequest: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
 
   function page(
@@ -67,13 +68,17 @@ describe('RoomSearchComponent', () => {
     favoriteRoomIds = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: [] }));
     addFavoriteRoom = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: null }));
     removeFavoriteRoom = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: null }));
+    createRentalRequest = vi.fn(() => of({ status: 201, code: 'CREATED', message: 'OK', data: null }));
     toastShow = vi.fn();
     TestBed.configureTestingModule({
       imports: [RoomSearchComponent],
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
-        { provide: HttpService, useValue: { searchRooms, favoriteRoomIds, addFavoriteRoom, removeFavoriteRoom } },
+        {
+          provide: HttpService,
+          useValue: { searchRooms, favoriteRoomIds, addFavoriteRoom, removeFavoriteRoom, createRentalRequest }
+        },
         { provide: ToastService, useValue: { show: toastShow } }
       ]
     });
@@ -420,5 +425,92 @@ describe('RoomSearchComponent', () => {
 
     expect(button.classList.contains('is-favorite')).toBe(false);
     expect(toastShow).toHaveBeenCalledWith('Không lưu được.');
+  });
+
+  it('opens the rental request dialog and sends a trimmed rent request', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    const button = fixture.nativeElement.querySelector('.request-room-btn') as HTMLButtonElement;
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.request-dialog')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Gửi yêu cầu cho Phòng 101');
+    expect(fixture.nativeElement.textContent).toContain('Nhà trọ An');
+
+    component.requestNote = '  Muốn thuê  ';
+    component.submitRentalRequest();
+    fixture.detectChanges();
+
+    expect(createRentalRequest).toHaveBeenCalledWith({
+      roomId: room.id,
+      requestType: 'RENT',
+      note: 'Muốn thuê'
+    });
+    expect(component.requestRoom).toBeNull();
+    expect(toastShow).toHaveBeenCalledWith('Đã gửi yêu cầu thuê phòng.');
+  });
+
+  it('sends a viewing request without a note', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.openRequestDialog(room);
+    component.requestType = 'VIEWING';
+    component.requestNote = '   ';
+
+    component.submitRentalRequest();
+    fixture.detectChanges();
+
+    expect(createRentalRequest).toHaveBeenCalledWith({
+      roomId: room.id,
+      requestType: 'VIEWING',
+      note: null
+    });
+    expect(toastShow).toHaveBeenCalledWith('Đã gửi yêu cầu xem phòng.');
+  });
+
+  it('keeps the rental request dialog open when sending fails', () => {
+    createRentalRequest.mockReturnValue(
+      throwError(() => new HttpErrorResponse({
+        status: 409,
+        error: { message: 'Bạn đã có yêu cầu đang được xử lý cho phòng này.' }
+      }))
+    );
+
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.openRequestDialog(room);
+
+    component.submitRentalRequest();
+    fixture.detectChanges();
+
+    expect(component.requestRoom).toEqual(room);
+    expect(component.requestError).toBe('Bạn đã có yêu cầu đang được xử lý cho phòng này.');
+    expect(fixture.nativeElement.querySelector('.request-dialog')).toBeTruthy();
+    expect(toastShow).not.toHaveBeenCalled();
+  });
+
+  it('ignores repeated rental request submits while the request is pending', () => {
+    const pending = new Subject<ApiSuccess<unknown>>();
+    createRentalRequest.mockReturnValue(pending.asObservable());
+
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.openRequestDialog(room);
+
+    component.submitRentalRequest();
+    component.submitRentalRequest();
+    fixture.detectChanges();
+
+    expect(createRentalRequest).toHaveBeenCalledTimes(1);
+    expect(component.requestSubmitting).toBe(true);
+
+    pending.next({ status: 201, code: 'CREATED', message: 'OK', data: null });
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(component.requestSubmitting).toBe(false);
+    expect(component.requestRoom).toBeNull();
   });
 });
