@@ -19,6 +19,7 @@ import {
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
 import { CreateListingRequest, Listing, ListingDetail, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
+import { CreateRentalRequest, RentalRequest } from '../models/rental-request.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
@@ -535,5 +536,11 @@ export class HttpService {
     sorts.push({ field: 'id', direction: 'DESC' });
 
     return sorts;
+  }
+
+  createRentalRequest(payload: CreateRentalRequest): Observable<ApiSuccess<RentalRequest>> {
+    return this.http
+      .post<ApiSuccess<RentalRequest>>(`${this.API_BASE}/rental-requests`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { ApiSuccess } from '../../models/auth.model';
 import { PageData } from '../../models/paging.model';
+import { RentalRequestType } from '../../models/rental-request.model';
 import { RoomSearchQuery, RoomSearchResult, RoomSearchSort } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
@@ -46,6 +47,12 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
   loading = true;
   errorMessage = '';
   formError = '';
+
+  requestRoom: RoomSearchResult | null = null;
+  requestType: RentalRequestType = 'RENT';
+  requestNote = '';
+  requestError = '';
+  requestSubmitting = false;
 
   readonly sortOptions: DropdownOption[] = [...ROOM_SEARCH_SORT_OPTIONS];
 
@@ -277,6 +284,54 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
         this.totalElements = 0;
         this.totalPages = 0;
         this.errorMessage = describeLoadError(err, 'Không thể tải danh sách phòng. Vui lòng thử lại.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  openRequestDialog(room: RoomSearchResult): void {
+    this.requestRoom = room;
+    this.requestType = 'RENT';
+    this.requestNote = '';
+    this.requestError = '';
+    this.requestSubmitting = false;
+    this.cdr.markForCheck();
+  }
+
+  closeRequestDialog(): void {
+    if (this.requestSubmitting) return;
+
+    this.requestRoom = null;
+    this.requestError = '';
+    this.cdr.markForCheck();
+  }
+
+  submitRentalRequest(): void {
+    if (!this.requestRoom || this.requestSubmitting) return;
+
+    const room = this.requestRoom;
+    const requestType = this.requestType;
+    this.requestSubmitting = true;
+    this.requestError = '';
+    this.cdr.markForCheck();
+
+    this.http.createRentalRequest({
+      roomId: room.id,
+      requestType,
+      note: this.requestNote.trim() || null
+    }).subscribe({
+      next: () => {
+        this.requestSubmitting = false;
+        this.requestRoom = null;
+        this.requestNote = '';
+        this.toast.show(requestType === 'VIEWING'
+          ? 'Đã gửi yêu cầu xem phòng.'
+          : 'Đã gửi yêu cầu thuê phòng.');
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.requestSubmitting = false;
+        this.requestError = describeLoadError(err, 'Không thể gửi yêu cầu. Vui lòng thử lại.');
         this.cdr.markForCheck();
       }
     });

@@ -191,6 +191,16 @@
         @if (room.description) {
         <p class="room-desc">{{ room.description }}</p>
         }
+
+        <div class="room-actions">
+          <button type="button" class="btn-primary request-room-btn" (click)="openRequestDialog(room)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m22 2-7 20-4-9-9-4Z" />
+              <path d="M22 2 11 13" />
+            </svg>
+            Gửi yêu cầu thuê
+          </button>
+        </div>
       </article>
       }
     </section>
@@ -212,4 +222,59 @@
     </nav>
     }
   </main>
+
+  @if (requestRoom) {
+  <div class="overlay" (click)="closeRequestDialog()">
+    <section class="dialog request-dialog" role="dialog" aria-modal="true" aria-labelledby="rental-request-title" (click)="$event.stopPropagation()">
+      <header class="dialog-head">
+        <div class="dialog-head-text">
+          <p class="dialog-kicker">Yêu cầu thuê phòng</p>
+          <h2 id="rental-request-title" class="dialog-title">Gửi yêu cầu cho {{ requestRoom.name }}</h2>
+          <p class="dialog-subtitle">{{ requestRoom.hostelName }} · {{ formatPrice(requestRoom.price) }}/tháng</p>
+        </div>
+        <button type="button" class="dialog-close" (click)="closeRequestDialog()" [disabled]="requestSubmitting" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <form class="dialog-body" (ngSubmit)="submitRentalRequest()">
+        <label class="field">
+          <span class="field-label">Loại yêu cầu</span>
+          <select name="requestType" [(ngModel)]="requestType" [disabled]="requestSubmitting">
+            <option value="RENT">Thuê phòng</option>
+            <option value="VIEWING">Đặt lịch xem phòng</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Ghi chú (không bắt buộc)</span>
+          <textarea
+            name="requestNote"
+            rows="4"
+            maxlength="1000"
+            [(ngModel)]="requestNote"
+            [disabled]="requestSubmitting"
+            placeholder="Ví dụ: Tôi muốn xem phòng vào cuối tuần..."
+          ></textarea>
+        </label>
+
+        @if (requestError) {
+        <p class="form-error" role="alert">{{ requestError }}</p>
+        }
+
+        <div class="dialog-foot">
+          <button type="button" class="btn-outline request-cancel" (click)="closeRequestDialog()" [disabled]="requestSubmitting">
+            Huỷ
+          </button>
+          <button type="submit" class="btn-primary request-submit" [disabled]="requestSubmitting">
+            {{ requestSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+  }
 </div>

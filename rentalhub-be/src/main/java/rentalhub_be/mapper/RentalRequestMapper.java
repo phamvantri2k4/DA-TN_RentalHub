@@ -1,0 +1,25 @@
+package rentalhub_be.mapper;
+
+import org.springframework.stereotype.Component;
+import rentalhub_be.dto.rentalrequests.RentalRequestResponse;
+import rentalhub_be.entities.RentalRequest;
+import rentalhub_be.entities.Room;
+
+@Component
+public class RentalRequestMapper {
+
+    public RentalRequestResponse toResponse(RentalRequest rentalRequest) {
+        Room room = rentalRequest.getRoom();
+        return new RentalRequestResponse(
+                rentalRequest.getId(),
+                room.getId(),
+                room.getName(),
+                room.getHostel().getName(),
+                rentalRequest.getRenter().getId(),
+                rentalRequest.getRequestType(),
+                rentalRequest.getStatus(),
+                rentalRequest.getNote(),
+                rentalRequest.getSentAt(),
+                rentalRequest.getUpdatedAt());
+    }
+}
