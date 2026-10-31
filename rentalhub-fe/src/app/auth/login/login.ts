@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, LoginRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
+import { roleLandingRoute } from '../../utils/navigation/role-landing';
 
 @Component({
   selector: 'app-login',
@@ -56,7 +57,7 @@ export class LoginComponent {
         }
 
         this.toast.show('Đăng nhập thành công.');
-        void this.router.navigate(['/']);
+        void this.router.navigateByUrl(roleLandingRoute(res.data.user.role));
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;

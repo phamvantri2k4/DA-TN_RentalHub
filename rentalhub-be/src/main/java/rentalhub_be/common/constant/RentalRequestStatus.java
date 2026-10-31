@@ -15,4 +15,7 @@ public final class RentalRequestStatus {
 
     /** Các trạng thái còn hiệu lực, không cho gửi trùng yêu cầu cùng loại cho một phòng. */
     public static final List<String> ACTIVE_STATUSES = List.of(PENDING, ACCEPTED);
+
+    /** Toàn bộ trạng thái hợp lệ, dùng khi lọc danh sách yêu cầu. */
+    public static final List<String> ALL = List.of(PENDING, ACCEPTED, REJECTED, CANCELLED, WITHDRAWN);
 }

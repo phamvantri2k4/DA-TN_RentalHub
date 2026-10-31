@@ -175,4 +175,59 @@ describe('HttpService room search payloads', () => {
 
     request.flush({ status: 201, code: 'CREATED', message: 'OK', data: null });
   });
+
+  it('loads rental requests with paging and a status filter', () => {
+    service.rentalRequests(1, 9, 'PENDING').subscribe();
+
+    const request = httpMock.expectOne(
+      (req) =>
+        req.url === 'http://localhost:8080/api/rental-requests' &&
+        req.params.get('page') === '1' &&
+        req.params.get('size') === '9' &&
+        req.params.get('status') === 'PENDING'
+    );
+    expect(request.request.method).toBe('GET');
+
+    request.flush({
+      status: 200,
+      code: 'SUCCESS',
+      message: 'OK',
+      data: { content: [], page: 1, size: 9, totalElements: 0, totalPages: 0 }
+    });
+  });
+
+  it('omits the status filter when viewing all rental requests', () => {
+    service.rentalRequests(0, 9, '').subscribe();
+
+    const request = httpMock.expectOne(
+      (req) =>
+        req.url === 'http://localhost:8080/api/rental-requests' && !req.params.has('status')
+    );
+    expect(request.request.params.get('page')).toBe('0');
+
+    request.flush({
+      status: 200,
+      code: 'SUCCESS',
+      message: 'OK',
+      data: { content: [], page: 0, size: 9, totalElements: 0, totalPages: 0 }
+    });
+  });
+
+  it('loads the public post feed with paging params', () => {
+    service.postFeed({ page: 2, size: 6 }).subscribe();
+
+    const request = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/posts/feed'
+    );
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('size')).toBe('6');
+
+    request.flush({
+      status: 200,
+      code: 'SUCCESS',
+      message: 'OK',
+      data: { content: [], page: 2, size: 6, totalElements: 0, totalPages: 0 }
+    });
+  });
 });

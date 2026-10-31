@@ -18,8 +18,8 @@ import {
   VerifyOtpRequest
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
-import { CreateListingRequest, Listing, ListingDetail, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
-import { CreateRentalRequest, RentalRequest } from '../models/rental-request.model';
+import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
+import { CreateRentalRequest, RentalRequest, RentalRequestStatus } from '../models/rental-request.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
@@ -410,6 +410,14 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  postFeed(query: PageListQuery): Observable<ApiSuccess<PageData<PostFeedItem>>> {
+    return this.http
+      .get<ApiSuccess<PageData<PostFeedItem>>>(`${this.API_BASE}/posts/feed`, {
+        params: this.pageParams(query)
+      })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   private pageParams(query: PageListQuery): HttpParams {
     let params = new HttpParams().set('page', query.page).set('size', query.size);
     const keyword = query.keyword?.trim();
@@ -541,6 +549,21 @@ export class HttpService {
   createRentalRequest(payload: CreateRentalRequest): Observable<ApiSuccess<RentalRequest>> {
     return this.http
       .post<ApiSuccess<RentalRequest>>(`${this.API_BASE}/rental-requests`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  rentalRequests(
+    page: number,
+    size: number,
+    status?: RentalRequestStatus | ''
+  ): Observable<ApiSuccess<PageData<RentalRequest>>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (status) {
+      params = params.set('status', status);
+    }
+
+    return this.http
+      .get<ApiSuccess<PageData<RentalRequest>>>(`${this.API_BASE}/rental-requests`, { params })
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

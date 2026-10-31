@@ -16,6 +16,7 @@ public class RentalRequestMapper {
                 room.getName(),
                 room.getHostel().getName(),
                 rentalRequest.getRenter().getId(),
+                rentalRequest.getRenter().getFullName(),
                 rentalRequest.getRequestType(),
                 rentalRequest.getStatus(),
                 rentalRequest.getNote(),

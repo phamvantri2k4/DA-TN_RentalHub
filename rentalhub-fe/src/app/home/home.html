@@ -1,95 +1,454 @@
-<div class="home-page">
-  <main class="content">
+<div class="listing-page">
+  <main class="page-content">
     @if (user) {
-    <section class="card welcome-card">
-      <div class="welcome-main">
-        <app-avatar [imageUrl]="user.avatarUrl" [name]="user.fullName" [size]="56" />
-        <div>
-          <h1 class="welcome-title">Xin chào, {{ greetingName }}!</h1>
-          <p class="welcome-subtitle">{{ roleLabel }} · {{ user.email }}</p>
-        </div>
-      </div>
-
-      <span class="status-badge">
-        <span class="status-dot"></span>
-        Đang hoạt động
-      </span>
-    </section>
-
-    <section class="card session-card">
-      <h2 class="card-title">Phiên đăng nhập</h2>
-      <p class="card-desc">
-        RentalHub dùng access token ngắn hạn kèm refresh token để duy trì đăng nhập an toàn trên thiết bị này.
-      </p>
-
-      <div class="session-rows">
-        <div class="session-row">
-          <span class="row-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-            </svg>
-          </span>
-          <div class="row-body">
-            <strong>Access token</strong>
-            <small>
-              @if (accessLabel) { Hiệu lực {{ accessLabel }} kể từ khi đăng nhập. Hết hạn sẽ được tự động cấp mới khi bạn thao tác. }
-              @else { Hết hạn sẽ được tự động cấp mới khi bạn thao tác. }
-            </small>
-          </div>
-        </div>
-
-        <div class="session-row">
-          <span class="row-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="7.5" cy="15.5" r="4.5" />
-              <path d="m21 2-9.6 9.6" />
-              <path d="m15.5 7.5 3 3L22 7l-3-3" />
-            </svg>
-          </span>
-          <div class="row-body">
-            <strong>Refresh token</strong>
-            <small>
-              @if (refreshLabel) { Duy trì đăng nhập {{ refreshLabel }}. Bấm “Đăng xuất” để kết thúc phiên ngay lập tức. }
-              @else { Duy trì đăng nhập trên thiết bị này. Bấm “Đăng xuất” để kết thúc phiên ngay lập tức. }
-            </small>
-          </div>
-        </div>
-      </div>
-
-      <div class="session-actions">
-        <button type="button" class="btn-primary check-btn" (click)="checkSession()" [disabled]="checkingSession">
-          @if (!checkingSession) {
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-          </svg>
-          <span>Kiểm tra phiên đăng nhập</span>
-          } @else {
-          <span class="spinner"></span>
-          <span>Đang kiểm tra...</span>
+    <div class="listing-layout" [class.filters-open]="filtersOpen">
+      <aside id="home-filters" class="filter-panel" [class.is-open]="filtersOpen" aria-labelledby="filter-title">
+        <header class="filter-head">
+          <h2 id="filter-title" class="filter-title">Bộ lọc</h2>
+          @if (hasFilters) {
+          <button type="button" class="filter-reset" (click)="resetFilters()">Đặt lại</button>
           }
-        </button>
-      </div>
+        </header>
 
-      @if (sessionCheckMessage) {
-      <p class="alert" [class.alert-success]="!sessionCheckError" [class.alert-error]="sessionCheckError">
-        @if (!sessionCheckError) {
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" />
-          <path d="m9 12 2 2 4-4" />
-        </svg>
-        } @else {
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <form class="filter-form" (ngSubmit)="onSubmit()">
+          <label class="filter-field">
+            <span class="filter-label">Từ khoá</span>
+            <span class="filter-control">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                name="keyword"
+                [(ngModel)]="keyword"
+                (input)="onFiltersInput()"
+                placeholder="Tên phòng..."
+                autocomplete="off"
+                aria-label="Tìm theo tên phòng"
+              />
+            </span>
+          </label>
+
+          <label class="filter-field">
+            <span class="filter-label">Khu vực</span>
+            <span class="filter-control">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <input
+                type="text"
+                name="province"
+                [(ngModel)]="province"
+                (input)="onFiltersInput()"
+                placeholder="Tỉnh / thành phố"
+                autocomplete="off"
+                aria-label="Lọc theo khu vực"
+              />
+            </span>
+          </label>
+
+          <fieldset class="filter-group">
+            <legend>Khoảng giá</legend>
+            <div class="price-grid">
+              @for (option of priceOptions; track option.value) {
+              <button
+                type="button"
+                class="price-chip"
+                [class.active]="priceRange === option.value"
+                (click)="onPriceChange(option.value)"
+              >
+                {{ option.label }}
+              </button>
+              }
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-group">
+            <legend>Diện tích (m²)</legend>
+            <div class="area-row">
+              <label class="area-field">
+                <span>Từ</span>
+                <input
+                  type="number"
+                  name="minArea"
+                  [(ngModel)]="minArea"
+                  (input)="onFiltersInput()"
+                  min="0"
+                  step="0.5"
+                  placeholder="0"
+                />
+              </label>
+              <span class="area-sep" aria-hidden="true">–</span>
+              <label class="area-field">
+                <span>Đến</span>
+                <input
+                  type="number"
+                  name="maxArea"
+                  [(ngModel)]="maxArea"
+                  (input)="onFiltersInput()"
+                  min="0"
+                  step="0.5"
+                  placeholder="Không giới hạn"
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="filter-field">
+            <span class="filter-label">Sắp xếp</span>
+            <div class="sort-control">
+              <app-dropdown
+                [options]="sortOptions"
+                [value]="sort"
+                (valueChange)="onSortChange($event)"
+                ariaLabel="Sắp xếp danh sách phòng"
+              ></app-dropdown>
+            </div>
+          </div>
+
+          @if (formError) {
+          <p class="form-error" role="alert">{{ formError }}</p>
+          }
+        </form>
+      </aside>
+
+      <section class="listing-main" aria-labelledby="listing-title">
+        <header class="listing-head">
+          <div class="listing-title-wrap">
+            <h1 id="listing-title" class="listing-title">Phòng cho thuê</h1>
+            <p class="listing-sub" aria-live="polite">
+              @if (loading && rooms.length > 0) {
+              <span class="results-loading"><span class="mini-spinner" aria-hidden="true"></span> Đang cập nhật kết quả...</span>
+              } @else {
+              {{ resultRangeLabel }}
+              }
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="filter-toggle"
+            [class.active]="filtersOpen"
+            (click)="toggleFilters()"
+            [attr.aria-expanded]="filtersOpen"
+            aria-controls="home-filters"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16" />
+              <path d="M7 12h10" />
+              <path d="M10 18h4" />
+            </svg>
+            Bộ lọc
+          </button>
+        </header>
+
+    <section class="results-card" aria-label="Khu vực danh sách phòng">
+      @if (errorMessage) {
+      <div class="results-scroll results-state-scroll">
+        <section class="state-card" role="alert">
+      <span class="state-icon state-icon-error" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
           <path d="M12 9v4" />
           <path d="M12 17h.01" />
         </svg>
-        }
-        <span>{{ sessionCheckMessage }}</span>
-      </p>
+      </span>
+      <h2 class="state-title">Không thể tải danh sách phòng</h2>
+      <p class="state-text">{{ errorMessage }}</p>
+      <button type="button" class="state-btn" (click)="retry()">Thử lại</button>
+        </section>
+      </div>
+      } @else {
+      <div class="results-scroll" [attr.aria-busy]="loading">
+        @if (loading && rooms.length === 0) {
+        <div class="room-grid" aria-live="polite" aria-busy="true">
+      @for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {
+      <article class="room-card skeleton-card" aria-hidden="true">
+        <span class="skeleton skeleton-media"></span>
+        <div class="skeleton-body">
+          <span class="skeleton skeleton-line skeleton-line-title"></span>
+          <span class="skeleton skeleton-line skeleton-line-medium"></span>
+          <span class="skeleton skeleton-line skeleton-line-tiny"></span>
+          <span class="skeleton skeleton-line"></span>
+          <span class="skeleton skeleton-line skeleton-line-short"></span>
+        </div>
+      </article>
+      }
+    </div>
+    } @else if (rooms.length === 0) {
+    <section class="state-card" aria-live="polite">
+      <span class="state-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      </span>
+      <h2 class="state-title">Không tìm thấy phòng phù hợp</h2>
+      <p class="state-text">Thử thay đổi từ khoá, khu vực hoặc khoảng giá để mở rộng kết quả tìm kiếm.</p>
+      @if (hasFilters) {
+      <button type="button" class="state-btn" (click)="resetFilters()">Xoá bộ lọc</button>
       }
     </section>
+    } @else {
+    <section class="room-grid" [class.is-loading]="loading" aria-label="Danh sách phòng cho thuê" [attr.aria-busy]="loading">
+      @for (room of rooms; track room.id) {
+      <article class="room-card">
+        <div class="room-media">
+          @if (hasCover(room)) {
+          <img
+            [src]="coverFor(room)"
+            [alt]="'Ảnh phòng ' + room.name"
+            loading="lazy"
+            decoding="async"
+            (error)="onImageError(room.id)"
+          />
+          } @else {
+          <div class="room-media-empty" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <path d="m21 15-5-5L5 21" />
+            </svg>
+            <span>Chưa có ảnh</span>
+          </div>
+          }
 
-    <p class="page-note">Trang chủ là bản xem trước — dùng menu bên trái để mở các chức năng của bạn.</p>
+          <button
+            type="button"
+            class="favorite-btn"
+            [class.is-favorite]="isFavorite(room.id)"
+            [disabled]="isFavoritePending(room.id)"
+            [attr.aria-pressed]="isFavorite(room.id)"
+            [attr.aria-label]="isFavorite(room.id)
+              ? 'Bỏ phòng ' + room.name + ' khỏi danh sách yêu thích'
+              : 'Thêm phòng ' + room.name + ' vào danh sách yêu thích'"
+            (click)="toggleFavorite(room)"
+          >
+            <svg viewBox="0 0 24 24" [attr.fill]="isFavorite(room.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="room-body">
+          <div class="room-heading">
+            <h3 class="room-title" [title]="titleFor(room)">{{ titleFor(room) }}</h3>
+            <p class="room-price">{{ formatPrice(room.price) }}<small>/tháng</small></p>
+          </div>
+
+          <p class="room-address" [title]="addressOf(room)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span>{{ addressOf(room) }}</span>
+          </p>
+
+          <div class="room-facts">
+            @if (room.area != null) {
+            <span class="fact">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18" />
+                <path d="m7 15 4-4 3 3 5-6" />
+              </svg>
+              {{ formatArea(room.area) }}
+            </span>
+            }
+            <span class="fact">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <circle cx="12" cy="12" r="2.5" />
+              </svg>
+              {{ depositLabel(room) }}
+            </span>
+            <span class="fact fact-soft">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 21h18" />
+                <path d="M5 21V7l8-4v18" />
+                <path d="M19 21V11l-6-4" />
+              </svg>
+              {{ room.hostelName }}
+            </span>
+          </div>
+
+          <footer class="room-footer">
+            <button type="button" class="detail-btn" (click)="openDetail(room)" [attr.aria-label]="'Xem chi tiết ' + titleFor(room)">
+              Xem chi tiết
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          </footer>
+        </div>
+      </article>
+      }
+        </section>
+        }
+      </div>
+
+      @if (totalPages > 1) {
+      <nav class="pager results-pager" aria-label="Phân trang danh sách phòng">
+      <button type="button" class="pager-btn" (click)="previousPage()" [disabled]="!canGoPrevious" aria-label="Trang trước">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+      <span class="pager-label">{{ pageLabel }}</span>
+      <button type="button" class="pager-btn" (click)="nextPage()" [disabled]="!canGoNext" aria-label="Trang sau">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </button>
+      </nav>
+      }
+      }
+        </section>
+      </section>
+    </div>
     }
   </main>
+
+  @if (detailRoom) {
+  <div class="overlay" (click)="closeDetail()">
+    <section class="dialog detail-dialog" role="dialog" aria-modal="true" aria-labelledby="room-detail-title" (click)="$event.stopPropagation()">
+      <div class="detail-media">
+        @if (coverFor(detailRoom) && !detailImageFailed) {
+        <img [src]="coverFor(detailRoom)" [alt]="'Ảnh phòng ' + detailRoom.name" (error)="detailImageFailed = true" />
+        } @else {
+        <div class="room-media-empty" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="m21 15-5-5L5 21" />
+          </svg>
+          <span>Chưa có ảnh phòng</span>
+        </div>
+        }
+
+        <span class="detail-status" [class.is-available]="isAvailable(detailRoom)" [class.is-unavailable]="!isAvailable(detailRoom)">
+          <span class="status-dot" aria-hidden="true"></span>
+          {{ statusText(detailRoom.status) }}
+        </span>
+
+        <button type="button" class="dialog-close detail-close" (click)="closeDetail()" aria-label="Đóng chi tiết phòng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="detail-body">
+        <header class="detail-heading">
+          <div>
+            <p class="dialog-kicker">Chi tiết phòng</p>
+            <h2 id="room-detail-title" class="detail-title">{{ titleFor(detailRoom) }}</h2>
+            <p class="detail-hostel">{{ detailRoom.hostelName }}</p>
+          </div>
+          <p class="detail-price">{{ formatPrice(detailRoom.price) }}<small>/tháng</small></p>
+        </header>
+
+        <p class="detail-address">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          {{ addressOf(detailRoom) }}
+        </p>
+
+        <div class="detail-facts">
+          <div class="detail-fact">
+            <span>Diện tích</span>
+            <strong>{{ formatArea(detailRoom.area) }}</strong>
+          </div>
+          <div class="detail-fact">
+            <span>Tiền cọc</span>
+            <strong>{{ formatPrice(detailRoom.deposit) }}</strong>
+          </div>
+          <div class="detail-fact">
+            <span>Trạng thái</span>
+            <strong>{{ statusText(detailRoom.status) }}</strong>
+          </div>
+          <div class="detail-fact">
+            <span>Nhà trọ</span>
+            <strong>{{ detailRoom.hostelName }}</strong>
+          </div>
+        </div>
+
+        <p class="detail-desc">{{ descriptionFor(detailRoom) }}</p>
+      </div>
+
+      <footer class="detail-foot">
+        <button type="button" class="btn-secondary" (click)="closeDetail()">Đóng</button>
+        @if (isRenter && isAvailable(detailRoom)) {
+        <button type="button" class="btn-primary-local detail-request-btn" (click)="openRequestDialog(detailRoom)">
+          Gửi yêu cầu thuê
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m22 2-7 20-4-9-9-4Z" />
+            <path d="M22 2 11 13" />
+          </svg>
+        </button>
+        }
+      </footer>
+    </section>
+  </div>
+  }
+
+  @if (requestRoom) {
+  <div class="overlay" (click)="closeRequestDialog()">
+    <section class="dialog request-dialog" role="dialog" aria-modal="true" aria-labelledby="rental-request-title" (click)="$event.stopPropagation()">
+      <header class="dialog-head">
+        <div>
+          <p class="dialog-kicker">Yêu cầu thuê phòng</p>
+          <h2 id="rental-request-title" class="dialog-title">Gửi yêu cầu cho {{ requestRoom.name }}</h2>
+          <p class="dialog-subtitle">{{ requestRoom.hostelName }} · {{ formatPrice(requestRoom.price) }}/tháng</p>
+        </div>
+        <button type="button" class="dialog-close" (click)="closeRequestDialog()" [disabled]="requestSubmitting" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <form class="dialog-body" (ngSubmit)="submitRentalRequest()">
+        <label class="field">
+          <span class="field-label">Loại yêu cầu</span>
+          <select name="requestType" [(ngModel)]="requestType" [disabled]="requestSubmitting">
+            <option value="RENT">Thuê phòng</option>
+            <option value="VIEWING">Đặt lịch xem phòng</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Ghi chú (không bắt buộc)</span>
+          <textarea
+            name="requestNote"
+            rows="4"
+            maxlength="1000"
+            [(ngModel)]="requestNote"
+            [disabled]="requestSubmitting"
+            placeholder="Ví dụ: Tôi muốn xem phòng vào cuối tuần..."
+          ></textarea>
+        </label>
+
+        @if (requestError) {
+        <p class="form-error" role="alert">{{ requestError }}</p>
+        }
+
+        <div class="dialog-foot">
+          <button type="button" class="btn-secondary" (click)="closeRequestDialog()" [disabled]="requestSubmitting">
+            Huỷ
+          </button>
+          <button type="submit" class="btn-primary-local" [disabled]="requestSubmitting">
+            {{ requestSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+  }
 </div>

@@ -10,6 +10,7 @@ import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.dto.posts.PostDetailResponse;
+import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Hostel;
@@ -38,6 +39,30 @@ class PostMapperTest {
         assertEquals("Phòng 101 giá tốt", result.title());
         assertEquals("Phòng thoáng mát, gần trung tâm", result.description());
         assertEquals(PostStatus.PUBLISHED, result.status());
+        assertEquals(post.getCreatedAt(), result.createdAt());
+        assertEquals(post.getUpdatedAt(), result.updatedAt());
+    }
+
+    @Test
+    void toFeedResponse_mapsListingRoomHostelAndCoverImage() {
+        Post post = post();
+
+        PostFeedResponse result = postMapper.toFeedResponse(post, "https://example.com/cover.jpg");
+
+        assertEquals(POST_ID, result.id());
+        assertEquals(ROOM_ID, result.roomId());
+        assertEquals(HOSTEL_ID, result.hostelId());
+        assertEquals("Nhà trọ An", result.hostelName());
+        assertEquals("1 Lê Lợi", result.hostelAddress());
+        assertEquals("Phường Bến Nghé", result.hostelWard());
+        assertEquals("TP. Hồ Chí Minh", result.hostelProvince());
+        assertEquals("Phòng 101", result.roomName());
+        assertEquals(new BigDecimal("2000000"), result.price());
+        assertEquals(new BigDecimal("1000000"), result.deposit());
+        assertEquals(new BigDecimal("18.5"), result.area());
+        assertEquals("Phòng 101 giá tốt", result.title());
+        assertEquals("Phòng thoáng mát, gần trung tâm", result.description());
+        assertEquals("https://example.com/cover.jpg", result.coverImageUrl());
         assertEquals(post.getCreatedAt(), result.createdAt());
         assertEquals(post.getUpdatedAt(), result.updatedAt());
     }

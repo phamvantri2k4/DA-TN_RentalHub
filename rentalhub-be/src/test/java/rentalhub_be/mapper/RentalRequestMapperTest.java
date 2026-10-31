@@ -40,6 +40,7 @@ class RentalRequestMapperTest {
         assertEquals("Phòng 101", result.roomName());
         assertEquals("Nhà trọ An", result.hostelName());
         assertEquals(RENTER_ID, result.renterId());
+        assertEquals("Nguyễn Văn An", result.renterName());
         assertEquals(RentalRequestType.RENT, result.requestType());
         assertEquals(RentalRequestStatus.PENDING, result.status());
         assertEquals("Muốn thuê", result.note());
@@ -62,6 +63,7 @@ class RentalRequestMapperTest {
     private User renter() {
         User renter = new User();
         renter.setId(RENTER_ID);
+        renter.setFullName("Nguyễn Văn An");
         return renter;
     }
 }

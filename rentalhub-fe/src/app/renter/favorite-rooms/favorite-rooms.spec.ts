@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiSuccess } from '../../models/auth.model';
+import { PostFeedItem } from '../../models/listing.model';
 import { PageData } from '../../models/paging.model';
 import { RoomSearchResult } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
@@ -36,8 +37,28 @@ describe('FavoriteRoomsComponent', () => {
     name: 'Phòng 102'
   };
 
+  const feedItem: PostFeedItem = {
+    id: 30,
+    roomId: room.id,
+    hostelId: room.hostelId,
+    hostelName: room.hostelName,
+    hostelAddress: room.hostelAddress,
+    hostelWard: room.hostelWard,
+    hostelProvince: room.hostelProvince,
+    roomName: room.name,
+    price: room.price,
+    deposit: room.deposit,
+    area: room.area,
+    title: 'Phòng 101 giá tốt',
+    description: 'Phòng thoáng mát, gần trung tâm',
+    coverImageUrl: 'https://example.com/phong-101.jpg',
+    createdAt: '2026-10-20T10:15:00',
+    updatedAt: null
+  };
+
   let favoriteRooms: ReturnType<typeof vi.fn>;
   let removeFavoriteRoom: ReturnType<typeof vi.fn>;
+  let postFeed: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
 
   function page(
@@ -60,6 +81,21 @@ describe('FavoriteRoomsComponent', () => {
     };
   }
 
+  function feed(content: PostFeedItem[]): ApiSuccess<PageData<PostFeedItem>> {
+    return {
+      status: 200,
+      code: 'SUCCESS',
+      message: 'OK',
+      data: {
+        content,
+        page: 0,
+        size: 50,
+        totalElements: content.length,
+        totalPages: content.length > 0 ? 1 : 0
+      }
+    };
+  }
+
   function createComponent(): ComponentFixture<FavoriteRoomsComponent> {
     const fixture = TestBed.createComponent(FavoriteRoomsComponent);
     fixture.detectChanges();
@@ -69,13 +105,14 @@ describe('FavoriteRoomsComponent', () => {
   beforeEach(() => {
     favoriteRooms = vi.fn(() => of(page([room])));
     removeFavoriteRoom = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: null }));
+    postFeed = vi.fn(() => of(feed([feedItem])));
     toastShow = vi.fn();
     TestBed.configureTestingModule({
       imports: [FavoriteRoomsComponent],
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
-        { provide: HttpService, useValue: { favoriteRooms, removeFavoriteRoom } },
+        { provide: HttpService, useValue: { favoriteRooms, removeFavoriteRoom, postFeed } },
         { provide: ToastService, useValue: { show: toastShow } }
       ]
     });
@@ -95,13 +132,43 @@ describe('FavoriteRoomsComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('1 Lê Lợi, Phường Bến Nghé, TP. Hồ Chí Minh');
   });
 
+  it('enriches saved rooms with feed covers and listing titles', () => {
+    const fixture = createComponent();
+
+    expect(postFeed).toHaveBeenCalledWith({ page: 0, size: 50 });
+    expect(fixture.nativeElement.textContent).toContain('Phòng 101 giá tốt');
+    expect(
+      fixture.nativeElement.querySelector('.room-cover')?.getAttribute('src')
+    ).toBe('https://example.com/phong-101.jpg');
+  });
+
+  it('falls back to a placeholder when the feed has no cover for a saved room', () => {
+    postFeed.mockReturnValue(of(feed([])));
+
+    const fixture = createComponent();
+
+    expect(fixture.nativeElement.querySelector('.room-cover')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.room-media-empty')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Phòng 101');
+  });
+
+  it('opens the saved room detail dialog', () => {
+    const fixture = createComponent();
+
+    (fixture.nativeElement.querySelector('.detail-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.detail-dialog')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Phòng thoáng mát, gần trung tâm');
+  });
+
   it('renders the empty state with a link to room search', () => {
     favoriteRooms.mockReturnValue(of(page([])));
 
     const fixture = createComponent();
 
     expect(fixture.nativeElement.textContent).toContain('Chưa có phòng yêu thích');
-    expect(fixture.nativeElement.querySelector('a[href="/rooms/search"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/"]')).toBeTruthy();
   });
 
   it('renders a retry state when loading favorites fails', () => {

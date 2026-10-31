@@ -3,6 +3,8 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './services/admin.guard';
 import { authGuard } from './services/auth.guard';
 import { ownerGuard } from './services/owner.guard';
+import { rentalRequestGuard } from './services/rental-request.guard';
+import { renterGuard } from './services/renter.guard';
 
 export const routes: Routes = [
   {
@@ -27,6 +29,7 @@ export const routes: Routes = [
     children: [
       {
         path: '',
+        canActivate: [renterGuard],
         loadComponent: () => import('./home/home').then((m) => m.HomeComponent),
         title: 'RentalHub — Trang chủ'
       },
@@ -52,13 +55,20 @@ export const routes: Routes = [
       },
       {
         path: 'rooms/search',
-        loadComponent: () => import('./renter/room-search/room-search').then((m) => m.RoomSearchComponent),
-        title: 'RentalHub — Tìm phòng'
+        redirectTo: '/',
+        pathMatch: 'full'
       },
       {
         path: 'rooms/favorites',
+        canActivate: [renterGuard],
         loadComponent: () => import('./renter/favorite-rooms/favorite-rooms').then((m) => m.FavoriteRoomsComponent),
         title: 'RentalHub — Phòng yêu thích'
+      },
+      {
+        path: 'rental-requests',
+        canActivate: [rentalRequestGuard],
+        loadComponent: () => import('./rental-requests/rental-request-list/rental-request-list').then((m) => m.RentalRequestListComponent),
+        title: 'RentalHub — Yêu cầu thuê'
       },
       {
         path: 'owner/hostels',

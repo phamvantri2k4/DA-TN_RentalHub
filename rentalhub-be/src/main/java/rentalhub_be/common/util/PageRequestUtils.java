@@ -15,10 +15,14 @@ public final class PageRequestUtils {
     }
 
     public static Pageable sanitize(Pageable pageable, int defaultSize) {
+        return sanitize(pageable, defaultSize, DEFAULT_SORT);
+    }
+
+    public static Pageable sanitize(Pageable pageable, int defaultSize, Sort defaultSort) {
         int safePage = Math.max(pageable.getPageNumber(), 0);
         int safeSize = pageable.getPageSize() < 1 ? defaultSize
                 : Math.min(pageable.getPageSize(), MAX_PAGE_SIZE);
-        return PageRequest.of(safePage, safeSize, DEFAULT_SORT);
+        return PageRequest.of(safePage, safeSize, defaultSort);
     }
 
     public static String normalizeKeyword(String keyword) {

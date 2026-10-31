@@ -1,0 +1,390 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiSuccess, LoginData } from '../models/auth.model';
+import { PostFeedItem } from '../models/listing.model';
+import { PageData } from '../models/paging.model';
+import { RentalRequest } from '../models/rental-request.model';
+import { RoomSearchResult } from '../models/room.model';
+import { AuthService } from '../services/auth.service';
+import { HttpService } from '../services/http-service';
+import { ToastService } from '../services/toast.service';
+import { HomeComponent } from './home';
+
+describe('HomeComponent', () => {
+  const session: LoginData = {
+    accessToken: 'access-token',
+    refreshToken: 'refresh-token',
+    tokenType: 'Bearer',
+    expiresIn: 3600,
+    refreshExpiresIn: 86400,
+    user: {
+      accountId: 1,
+      userId: 1,
+      username: 'renter',
+      email: 'renter@example.com',
+      fullName: 'Nguyễn Văn An',
+      role: 'RENTER',
+      avatarUrl: null
+    }
+  };
+
+  const room: RoomSearchResult = {
+    id: 9,
+    hostelId: 5,
+    hostelName: 'Nhà trọ An',
+    hostelAddress: '1 Lê Lợi',
+    hostelWard: 'Phường Bến Nghé',
+    hostelProvince: 'TP. Hồ Chí Minh',
+    name: 'Phòng 101',
+    description: 'Phòng thoáng mát, gần trung tâm',
+    price: 2000000,
+    deposit: 1000000,
+    area: 18.5,
+    status: 'AVAILABLE',
+    createdAt: new Date(Date.now() - 86_400_000).toISOString(),
+    updatedAt: null
+  };
+
+  const post: PostFeedItem = {
+    id: 31,
+    roomId: 9,
+    hostelId: 5,
+    hostelName: 'Nhà trọ An',
+    hostelAddress: '1 Lê Lợi',
+    hostelWard: 'Phường Bến Nghé',
+    hostelProvince: 'TP. Hồ Chí Minh',
+    roomName: 'Phòng 101',
+    price: 2000000,
+    deposit: 1000000,
+    area: 18.5,
+    title: 'Phòng 101 giá tốt',
+    description: 'Mô tả từ tin đăng',
+    coverImageUrl: 'https://example.com/1.jpg',
+    createdAt: '2026-10-20T10:15:00',
+    updatedAt: null
+  };
+
+  const rentalRequest: RentalRequest = {
+    id: 1,
+    roomId: 9,
+    roomName: 'Phòng 101',
+    hostelName: 'Nhà trọ An',
+    renterId: 1,
+    renterName: 'Nguyễn Văn An',
+    requestType: 'RENT',
+    status: 'PENDING',
+    note: null,
+    sentAt: '2026-10-30T10:15:00',
+    updatedAt: null
+  };
+
+  let searchRooms: ReturnType<typeof vi.fn>;
+  let postFeed: ReturnType<typeof vi.fn>;
+  let favoriteRoomIds: ReturnType<typeof vi.fn>;
+  let addFavoriteRoom: ReturnType<typeof vi.fn>;
+  let removeFavoriteRoom: ReturnType<typeof vi.fn>;
+  let createRentalRequest: ReturnType<typeof vi.fn>;
+  let getSession: ReturnType<typeof vi.fn>;
+  let toastShow: ReturnType<typeof vi.fn>;
+
+  function ok<T>(data: T): ApiSuccess<T> {
+    return { status: 200, code: 'SUCCESS', message: 'OK', data };
+  }
+
+  function page<T>(
+    content: T[],
+    pageIndex = 0,
+    totalPages = 1,
+    totalElements = content.length
+  ): ApiSuccess<PageData<T>> {
+    return {
+      status: 200,
+      code: 'SUCCESS',
+      message: 'OK',
+      data: {
+        content,
+        page: pageIndex,
+        size: 9,
+        totalElements,
+        totalPages
+      }
+    };
+  }
+
+  function createComponent(): ComponentFixture<HomeComponent> {
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function query<T extends Element>(fixture: ComponentFixture<HomeComponent>, selector: string): T {
+    return fixture.nativeElement.querySelector(selector) as T;
+  }
+
+  beforeEach(() => {
+    searchRooms = vi.fn(() => of(page([room])));
+    postFeed = vi.fn(() => of(page([post])));
+    favoriteRoomIds = vi.fn(() => of(ok<number[]>([])));
+    addFavoriteRoom = vi.fn(() => of(ok<void>(undefined)));
+    removeFavoriteRoom = vi.fn(() => of(ok<void>(undefined)));
+    createRentalRequest = vi.fn(() => of(ok(rentalRequest)));
+    getSession = vi.fn(() => session);
+    toastShow = vi.fn();
+
+    TestBed.configureTestingModule({
+      imports: [HomeComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: HttpService,
+          useValue: {
+            searchRooms,
+            postFeed,
+            favoriteRoomIds,
+            addFavoriteRoom,
+            removeFavoriteRoom,
+            createRentalRequest
+          }
+        },
+        { provide: AuthService, useValue: { getSession } },
+        { provide: ToastService, useValue: { show: toastShow } }
+      ]
+    });
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  it('loads the room page and enriches cover images from the published feed', () => {
+    const fixture = createComponent();
+
+    expect(searchRooms).toHaveBeenCalledWith({
+      keyword: '',
+      province: '',
+      minPrice: null,
+      maxPrice: null,
+      minArea: null,
+      maxArea: null,
+      sort: 'newest',
+      page: 0,
+      size: 9
+    });
+    expect(postFeed).toHaveBeenCalledWith({ page: 0, size: 50 });
+    expect(fixture.nativeElement.querySelectorAll('.room-card').length).toBe(1);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Phòng 101 giá tốt');
+    expect(text).toContain('2.000.000 đ');
+    expect(text).toContain('1 Lê Lợi, Phường Bến Nghé, TP. Hồ Chí Minh');
+    expect(text).toContain('18,5 m²');
+    expect(text).toContain('Cọc 1.000.000 đ');
+    expect(text).toContain('Hiển thị 1–1 trong 1 phòng');
+
+    const image = query<HTMLImageElement>(fixture, '.room-media img');
+    expect(image).toBeTruthy();
+    expect(image.getAttribute('src')).toBe('https://example.com/1.jpg');
+  });
+
+  it('keeps the filter panel and listing header outside the scrollable results card', () => {
+    const fixture = createComponent();
+
+    const filterPanel = query<HTMLElement>(fixture, '.filter-panel');
+    const listingHead = query<HTMLElement>(fixture, '.listing-head');
+    const card = query<HTMLElement>(fixture, '.results-card');
+    const scrollArea = query<HTMLElement>(fixture, '.results-scroll');
+
+    expect(card.contains(filterPanel)).toBe(false);
+    expect(card.contains(listingHead)).toBe(false);
+    expect(scrollArea.contains(query<HTMLElement>(fixture, '.room-grid'))).toBe(true);
+    expect(filterPanel.querySelector('.sort-control')).toBeTruthy();
+    expect(listingHead.querySelector('.sort-control')).toBeFalsy();
+  });
+
+  it('toggles the mobile filter panel and closes it after applying filters', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    query<HTMLButtonElement>(fixture, '.filter-toggle').click();
+    fixture.detectChanges();
+
+    expect(component.filtersOpen).toBe(true);
+    expect(query<HTMLElement>(fixture, '.filter-panel').classList.contains('is-open')).toBe(true);
+    expect(query<HTMLElement>(fixture, '.listing-layout').classList.contains('filters-open')).toBe(true);
+
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(component.filtersOpen).toBe(false);
+    expect(query<HTMLElement>(fixture, '.filter-panel').classList.contains('is-open')).toBe(false);
+  });
+
+  it('renders a friendly empty state when no room matches', () => {
+    searchRooms.mockReturnValue(of(page([], 0, 0, 0)));
+
+    const fixture = createComponent();
+
+    expect(fixture.nativeElement.textContent).toContain('Không tìm thấy phòng phù hợp');
+    expect(fixture.nativeElement.querySelectorAll('.room-card').length).toBe(0);
+  });
+
+  it('renders a retry state when the room request fails and reloads on retry', () => {
+    searchRooms.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            error: { message: 'Máy chủ gặp sự cố.' }
+          })
+      )
+    );
+
+    const fixture = createComponent();
+
+    expect(fixture.nativeElement.textContent).toContain('Không thể tải danh sách phòng');
+    expect(fixture.nativeElement.textContent).toContain('Máy chủ gặp sự cố.');
+
+    const retryButton = query<HTMLButtonElement>(fixture, '.state-card .state-btn');
+    retryButton.click();
+    fixture.detectChanges();
+
+    expect(searchRooms).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.querySelectorAll('.room-card').length).toBe(1);
+  });
+
+  it('applies keyword, price and sort filters through the existing search API', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    component.keyword = 'studio';
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(searchRooms).toHaveBeenLastCalledWith(
+      expect.objectContaining({ keyword: 'studio', page: 0 })
+    );
+
+    component.onPriceChange('2000000-3500000');
+    fixture.detectChanges();
+
+    expect(searchRooms).toHaveBeenLastCalledWith(
+      expect.objectContaining({ minPrice: 2000000, maxPrice: 3500000, page: 0 })
+    );
+
+    component.onSortChange('price-asc');
+    fixture.detectChanges();
+
+    expect(searchRooms).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'price-asc', page: 0 })
+    );
+
+    component.resetFilters();
+    fixture.detectChanges();
+
+    expect(searchRooms).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        keyword: '',
+        minPrice: null,
+        maxPrice: null,
+        minArea: null,
+        maxArea: null,
+        page: 0
+      })
+    );
+  });
+
+  it('validates the advanced area range before searching', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    component.minArea = 30;
+    component.maxArea = 20;
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(searchRooms).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Diện tích tối thiểu không được lớn hơn diện tích tối đa.'
+    );
+  });
+
+  it('keeps the existing favorite toggle behavior', () => {
+    const fixture = createComponent();
+
+    const favoriteButton = query<HTMLButtonElement>(fixture, '.favorite-btn');
+    favoriteButton.click();
+    fixture.detectChanges();
+
+    expect(addFavoriteRoom).toHaveBeenCalledWith(9);
+    expect(query<HTMLButtonElement>(fixture, '.favorite-btn').classList.contains('is-favorite')).toBe(true);
+
+    query<HTMLButtonElement>(fixture, '.favorite-btn').click();
+    fixture.detectChanges();
+
+    expect(removeFavoriteRoom).toHaveBeenCalledWith(9);
+    expect(query<HTMLButtonElement>(fixture, '.favorite-btn').classList.contains('is-favorite')).toBe(false);
+  });
+
+  it('loads the initial favorite state from the API', () => {
+    favoriteRoomIds.mockReturnValue(of(ok<number[]>([9])));
+
+    const fixture = createComponent();
+
+    expect(query<HTMLButtonElement>(fixture, '.favorite-btn').classList.contains('is-favorite')).toBe(true);
+  });
+
+  it('opens the room detail and submits a rental request', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    query<HTMLButtonElement>(fixture, '.detail-btn').click();
+    fixture.detectChanges();
+
+    expect(query<HTMLElement>(fixture, '.detail-dialog')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Phòng thoáng mát, gần trung tâm');
+
+    query<HTMLButtonElement>(fixture, '.detail-request-btn').click();
+    fixture.detectChanges();
+
+    expect(query<HTMLElement>(fixture, '.request-dialog')).toBeTruthy();
+
+    component.requestNote = 'Muốn xem phòng cuối tuần';
+    component.submitRentalRequest();
+    fixture.detectChanges();
+
+    expect(createRentalRequest).toHaveBeenCalledWith({
+      roomId: 9,
+      requestType: 'RENT',
+      note: 'Muốn xem phòng cuối tuần'
+    });
+    expect(toastShow).toHaveBeenCalledWith('Đã gửi yêu cầu thuê phòng.');
+    expect(query<HTMLElement>(fixture, '.request-dialog')).toBeFalsy();
+  });
+
+  it('paginates through the search results', () => {
+    const secondRoom: RoomSearchResult = {
+      ...room,
+      id: 10,
+      name: 'Phòng 102'
+    };
+    searchRooms
+      .mockReturnValueOnce(of(page([room], 0, 2, 2)))
+      .mockReturnValueOnce(of(page([secondRoom], 1, 2, 2)));
+
+    const fixture = createComponent();
+
+    const nextButton = query<HTMLButtonElement>(fixture, '.pager-btn[aria-label="Trang sau"]');
+    nextButton.click();
+    fixture.detectChanges();
+
+    expect(searchRooms).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
+    expect(fixture.nativeElement.textContent).toContain('Phòng 102');
+    expect(fixture.nativeElement.textContent).toContain('Trang 2 / 2');
+  });
+});

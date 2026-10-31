@@ -2,12 +2,15 @@ package rentalhub_be.services.impl;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
@@ -16,13 +19,16 @@ import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
+import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.posts.UpdatePostStatusRequest;
 import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
+import rentalhub_be.entities.RoomImage;
 import rentalhub_be.mapper.PostMapper;
 import rentalhub_be.repository.PostRepository;
+import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.services.PostService;
 import rentalhub_be.services.RoomImageService;
 import rentalhub_be.services.RoomService;
@@ -31,17 +37,21 @@ import rentalhub_be.services.RoomService;
 public class PostServiceImpl implements PostService {
 
     private static final int DEFAULT_PAGE_SIZE = 9;
+    private static final int DEFAULT_FEED_PAGE_SIZE = 6;
 
     private final PostRepository postRepository;
     private final RoomService roomService;
     private final RoomImageService roomImageService;
+    private final RoomImageRepository roomImageRepository;
     private final PostMapper postMapper;
 
     public PostServiceImpl(PostRepository postRepository, RoomService roomService,
-            RoomImageService roomImageService, PostMapper postMapper) {
+            RoomImageService roomImageService, RoomImageRepository roomImageRepository,
+            PostMapper postMapper) {
         this.postRepository = postRepository;
         this.roomService = roomService;
         this.roomImageService = roomImageService;
+        this.roomImageRepository = roomImageRepository;
         this.postMapper = postMapper;
     }
 
@@ -142,6 +152,35 @@ public class PostServiceImpl implements PostService {
                         PageRequestUtils.escapeLikePattern(normalizedKeyword), pageRequest);
 
         return PageResponse.of(posts.map(postMapper::toResponse));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<PostFeedResponse> getPublishedFeed(Pageable pageable) {
+        Pageable pageRequest = PageRequestUtils.sanitize(pageable, DEFAULT_FEED_PAGE_SIZE);
+        Page<Post> posts = postRepository.findPublishedFeed(PostStatus.PUBLISHED,
+                RoomStatus.AVAILABLE, HostelStatus.ACTIVE, pageRequest);
+
+        Map<Long, String> coverImages = coverImagesByRoomId(posts.getContent());
+        return PageResponse.of(posts.map(post -> postMapper.toFeedResponse(post,
+                coverImages.get(post.getRoom().getId()))));
+    }
+
+    private Map<Long, String> coverImagesByRoomId(List<Post> posts) {
+        List<Long> roomIds = posts.stream()
+                .map(post -> post.getRoom().getId())
+                .distinct()
+                .toList();
+        if (roomIds.isEmpty()) {
+            return Map.of();
+        }
+
+        return roomImageRepository.findCoverCandidatesByRoomIds(roomIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        image -> image.getRoom().getId(),
+                        RoomImage::getImageUrl,
+                        (first, ignored) -> first));
     }
 
     @Override

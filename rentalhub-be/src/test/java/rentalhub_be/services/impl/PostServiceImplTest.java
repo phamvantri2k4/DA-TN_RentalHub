@@ -38,6 +38,7 @@ import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
+import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.posts.UpdatePostStatusRequest;
@@ -45,9 +46,11 @@ import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
+import rentalhub_be.entities.RoomImage;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.PostMapper;
 import rentalhub_be.repository.PostRepository;
+import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.services.RoomImageService;
 import rentalhub_be.services.RoomService;
 
@@ -61,6 +64,7 @@ class PostServiceImplTest {
     private PostRepository postRepository;
     private RoomService roomService;
     private RoomImageService roomImageService;
+    private RoomImageRepository roomImageRepository;
     private PostMapper postMapper;
     private PostServiceImpl postService;
     private Room room;
@@ -70,9 +74,10 @@ class PostServiceImplTest {
         postRepository = mock(PostRepository.class);
         roomService = mock(RoomService.class);
         roomImageService = mock(RoomImageService.class);
+        roomImageRepository = mock(RoomImageRepository.class);
         postMapper = mock(PostMapper.class);
         postService = new PostServiceImpl(postRepository, roomService, roomImageService,
-                postMapper);
+                roomImageRepository, postMapper);
 
         room = room(RoomStatus.AVAILABLE);
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString())).thenReturn(room);
@@ -447,8 +452,114 @@ class PostServiceImplTest {
                 any(Pageable.class));
     }
 
+    @Test
+    void getPublishedFeed_returnsFeedPageWithFirstRoomImageAsCover() {
+        Post post = post();
+        Page<Post> page = new PageImpl<>(List.of(post), PageRequest.of(0, 6), 1);
+        when(postRepository.findPublishedFeed(eq(PostStatus.PUBLISHED), eq(RoomStatus.AVAILABLE),
+                eq(HostelStatus.ACTIVE), any(Pageable.class))).thenReturn(page);
+        when(roomImageRepository.findCoverCandidatesByRoomIds(List.of(ROOM_ID)))
+                .thenReturn(List.of(
+                        roomImage(1L, "https://example.com/1.jpg", 0),
+                        roomImage(2L, "https://example.com/2.jpg", 1)));
+        PostFeedResponse expected = feedResponse("https://example.com/1.jpg");
+        when(postMapper.toFeedResponse(post, "https://example.com/1.jpg")).thenReturn(expected);
+
+        PageResponse<PostFeedResponse> result = postService.getPublishedFeed(
+                PageRequest.of(0, 6));
+
+        assertEquals(1, result.content().size());
+        assertSame(expected, result.content().get(0));
+        assertEquals(1L, result.totalElements());
+        verify(postRepository).findPublishedFeed(eq(PostStatus.PUBLISHED), eq(RoomStatus.AVAILABLE),
+                eq(HostelStatus.ACTIVE), any(Pageable.class));
+        verify(roomImageRepository).findCoverCandidatesByRoomIds(List.of(ROOM_ID));
+        verify(postMapper).toFeedResponse(post, "https://example.com/1.jpg");
+    }
+
+    @Test
+    void getPublishedFeed_usesNullCoverWhenRoomHasNoImage() {
+        Post post = post();
+        when(postRepository.findPublishedFeed(eq(PostStatus.PUBLISHED), eq(RoomStatus.AVAILABLE),
+                eq(HostelStatus.ACTIVE), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(post), PageRequest.of(0, 6), 1));
+        when(roomImageRepository.findCoverCandidatesByRoomIds(List.of(ROOM_ID)))
+                .thenReturn(List.of());
+        PostFeedResponse expected = feedResponse(null);
+        when(postMapper.toFeedResponse(post, null)).thenReturn(expected);
+
+        PageResponse<PostFeedResponse> result = postService.getPublishedFeed(
+                PageRequest.of(0, 6));
+
+        assertSame(expected, result.content().get(0));
+        verify(postMapper).toFeedResponse(post, null);
+    }
+
+    @Test
+    void getPublishedFeed_skipsImageLookupForEmptyPage() {
+        when(postRepository.findPublishedFeed(eq(PostStatus.PUBLISHED), eq(RoomStatus.AVAILABLE),
+                eq(HostelStatus.ACTIVE), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        PageResponse<PostFeedResponse> result = postService.getPublishedFeed(
+                PageRequest.of(0, 6));
+
+        assertEquals(0, result.content().size());
+        assertEquals(0L, result.totalElements());
+        verifyNoInteractions(roomImageRepository, postMapper);
+    }
+
+    @Test
+    void getPublishedFeed_clampsPageSizeAndAppliesNewestFirstSort() {
+        when(postRepository.findPublishedFeed(eq(PostStatus.PUBLISHED), eq(RoomStatus.AVAILABLE),
+                eq(HostelStatus.ACTIVE), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        postService.getPublishedFeed(PageRequest.of(2, 500));
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(postRepository).findPublishedFeed(eq(PostStatus.PUBLISHED), eq(RoomStatus.AVAILABLE),
+                eq(HostelStatus.ACTIVE), captor.capture());
+        Pageable pageRequest = captor.getValue();
+        assertEquals(2, pageRequest.getPageNumber());
+        assertEquals(PageRequestUtils.MAX_PAGE_SIZE, pageRequest.getPageSize());
+        assertEquals(Sort.Direction.DESC,
+                pageRequest.getSort().getOrderFor("createdAt").getDirection());
+        assertEquals(Sort.Direction.DESC,
+                pageRequest.getSort().getOrderFor("id").getDirection());
+    }
+
     private CreatePostRequest request() {
         return new CreatePostRequest(ROOM_ID, "Phòng 101 giá tốt", "Phòng thoáng mát");
+    }
+
+    private RoomImage roomImage(Long id, String imageUrl, int sortOrder) {
+        RoomImage image = new RoomImage();
+        image.setId(id);
+        image.setRoom(room);
+        image.setImageUrl(imageUrl);
+        image.setSortOrder(sortOrder);
+        return image;
+    }
+
+    private PostFeedResponse feedResponse(String coverImageUrl) {
+        return new PostFeedResponse(
+                POST_ID,
+                ROOM_ID,
+                HOSTEL_ID,
+                "Nhà trọ An",
+                "1 Lê Lợi",
+                null,
+                "TP. Hồ Chí Minh",
+                "Phòng 101",
+                new BigDecimal("2000000"),
+                new BigDecimal("1000000"),
+                new BigDecimal("18.5"),
+                "Phòng 101 giá tốt",
+                "Phòng thoáng mát, gần trung tâm",
+                coverImageUrl,
+                LocalDateTime.now(),
+                null);
     }
 
     private Post post() {

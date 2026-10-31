@@ -3,6 +3,7 @@ package rentalhub_be.mapper;
 import java.util.List;
 import org.springframework.stereotype.Component;
 import rentalhub_be.dto.posts.PostDetailResponse;
+import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Hostel;
@@ -23,6 +24,28 @@ public class PostMapper {
                 post.getTitle(),
                 post.getDescription(),
                 post.getStatus(),
+                post.getCreatedAt(),
+                post.getUpdatedAt());
+    }
+
+    public PostFeedResponse toFeedResponse(Post post, String coverImageUrl) {
+        Room room = post.getRoom();
+        Hostel hostel = room.getHostel();
+        return new PostFeedResponse(
+                post.getId(),
+                room.getId(),
+                hostel.getId(),
+                hostel.getName(),
+                hostel.getAddress(),
+                hostel.getWard(),
+                hostel.getProvince(),
+                room.getName(),
+                room.getPrice(),
+                room.getDeposit(),
+                room.getArea(),
+                post.getTitle(),
+                post.getDescription(),
+                coverImageUrl,
                 post.getCreatedAt(),
                 post.getUpdatedAt());
     }

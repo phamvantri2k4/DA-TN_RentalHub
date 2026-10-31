@@ -1,142 +1,494 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 
-import { AvatarComponent } from '../components/avatar/avatar';
-import { ApiError, LoginData, UserProfile } from '../models/auth.model';
+import { DropdownComponent, DropdownOption } from '../components/dropdown/dropdown';
+import { ApiSuccess, UserProfile } from '../models/auth.model';
+import { PostFeedItem } from '../models/listing.model';
+import { PageData } from '../models/paging.model';
+import { RentalRequestType } from '../models/rental-request.model';
+import { RoomSearchQuery, RoomSearchResult, RoomSearchSort, RoomStatus } from '../models/room.model';
 import { AuthService } from '../services/auth.service';
 import { HttpService } from '../services/http-service';
-import { roleLabelOf } from '../utils/display/user-display';
+import { ToastService } from '../services/toast.service';
+import {
+  ROOM_SEARCH_SORT_OPTIONS,
+  formatRoomArea,
+  formatRoomPrice
+} from '../utils/display/room-display';
+import { describeLoadError } from '../utils/http/api-error';
+import { createDebouncedSearch } from '../utils/search/live-search';
+
+const PAGE_SIZE = 9;
+const FEED_IMAGE_PAGE_SIZE = 50;
 
 @Component({
   selector: 'app-home',
-  imports: [AvatarComponent],
+  imports: [DropdownComponent, FormsModule],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
-export class HomeComponent implements OnInit {
-  session: LoginData | null = null;
+export class HomeComponent implements OnInit, OnDestroy {
   user: UserProfile | null = null;
 
-  greetingName = '';
-  roleLabel = '';
-  accessLabel = '';
-  refreshLabel = '';
+  rooms: RoomSearchResult[] = [];
+  totalElements = 0;
+  totalPages = 0;
+  page = 0;
 
-  checkingSession = false;
-  sessionCheckMessage = '';
-  sessionCheckError = false;
+  keyword = '';
+  province = '';
+  priceRange = '';
+  minPrice: number | null = null;
+  maxPrice: number | null = null;
+  minArea: number | null = null;
+  maxArea: number | null = null;
+  sort: RoomSearchSort = 'newest';
+  filtersOpen = false;
+
+  favoriteRoomIds = new Set<number>();
+  private readonly pendingFavoriteRoomIds = new Set<number>();
+  private readonly failedImageRoomIds = new Set<number>();
+
+  loading = true;
+  errorMessage = '';
+  formError = '';
+
+  feedByRoomId = new Map<number, PostFeedItem>();
+
+  detailRoom: RoomSearchResult | null = null;
+  detailImageFailed = false;
+  requestRoom: RoomSearchResult | null = null;
+  requestType: RentalRequestType = 'RENT';
+  requestNote = '';
+  requestError = '';
+  requestSubmitting = false;
+
+  readonly priceOptions: DropdownOption[] = [
+    { value: '', label: 'Tất cả mức giá' },
+    { value: '0-2000000', label: 'Dưới 2 triệu' },
+    { value: '2000000-3500000', label: '2 - 3,5 triệu' },
+    { value: '3500000-5000000', label: '3,5 - 5 triệu' },
+    { value: '5000000-10000000', label: '5 - 10 triệu' },
+    { value: '10000000-', label: 'Trên 10 triệu' }
+  ];
+
+  readonly sortOptions: DropdownOption[] = [...ROOM_SEARCH_SORT_OPTIONS];
+
+  readonly formatPrice = formatRoomPrice;
+  readonly formatArea = formatRoomArea;
+
+  private requestSeq = 0;
+  private readonly liveSearch = createDebouncedSearch(() => {
+    this.page = 0;
+    this.loadRooms();
+  });
 
   constructor(
-    private auth: AuthService,
     private http: HttpService,
+    private auth: AuthService,
+    private toast: ToastService,
+    private route: ActivatedRoute,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit(): void {
-    this.loadSession();
+    if (!this.loadSession()) return;
+
+    this.keyword = (this.route.snapshot.queryParamMap.get('keyword') ?? '').trim();
+    this.loadRooms();
+    this.loadFavoriteRoomIds();
+    this.loadFeed();
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const keyword = (params.get('keyword') ?? '').trim();
+      if (keyword === this.keyword) return;
+
+      this.liveSearch.cancel();
+      this.keyword = keyword;
+      this.page = 0;
+      this.loadRooms();
+    });
   }
 
-  checkSession(): void {
-    if (this.checkingSession) return;
+  ngOnDestroy(): void {
+    this.liveSearch.cancel();
+  }
 
-    this.checkingSession = true;
-    this.sessionCheckMessage = '';
-    this.sessionCheckError = false;
+  get isRenter(): boolean {
+    return this.user?.role === 'RENTER';
+  }
 
-    const tokenBefore = this.auth.getSession()?.accessToken;
+  get hasFilters(): boolean {
+    return !!(
+      this.keyword.trim() ||
+      this.province.trim() ||
+      this.priceRange ||
+      this.minArea != null ||
+      this.maxArea != null
+    );
+  }
 
-    // Gọi API cần xác thực — nếu access token đã hết hạn, interceptor sẽ tự refresh rồi gọi lại.
-    this.http.me().subscribe({
-      next: (res) => {
-        this.checkingSession = false;
-        if (res.data) {
-          this.auth.updateSessionUser(res.data);
-          this.applyUser(res.data);
+  get pageLabel(): string {
+    return `Trang ${this.page + 1} / ${Math.max(this.totalPages, 1)}`;
+  }
+
+  get canGoPrevious(): boolean {
+    return this.page > 0 && !this.loading;
+  }
+
+  get canGoNext(): boolean {
+    return this.page + 1 < this.totalPages && !this.loading;
+  }
+
+  get resultRangeLabel(): string {
+    if (this.totalElements === 0) return 'Chưa có phòng phù hợp';
+    const start = this.page * PAGE_SIZE + 1;
+    const end = Math.min((this.page + 1) * PAGE_SIZE, this.totalElements);
+    return `Hiển thị ${start}–${end} trong ${this.totalElements} phòng`;
+  }
+
+  addressOf(room: RoomSearchResult): string {
+    return [room.hostelAddress, room.hostelWard, room.hostelProvince].filter(Boolean).join(', ');
+  }
+
+  titleFor(room: RoomSearchResult): string {
+    return this.feedByRoomId.get(room.id)?.title?.trim() || room.name;
+  }
+
+  descriptionFor(room: RoomSearchResult): string {
+    return (
+      room.description?.trim() ||
+      this.feedByRoomId.get(room.id)?.description?.trim() ||
+      'Chưa có mô tả cho phòng này.'
+    );
+  }
+
+  coverFor(room: RoomSearchResult): string {
+    return this.feedByRoomId.get(room.id)?.coverImageUrl ?? '';
+  }
+
+  hasCover(room: RoomSearchResult): boolean {
+    return !!this.coverFor(room) && !this.failedImageRoomIds.has(room.id);
+  }
+
+  onImageError(roomId: number): void {
+    this.failedImageRoomIds.add(roomId);
+    this.cdr.markForCheck();
+  }
+
+  isAvailable(room: RoomSearchResult): boolean {
+    return room.status === 'AVAILABLE';
+  }
+
+  statusText(status: RoomStatus): string {
+    switch (status) {
+      case 'AVAILABLE':
+        return 'Đang còn trống';
+      case 'RENTED':
+        return 'Đã có người thuê';
+      case 'UNAVAILABLE':
+        return 'Tạm ngừng cho thuê';
+      default:
+        return status;
+    }
+  }
+
+  depositLabel(room: RoomSearchResult): string {
+    return room.deposit > 0 ? `Cọc ${this.formatPrice(room.deposit)}` : 'Không cọc';
+  }
+
+  isFavorite(roomId: number): boolean {
+    return this.favoriteRoomIds.has(roomId);
+  }
+
+  isFavoritePending(roomId: number): boolean {
+    return this.pendingFavoriteRoomIds.has(roomId);
+  }
+
+  toggleFavorite(room: RoomSearchResult): void {
+    if (this.pendingFavoriteRoomIds.has(room.id)) return;
+
+    const removing = this.favoriteRoomIds.has(room.id);
+    this.pendingFavoriteRoomIds.add(room.id);
+    this.cdr.markForCheck();
+
+    const request = removing
+      ? this.http.removeFavoriteRoom(room.id)
+      : this.http.addFavoriteRoom(room.id);
+
+    request.subscribe({
+      next: () => {
+        this.pendingFavoriteRoomIds.delete(room.id);
+        if (removing) {
+          this.favoriteRoomIds.delete(room.id);
+        } else {
+          this.favoriteRoomIds.add(room.id);
         }
-        this.session = this.auth.getSession();
-
-        const tokenAfter = this.session?.accessToken;
-        const renewed = !!tokenBefore && !!tokenAfter && tokenBefore !== tokenAfter;
-
-        this.sessionCheckMessage = renewed
-          ? `Phiên hợp lệ — access token vừa được tự động gia hạn lúc ${formatTime(new Date())}.`
-          : `Phiên hợp lệ — kết nối API xác thực thành công lúc ${formatTime(new Date())}.`;
+        this.toast.show(removing
+          ? 'Đã bỏ phòng khỏi danh sách yêu thích.'
+          : 'Đã thêm phòng vào danh sách yêu thích.');
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
-        this.checkingSession = false;
-        this.sessionCheckError = true;
-        this.sessionCheckMessage = describeCheckError(err);
+        this.pendingFavoriteRoomIds.delete(room.id);
+        this.toast.show(describeLoadError(err, 'Không thể cập nhật phòng yêu thích. Vui lòng thử lại.'));
         this.cdr.markForCheck();
       }
     });
   }
 
-  private loadSession(): void {
-    this.session = this.auth.getSession();
+  onFiltersInput(): void {
+    this.liveSearch.schedule();
+  }
 
-    if (!this.session) {
-      void this.router.navigate(['/auth/login']);
+  onSubmit(): void {
+    this.liveSearch.cancel();
+    if (!this.validateFilters()) return;
+
+    this.filtersOpen = false;
+    this.page = 0;
+    this.loadRooms();
+  }
+
+  onPriceChange(value: string): void {
+    this.liveSearch.cancel();
+    this.priceRange = this.priceOptions.some((option) => option.value === value) ? value : '';
+
+    const [min, max] = this.priceRange.split('-');
+    this.minPrice = min ? Number(min) : null;
+    this.maxPrice = max ? Number(max) : null;
+
+    this.page = 0;
+    this.loadRooms();
+  }
+
+  onSortChange(value: string): void {
+    this.liveSearch.cancel();
+    if (!this.validateFilters()) return;
+
+    this.sort = this.sortOptions.some((option) => option.value === value)
+      ? (value as RoomSearchSort)
+      : 'newest';
+    this.page = 0;
+    this.loadRooms();
+  }
+
+  toggleFilters(): void {
+    this.filtersOpen = !this.filtersOpen;
+  }
+
+  resetFilters(): void {
+    this.liveSearch.cancel();
+    this.keyword = '';
+    this.province = '';
+    this.priceRange = '';
+    this.minPrice = null;
+    this.maxPrice = null;
+    this.minArea = null;
+    this.maxArea = null;
+    this.formError = '';
+    this.page = 0;
+    this.loadRooms();
+  }
+
+  retry(): void {
+    if (this.flushPendingSearch()) return;
+    this.loadRooms();
+    this.loadFeed();
+  }
+
+  previousPage(): void {
+    if (this.flushPendingSearch()) return;
+    if (!this.canGoPrevious || !this.validateFilters()) return;
+    this.page -= 1;
+    this.loadRooms();
+  }
+
+  nextPage(): void {
+    if (this.flushPendingSearch()) return;
+    if (!this.canGoNext || !this.validateFilters()) return;
+    this.page += 1;
+    this.loadRooms();
+  }
+
+  openDetail(room: RoomSearchResult): void {
+    this.detailRoom = room;
+    this.detailImageFailed = false;
+    this.cdr.markForCheck();
+  }
+
+  closeDetail(): void {
+    this.detailRoom = null;
+    this.cdr.markForCheck();
+  }
+
+  openRequestDialog(room: RoomSearchResult): void {
+    if (!this.isRenter || !this.isAvailable(room)) return;
+
+    this.detailRoom = null;
+    this.requestRoom = room;
+    this.requestType = 'RENT';
+    this.requestNote = '';
+    this.requestError = '';
+    this.requestSubmitting = false;
+    this.cdr.markForCheck();
+  }
+
+  closeRequestDialog(): void {
+    if (this.requestSubmitting) return;
+
+    this.requestRoom = null;
+    this.requestError = '';
+    this.cdr.markForCheck();
+  }
+
+  submitRentalRequest(): void {
+    if (!this.requestRoom || this.requestSubmitting) return;
+
+    const room = this.requestRoom;
+    const requestType = this.requestType;
+    this.requestSubmitting = true;
+    this.requestError = '';
+    this.cdr.markForCheck();
+
+    this.http.createRentalRequest({
+      roomId: room.id,
+      requestType,
+      note: this.requestNote.trim() || null
+    }).subscribe({
+      next: () => {
+        this.requestSubmitting = false;
+        this.requestRoom = null;
+        this.detailRoom = null;
+        this.requestNote = '';
+        this.toast.show(requestType === 'VIEWING'
+          ? 'Đã gửi yêu cầu xem phòng.'
+          : 'Đã gửi yêu cầu thuê phòng.');
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.requestSubmitting = false;
+        this.requestError = describeLoadError(err, 'Không thể gửi yêu cầu. Vui lòng thử lại.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.requestRoom) {
+      this.closeRequestDialog();
       return;
     }
-
-    this.applyUser(this.session.user);
-    this.accessLabel = formatMinutes(this.session.expiresIn);
-    this.refreshLabel = formatDays(this.session.refreshExpiresIn);
+    if (this.detailRoom) {
+      this.closeDetail();
+    }
   }
 
-  private applyUser(user: UserProfile): void {
-    this.user = user;
-    this.greetingName = greetingNameOf(user.fullName, user.role);
-    this.roleLabel = roleLabelOf(user.role);
-  }
-}
-
-function greetingNameOf(fullName: string, role: UserProfile['role']): string {
-  const trimmed = fullName.trim();
-  if (role === 'ADMIN') return trimmed;
-
-  const parts = trimmed.split(/\s+/).filter(Boolean);
-  return parts.length > 1 ? parts.slice(1).join(' ') : (parts[0] ?? trimmed);
-}
-
-function formatMinutes(seconds: number): string {
-  if (!seconds || seconds <= 0) return '';
-  return `${Math.max(1, Math.round(seconds / 60))} phút`;
-}
-
-function formatDays(seconds: number): string {
-  if (!seconds || seconds <= 0) return '';
-  const days = Math.round(seconds / 86400);
-  if (days >= 1) return `${days} ngày`;
-  return `${Math.max(1, Math.round(seconds / 3600))} giờ`;
-}
-
-function formatTime(date: Date): string {
-  const pad = (value: number): string => value.toString().padStart(2, '0');
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-}
-
-function describeCheckError(err: HttpErrorResponse): string {
-  if ((err.name as string) === 'TimeoutError') {
-    return 'Máy chủ không phản hồi. Vui lòng kiểm tra backend rồi thử lại.';
+  private flushPendingSearch(): boolean {
+    if (!this.liveSearch.isPending()) return false;
+    this.liveSearch.flush();
+    return true;
   }
 
-  const body = err.error as ApiError | undefined;
+  private validateFilters(): boolean {
+    if (this.minArea != null && this.maxArea != null && this.minArea > this.maxArea) {
+      this.requestSeq += 1;
+      this.loading = false;
+      this.formError = 'Diện tích tối thiểu không được lớn hơn diện tích tối đa.';
+      this.cdr.markForCheck();
+      return false;
+    }
+    return true;
+  }
 
-  switch (body?.errorCode) {
-    case 'AUTH_TOKEN_EXPIRED':
-    case 'AUTH_REFRESH_TOKEN_EXPIRED':
-      return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
-    case 'AUTH_TOKEN_INVALID':
-    case 'AUTH_UNAUTHORIZED':
-      return 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.';
-    case 'AUTH_REFRESH_TOKEN_NOT_FOUND':
-    case 'AUTH_REFRESH_TOKEN_REVOKED':
-      return 'Phiên đăng nhập đã bị thu hồi hoặc không còn tồn tại. Vui lòng đăng nhập lại.';
-    default:
-      return body?.message ?? 'Có lỗi xảy ra khi kiểm tra phiên đăng nhập.';
+  private loadSession(): boolean {
+    const session = this.auth.getSession();
+
+    if (!session) {
+      void this.router.navigate(['/auth/login']);
+      return false;
+    }
+
+    this.user = session.user;
+    return true;
+  }
+
+  private loadFavoriteRoomIds(): void {
+    this.http.favoriteRoomIds().subscribe({
+      next: (res: ApiSuccess<number[]>) => {
+        this.favoriteRoomIds = new Set(res.data ?? []);
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.toast.show(describeLoadError(err, 'Không thể tải trạng thái phòng yêu thích.'));
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Ảnh bìa nằm trong feed tin đăng; ghép theo roomId để card tìm kiếm có ảnh thật. */
+  private loadFeed(): void {
+    this.http.postFeed({ page: 0, size: FEED_IMAGE_PAGE_SIZE }).subscribe({
+      next: (res: ApiSuccess<PageData<PostFeedItem>>) => {
+        const items = res.data?.content ?? [];
+        this.feedByRoomId = new Map(items.map((item) => [item.roomId, item]));
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        // Danh sách phòng vẫn dùng được khi feed ảnh bìa tạm thời lỗi.
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private loadRooms(): void {
+    if (!this.validateFilters()) return;
+
+    this.formError = '';
+    const requestSeq = ++this.requestSeq;
+    this.loading = true;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+
+    const query: RoomSearchQuery = {
+      keyword: this.keyword,
+      province: this.province,
+      minPrice: this.minPrice,
+      maxPrice: this.maxPrice,
+      minArea: this.minArea,
+      maxArea: this.maxArea,
+      sort: this.sort,
+      page: this.page,
+      size: PAGE_SIZE
+    };
+
+    this.http.searchRooms(query).subscribe({
+      next: (res: ApiSuccess<PageData<RoomSearchResult>>) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.loading = false;
+        this.rooms = res.data?.content ?? [];
+        this.totalElements = res.data?.totalElements ?? 0;
+        this.totalPages = res.data?.totalPages ?? 0;
+        this.page = res.data?.page ?? this.page;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.loading = false;
+        this.rooms = [];
+        this.totalElements = 0;
+        this.totalPages = 0;
+        this.errorMessage = describeLoadError(err, 'Không thể tải danh sách phòng. Vui lòng thử lại.');
+        this.cdr.markForCheck();
+      }
+    });
   }
 }

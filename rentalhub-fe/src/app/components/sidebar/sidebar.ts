@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { UserRole } from '../../models/user.model';
+import { roleLandingRoute } from '../../utils/navigation/role-landing';
 
 interface MenuCircle {
   cx: number;
@@ -23,22 +24,15 @@ const MENU_ITEMS: MenuItem[] = [
   {
     label: 'Trang chủ',
     route: '/',
-    roles: ['ADMIN', 'OWNER', 'RENTER'],
+    roles: ['RENTER'],
     paths: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M10 21v-6h4v6'],
     circles: []
   },
   {
-    label: 'Tìm phòng',
-    route: '/rooms/search',
+    label: 'Yêu cầu thuê',
+    route: '/rental-requests',
     roles: ['RENTER'],
-    paths: ['M20 20l-3.5-3.5'],
-    circles: [{ cx: 11, cy: 11, r: 7 }]
-  },
-  {
-    label: 'Phòng yêu thích',
-    route: '/rooms/favorites',
-    roles: ['RENTER'],
-    paths: ['M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z'],
+    paths: ['M9 3h6l1 2h3v16H5V5h3l1-2Z', 'M9 12h6', 'M9 16h6'],
     circles: []
   },
   {
@@ -54,6 +48,13 @@ const MENU_ITEMS: MenuItem[] = [
     route: '/owner/listings',
     roles: ['OWNER'],
     paths: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'],
+    circles: []
+  },
+  {
+    label: 'Yêu cầu nhận được',
+    route: '/rental-requests',
+    roles: ['OWNER'],
+    paths: ['M22 12h-6l-2 3h-4l-2-3H2', 'M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z'],
     circles: []
   },
   {
@@ -84,5 +85,9 @@ export class SidebarComponent {
 
   get items(): MenuItem[] {
     return menuItemsFor(this.userRole);
+  }
+
+  get homeRoute(): string {
+    return roleLandingRoute(this.userRole);
   }
 }
