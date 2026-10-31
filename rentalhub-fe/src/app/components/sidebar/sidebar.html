@@ -1,4 +1,4 @@
-<a class="brand" routerLink="/" aria-label="RentalHub — trang chủ">
+<a class="brand" [routerLink]="homeRoute" aria-label="RentalHub">
   <span class="logo-mark">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M3 10.5 12 3l9 7.5" />
@@ -16,6 +16,8 @@
     [routerLink]="item.route"
     routerLinkActive="active"
     [routerLinkActiveOptions]="{ exact: item.exact ?? item.route === '/' }"
+    [attr.aria-label]="item.label"
+    [attr.title]="item.label"
   >
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       @for (path of item.paths; track $index) {
@@ -25,7 +27,7 @@
       <circle [attr.cx]="circle.cx" [attr.cy]="circle.cy" [attr.r]="circle.r" [attr.fill]="circle.filled ? 'currentColor' : null" />
       }
     </svg>
-    <span>{{ item.label }}</span>
+    <span class="nav-label">{{ item.label }}</span>
   </a>
   }
 </nav>

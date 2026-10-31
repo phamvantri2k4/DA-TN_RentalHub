@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
+import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.posts.UpdatePostStatusRequest;
@@ -22,6 +23,8 @@ public interface PostService {
     PostResponse getActivePostByRoom(Long ownerId, Long roomId);
 
     PageResponse<PostResponse> getMyPosts(Long ownerId, String keyword, Pageable pageable);
+
+    PageResponse<PostFeedResponse> getPublishedFeed(Pageable pageable);
 
     void deletePost(Long ownerId, Long postId);
 

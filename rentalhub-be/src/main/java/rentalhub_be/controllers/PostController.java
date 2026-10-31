@@ -23,6 +23,7 @@ import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
+import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.posts.UpdatePostStatusRequest;
@@ -80,6 +81,15 @@ public class PostController {
         PostResponse result = postService.getActivePostByRoom(principal.userId(), roomId);
         return ResponseEntity.ok(
                 SuccessResponse.ok("Lấy tin đăng đang hoạt động của phòng thành công", result));
+    }
+
+    @GetMapping("/feed")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<SuccessResponse<PageResponse<PostFeedResponse>>> getPublishedFeed(
+            @PageableDefault(size = 6) Pageable pageable) {
+        PageResponse<PostFeedResponse> result = postService.getPublishedFeed(pageable);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Lấy bảng tin bài đăng thành công", result));
     }
 
     @GetMapping("/{postId}")

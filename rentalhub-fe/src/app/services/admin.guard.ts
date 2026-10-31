@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
+import { roleLandingRoute } from '../utils/navigation/role-landing';
 import { AuthService } from './auth.service';
 
 export const adminGuard: CanActivateFn = () => {
@@ -16,5 +17,5 @@ export const adminGuard: CanActivateFn = () => {
     return true;
   }
 
-  return router.createUrlTree(['/']);
+  return router.createUrlTree([roleLandingRoute(session.user.role)]);
 };

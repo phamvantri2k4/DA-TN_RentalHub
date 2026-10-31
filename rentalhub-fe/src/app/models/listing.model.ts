@@ -54,6 +54,25 @@ export interface ListingDetail {
   updatedAt: string | null;
 }
 
+export interface PostFeedItem {
+  id: number;
+  roomId: number;
+  hostelId: number;
+  hostelName: string;
+  hostelAddress: string;
+  hostelWard: string | null;
+  hostelProvince: string;
+  roomName: string;
+  price: number;
+  deposit: number;
+  area: number | null;
+  title: string;
+  description: string;
+  coverImageUrl: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
 export type ListingVisibilityStatus = Extract<ListingStatus, 'PUBLISHED' | 'HIDDEN'>;
 
 export interface UpdateListingStatusRequest {

@@ -33,6 +33,19 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @EntityGraph(attributePaths = {"room", "room.hostel"})
     @Query("""
             SELECT p FROM Post p
+            WHERE p.status = :postStatus
+              AND p.room.status = :roomStatus
+              AND p.room.hostel.status = :hostelStatus
+            """)
+    Page<Post> findPublishedFeed(
+            @Param("postStatus") String postStatus,
+            @Param("roomStatus") String roomStatus,
+            @Param("hostelStatus") String hostelStatus,
+            Pageable pageable);
+
+    @EntityGraph(attributePaths = {"room", "room.hostel"})
+    @Query("""
+            SELECT p FROM Post p
             WHERE p.room.hostel.owner.id = :ownerId
               AND (LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!'
                    OR LOWER(p.room.name) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!'

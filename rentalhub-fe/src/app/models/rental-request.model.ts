@@ -14,6 +14,7 @@ export interface RentalRequest {
   roomName: string;
   hostelName: string;
   renterId: number;
+  renterName: string;
   requestType: RentalRequestType;
   status: RentalRequestStatus;
   note: string | null;

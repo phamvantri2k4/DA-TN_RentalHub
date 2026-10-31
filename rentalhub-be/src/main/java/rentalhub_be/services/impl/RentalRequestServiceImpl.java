@@ -1,11 +1,17 @@
 package rentalhub_be.services.impl;
 
+import java.util.Locale;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.rentalrequests.CreateRentalRequest;
 import rentalhub_be.dto.rentalrequests.RentalRequestResponse;
 import rentalhub_be.entities.RentalRequest;
@@ -19,6 +25,10 @@ import rentalhub_be.services.RoomService;
 
 @Service
 public class RentalRequestServiceImpl implements RentalRequestService {
+
+    private static final int DEFAULT_PAGE_SIZE = 9;
+    private static final Sort SENT_AT_SORT = Sort.by(Sort.Direction.DESC, "sentAt")
+            .and(Sort.by(Sort.Direction.DESC, "id"));
 
     private final RentalRequestRepository rentalRequestRepository;
     private final UserRepository userRepository;
@@ -58,5 +68,41 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         rentalRequest.setNote(request.note());
 
         return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RentalRequestResponse> getRentalRequests(
+            Long userId, String role, String status, Pageable pageable) {
+        Pageable pageRequest = PageRequestUtils.sanitize(pageable, DEFAULT_PAGE_SIZE, SENT_AT_SORT);
+        String normalizedStatus = normalizeStatus(status);
+
+        Page<RentalRequest> requests;
+        if ("OWNER".equals(role)) {
+            requests = normalizedStatus == null
+                    ? rentalRequestRepository.findByRoom_Hostel_Owner_Id(userId, pageRequest)
+                    : rentalRequestRepository.findByRoom_Hostel_Owner_IdAndStatus(
+                            userId, normalizedStatus, pageRequest);
+        } else {
+            requests = normalizedStatus == null
+                    ? rentalRequestRepository.findByRenter_Id(userId, pageRequest)
+                    : rentalRequestRepository.findByRenter_IdAndStatus(
+                            userId, normalizedStatus, pageRequest);
+        }
+
+        return PageResponse.of(requests.map(rentalRequestMapper::toResponse));
+    }
+
+    private String normalizeStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+
+        String normalized = status.trim().toUpperCase(Locale.ROOT);
+        if (!RentalRequestStatus.ALL.contains(normalized)) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Trạng thái yêu cầu không hợp lệ.", HttpStatus.BAD_REQUEST);
+        }
+        return normalized;
     }
 }

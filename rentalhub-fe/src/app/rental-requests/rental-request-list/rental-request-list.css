@@ -1,0 +1,189 @@
+:host {
+  display: block;
+}
+
+.status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-tab {
+  padding: 8px 14px;
+  border: 1px solid #e3ebe7;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #5c6d67;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.status-tab:hover:not(.is-active) {
+  border-color: #cfe3da;
+  color: var(--rh-primary);
+}
+
+.status-tab.is-active {
+  border-color: transparent;
+  background: var(--rh-primary);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -10px rgba(15, 118, 110, 0.55);
+}
+
+.request-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: opacity 0.2s ease;
+}
+
+.request-list.is-loading {
+  opacity: 0.55;
+}
+
+.request-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid #e5ece9;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px -20px rgba(13, 63, 49, 0.35);
+}
+
+.request-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.request-card-titles {
+  min-width: 0;
+}
+
+.request-card-titles h2 {
+  overflow: hidden;
+  color: #1c2e28;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.request-card-titles p {
+  margin-top: 3px;
+  overflow: hidden;
+  color: #6b7a74;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.request-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  color: #5f6b7a;
+  font-size: 12px;
+}
+
+.request-type {
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #eef7f4;
+  color: #0f766e;
+  font-weight: 650;
+}
+
+.request-time,
+.request-renter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.request-time svg,
+.request-renter svg {
+  width: 14px;
+  height: 14px;
+}
+
+.request-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7faf9;
+  color: #4b5a53;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.request-note-empty {
+  color: #8a9792;
+  font-style: italic;
+}
+
+.rental-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.rental-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.rental-status-pending {
+  background: #fff7e6;
+  color: #b45309;
+}
+
+.rental-status-accepted {
+  background: #e8f7ef;
+  color: #15803d;
+}
+
+.rental-status-rejected {
+  background: #fef1f1;
+  color: #b91c1c;
+}
+
+.rental-status-cancelled {
+  background: #f1f4f3;
+  color: #6b7a74;
+}
+
+.rental-status-withdrawn {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+@media (max-width: 560px) {
+  .request-card {
+    padding: 14px 14px 16px;
+  }
+
+  .request-card-head {
+    flex-direction: column;
+  }
+
+  .request-card-titles h2,
+  .request-card-titles p {
+    white-space: normal;
+  }
+}
