@@ -26,6 +26,7 @@ import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
+import rentalhub_be.dto.rooms.RoomTenantResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.services.RoomService;
@@ -107,6 +108,16 @@ public class RoomController {
             default -> "Cập nhật trạng thái phòng thành công";
         };
         return ResponseEntity.ok(SuccessResponse.ok(message, result));
+    }
+
+    @GetMapping("/{roomId}/tenant")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RoomTenantResponse>> getRoomTenant(
+            Authentication authentication,
+            @PathVariable Long roomId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RoomTenantResponse result = roomService.getRoomTenant(principal.userId(), roomId);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy thông tin người thuê thành công", result));
     }
 
     @PostMapping("/search")

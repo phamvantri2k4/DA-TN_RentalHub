@@ -4,9 +4,14 @@ import { RouterLink } from '@angular/router';
 
 import { ApiSuccess, UserProfile } from '../../models/auth.model';
 import { PageData } from '../../models/paging.model';
-import { RentalRequest, RentalRequestStatus } from '../../models/rental-request.model';
+import {
+  RentalRequest,
+  RentalRequestDecision,
+  RentalRequestStatus
+} from '../../models/rental-request.model';
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { formatDateTimeText } from '../../utils/display/date-format';
 import {
   RENTAL_REQUEST_STATUS_FILTER_OPTIONS,
@@ -34,6 +39,11 @@ export class RentalRequestListComponent implements OnInit {
   errorMessage = '';
   statusFilter: RentalRequestStatus | '' = '';
   role: UserProfile['role'] = 'RENTER';
+  updatingRequestId: number | null = null;
+  updatingDecision: RentalRequestDecision | null = null;
+  confirmingRequestId: number | null = null;
+  actionErrorRequestId: number | null = null;
+  actionErrorMessage = '';
 
   readonly statusOptions = RENTAL_REQUEST_STATUS_FILTER_OPTIONS;
   readonly statusLabel = rentalRequestStatusLabel;
@@ -46,6 +56,7 @@ export class RentalRequestListComponent implements OnInit {
   constructor(
     private http: HttpService,
     private auth: AuthService,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -121,6 +132,104 @@ export class RentalRequestListComponent implements OnInit {
         this.errorMessage = describeLoadError(
           err,
           'Không thể tải danh sách yêu cầu thuê. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  decide(request: RentalRequest, decision: RentalRequestDecision): void {
+    if (
+      !this.isOwnerView ||
+      request.status !== 'PENDING' ||
+      this.updatingRequestId !== null ||
+      this.confirmingRequestId !== null
+    ) {
+      return;
+    }
+
+    this.updatingRequestId = request.id;
+    this.updatingDecision = decision;
+    this.actionErrorRequestId = null;
+    this.actionErrorMessage = '';
+    this.cdr.markForCheck();
+
+    this.http.updateRentalRequestStatus(request.id, decision).subscribe({
+      next: (res) => {
+        this.updatingRequestId = null;
+        this.updatingDecision = null;
+
+        const updated = res.data;
+        if (!updated) {
+          this.actionErrorRequestId = request.id;
+          this.actionErrorMessage =
+            'Máy chủ không trả về yêu cầu đã cập nhật. Vui lòng tải lại danh sách.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.requests = this.requests.map((item) => (item.id === updated.id ? updated : item));
+        this.toast.show(
+          res.message ||
+            (decision === 'ACCEPTED'
+              ? 'Đã chấp nhận yêu cầu thuê.'
+              : 'Đã từ chối yêu cầu thuê.')
+        );
+        this.loadRequests();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.updatingRequestId = null;
+        this.updatingDecision = null;
+        this.actionErrorRequestId = request.id;
+        this.actionErrorMessage = describeLoadError(
+          err,
+          'Không thể xử lý yêu cầu thuê. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  confirmRental(request: RentalRequest): void {
+    if (
+      !this.isOwnerView ||
+      request.status !== 'ACCEPTED' ||
+      request.requestType !== 'VIEWING' ||
+      request.roomStatus !== 'AVAILABLE' ||
+      this.confirmingRequestId !== null ||
+      this.updatingRequestId !== null
+    ) {
+      return;
+    }
+
+    this.confirmingRequestId = request.id;
+    this.actionErrorRequestId = null;
+    this.actionErrorMessage = '';
+    this.cdr.markForCheck();
+
+    this.http.confirmRentalRequest(request.id).subscribe({
+      next: (res) => {
+        this.confirmingRequestId = null;
+
+        const updated = res.data;
+        if (!updated) {
+          this.actionErrorRequestId = request.id;
+          this.actionErrorMessage =
+            'Máy chủ không trả về yêu cầu đã cập nhật. Vui lòng tải lại danh sách.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.requests = this.requests.map((item) => (item.id === updated.id ? updated : item));
+        this.toast.show(res.message || 'Đã xác nhận thuê phòng và ẩn tin đăng.');
+        this.loadRequests();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.confirmingRequestId = null;
+        this.actionErrorRequestId = request.id;
+        this.actionErrorMessage = describeLoadError(
+          err,
+          'Không thể xác nhận thuê phòng. Vui lòng thử lại.'
         );
         this.cdr.markForCheck();
       }

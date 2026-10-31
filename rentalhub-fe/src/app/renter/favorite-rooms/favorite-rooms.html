@@ -130,7 +130,12 @@
 
             <div class="room-body">
               <div class="room-heading">
-                <h2 class="room-title" [title]="titleFor(room)">{{ titleFor(room) }}</h2>
+                <div class="room-heading-copy">
+                  @if (titleFor(room) !== room.name) {
+                  <p class="room-name" [title]="room.name">{{ room.name }}</p>
+                  }
+                  <h2 class="room-title" [title]="titleFor(room)">{{ titleFor(room) }}</h2>
+                </div>
                 <p class="room-price">{{ formatPrice(room.price) }}<small>/tháng</small></p>
               </div>
 
@@ -252,6 +257,10 @@
         </p>
 
         <div class="detail-facts">
+          <div class="detail-fact">
+            <span>Phòng</span>
+            <strong>{{ detailRoom.name }}</strong>
+          </div>
           <div class="detail-fact">
             <span>Diện tích</span>
             <strong>{{ formatArea(detailRoom.area) }}</strong>

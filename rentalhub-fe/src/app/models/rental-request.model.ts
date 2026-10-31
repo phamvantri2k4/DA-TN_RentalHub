@@ -1,6 +1,10 @@
+import { RoomStatus } from './room.model';
+
 export type RentalRequestType = 'RENT' | 'VIEWING';
 
 export type RentalRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'WITHDRAWN';
+
+export type RentalRequestDecision = Extract<RentalRequestStatus, 'ACCEPTED' | 'REJECTED'>;
 
 export interface CreateRentalRequest {
   roomId: number;
@@ -17,6 +21,7 @@ export interface RentalRequest {
   renterName: string;
   requestType: RentalRequestType;
   status: RentalRequestStatus;
+  roomStatus: RoomStatus;
   note: string | null;
   sentAt: string;
   updatedAt: string | null;

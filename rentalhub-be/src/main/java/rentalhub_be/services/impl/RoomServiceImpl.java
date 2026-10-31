@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
+import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
@@ -29,14 +30,18 @@ import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
+import rentalhub_be.dto.rooms.RoomTenantResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
+import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.RoomImage;
 import rentalhub_be.mapper.RoomMapper;
 import rentalhub_be.repository.HostelRepository;
+import rentalhub_be.repository.PostRepository;
+import rentalhub_be.repository.RentalRequestRepository;
 import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.repository.RoomRepository;
 import rentalhub_be.services.RoomImageStorageService;
@@ -54,15 +59,20 @@ public class RoomServiceImpl implements RoomService {
     private final RoomMapper roomMapper;
     private final RoomImageRepository roomImageRepository;
     private final RoomImageStorageService roomImageStorageService;
+    private final PostRepository postRepository;
+    private final RentalRequestRepository rentalRequestRepository;
 
     public RoomServiceImpl(RoomRepository roomRepository, HostelRepository hostelRepository,
             RoomMapper roomMapper, RoomImageRepository roomImageRepository,
-            RoomImageStorageService roomImageStorageService) {
+            RoomImageStorageService roomImageStorageService, PostRepository postRepository,
+            RentalRequestRepository rentalRequestRepository) {
         this.roomRepository = roomRepository;
         this.hostelRepository = hostelRepository;
         this.roomMapper = roomMapper;
         this.roomImageRepository = roomImageRepository;
         this.roomImageStorageService = roomImageStorageService;
+        this.postRepository = postRepository;
+        this.rentalRequestRepository = rentalRequestRepository;
     }
 
     @Override
@@ -180,7 +190,41 @@ public class RoomServiceImpl implements RoomService {
 
         room.setStatus(status);
         room.setUpdatedAt(LocalDateTime.now());
-        return roomMapper.toResponse(roomRepository.saveAndFlush(room));
+        Room savedRoom = roomRepository.saveAndFlush(room);
+        syncPostWithRoomStatus(roomId, status);
+        return roomMapper.toResponse(savedRoom);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RoomTenantResponse getRoomTenant(Long ownerId, Long roomId) {
+        Room room = getOwnedRoom(ownerId, roomId,
+                "Bạn không có quyền xem người thuê của phòng này.");
+
+        if (!RoomStatus.RENTED.equals(room.getStatus())) {
+            return null;
+        }
+
+        return rentalRequestRepository
+                .findFirstByRoom_IdAndStatusOrderByUpdatedAtDescIdDesc(
+                        roomId, RentalRequestStatus.ACCEPTED)
+                .map(this::toRoomTenantResponse)
+                .orElse(null);
+    }
+
+    private RoomTenantResponse toRoomTenantResponse(RentalRequest rentalRequest) {
+        return new RoomTenantResponse(
+                rentalRequest.getId(),
+                rentalRequest.getRenter().getId(),
+                rentalRequest.getRenter().getFullName(),
+                rentalRequest.getRenter().getPhone(),
+                rentalRequest.getRenter().getEmail(),
+                rentalRequest.getRenter().getAvatarUrl(),
+                rentalRequest.getStatus(),
+                rentalRequest.getUpdatedAt() != null
+                        ? rentalRequest.getUpdatedAt()
+                        : rentalRequest.getSentAt(),
+                null);
     }
 
     @Override
@@ -317,5 +361,30 @@ public class RoomServiceImpl implements RoomService {
         return roomRepository.findOne(publicRoom)
                 .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND,
                         "Không tìm thấy phòng.", HttpStatus.NOT_FOUND));
+    }
+
+    /** Giữ trạng thái tin đăng khớp với trạng thái phòng khi thuê hoặc trả phòng. */
+    private void syncPostWithRoomStatus(Long roomId, String roomStatus) {
+        String sourceStatus;
+        String targetStatus;
+        if (RoomStatus.RENTED.equals(roomStatus)) {
+            sourceStatus = PostStatus.PUBLISHED;
+            targetStatus = PostStatus.RENTED;
+        } else if (RoomStatus.AVAILABLE.equals(roomStatus)) {
+            sourceStatus = PostStatus.RENTED;
+            targetStatus = PostStatus.PUBLISHED;
+        } else {
+            return;
+        }
+
+        Post post = postRepository.findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                roomId, List.of(sourceStatus)).orElse(null);
+        if (post == null) {
+            return;
+        }
+
+        post.setStatus(targetStatus);
+        post.setUpdatedAt(LocalDateTime.now());
+        postRepository.saveAndFlush(post);
     }
 }

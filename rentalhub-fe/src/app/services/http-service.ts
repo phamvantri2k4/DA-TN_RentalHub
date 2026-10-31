@@ -19,8 +19,8 @@ import {
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
 import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
-import { CreateRentalRequest, RentalRequest, RentalRequestStatus } from '../models/rental-request.model';
-import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
+import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
+import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
@@ -316,6 +316,12 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  roomTenant(roomId: number): Observable<ApiSuccess<RoomTenant | null>> {
+    return this.http
+      .get<ApiSuccess<RoomTenant | null>>(`${this.API_BASE}/rooms/${roomId}/tenant`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   deleteRoom(roomId: number): Observable<ApiSuccess<void>> {
     return this.http
       .delete<ApiSuccess<void>>(`${this.API_BASE}/rooms/${roomId}`)
@@ -564,6 +570,29 @@ export class HttpService {
 
     return this.http
       .get<ApiSuccess<PageData<RentalRequest>>>(`${this.API_BASE}/rental-requests`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  updateRentalRequestStatus(
+    requestId: number,
+    status: RentalRequestDecision
+  ): Observable<ApiSuccess<RentalRequest>> {
+    return this.http
+      .patch<ApiSuccess<RentalRequest>>(
+        `${this.API_BASE}/rental-requests/${requestId}/status`,
+        { status },
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  confirmRentalRequest(requestId: number): Observable<ApiSuccess<RentalRequest>> {
+    return this.http
+      .patch<ApiSuccess<RentalRequest>>(
+        `${this.API_BASE}/rental-requests/${requestId}/confirm-rental`,
+        {},
+        this.jsonOptions
+      )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

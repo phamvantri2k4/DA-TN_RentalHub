@@ -11,6 +11,7 @@ public record RentalRequestResponse(
         String renterName,
         String requestType,
         String status,
+        String roomStatus,
         String note,
         LocalDateTime sentAt,
         LocalDateTime updatedAt) {

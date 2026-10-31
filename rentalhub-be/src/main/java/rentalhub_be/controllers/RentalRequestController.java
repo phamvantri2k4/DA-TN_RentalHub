@@ -8,17 +8,21 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.constant.RentalRequestType;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.rentalrequests.CreateRentalRequest;
 import rentalhub_be.dto.rentalrequests.RentalRequestResponse;
+import rentalhub_be.dto.rentalrequests.UpdateRentalRequestStatusRequest;
 import rentalhub_be.services.RentalRequestService;
 
 @RestController
@@ -57,5 +61,36 @@ public class RentalRequestController {
                 principal.userId(), principal.role(), status, pageable);
         return ResponseEntity.ok(
                 SuccessResponse.ok("Lấy danh sách yêu cầu thuê thành công", result));
+    }
+
+    @PatchMapping("/{requestId}/status")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RentalRequestResponse>> updateRentalRequestStatus(
+            Authentication authentication,
+            @PathVariable Long requestId,
+            @Valid @RequestBody UpdateRentalRequestStatusRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RentalRequestResponse result = rentalRequestService.updateRentalRequestStatus(
+                principal.userId(), requestId, request);
+        String message = switch (result.status()) {
+            case RentalRequestStatus.ACCEPTED -> RentalRequestType.VIEWING.equals(result.requestType())
+                    ? "Đã chấp nhận yêu cầu xem phòng"
+                    : "Đã xác nhận thuê phòng và tạm ẩn tin đăng";
+            case RentalRequestStatus.REJECTED -> "Đã từ chối yêu cầu thuê phòng";
+            default -> "Cập nhật trạng thái yêu cầu thuê thành công";
+        };
+        return ResponseEntity.ok(SuccessResponse.ok(message, result));
+    }
+
+    @PatchMapping("/{requestId}/confirm-rental")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RentalRequestResponse>> confirmRental(
+            Authentication authentication,
+            @PathVariable Long requestId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RentalRequestResponse result = rentalRequestService.confirmRental(
+                principal.userId(), requestId);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Đã xác nhận thuê phòng và ẩn tin đăng", result));
     }
 }

@@ -1,6 +1,8 @@
 package rentalhub_be.repository;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -11,6 +13,12 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
 
     boolean existsByRenter_IdAndRoom_IdAndRequestTypeAndStatusIn(
             Long renterId, Long roomId, String requestType, Collection<String> statuses);
+
+    List<RentalRequest> findByRoom_IdAndStatusAndIdNot(Long roomId, String status, Long id);
+
+    @EntityGraph(attributePaths = { "renter" })
+    Optional<RentalRequest> findFirstByRoom_IdAndStatusOrderByUpdatedAtDescIdDesc(
+            Long roomId, String status);
 
     @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
     Page<RentalRequest> findByRenter_Id(Long renterId, Pageable pageable);

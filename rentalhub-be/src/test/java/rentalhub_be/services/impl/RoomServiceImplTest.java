@@ -38,6 +38,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
+import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
@@ -49,14 +50,19 @@ import rentalhub_be.common.specification.SortCriteria;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
+import rentalhub_be.dto.rooms.RoomTenantResponse;
 import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
+import rentalhub_be.entities.Post;
+import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.RoomImage;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RoomMapper;
 import rentalhub_be.repository.HostelRepository;
+import rentalhub_be.repository.PostRepository;
+import rentalhub_be.repository.RentalRequestRepository;
 import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.repository.RoomRepository;
 import rentalhub_be.services.RoomImageStorageService;
@@ -72,6 +78,8 @@ class RoomServiceImplTest {
     private RoomMapper roomMapper;
     private RoomImageRepository roomImageRepository;
     private RoomImageStorageService roomImageStorageService;
+    private PostRepository postRepository;
+    private RentalRequestRepository rentalRequestRepository;
     private RoomServiceImpl roomService;
 
     @BeforeEach
@@ -81,8 +89,11 @@ class RoomServiceImplTest {
         roomMapper = mock(RoomMapper.class);
         roomImageRepository = mock(RoomImageRepository.class);
         roomImageStorageService = mock(RoomImageStorageService.class);
+        postRepository = mock(PostRepository.class);
+        rentalRequestRepository = mock(RentalRequestRepository.class);
         roomService = new RoomServiceImpl(roomRepository, hostelRepository, roomMapper,
-                roomImageRepository, roomImageStorageService);
+                roomImageRepository, roomImageStorageService, postRepository,
+                rentalRequestRepository);
     }
 
     @Test
@@ -590,6 +601,7 @@ class RoomServiceImplTest {
         assertNotNull(room.getUpdatedAt());
         verify(roomRepository).countActiveContractsByRoomId(ROOM_ID);
         verify(roomRepository).saveAndFlush(room);
+        verifyNoInteractions(postRepository);
     }
 
     @Test
@@ -609,6 +621,72 @@ class RoomServiceImplTest {
         assertEquals(RoomStatus.RENTED, room.getStatus());
         assertNotNull(room.getUpdatedAt());
         verify(roomRepository).saveAndFlush(room);
+    }
+
+    @Test
+    void updateRoomStatus_toRented_marksPublishedPostAsRented() {
+        Room room = room(hostel(owner()));
+        Post post = new Post();
+        post.setId(15L);
+        post.setRoom(room);
+        post.setStatus(PostStatus.PUBLISHED);
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest(RoomStatus.RENTED);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.countActiveContractsByRoomId(ROOM_ID)).thenReturn(0L);
+        when(roomRepository.saveAndFlush(room)).thenReturn(room);
+        when(postRepository.findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, List.of(PostStatus.PUBLISHED))).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(roomMapper.toResponse(room)).thenReturn(roomResponse());
+
+        roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request);
+
+        assertEquals(PostStatus.RENTED, post.getStatus());
+        assertNotNull(post.getUpdatedAt());
+        verify(postRepository).saveAndFlush(post);
+    }
+
+    @Test
+    void updateRoomStatus_toAvailable_republishesRentedPost() {
+        Room room = room(hostel(owner()));
+        room.setStatus(RoomStatus.RENTED);
+        Post post = new Post();
+        post.setId(15L);
+        post.setRoom(room);
+        post.setStatus(PostStatus.RENTED);
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest(RoomStatus.AVAILABLE);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.countActiveContractsByRoomId(ROOM_ID)).thenReturn(0L);
+        when(roomRepository.saveAndFlush(room)).thenReturn(room);
+        when(postRepository.findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, List.of(PostStatus.RENTED))).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(roomMapper.toResponse(room)).thenReturn(roomResponse());
+
+        roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request);
+
+        assertEquals(PostStatus.PUBLISHED, post.getStatus());
+        assertNotNull(post.getUpdatedAt());
+        verify(postRepository).saveAndFlush(post);
+    }
+
+    @Test
+    void updateRoomStatus_toRented_leavesRoomWithoutPublishedPostUntouched() {
+        Room room = room(hostel(owner()));
+        UpdateRoomStatusRequest request = new UpdateRoomStatusRequest(RoomStatus.RENTED);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.countActiveContractsByRoomId(ROOM_ID)).thenReturn(0L);
+        when(roomRepository.saveAndFlush(room)).thenReturn(room);
+        when(postRepository.findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, List.of(PostStatus.PUBLISHED))).thenReturn(Optional.empty());
+        when(roomMapper.toResponse(room)).thenReturn(roomResponse());
+
+        roomService.updateRoomStatus(OWNER_ID, ROOM_ID, request);
+
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
     }
 
     @Test
@@ -698,6 +776,54 @@ class RoomServiceImplTest {
         verify(roomRepository, never()).countActiveContractsByRoomId(any());
         verify(roomRepository, never()).saveAndFlush(any(Room.class));
         verifyNoInteractions(roomMapper);
+    }
+
+    @Test
+    void getRoomTenant_returnsAcceptedRenterForRentedRoom() {
+        Room room = room(hostel(owner()));
+        room.setStatus(RoomStatus.RENTED);
+
+        User renter = new User();
+        renter.setId(21L);
+        renter.setFullName("Nguyễn Văn Dev");
+        renter.setPhone("0932569878");
+        renter.setEmail("anhdevviet@gmail.com");
+        renter.setAvatarUrl("https://example.com/avatar.jpg");
+
+        RentalRequest request = new RentalRequest();
+        request.setId(1L);
+        request.setRoom(room);
+        request.setRenter(renter);
+        request.setStatus(RentalRequestStatus.ACCEPTED);
+        request.setSentAt(LocalDateTime.of(2026, 10, 31, 11, 26));
+        request.setUpdatedAt(LocalDateTime.of(2026, 10, 31, 13, 57));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(rentalRequestRepository.findFirstByRoom_IdAndStatusOrderByUpdatedAtDescIdDesc(
+                ROOM_ID, RentalRequestStatus.ACCEPTED)).thenReturn(Optional.of(request));
+
+        RoomTenantResponse result = roomService.getRoomTenant(OWNER_ID, ROOM_ID);
+
+        assertNotNull(result);
+        assertEquals(1L, result.rentalRequestId());
+        assertEquals(21L, result.renterId());
+        assertEquals("Nguyễn Văn Dev", result.fullName());
+        assertEquals("0932569878", result.phone());
+        assertEquals("anhdevviet@gmail.com", result.email());
+        assertEquals("https://example.com/avatar.jpg", result.avatarUrl());
+        assertEquals(RentalRequestStatus.ACCEPTED, result.rentalStatus());
+        assertEquals(request.getUpdatedAt(), result.startDate());
+        assertNull(result.endDate());
+    }
+
+    @Test
+    void getRoomTenant_returnsNullWhenRoomIsNotRented() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        assertNull(roomService.getRoomTenant(OWNER_ID, ROOM_ID));
+        verifyNoInteractions(rentalRequestRepository);
     }
 
     private Room room(Hostel hostel) {
