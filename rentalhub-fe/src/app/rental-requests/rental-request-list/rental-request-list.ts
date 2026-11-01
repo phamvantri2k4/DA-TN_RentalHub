@@ -42,6 +42,7 @@ export class RentalRequestListComponent implements OnInit {
   updatingRequestId: number | null = null;
   updatingDecision: RentalRequestDecision | null = null;
   confirmingRequestId: number | null = null;
+  cancellingRequestId: number | null = null;
   actionErrorRequestId: number | null = null;
   actionErrorMessage = '';
 
@@ -184,6 +185,51 @@ export class RentalRequestListComponent implements OnInit {
         this.actionErrorMessage = describeLoadError(
           err,
           'Không thể xử lý yêu cầu thuê. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  cancelRequest(request: RentalRequest): void {
+    if (
+      this.isOwnerView ||
+      request.status !== 'PENDING' ||
+      this.cancellingRequestId !== null ||
+      this.updatingRequestId !== null ||
+      this.confirmingRequestId !== null
+    ) {
+      return;
+    }
+
+    this.cancellingRequestId = request.id;
+    this.actionErrorRequestId = null;
+    this.actionErrorMessage = '';
+    this.cdr.markForCheck();
+
+    this.http.cancelRentalRequest(request.id).subscribe({
+      next: (res) => {
+        this.cancellingRequestId = null;
+
+        const updated = res.data;
+        if (!updated) {
+          this.actionErrorRequestId = request.id;
+          this.actionErrorMessage =
+            'Máy chủ không trả về yêu cầu đã cập nhật. Vui lòng tải lại danh sách.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.requests = this.requests.map((item) => (item.id === updated.id ? updated : item));
+        this.toast.show(res.message || 'Đã huỷ yêu cầu thuê phòng.');
+        this.loadRequests();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.cancellingRequestId = null;
+        this.actionErrorRequestId = request.id;
+        this.actionErrorMessage = describeLoadError(
+          err,
+          'Không thể huỷ yêu cầu thuê. Vui lòng thử lại.'
         );
         this.cdr.markForCheck();
       }

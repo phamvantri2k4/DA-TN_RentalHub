@@ -32,6 +32,7 @@ describe('RentalRequestListComponent', () => {
   let rentalRequests: ReturnType<typeof vi.fn>;
   let updateRentalRequestStatus: ReturnType<typeof vi.fn>;
   let confirmRentalRequest: ReturnType<typeof vi.fn>;
+  let cancelRentalRequest: ReturnType<typeof vi.fn>;
   let authGetSession: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
 
@@ -83,6 +84,14 @@ describe('RentalRequestListComponent', () => {
         )
       )
     );
+    cancelRentalRequest = vi.fn(() =>
+      of(
+        success(
+          { ...rentalRequest, status: 'CANCELLED' },
+          'Đã huỷ yêu cầu thuê phòng'
+        )
+      )
+    );
     authGetSession = vi.fn(() => ({ user: { role: 'RENTER' } }));
     toastShow = vi.fn();
     TestBed.configureTestingModule({
@@ -92,7 +101,12 @@ describe('RentalRequestListComponent', () => {
         provideRouter([]),
         {
           provide: HttpService,
-          useValue: { rentalRequests, updateRentalRequestStatus, confirmRentalRequest }
+          useValue: {
+            rentalRequests,
+            updateRentalRequestStatus,
+            confirmRentalRequest,
+            cancelRentalRequest
+          }
         },
         { provide: AuthService, useValue: { getSession: authGetSession } },
         { provide: ToastService, useValue: { show: toastShow } }
@@ -196,12 +210,69 @@ describe('RentalRequestListComponent', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Xác nhận thuê sẽ đánh dấu phòng đã thuê và tạm ẩn tin đăng.'
     );
+    expect(fixture.nativeElement.querySelector('.request-action-cancel')).toBeNull();
   });
 
-  it('does not show decision actions to renters', () => {
+  it('shows a cancel action for pending renter requests instead of owner decisions', () => {
+    const fixture = createComponent();
+    const cancel = fixture.nativeElement.querySelector(
+      '.request-action-cancel'
+    ) as HTMLButtonElement;
+
+    expect(cancel.textContent).toContain('Huỷ yêu cầu');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Bạn có thể huỷ yêu cầu này trước khi chủ trọ xử lý.'
+    );
+    expect(fixture.nativeElement.querySelector('.request-action-approve')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.request-action-reject')).toBeNull();
+  });
+
+  it('cancels a pending request and refreshes the list', () => {
+    const fixture = createComponent();
+    const cancel = fixture.nativeElement.querySelector(
+      '.request-action-cancel'
+    ) as HTMLButtonElement;
+
+    cancel.click();
+    fixture.detectChanges();
+
+    expect(cancelRentalRequest).toHaveBeenCalledWith(11);
+    expect(toastShow).toHaveBeenCalledWith('Đã huỷ yêu cầu thuê phòng');
+    expect(rentalRequests).toHaveBeenCalledTimes(2);
+  });
+
+  it('hides the cancel action when the request is no longer pending', () => {
+    rentalRequests.mockReturnValue(of(page([{ ...rentalRequest, status: 'ACCEPTED' }])));
+
     const fixture = createComponent();
 
-    expect(fixture.nativeElement.querySelectorAll('.request-action').length).toBe(0);
+    expect(fixture.nativeElement.querySelector('.request-action-cancel')).toBeNull();
+  });
+
+  it('shows an inline error when cancelling a request fails', () => {
+    cancelRentalRequest.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'Chỉ có thể huỷ yêu cầu đang chờ xử lý.' }
+          })
+      )
+    );
+
+    const fixture = createComponent();
+    const cancel = fixture.nativeElement.querySelector(
+      '.request-action-cancel'
+    ) as HTMLButtonElement;
+
+    cancel.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Chỉ có thể huỷ yêu cầu đang chờ xử lý.'
+    );
+    expect(toastShow).not.toHaveBeenCalled();
+    expect(rentalRequests).toHaveBeenCalledTimes(1);
   });
 
   it('approves a pending request and refreshes the list', () => {

@@ -595,4 +595,14 @@ export class HttpService {
       )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
+
+  cancelRentalRequest(requestId: number): Observable<ApiSuccess<RentalRequest>> {
+    return this.http
+      .patch<ApiSuccess<RentalRequest>>(
+        `${this.API_BASE}/rental-requests/${requestId}/cancel`,
+        {},
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
 }

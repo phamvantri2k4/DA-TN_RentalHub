@@ -549,6 +549,74 @@ class RentalRequestServiceImplTest {
         verify(rentalRequestRepository, never()).saveAndFlush(any(RentalRequest.class));
     }
 
+    @Test
+    void cancelRentalRequest_cancelsPendingRequestOwnedByRenter() {
+        RentalRequest rentalRequest = requestWith(RentalRequestType.RENT,
+                RentalRequestStatus.PENDING);
+        RentalRequestResponse expected = response(RentalRequestType.RENT, "Muốn thuê",
+                RentalRequestStatus.CANCELLED);
+
+        when(rentalRequestRepository.findById(11L)).thenReturn(Optional.of(rentalRequest));
+        when(rentalRequestRepository.saveAndFlush(rentalRequest)).thenReturn(rentalRequest);
+        when(rentalRequestMapper.toResponse(rentalRequest)).thenReturn(expected);
+
+        RentalRequestResponse result = rentalRequestService.cancelRentalRequest(RENTER_ID, 11L);
+
+        assertSame(expected, result);
+        assertEquals(RentalRequestStatus.CANCELLED, rentalRequest.getStatus());
+        assertNotNull(rentalRequest.getUpdatedAt());
+        verify(rentalRequestRepository).saveAndFlush(rentalRequest);
+        verifyNoInteractions(roomService);
+    }
+
+    @Test
+    void cancelRentalRequest_rejectsUnknownRequest() {
+        when(rentalRequestRepository.findById(11L)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalRequestService.cancelRentalRequest(RENTER_ID, 11L));
+
+        assertEquals(ErrorCode.RENTAL_REQUEST_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verify(rentalRequestRepository, never()).saveAndFlush(any(RentalRequest.class));
+        verifyNoInteractions(roomService, rentalRequestMapper);
+    }
+
+    @Test
+    void cancelRentalRequest_rejectsRequestOwnedByAnotherRenter() {
+        RentalRequest rentalRequest = requestWith(RentalRequestType.RENT,
+                RentalRequestStatus.PENDING);
+
+        when(rentalRequestRepository.findById(11L)).thenReturn(Optional.of(rentalRequest));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalRequestService.cancelRentalRequest(RENTER_ID + 1, 11L));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        assertEquals(RentalRequestStatus.PENDING, rentalRequest.getStatus());
+        verify(rentalRequestRepository, never()).saveAndFlush(any(RentalRequest.class));
+        verifyNoInteractions(roomService, rentalRequestMapper);
+    }
+
+    @Test
+    void cancelRentalRequest_rejectsRequestThatIsNotPending() {
+        RentalRequest rentalRequest = requestWith(RentalRequestType.RENT,
+                RentalRequestStatus.ACCEPTED);
+
+        when(rentalRequestRepository.findById(11L)).thenReturn(Optional.of(rentalRequest));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalRequestService.cancelRentalRequest(RENTER_ID, 11L));
+
+        assertEquals(ErrorCode.RENTAL_REQUEST_STATUS_UPDATE_CONFLICT,
+                exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        assertEquals(RentalRequestStatus.ACCEPTED, rentalRequest.getStatus());
+        verify(rentalRequestRepository, never()).saveAndFlush(any(RentalRequest.class));
+        verifyNoInteractions(roomService, rentalRequestMapper);
+    }
+
     private RentalRequest requestWith(String requestType, String status) {
         RentalRequest rentalRequest = new RentalRequest();
         rentalRequest.setId(11L);

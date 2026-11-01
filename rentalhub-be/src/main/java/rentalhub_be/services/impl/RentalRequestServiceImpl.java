@@ -200,6 +200,29 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
     }
 
+    @Override
+    @Transactional
+    public RentalRequestResponse cancelRentalRequest(Long renterId, Long requestId) {
+        RentalRequest rentalRequest = rentalRequestRepository.findById(requestId)
+                .orElseThrow(() -> new AppException(ErrorCode.RENTAL_REQUEST_NOT_FOUND,
+                        "Không tìm thấy yêu cầu thuê.", HttpStatus.NOT_FOUND));
+
+        if (!rentalRequest.getRenter().getId().equals(renterId)) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền huỷ yêu cầu thuê này.", HttpStatus.FORBIDDEN);
+        }
+
+        if (!RentalRequestStatus.PENDING.equals(rentalRequest.getStatus())) {
+            throw new AppException(ErrorCode.RENTAL_REQUEST_STATUS_UPDATE_CONFLICT,
+                    "Chỉ có thể huỷ yêu cầu đang chờ xử lý.", HttpStatus.CONFLICT);
+        }
+
+        rentalRequest.setStatus(RentalRequestStatus.CANCELLED);
+        rentalRequest.setUpdatedAt(LocalDateTime.now());
+
+        return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
+    }
+
     private void rejectCompetingRequests(Long roomId, Long requestId) {
         List<RentalRequest> competingRequests = rentalRequestRepository
                 .findByRoom_IdAndStatusAndIdNot(roomId, RentalRequestStatus.PENDING, requestId);

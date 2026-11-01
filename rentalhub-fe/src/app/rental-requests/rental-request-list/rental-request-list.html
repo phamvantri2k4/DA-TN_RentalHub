@@ -135,6 +135,35 @@
         <p class="request-note request-note-empty">Không có ghi chú.</p>
         }
 
+        @if (!isOwnerView && request.status === 'PENDING') {
+        <div class="request-actions">
+          <p class="request-action-hint">
+            Bạn có thể huỷ yêu cầu này trước khi chủ trọ xử lý.
+          </p>
+          <div class="request-action-buttons">
+            <button
+              type="button"
+              class="request-action request-action-cancel"
+              (click)="cancelRequest(request)"
+              [disabled]="cancellingRequestId !== null"
+              [attr.aria-busy]="cancellingRequestId === request.id"
+            >
+              @if (cancellingRequestId === request.id) {
+              <span class="spinner" aria-hidden="true"></span>
+              Đang huỷ...
+              } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m15 9-6 6" />
+                <path d="m9 9 6 6" />
+              </svg>
+              Huỷ yêu cầu
+              }
+            </button>
+          </div>
+        </div>
+        }
+
         @if (isOwnerView && request.status === 'PENDING') {
         <div class="request-actions">
           @if (request.requestType === 'RENT') {

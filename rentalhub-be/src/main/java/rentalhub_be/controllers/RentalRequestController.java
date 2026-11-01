@@ -93,4 +93,16 @@ public class RentalRequestController {
         return ResponseEntity.ok(
                 SuccessResponse.ok("Đã xác nhận thuê phòng và ẩn tin đăng", result));
     }
+
+    @PatchMapping("/{requestId}/cancel")
+    @PreAuthorize("hasRole('RENTER')")
+    public ResponseEntity<SuccessResponse<RentalRequestResponse>> cancelRentalRequest(
+            Authentication authentication,
+            @PathVariable Long requestId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RentalRequestResponse result = rentalRequestService.cancelRentalRequest(
+                principal.userId(), requestId);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Đã huỷ yêu cầu thuê phòng", result));
+    }
 }

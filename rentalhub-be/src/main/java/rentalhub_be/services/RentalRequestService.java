@@ -17,4 +17,6 @@ public interface RentalRequestService {
             Long ownerId, Long requestId, UpdateRentalRequestStatusRequest request);
 
     RentalRequestResponse confirmRental(Long ownerId, Long requestId);
+
+    RentalRequestResponse cancelRentalRequest(Long renterId, Long requestId);
 }
