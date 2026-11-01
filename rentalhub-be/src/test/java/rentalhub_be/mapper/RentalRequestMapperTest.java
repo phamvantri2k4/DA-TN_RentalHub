@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.constant.RentalRequestType;
+import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.dto.rentalrequests.RentalRequestResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.RentalRequest;
@@ -43,6 +44,7 @@ class RentalRequestMapperTest {
         assertEquals("Nguyễn Văn An", result.renterName());
         assertEquals(RentalRequestType.RENT, result.requestType());
         assertEquals(RentalRequestStatus.PENDING, result.status());
+        assertEquals(RoomStatus.AVAILABLE, result.roomStatus());
         assertEquals("Muốn thuê", result.note());
         assertEquals(sentAt, result.sentAt());
         assertNull(result.updatedAt());
@@ -57,6 +59,7 @@ class RentalRequestMapperTest {
         room.setId(ROOM_ID);
         room.setName("Phòng 101");
         room.setHostel(hostel);
+        room.setStatus(RoomStatus.AVAILABLE);
         return room;
     }
 

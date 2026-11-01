@@ -917,6 +917,108 @@ a:focus-visible {
   padding: 16px 20px 20px;
 }
 
+.listing-page .renter-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #dceee8;
+  border-radius: 12px;
+  background: #f6fbf9;
+}
+
+.listing-page .renter-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.listing-page .renter-info-title {
+  color: #1f2d28;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.listing-page .renter-info-badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2f5ee;
+  color: #0f766e;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.listing-page .renter-info-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.listing-page .renter-info-error {
+  flex-wrap: wrap;
+  color: #b91c1c;
+}
+
+.listing-page .renter-info-retry {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #0f766e;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.listing-page .renter-info-spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(15, 118, 110, 0.2);
+  border-top-color: #0f766e;
+  animation: rh-spin 0.7s linear infinite;
+}
+
+.listing-page .renter-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.listing-page .renter-info-item {
+  min-width: 0;
+}
+
+.listing-page .renter-info-item dt {
+  color: #7a8a84;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.listing-page .renter-info-item dd {
+  margin: 2px 0 0;
+  color: #1f2d28;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.listing-page .renter-info-wide {
+  grid-column: 1 / -1;
+}
+
 .listing-page .field {
   display: flex;
   flex-direction: column;
@@ -997,6 +1099,10 @@ a:focus-visible {
 }
 
 @media (max-width: 560px) {
+  .listing-page .renter-info-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .listing-page .detail-heading {
     flex-direction: column;
     gap: 8px;

@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiSuccess, LoginData } from '../models/auth.model';
@@ -10,6 +10,7 @@ import { PostFeedItem } from '../models/listing.model';
 import { PageData } from '../models/paging.model';
 import { RentalRequest } from '../models/rental-request.model';
 import { RoomSearchResult } from '../models/room.model';
+import { UserProfileDetail } from '../models/user.model';
 import { AuthService } from '../services/auth.service';
 import { HttpService } from '../services/http-service';
 import { ToastService } from '../services/toast.service';
@@ -78,9 +79,26 @@ describe('HomeComponent', () => {
     renterName: 'Nguyễn Văn An',
     requestType: 'RENT',
     status: 'PENDING',
+    roomStatus: 'AVAILABLE',
     note: null,
     sentAt: '2026-10-30T10:15:00',
     updatedAt: null
+  };
+
+  const renterProfile: UserProfileDetail = {
+    accountId: 1,
+    userId: 1,
+    username: 'renter',
+    role: 'RENTER',
+    status: 'ACTIVE',
+    fullName: 'Nguyễn Văn An',
+    email: 'renter@example.com',
+    phone: '0901234567',
+    address: '1 Lê Lợi, TP. Hồ Chí Minh',
+    avatarUrl: null,
+    createdAt: '2026-01-01T00:00:00',
+    updatedAt: null,
+    emailVerifiedAt: null
   };
 
   let searchRooms: ReturnType<typeof vi.fn>;
@@ -89,6 +107,7 @@ describe('HomeComponent', () => {
   let addFavoriteRoom: ReturnType<typeof vi.fn>;
   let removeFavoriteRoom: ReturnType<typeof vi.fn>;
   let createRentalRequest: ReturnType<typeof vi.fn>;
+  let myProfile: ReturnType<typeof vi.fn>;
   let getSession: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
 
@@ -133,6 +152,7 @@ describe('HomeComponent', () => {
     addFavoriteRoom = vi.fn(() => of(ok<void>(undefined)));
     removeFavoriteRoom = vi.fn(() => of(ok<void>(undefined)));
     createRentalRequest = vi.fn(() => of(ok(rentalRequest)));
+    myProfile = vi.fn(() => of(ok(renterProfile)));
     getSession = vi.fn(() => session);
     toastShow = vi.fn();
 
@@ -149,7 +169,8 @@ describe('HomeComponent', () => {
             favoriteRoomIds,
             addFavoriteRoom,
             removeFavoriteRoom,
-            createRentalRequest
+            createRentalRequest,
+            myProfile
           }
         },
         { provide: AuthService, useValue: { getSession } },
@@ -181,6 +202,7 @@ describe('HomeComponent', () => {
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Phòng 101 giá tốt');
+    expect(query<HTMLElement>(fixture, '.room-name').textContent?.trim()).toBe('Phòng 101');
     expect(text).toContain('2.000.000 đ');
     expect(text).toContain('1 Lê Lợi, Phường Bến Nghé, TP. Hồ Chí Minh');
     expect(text).toContain('18,5 m²');
@@ -348,6 +370,9 @@ describe('HomeComponent', () => {
 
     expect(query<HTMLElement>(fixture, '.detail-dialog')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Phòng thoáng mát, gần trung tâm');
+    const facts = query<HTMLElement>(fixture, '.detail-facts');
+    expect(facts.textContent).toContain('Phòng');
+    expect(facts.textContent).toContain('Phòng 101');
 
     query<HTMLButtonElement>(fixture, '.detail-request-btn').click();
     fixture.detectChanges();
@@ -365,6 +390,66 @@ describe('HomeComponent', () => {
     });
     expect(toastShow).toHaveBeenCalledWith('Đã gửi yêu cầu thuê phòng.');
     expect(query<HTMLElement>(fixture, '.request-dialog')).toBeFalsy();
+  });
+
+  it('shows the signed-in renter profile as read-only in the request dialog', () => {
+    const fixture = createComponent();
+
+    query<HTMLButtonElement>(fixture, '.detail-btn').click();
+    fixture.detectChanges();
+    query<HTMLButtonElement>(fixture, '.detail-request-btn').click();
+    fixture.detectChanges();
+
+    expect(myProfile).toHaveBeenCalledTimes(1);
+    const info = query<HTMLElement>(fixture, '.renter-info');
+    expect(info.textContent).toContain('Thông tin người thuê');
+    expect(info.textContent).toContain('Chỉ xem');
+    expect(info.textContent).toContain('Nguyễn Văn An');
+    expect(info.textContent).toContain('0901234567');
+    expect(info.textContent).toContain('renter@example.com');
+    expect(info.textContent).toContain('1 Lê Lợi, TP. Hồ Chí Minh');
+    expect(info.querySelector('input, select, textarea')).toBeNull();
+  });
+
+  it('shows a loading state while the renter profile is fetched', () => {
+    const pending = new Subject<ApiSuccess<UserProfileDetail>>();
+    myProfile.mockReturnValue(pending.asObservable());
+
+    const fixture = createComponent();
+    query<HTMLButtonElement>(fixture, '.detail-btn').click();
+    fixture.detectChanges();
+    query<HTMLButtonElement>(fixture, '.detail-request-btn').click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Đang tải thông tin người thuê...');
+
+    pending.next(ok(renterProfile));
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Nguyễn Văn An');
+  });
+
+  it('retries loading the renter profile after an error', () => {
+    myProfile.mockReturnValueOnce(
+      throwError(
+        () => new HttpErrorResponse({ status: 500, error: { message: 'Không tải được hồ sơ.' } })
+      )
+    );
+
+    const fixture = createComponent();
+    query<HTMLButtonElement>(fixture, '.detail-btn').click();
+    fixture.detectChanges();
+    query<HTMLButtonElement>(fixture, '.detail-request-btn').click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Không tải được hồ sơ.');
+
+    query<HTMLButtonElement>(fixture, '.renter-info-retry').click();
+    fixture.detectChanges();
+
+    expect(myProfile).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.textContent).toContain('Nguyễn Văn An');
   });
 
   it('paginates through the search results', () => {

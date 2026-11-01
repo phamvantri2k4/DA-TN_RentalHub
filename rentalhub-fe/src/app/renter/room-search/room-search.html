@@ -241,6 +241,44 @@
       </header>
 
       <form class="dialog-body" (ngSubmit)="submitRentalRequest()">
+        <section class="renter-info" aria-labelledby="renter-info-title">
+          <div class="renter-info-head">
+            <h3 id="renter-info-title" class="renter-info-title">Thông tin người thuê</h3>
+            <span class="renter-info-badge">Chỉ xem</span>
+          </div>
+
+          @if (renterProfileLoading) {
+          <p class="renter-info-state" aria-live="polite">
+            <span class="renter-info-spinner" aria-hidden="true"></span>
+            Đang tải thông tin người thuê...
+          </p>
+          } @else if (renterProfileError) {
+          <div class="renter-info-state renter-info-error" role="alert">
+            <span>{{ renterProfileError }}</span>
+            <button type="button" class="renter-info-retry" (click)="retryRenterProfile()">Thử lại</button>
+          </div>
+          } @else if (renterProfile) {
+          <dl class="renter-info-grid">
+            <div class="renter-info-item">
+              <dt>Họ và tên</dt>
+              <dd>{{ renterProfile.fullName || 'Chưa cập nhật' }}</dd>
+            </div>
+            <div class="renter-info-item">
+              <dt>Số điện thoại</dt>
+              <dd>{{ renterProfile.phone || 'Chưa cập nhật' }}</dd>
+            </div>
+            <div class="renter-info-item">
+              <dt>Email</dt>
+              <dd>{{ renterProfile.email || 'Chưa cập nhật' }}</dd>
+            </div>
+            <div class="renter-info-item renter-info-wide">
+              <dt>Địa chỉ</dt>
+              <dd>{{ renterProfile.address || 'Chưa cập nhật' }}</dd>
+            </div>
+          </dl>
+          }
+        </section>
+
         <label class="field">
           <span class="field-label">Loại yêu cầu</span>
           <select name="requestType" [(ngModel)]="requestType" [disabled]="requestSubmitting">

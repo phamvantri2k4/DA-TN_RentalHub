@@ -47,8 +47,10 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   hostelId: number | null = null;
   roomId: number | null = null;
 
-  // Chưa có API người thuê và giao dịch; giữ rỗng để các card hiển thị empty state.
   tenant: RoomTenantSummary | null = null;
+  tenantLoading = false;
+  tenantError = '';
+  // Chưa có API giao dịch; giữ rỗng để card hiển thị empty state.
   transfers: RoomTransferRecord[] = [];
 
   loading = true;
@@ -95,6 +97,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.roomId = roomId;
       this.room = null;
       this.hostel = null;
+      this.tenant = null;
+      this.tenantLoading = false;
+      this.tenantError = '';
       this.activeListing = null;
       this.activeListingLoading = false;
       this.activeListingError = false;
@@ -283,6 +288,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
         this.room = res.data;
         this.statusSelection = res.data.status;
+        this.loadTenant(res.data.id, requestSeq);
         this.toast.show(res.message || 'Đã cập nhật trạng thái phòng.');
         this.cdr.markForCheck();
       },
@@ -304,6 +310,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.errorCode = '';
     this.room = null;
     this.hostel = null;
+    this.tenant = null;
+    this.tenantLoading = true;
+    this.tenantError = '';
     this.activeListing = null;
     this.activeListingLoading = false;
     this.activeListingError = false;
@@ -332,6 +341,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         this.statusSelection = res.data.status;
         this.loadHostel(res.data.hostelId, requestSeq);
         this.loadActiveListing(res.data.id, requestSeq);
+        this.loadTenant(res.data.id, requestSeq);
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -416,6 +426,46 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   retryActiveListing(): void {
     if (this.roomId === null || this.loading) return;
     this.loadActiveListing(this.roomId, this.requestSeq);
+  }
+
+  retryTenant(): void {
+    if (this.roomId === null || this.loading) return;
+    this.loadTenant(this.roomId, this.requestSeq);
+  }
+
+  private loadTenant(roomId: number, requestSeq: number): void {
+    this.tenantLoading = true;
+    this.tenantError = '';
+    this.tenant = null;
+
+    this.http
+      .roomTenant(roomId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (requestSeq !== this.requestSeq) return;
+          this.tenantLoading = false;
+          this.tenant = res.data
+            ? {
+                fullName: res.data.fullName,
+                avatarUrl: res.data.avatarUrl,
+                rentalStatusLabel: 'Đang thuê',
+                phone: res.data.phone,
+                email: res.data.email,
+                startDate: res.data.startDate,
+                endDate: res.data.endDate
+              }
+            : null;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          if (requestSeq !== this.requestSeq) return;
+          this.tenantLoading = false;
+          this.tenant = null;
+          this.tenantError = 'Không thể tải thông tin người thuê. Vui lòng thử lại.';
+          this.cdr.markForCheck();
+        }
+      });
   }
 
   private loadActiveListing(roomId: number, requestSeq: number): void {

@@ -4,6 +4,7 @@ import org.springframework.data.domain.Pageable;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.rentalrequests.CreateRentalRequest;
 import rentalhub_be.dto.rentalrequests.RentalRequestResponse;
+import rentalhub_be.dto.rentalrequests.UpdateRentalRequestStatusRequest;
 
 public interface RentalRequestService {
 
@@ -11,4 +12,11 @@ public interface RentalRequestService {
 
     PageResponse<RentalRequestResponse> getRentalRequests(
             Long userId, String role, String status, Pageable pageable);
+
+    RentalRequestResponse updateRentalRequestStatus(
+            Long ownerId, Long requestId, UpdateRentalRequestStatusRequest request);
+
+    RentalRequestResponse confirmRental(Long ownerId, Long requestId);
+
+    RentalRequestResponse cancelRentalRequest(Long renterId, Long requestId);
 }

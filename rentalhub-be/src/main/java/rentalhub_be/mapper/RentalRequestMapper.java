@@ -19,6 +19,7 @@ public class RentalRequestMapper {
                 rentalRequest.getRenter().getFullName(),
                 rentalRequest.getRequestType(),
                 rentalRequest.getStatus(),
+                room.getStatus(),
                 rentalRequest.getNote(),
                 rentalRequest.getSentAt(),
                 rentalRequest.getUpdatedAt());

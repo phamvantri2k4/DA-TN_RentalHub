@@ -449,6 +449,27 @@
   gap: 8px;
 }
 
+.room-heading-copy {
+  min-width: 0;
+}
+
+.room-name {
+  display: inline-block;
+  max-width: 100%;
+  margin-bottom: 3px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #eaf7f2;
+  color: var(--lp-primary);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .room-title {
   display: -webkit-box;
   min-height: 2.7em;

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { AvatarComponent } from '../../../components/avatar/avatar';
 import { formatDate } from '../../../utils/display/date-format';
@@ -22,6 +22,9 @@ export interface RoomTenantSummary {
 })
 export class RoomTenantCardComponent {
   @Input() tenant: RoomTenantSummary | null = null;
+  @Input() loading = false;
+  @Input() errorMessage = '';
+  @Output() retry = new EventEmitter<void>();
 
   formatDateValue(value: string | null | undefined): string {
     return formatDate(value ?? null) || 'Chưa cập nhật';

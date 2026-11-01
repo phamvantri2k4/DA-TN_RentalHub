@@ -134,6 +134,116 @@
         } @else {
         <p class="request-note request-note-empty">Không có ghi chú.</p>
         }
+
+        @if (!isOwnerView && request.status === 'PENDING') {
+        <div class="request-actions">
+          <p class="request-action-hint">
+            Bạn có thể huỷ yêu cầu này trước khi chủ trọ xử lý.
+          </p>
+          <div class="request-action-buttons">
+            <button
+              type="button"
+              class="request-action request-action-cancel"
+              (click)="cancelRequest(request)"
+              [disabled]="cancellingRequestId !== null"
+              [attr.aria-busy]="cancellingRequestId === request.id"
+            >
+              @if (cancellingRequestId === request.id) {
+              <span class="spinner" aria-hidden="true"></span>
+              Đang huỷ...
+              } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m15 9-6 6" />
+                <path d="m9 9 6 6" />
+              </svg>
+              Huỷ yêu cầu
+              }
+            </button>
+          </div>
+        </div>
+        }
+
+        @if (isOwnerView && request.status === 'PENDING') {
+        <div class="request-actions">
+          @if (request.requestType === 'RENT') {
+          <p class="request-action-hint">
+            Xác nhận thuê sẽ đánh dấu phòng đã thuê và tạm ẩn tin đăng.
+          </p>
+          }
+          <div class="request-action-buttons">
+            <button
+              type="button"
+              class="request-action request-action-approve"
+              (click)="decide(request, 'ACCEPTED')"
+              [disabled]="updatingRequestId !== null"
+              [attr.aria-busy]="updatingRequestId === request.id && updatingDecision === 'ACCEPTED'"
+            >
+              @if (updatingRequestId === request.id && updatingDecision === 'ACCEPTED') {
+              <span class="spinner" aria-hidden="true"></span>
+              Đang xử lý...
+              } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <path d="m9 11 3 3L22 4" />
+              </svg>
+              {{ request.requestType === 'RENT' ? 'Xác nhận thuê' : 'Chấp nhận xem phòng' }}
+              }
+            </button>
+            <button
+              type="button"
+              class="request-action request-action-reject"
+              (click)="decide(request, 'REJECTED')"
+              [disabled]="updatingRequestId !== null"
+              [attr.aria-busy]="updatingRequestId === request.id && updatingDecision === 'REJECTED'"
+            >
+              @if (updatingRequestId === request.id && updatingDecision === 'REJECTED') {
+              <span class="spinner" aria-hidden="true"></span>
+              Đang xử lý...
+              } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m15 9-6 6" />
+                <path d="m9 9 6 6" />
+              </svg>
+              Từ chối
+              }
+            </button>
+          </div>
+        </div>
+        }
+
+        @if (isOwnerView && request.status === 'ACCEPTED' && request.requestType === 'VIEWING' && request.roomStatus === 'AVAILABLE') {
+        <div class="request-actions">
+          <p class="request-action-hint">
+            Lịch xem đã được chấp nhận. Sau khi khách đồng ý thuê, xác nhận để đánh dấu phòng đã thuê và ẩn tin đăng.
+          </p>
+          <div class="request-action-buttons">
+            <button
+              type="button"
+              class="request-action request-action-approve request-action-confirm"
+              (click)="confirmRental(request)"
+              [disabled]="confirmingRequestId !== null || updatingRequestId !== null"
+              [attr.aria-busy]="confirmingRequestId === request.id"
+            >
+              @if (confirmingRequestId === request.id) {
+              <span class="spinner" aria-hidden="true"></span>
+              Đang xử lý...
+              } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <path d="m9 11 3 3L22 4" />
+              </svg>
+              Xác nhận đã thuê
+              }
+            </button>
+          </div>
+        </div>
+        }
+
+        @if (actionErrorRequestId === request.id && actionErrorMessage) {
+        <p class="request-action-error" role="alert">{{ actionErrorMessage }}</p>
+        }
       </article>
       }
     </section>

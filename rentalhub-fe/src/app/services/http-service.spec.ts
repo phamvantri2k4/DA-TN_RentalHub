@@ -213,6 +213,29 @@ describe('HttpService room search payloads', () => {
     });
   });
 
+  it('updates a rental request status with the owner decision', () => {
+    service.updateRentalRequestStatus(11, 'ACCEPTED').subscribe();
+
+    const request = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/rental-requests/11/status'
+    );
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ status: 'ACCEPTED' });
+
+    request.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
+  });
+
+  it('confirms an accepted viewing request as rented', () => {
+    service.confirmRentalRequest(11).subscribe();
+
+    const request = httpMock.expectOne(
+      (req) => req.url === 'http://localhost:8080/api/rental-requests/11/confirm-rental'
+    );
+    expect(request.request.method).toBe('PATCH');
+
+    request.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
+  });
+
   it('loads the public post feed with paging params', () => {
     service.postFeed({ page: 2, size: 6 }).subscribe();
 

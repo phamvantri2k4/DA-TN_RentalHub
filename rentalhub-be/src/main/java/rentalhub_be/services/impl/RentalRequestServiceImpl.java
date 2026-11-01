@@ -1,5 +1,7 @@
 package rentalhub_be.services.impl;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -8,12 +10,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.constant.RentalRequestStatus;
+import rentalhub_be.common.constant.RentalRequestType;
+import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.rentalrequests.CreateRentalRequest;
 import rentalhub_be.dto.rentalrequests.RentalRequestResponse;
+import rentalhub_be.dto.rentalrequests.UpdateRentalRequestStatusRequest;
+import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.User;
@@ -104,5 +110,131 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                     "Trạng thái yêu cầu không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
         return normalized;
+    }
+
+    @Override
+    @Transactional
+    public RentalRequestResponse updateRentalRequestStatus(
+            Long ownerId, Long requestId, UpdateRentalRequestStatusRequest request) {
+        RentalRequest rentalRequest = rentalRequestRepository.findById(requestId)
+                .orElseThrow(() -> new AppException(ErrorCode.RENTAL_REQUEST_NOT_FOUND,
+                        "Không tìm thấy yêu cầu thuê.", HttpStatus.NOT_FOUND));
+
+        Room room = roomService.getOwnedRoom(ownerId, rentalRequest.getRoom().getId(),
+                "Bạn không có quyền xử lý yêu cầu thuê này.");
+
+        String status = request.status();
+        if (!RentalRequestStatus.ACCEPTED.equals(status)
+                && !RentalRequestStatus.REJECTED.equals(status)) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Trạng thái chỉ nhận giá trị ACCEPTED hoặc REJECTED",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (status.equals(rentalRequest.getStatus())) {
+            return rentalRequestMapper.toResponse(rentalRequest);
+        }
+
+        if (!RentalRequestStatus.PENDING.equals(rentalRequest.getStatus())) {
+            throw new AppException(ErrorCode.RENTAL_REQUEST_STATUS_UPDATE_CONFLICT,
+                    "Chỉ có thể xử lý yêu cầu đang chờ xử lý.",
+                    HttpStatus.CONFLICT);
+        }
+
+        if (RentalRequestStatus.ACCEPTED.equals(status)
+                && RentalRequestType.RENT.equals(rentalRequest.getRequestType())) {
+            if (!RoomStatus.AVAILABLE.equals(room.getStatus())) {
+                throw new AppException(ErrorCode.RENTAL_REQUEST_ROOM_NOT_AVAILABLE,
+                        "Phòng không còn trống nên không thể xác nhận thuê.",
+                        HttpStatus.CONFLICT);
+            }
+
+            roomService.updateRoomStatus(ownerId, room.getId(),
+                    new UpdateRoomStatusRequest(RoomStatus.RENTED));
+            rejectCompetingRequests(room.getId(), rentalRequest.getId());
+        }
+
+        rentalRequest.setStatus(status);
+        rentalRequest.setUpdatedAt(LocalDateTime.now());
+
+        return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
+    }
+
+    @Override
+    @Transactional
+    public RentalRequestResponse confirmRental(Long ownerId, Long requestId) {
+        RentalRequest rentalRequest = rentalRequestRepository.findById(requestId)
+                .orElseThrow(() -> new AppException(ErrorCode.RENTAL_REQUEST_NOT_FOUND,
+                        "Không tìm thấy yêu cầu thuê.", HttpStatus.NOT_FOUND));
+
+        Room room = roomService.getOwnedRoom(ownerId, rentalRequest.getRoom().getId(),
+                "Bạn không có quyền xử lý yêu cầu thuê này.");
+
+        if (!RentalRequestType.VIEWING.equals(rentalRequest.getRequestType())) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Chỉ xác nhận thuê cho yêu cầu xem phòng.",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (!RentalRequestStatus.ACCEPTED.equals(rentalRequest.getStatus())) {
+            throw new AppException(ErrorCode.RENTAL_REQUEST_STATUS_UPDATE_CONFLICT,
+                    "Chỉ có thể xác nhận thuê cho yêu cầu đã được chấp nhận.",
+                    HttpStatus.CONFLICT);
+        }
+
+        if (RoomStatus.RENTED.equals(room.getStatus())) {
+            return rentalRequestMapper.toResponse(rentalRequest);
+        }
+
+        if (!RoomStatus.AVAILABLE.equals(room.getStatus())) {
+            throw new AppException(ErrorCode.RENTAL_REQUEST_ROOM_NOT_AVAILABLE,
+                    "Phòng không còn trống nên không thể xác nhận thuê.",
+                    HttpStatus.CONFLICT);
+        }
+
+        roomService.updateRoomStatus(ownerId, room.getId(),
+                new UpdateRoomStatusRequest(RoomStatus.RENTED));
+        rejectCompetingRequests(room.getId(), rentalRequest.getId());
+
+        rentalRequest.setUpdatedAt(LocalDateTime.now());
+        return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
+    }
+
+    @Override
+    @Transactional
+    public RentalRequestResponse cancelRentalRequest(Long renterId, Long requestId) {
+        RentalRequest rentalRequest = rentalRequestRepository.findById(requestId)
+                .orElseThrow(() -> new AppException(ErrorCode.RENTAL_REQUEST_NOT_FOUND,
+                        "Không tìm thấy yêu cầu thuê.", HttpStatus.NOT_FOUND));
+
+        if (!rentalRequest.getRenter().getId().equals(renterId)) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền huỷ yêu cầu thuê này.", HttpStatus.FORBIDDEN);
+        }
+
+        if (!RentalRequestStatus.PENDING.equals(rentalRequest.getStatus())) {
+            throw new AppException(ErrorCode.RENTAL_REQUEST_STATUS_UPDATE_CONFLICT,
+                    "Chỉ có thể huỷ yêu cầu đang chờ xử lý.", HttpStatus.CONFLICT);
+        }
+
+        rentalRequest.setStatus(RentalRequestStatus.CANCELLED);
+        rentalRequest.setUpdatedAt(LocalDateTime.now());
+
+        return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
+    }
+
+    private void rejectCompetingRequests(Long roomId, Long requestId) {
+        List<RentalRequest> competingRequests = rentalRequestRepository
+                .findByRoom_IdAndStatusAndIdNot(roomId, RentalRequestStatus.PENDING, requestId);
+        if (competingRequests.isEmpty()) {
+            return;
+        }
+
+        LocalDateTime updatedAt = LocalDateTime.now();
+        competingRequests.forEach(competingRequest -> {
+            competingRequest.setStatus(RentalRequestStatus.REJECTED);
+            competingRequest.setUpdatedAt(updatedAt);
+        });
+        rentalRequestRepository.saveAll(competingRequests);
     }
 }

@@ -138,6 +138,9 @@ describe('FavoriteRoomsComponent', () => {
     expect(postFeed).toHaveBeenCalledWith({ page: 0, size: 50 });
     expect(fixture.nativeElement.textContent).toContain('Phòng 101 giá tốt');
     expect(
+      (fixture.nativeElement.querySelector('.room-name') as HTMLElement | null)?.textContent?.trim()
+    ).toBe('Phòng 101');
+    expect(
       fixture.nativeElement.querySelector('.room-cover')?.getAttribute('src')
     ).toBe('https://example.com/phong-101.jpg');
   });
@@ -160,6 +163,9 @@ describe('FavoriteRoomsComponent', () => {
 
     expect(fixture.nativeElement.querySelector('.detail-dialog')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Phòng thoáng mát, gần trung tâm');
+    const facts = fixture.nativeElement.querySelector('.detail-facts') as HTMLElement;
+    expect(facts.textContent).toContain('Phòng');
+    expect(facts.textContent).toContain('Phòng 101');
   });
 
   it('renders the empty state with a link to room search', () => {

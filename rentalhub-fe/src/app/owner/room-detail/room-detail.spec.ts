@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiSuccess } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { Listing } from '../../models/listing.model';
-import { Room } from '../../models/room.model';
+import { Room, RoomTenant } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { OwnerRoomDetailComponent } from './room-detail';
@@ -62,11 +62,13 @@ describe('OwnerRoomDetailComponent', () => {
   }
 
   function createComponent(
-    activeListingResponse: Observable<ApiSuccess<Listing>>
+    activeListingResponse: Observable<ApiSuccess<Listing>>,
+    tenantResponse: Observable<ApiSuccess<RoomTenant | null>> = of(success(null))
   ): { fixture: ComponentFixture<OwnerRoomDetailComponent>; http: Record<string, ReturnType<typeof vi.fn>> } {
     const http = {
       roomDetail: vi.fn(() => of(success(room))),
       hostelDetail: vi.fn(() => of(success(hostel))),
+      roomTenant: vi.fn(() => tenantResponse),
       activeListingForRoom: vi.fn(() => activeListingResponse),
       roomImages: vi.fn(() => of(success([]))),
       deleteRoom: vi.fn(),
@@ -211,5 +213,30 @@ describe('OwnerRoomDetailComponent', () => {
     const savedTrigger = field.querySelector('.dropdown-trigger') as HTMLButtonElement;
     expect(savedTrigger.disabled).toBe(false);
     expect(field.querySelector('.status-spinner')).toBeNull();
+  });
+
+  it('shows the current tenant details for a rented room', () => {
+    const tenant: RoomTenant = {
+      rentalRequestId: 1,
+      renterId: 21,
+      fullName: 'Nguyễn Văn Dev',
+      phone: '0932569878',
+      email: 'anhdevviet@gmail.com',
+      avatarUrl: null,
+      rentalStatus: 'ACCEPTED',
+      startDate: '2026-10-31T13:57:12',
+      endDate: null
+    };
+    const { fixture } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' }),
+      of(success(tenant))
+    );
+
+    const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
+    expect(card.textContent).toContain('Nguyễn Văn Dev');
+    expect(card.textContent).toContain('Đang thuê');
+    expect(card.textContent).toContain('0932569878');
+    expect(card.textContent).toContain('anhdevviet@gmail.com');
+    expect(card.textContent).not.toContain('Chưa có người thuê');
   });
 });

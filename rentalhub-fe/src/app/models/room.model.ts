@@ -66,6 +66,18 @@ export interface RoomSearchResult {
   updatedAt: string | null;
 }
 
+export interface RoomTenant {
+  rentalRequestId: number;
+  renterId: number;
+  fullName: string;
+  phone: string | null;
+  email: string;
+  avatarUrl: string | null;
+  rentalStatus: string;
+  startDate: string | null;
+  endDate: string | null;
+}
+
 export interface RoomSearchQuery {
   keyword?: string;
   province?: string;

@@ -357,7 +357,12 @@
         <app-room-image-gallery [roomId]="r.id" />
 
         <div class="room-side-stack">
-          <app-room-tenant-card [tenant]="tenant" />
+          <app-room-tenant-card
+            [tenant]="tenant"
+            [loading]="tenantLoading"
+            [errorMessage]="tenantError"
+            (retry)="retryTenant()"
+          />
           <app-room-transfer-history-card [transfers]="transfers" />
         </div>
 

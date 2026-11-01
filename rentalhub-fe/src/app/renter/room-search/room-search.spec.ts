@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiSuccess } from '../../models/auth.model';
 import { PageData } from '../../models/paging.model';
 import { RoomSearchQuery, RoomSearchResult } from '../../models/room.model';
+import { UserProfileDetail } from '../../models/user.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { LIVE_SEARCH_DEBOUNCE_MS } from '../../utils/search/live-search';
@@ -31,11 +32,28 @@ describe('RoomSearchComponent', () => {
     updatedAt: null
   };
 
+  const renterProfile: UserProfileDetail = {
+    accountId: 1,
+    userId: 1,
+    username: 'renter',
+    role: 'RENTER',
+    status: 'ACTIVE',
+    fullName: 'Nguyễn Văn An',
+    email: 'renter@example.com',
+    phone: '0901234567',
+    address: '1 Lê Lợi, TP. Hồ Chí Minh',
+    avatarUrl: null,
+    createdAt: '2026-01-01T00:00:00',
+    updatedAt: null,
+    emailVerifiedAt: null
+  };
+
   let searchRooms: ReturnType<typeof vi.fn>;
   let favoriteRoomIds: ReturnType<typeof vi.fn>;
   let addFavoriteRoom: ReturnType<typeof vi.fn>;
   let removeFavoriteRoom: ReturnType<typeof vi.fn>;
   let createRentalRequest: ReturnType<typeof vi.fn>;
+  let myProfile: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
 
   function page(
@@ -69,6 +87,9 @@ describe('RoomSearchComponent', () => {
     addFavoriteRoom = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: null }));
     removeFavoriteRoom = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: null }));
     createRentalRequest = vi.fn(() => of({ status: 201, code: 'CREATED', message: 'OK', data: null }));
+    myProfile = vi.fn(() =>
+      of({ status: 200, code: 'SUCCESS', message: 'OK', data: renterProfile })
+    );
     toastShow = vi.fn();
     TestBed.configureTestingModule({
       imports: [RoomSearchComponent],
@@ -77,7 +98,14 @@ describe('RoomSearchComponent', () => {
         provideRouter([]),
         {
           provide: HttpService,
-          useValue: { searchRooms, favoriteRoomIds, addFavoriteRoom, removeFavoriteRoom, createRentalRequest }
+          useValue: {
+            searchRooms,
+            favoriteRoomIds,
+            addFavoriteRoom,
+            removeFavoriteRoom,
+            createRentalRequest,
+            myProfile
+          }
         },
         { provide: ToastService, useValue: { show: toastShow } }
       ]
@@ -450,6 +478,64 @@ describe('RoomSearchComponent', () => {
     });
     expect(component.requestRoom).toBeNull();
     expect(toastShow).toHaveBeenCalledWith('Đã gửi yêu cầu thuê phòng.');
+  });
+
+  it('shows the signed-in renter profile as read-only in the request dialog', () => {
+    const fixture = createComponent();
+    const button = fixture.nativeElement.querySelector('.request-room-btn') as HTMLButtonElement;
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(myProfile).toHaveBeenCalledTimes(1);
+    const info = fixture.nativeElement.querySelector('.renter-info') as HTMLElement;
+    expect(info.textContent).toContain('Thông tin người thuê');
+    expect(info.textContent).toContain('Chỉ xem');
+    expect(info.textContent).toContain('Nguyễn Văn An');
+    expect(info.textContent).toContain('0901234567');
+    expect(info.textContent).toContain('renter@example.com');
+    expect(info.textContent).toContain('1 Lê Lợi, TP. Hồ Chí Minh');
+    expect(info.querySelector('input, select, textarea')).toBeNull();
+  });
+
+  it('shows a loading state while the renter profile is fetched', () => {
+    const pending = new Subject<ApiSuccess<UserProfileDetail>>();
+    myProfile.mockReturnValue(pending.asObservable());
+
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.openRequestDialog(room);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Đang tải thông tin người thuê...');
+
+    pending.next({ status: 200, code: 'SUCCESS', message: 'OK', data: renterProfile });
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Nguyễn Văn An');
+  });
+
+  it('retries loading the renter profile after an error', () => {
+    myProfile.mockReturnValueOnce(
+      throwError(
+        () => new HttpErrorResponse({ status: 500, error: { message: 'Không tải được hồ sơ.' } })
+      )
+    );
+
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.openRequestDialog(room);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Không tải được hồ sơ.');
+
+    const retry = fixture.nativeElement.querySelector('.renter-info-retry') as HTMLButtonElement;
+    retry.click();
+    fixture.detectChanges();
+
+    expect(myProfile).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.textContent).toContain('Nguyễn Văn An');
   });
 
   it('sends a viewing request without a note', () => {

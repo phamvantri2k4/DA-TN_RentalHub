@@ -8,6 +8,7 @@ import { ApiSuccess } from '../../models/auth.model';
 import { PageData } from '../../models/paging.model';
 import { RentalRequestType } from '../../models/rental-request.model';
 import { RoomSearchQuery, RoomSearchResult, RoomSearchSort } from '../../models/room.model';
+import { UserProfileDetail } from '../../models/user.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import {
@@ -53,6 +54,9 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
   requestNote = '';
   requestError = '';
   requestSubmitting = false;
+  renterProfile: UserProfileDetail | null = null;
+  renterProfileLoading = false;
+  renterProfileError = '';
 
   readonly sortOptions: DropdownOption[] = [...ROOM_SEARCH_SORT_OPTIONS];
 
@@ -61,6 +65,7 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
   readonly statusLabel = roomStatusLabel;
 
   private requestSeq = 0;
+  private renterProfileSeq = 0;
   private readonly liveSearch = createDebouncedSearch(() => {
     this.page = 0;
     this.loadRooms();
@@ -79,6 +84,7 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.liveSearch.cancel();
+    this.renterProfileSeq += 1;
   }
 
   get hasFilters(): boolean {
@@ -295,15 +301,58 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
     this.requestNote = '';
     this.requestError = '';
     this.requestSubmitting = false;
+    this.renterProfile = null;
+    this.renterProfileLoading = false;
+    this.renterProfileError = '';
+    this.loadRenterProfile();
     this.cdr.markForCheck();
   }
 
   closeRequestDialog(): void {
     if (this.requestSubmitting) return;
 
+    this.renterProfileSeq += 1;
     this.requestRoom = null;
     this.requestError = '';
+    this.renterProfile = null;
+    this.renterProfileLoading = false;
+    this.renterProfileError = '';
     this.cdr.markForCheck();
+  }
+
+  retryRenterProfile(): void {
+    this.loadRenterProfile();
+  }
+
+  private loadRenterProfile(): void {
+    const profileSeq = ++this.renterProfileSeq;
+    this.renterProfileLoading = true;
+    this.renterProfileError = '';
+    this.renterProfile = null;
+    this.cdr.markForCheck();
+
+    this.http.myProfile().subscribe({
+      next: (res) => {
+        if (profileSeq !== this.renterProfileSeq) return;
+
+        this.renterProfileLoading = false;
+        this.renterProfile = res.data ?? null;
+        if (!this.renterProfile) {
+          this.renterProfileError = 'Không thể tải thông tin người thuê. Vui lòng thử lại.';
+        }
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (profileSeq !== this.renterProfileSeq) return;
+
+        this.renterProfileLoading = false;
+        this.renterProfileError = describeLoadError(
+          err,
+          'Không thể tải thông tin người thuê. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   submitRentalRequest(): void {
@@ -322,6 +371,7 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: () => {
         this.requestSubmitting = false;
+        this.renterProfileSeq += 1;
         this.requestRoom = null;
         this.requestNote = '';
         this.toast.show(requestType === 'VIEWING'
