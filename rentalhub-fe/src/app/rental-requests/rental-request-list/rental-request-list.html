@@ -335,6 +335,15 @@
             </svg>
             In / Lưu PDF
           </button>
+          @if (canEditSelectedContract) {
+          <button type="button" class="contract-action secondary" (click)="openEditContractDialog()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+              <path d="m15 5 4 4" />
+            </svg>
+            Chỉnh sửa
+          </button>
+          }
           <button type="button" class="contract-action secondary" (click)="closeContract()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18" />
@@ -437,6 +446,107 @@
           </div>
         </article>
         }
+      </section>
+    </div>
+    }
+
+    @if (showEditContractDialog && selectedContract) {
+    <div class="contract-overlay" (click)="closeEditContractDialog()">
+      <section
+        class="contract-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-contract-title"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="contract-dialog-head">
+          <div>
+            <h2 id="edit-contract-title">Chỉnh sửa hợp đồng nháp</h2>
+            <p>{{ selectedContract.roomName }} — {{ selectedContract.hostelName }}</p>
+            <p class="contract-dialog-hint">
+              Bỏ trống điều khoản để hệ thống tự tạo lại từ mẫu chuẩn theo thông tin mới.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="contract-dialog-close"
+            (click)="closeEditContractDialog()"
+            [disabled]="savingContract"
+            aria-label="Đóng hộp thoại chỉnh sửa hợp đồng"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <form class="contract-form" (ngSubmit)="submitEditContract()">
+          <div class="contract-field-row">
+            <label class="contract-field">
+              <span>Ngày bắt đầu <em>*</em></span>
+              <input type="date" name="editStartDate" [(ngModel)]="editStartDateInput" required />
+            </label>
+            <label class="contract-field">
+              <span>Ngày kết thúc</span>
+              <input type="date" name="editEndDate" [(ngModel)]="editEndDateInput" />
+            </label>
+          </div>
+
+          <div class="contract-field-row">
+            <label class="contract-field">
+              <span>Giá thuê/tháng (đ) <em>*</em></span>
+              <input type="number" name="editMonthlyPrice" min="0" [(ngModel)]="editMonthlyPriceInput" required />
+            </label>
+            <label class="contract-field">
+              <span>Tiền cọc (đ) <em>*</em></span>
+              <input type="number" name="editDeposit" min="0" [(ngModel)]="editDepositInput" required />
+            </label>
+            <label class="contract-field">
+              <span>Ngày thanh toán (1–31)</span>
+              <input type="number" name="editPaymentDueDay" min="1" max="31" [(ngModel)]="editPaymentDueDayInput" />
+            </label>
+          </div>
+
+          <label class="contract-field">
+            <span>Điều khoản hợp đồng</span>
+            <textarea
+              name="editTerms"
+              rows="7"
+              maxlength="10000"
+              placeholder="Bỏ trống để dùng lại mẫu hợp đồng chuẩn của hệ thống..."
+              [(ngModel)]="editTermsInput"
+            ></textarea>
+          </label>
+
+          @if (editContractError) {
+          <p class="contract-form-error" role="alert">{{ editContractError }}</p>
+          }
+
+          <footer class="contract-dialog-actions">
+            <button
+              type="button"
+              class="contract-btn-outline"
+              (click)="closeEditContractDialog()"
+              [disabled]="savingContract"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              class="contract-btn-primary"
+              [disabled]="savingContract"
+              [attr.aria-busy]="savingContract"
+            >
+              @if (savingContract) {
+              <span class="spinner" aria-hidden="true"></span>
+              Đang lưu...
+              } @else {
+              Lưu thay đổi
+              }
+            </button>
+          </footer>
+        </form>
       </section>
     </div>
     }

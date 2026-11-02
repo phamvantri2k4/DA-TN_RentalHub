@@ -12,6 +12,7 @@ import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.util.ContractTemplateRenderer;
 import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
+import rentalhub_be.dto.contracts.UpdateContractRequest;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
@@ -140,5 +141,70 @@ public class RentalContractServiceImpl implements RentalContractService {
                 });
 
         return rentalContractMapper.toResponse(contract);
+    }
+
+    /**
+     * Owner cập nhật hợp đồng nháp: ngày, giá, cọc, ngày thanh toán và điều khoản.
+     * Chỉ hợp đồng DRAFT được sửa; điều khoản bỏ trống sẽ render lại từ mẫu chuẩn
+     * theo dữ liệu mới để tài liệu luôn khớp với thông tin hiện hành.
+     */
+    @Override
+    @Transactional
+    public RentalContractResponse updateContract(
+            Long ownerId, Long contractId, UpdateContractRequest request) {
+        RentalContract contract = rentalContractRepository.findById(contractId)
+                .orElseThrow(() -> new AppException(ErrorCode.RENTAL_CONTRACT_NOT_FOUND,
+                        "Không tìm thấy hợp đồng.", HttpStatus.NOT_FOUND));
+
+        if (!contract.getOwner().getId().equals(ownerId)) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền chỉnh sửa hợp đồng này.", HttpStatus.FORBIDDEN);
+        }
+        if (!RentalContractStatus.DRAFT.equals(contract.getStatus())) {
+            throw new AppException(ErrorCode.RENTAL_CONTRACT_UPDATE_CONFLICT,
+                    "Chỉ hợp đồng ở trạng thái nháp mới có thể chỉnh sửa.",
+                    HttpStatus.CONFLICT);
+        }
+
+        LocalDateTime startDate = request.startDate() != null
+                ? request.startDate()
+                : contract.getStartDate();
+        LocalDateTime endDate = request.endDate() != null
+                ? request.endDate()
+                : contract.getEndDate();
+        if (endDate != null && endDate.isBefore(startDate)) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Ngày kết thúc phải sau ngày bắt đầu.", HttpStatus.BAD_REQUEST);
+        }
+
+        if (request.startDate() != null) {
+            contract.setStartDate(startDate);
+        }
+        if (request.endDate() != null) {
+            contract.setEndDate(endDate);
+        }
+        if (request.monthlyPrice() != null) {
+            contract.setMonthlyPrice(request.monthlyPrice());
+        }
+        if (request.deposit() != null) {
+            contract.setDeposit(request.deposit());
+        }
+        if (request.paymentDueDay() != null) {
+            contract.setPaymentDueDay(request.paymentDueDay());
+        }
+
+        if (request.terms() != null) {
+            // Điều khoản trống -> render lại từ mẫu chuẩn với dữ liệu vừa cập nhật.
+            contract.setTerms(request.terms().isBlank()
+                    ? ContractTemplateRenderer.renderDefaultTerms(
+                            contract.getRentalRequest(), contract.getStartDate(),
+                            contract.getEndDate(), contract.getMonthlyPrice(),
+                            contract.getDeposit(), contract.getPaymentDueDay())
+                    : request.terms());
+        }
+
+        contract.setUpdatedAt(LocalDateTime.now());
+        return rentalContractMapper.toResponse(
+                rentalContractRepository.saveAndFlush(contract));
     }
 }

@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { ApiSuccess, UserProfile } from '../../models/auth.model';
@@ -27,7 +28,7 @@ const PAGE_SIZE = 9;
 
 @Component({
   selector: 'app-rental-request-list',
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule],
   styleUrls: ['../../renter/room-search/room-search.css', './rental-request-list.css'],
   templateUrl: './rental-request-list.html'
 })
@@ -54,6 +55,17 @@ export class RentalRequestListComponent implements OnInit {
   contractDocumentError = '';
   /** Request vừa được xác nhận thuê — tự mở tài liệu hợp đồng sau khi tải xong danh sách. */
   autoOpenContractRequestId: number | null = null;
+
+  showEditContractDialog = false;
+  savingContract = false;
+  editContractError = '';
+
+  editStartDateInput = '';
+  editEndDateInput = '';
+  editMonthlyPriceInput: number | '' = '';
+  editDepositInput: number | '' = '';
+  editPaymentDueDayInput: number | '' = '';
+  editTermsInput = '';
 
   startDateInput = '';
   endDateInput = '';
@@ -356,6 +368,109 @@ export class RentalRequestListComponent implements OnInit {
     this.loadingContract = false;
     this.selectedContract = null;
     this.contractDocumentError = '';
+  }
+
+  get canEditSelectedContract(): boolean {
+    return this.isOwnerView && this.selectedContract?.status === 'DRAFT';
+  }
+
+  /** Mở dialog chỉnh sửa hợp đồng nháp, điền sẵn dữ liệu hiện có. */
+  openEditContractDialog(): void {
+    const contract = this.selectedContract;
+    if (!this.canEditSelectedContract || !contract) return;
+
+    this.editStartDateInput = contract.startDate ? contract.startDate.slice(0, 10) : '';
+    this.editEndDateInput = contract.endDate ? contract.endDate.slice(0, 10) : '';
+    this.editMonthlyPriceInput = contract.monthlyPrice;
+    this.editDepositInput = contract.deposit;
+    this.editPaymentDueDayInput = contract.paymentDueDay ?? '';
+    this.editTermsInput = contract.terms ?? '';
+    this.editContractError = '';
+    this.showEditContractDialog = true;
+    this.cdr.markForCheck();
+  }
+
+  closeEditContractDialog(): void {
+    if (this.savingContract) return;
+    this.showEditContractDialog = false;
+    this.editContractError = '';
+  }
+
+  validateEditContractForm(): string {
+    if (!this.editStartDateInput) {
+      return 'Vui lòng chọn ngày bắt đầu.';
+    }
+    if (
+      this.editEndDateInput &&
+      new Date(this.editEndDateInput) < new Date(this.editStartDateInput)
+    ) {
+      return 'Ngày kết thúc phải sau ngày bắt đầu.';
+    }
+    if (this.editMonthlyPriceInput === '' || Number(this.editMonthlyPriceInput) < 0) {
+      return 'Giá thuê hàng tháng phải lớn hơn hoặc bằng 0.';
+    }
+    if (this.editDepositInput === '' || Number(this.editDepositInput) < 0) {
+      return 'Tiền cọc phải lớn hơn hoặc bằng 0.';
+    }
+    if (
+      this.editPaymentDueDayInput !== '' &&
+      this.editPaymentDueDayInput !== null &&
+      this.editPaymentDueDayInput !== undefined &&
+      (Number(this.editPaymentDueDayInput) < 1 ||
+        Number(this.editPaymentDueDayInput) > 31)
+    ) {
+      return 'Ngày thanh toán phải từ 1 đến 31.';
+    }
+    if (this.editTermsInput.length > 10000) {
+      return 'Điều khoản hợp đồng tối đa 10000 ký tự.';
+    }
+    return '';
+  }
+
+  submitEditContract(): void {
+    const contract = this.selectedContract;
+    if (!contract || this.savingContract) return;
+
+    const validationError = this.validateEditContractForm();
+    if (validationError) {
+      this.editContractError = validationError;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.savingContract = true;
+    this.editContractError = '';
+    this.cdr.markForCheck();
+
+    this.http
+      .updateContract(contract.id, {
+        startDate: new Date(this.editStartDateInput).toISOString(),
+        endDate: this.editEndDateInput ? new Date(this.editEndDateInput).toISOString() : null,
+        monthlyPrice: Number(this.editMonthlyPriceInput),
+        deposit: Number(this.editDepositInput),
+        paymentDueDay:
+          this.editPaymentDueDayInput === '' ? null : Number(this.editPaymentDueDayInput),
+        terms: this.editTermsInput.trim() || null
+      })
+      .subscribe({
+        next: (res) => {
+          this.savingContract = false;
+          this.showEditContractDialog = false;
+          if (res.data) {
+            this.selectedContract = res.data;
+          }
+          this.toast.show(res.message || 'Đã cập nhật hợp đồng thuê.');
+          this.cdr.markForCheck();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.savingContract = false;
+          this.editContractError = describeLoadError(
+            err,
+            'Không thể cập nhật hợp đồng. Vui lòng thử lại.'
+          );
+          this.cdr.markForCheck();
+        }
+      });
   }
 
   printContract(): void {

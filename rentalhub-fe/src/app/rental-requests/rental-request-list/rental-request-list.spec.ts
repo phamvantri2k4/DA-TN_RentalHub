@@ -37,6 +37,7 @@ describe('RentalRequestListComponent', () => {
   let confirmRentalRequest: ReturnType<typeof vi.fn>;
   let cancelRentalRequest: ReturnType<typeof vi.fn>;
   let contractByRentalRequest: ReturnType<typeof vi.fn>;
+  let updateContract: ReturnType<typeof vi.fn>;
   let authGetSession: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
 
@@ -137,6 +138,38 @@ describe('RentalRequestListComponent', () => {
         )
       )
     );
+    updateContract = vi.fn(() =>
+      of(
+        successContract(
+          {
+            id: 1,
+            rentalRequestId: 11,
+            roomId: 9,
+            roomName: 'Phòng 101',
+            hostelName: 'Nhà trọ An',
+            hostelAddress: '123 Đường Cầu Giấy',
+            ownerId: 7,
+            ownerName: 'Chủ trọ B',
+            ownerPhone: '0900000000',
+            ownerEmail: 'owner@example.com',
+            renterId: 3,
+            renterName: 'Nguyễn Văn An',
+            renterPhone: '0911111111',
+            renterEmail: 'renter@example.com',
+            startDate: '2026-11-05T00:00:00Z',
+            endDate: '2027-05-05T00:00:00Z',
+            monthlyPrice: 4000000,
+            deposit: 8000000,
+            paymentDueDay: 10,
+            terms: 'Điều khoản đã chỉnh sửa.',
+            status: 'DRAFT',
+            createdAt: '2026-11-01T00:00:00Z',
+            updatedAt: '2026-11-02T10:00:00Z'
+          },
+          'Cập nhật hợp đồng thuê thành công'
+        )
+      )
+    );
     TestBed.configureTestingModule({
       imports: [RentalRequestListComponent],
       providers: [
@@ -149,7 +182,8 @@ describe('RentalRequestListComponent', () => {
             updateRentalRequestStatus,
             confirmRentalRequest,
             cancelRentalRequest,
-            contractByRentalRequest
+            contractByRentalRequest,
+            updateContract
           }
         },
         { provide: AuthService, useValue: { getSession: authGetSession } },
@@ -678,13 +712,209 @@ describe('RentalRequestListComponent', () => {
     view.click();
     fixture.detectChanges();
 
-    const close = fixture.nativeElement.querySelector(
+    const closeButtons = fixture.nativeElement.querySelectorAll(
       '.contract-action.secondary'
-    ) as HTMLButtonElement;
+    ) as NodeListOf<HTMLButtonElement>;
+    const close = closeButtons[closeButtons.length - 1];
     close.click();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.selectedContract).toBeNull();
     expect(fixture.componentInstance.showContractDocument).toBe(false);
+  });
+
+  it('shows the edit action for a draft contract in the owner view', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    const edit = fixture.nativeElement.querySelector(
+      '.contract-actions .contract-action.secondary'
+    ) as HTMLButtonElement;
+    expect(edit).toBeTruthy();
+    expect(edit.textContent).toContain('Chỉnh sửa');
+  });
+
+  it('hides the edit action for non-owner viewers', () => {
+    authGetSession.mockReturnValue({ user: { role: 'RENTER' } });
+    rentalRequests.mockReturnValue(
+      of(page([{ ...rentalRequest, requestType: 'RENT', status: 'ACCEPTED' }]))
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.canEditSelectedContract).toBe(false);
+    expect(fixture.componentInstance.selectedContract?.status).toBe('DRAFT');
+  });
+
+  it('opens the edit dialog with prefilled contract values and saves changes', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    const edit = fixture.nativeElement.querySelector(
+      '.contract-actions .contract-action.secondary'
+    ) as HTMLButtonElement;
+    edit.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.showEditContractDialog).toBe(true);
+    // Giá/cọc được điền sẵn từ hợp đồng hiện có.
+    expect(fixture.componentInstance.editMonthlyPriceInput).toBe(3500000);
+    expect(fixture.componentInstance.editDepositInput).toBe(7000000);
+
+    const component = fixture.componentInstance;
+    component.editMonthlyPriceInput = 4000000;
+    component.editDepositInput = 8000000;
+    component.editPaymentDueDayInput = 10;
+    fixture.detectChanges();
+
+    const submit = fixture.nativeElement.querySelector(
+      '.contract-btn-primary'
+    ) as HTMLButtonElement;
+    submit.click();
+    fixture.detectChanges();
+
+    expect(updateContract).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        monthlyPrice: 4000000,
+        deposit: 8000000,
+        paymentDueDay: 10
+      })
+    );
+    // Tài liệu hiển thị dữ liệu mới ngay sau khi lưu.
+    expect(fixture.componentInstance.selectedContract?.monthlyPrice).toBe(4000000);
+    expect(toastShow).toHaveBeenCalledWith('Cập nhật hợp đồng thuê thành công');
+  });
+
+  it('shows a validation error when the edit form is invalid', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    const edit = fixture.nativeElement.querySelector(
+      '.contract-actions .contract-action.secondary'
+    ) as HTMLButtonElement;
+    edit.click();
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component.editStartDateInput = '';
+    fixture.detectChanges();
+
+    const submit = fixture.nativeElement.querySelector(
+      '.contract-btn-primary'
+    ) as HTMLButtonElement;
+    submit.click();
+    fixture.detectChanges();
+
+    expect(updateContract).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Vui lòng chọn ngày bắt đầu.');
+  });
+
+  it('shows an inline error when saving the contract fails', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+    updateContract.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'Chỉ hợp đồng ở trạng thái nháp mới có thể chỉnh sửa.' }
+          })
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    const edit = fixture.nativeElement.querySelector(
+      '.contract-actions .contract-action.secondary'
+    ) as HTMLButtonElement;
+    edit.click();
+    fixture.detectChanges();
+
+    const submit = fixture.nativeElement.querySelector(
+      '.contract-btn-primary'
+    ) as HTMLButtonElement;
+    submit.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Chỉ hợp đồng ở trạng thái nháp mới có thể chỉnh sửa.'
+    );
+    expect(toastShow).not.toHaveBeenCalled();
   });
 });

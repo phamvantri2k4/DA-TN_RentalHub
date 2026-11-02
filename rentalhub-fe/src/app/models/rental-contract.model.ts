@@ -18,6 +18,15 @@ export interface CreateContractRequest {
   terms?: string | null;
 }
 
+export interface UpdateContractRequest {
+  startDate?: string | null;
+  endDate?: string | null;
+  monthlyPrice?: number | null;
+  deposit?: number | null;
+  paymentDueDay?: number | null;
+  terms?: string | null;
+}
+
 export interface RentalContract {
   id: number;
   rentalRequestId: number;
