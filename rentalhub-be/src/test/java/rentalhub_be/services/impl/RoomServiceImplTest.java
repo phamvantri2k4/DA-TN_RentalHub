@@ -1199,4 +1199,55 @@ class RoomServiceImplTest {
                 LocalDateTime.now(),
                 null);
     }
+
+    @Test
+    void releaseRoomAfterContractCancelled_marksRoomAvailableAndRepublishesPost() {
+        Room room = room(hostel(owner()));
+        room.setStatus(RoomStatus.RENTED);
+        Post post = new Post();
+        post.setId(15L);
+        post.setRoom(room);
+        post.setStatus(PostStatus.RENTED);
+
+        when(roomRepository.countActiveContractsByRoomId(ROOM_ID)).thenReturn(0L);
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.saveAndFlush(room)).thenReturn(room);
+        when(postRepository.findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, List.of(PostStatus.RENTED))).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+
+        roomService.releaseRoomAfterContractCancelled(ROOM_ID);
+
+        assertEquals(RoomStatus.AVAILABLE, room.getStatus());
+        assertNotNull(room.getUpdatedAt());
+        assertEquals(PostStatus.PUBLISHED, post.getStatus());
+        assertNotNull(post.getUpdatedAt());
+        verify(roomRepository).saveAndFlush(room);
+        verify(postRepository).saveAndFlush(post);
+    }
+
+    @Test
+    void releaseRoomAfterContractCancelled_keepsRoomWhenAnotherContractIsActive() {
+        when(roomRepository.countActiveContractsByRoomId(ROOM_ID)).thenReturn(1L);
+
+        roomService.releaseRoomAfterContractCancelled(ROOM_ID);
+
+        verify(roomRepository, never()).findById(ROOM_ID);
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(postRepository);
+    }
+
+    @Test
+    void releaseRoomAfterContractCancelled_ignoresRoomThatIsNotRented() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.countActiveContractsByRoomId(ROOM_ID)).thenReturn(0L);
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        roomService.releaseRoomAfterContractCancelled(ROOM_ID);
+
+        assertEquals(RoomStatus.AVAILABLE, room.getStatus());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(postRepository);
+    }
 }

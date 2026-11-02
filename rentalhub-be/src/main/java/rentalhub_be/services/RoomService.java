@@ -35,4 +35,11 @@ public interface RoomService {
     PageResponse<RoomResponse> searchHostelRooms(Long ownerId, Long hostelId, SearchRequest request, Pageable pageable);
 
     Room getPublicRoom(Long roomId);
+
+    /**
+     * Giải phóng phòng về trạng thái trống khi hợp đồng bị huỷ trước khi kích hoạt.
+     * Phòng chỉ được giải phóng khi không còn hợp đồng nào đang hiệu lực và bài đăng
+     * đang ở trạng thái RENTED sẽ được đăng lại.
+     */
+    void releaseRoomAfterContractCancelled(Long roomId);
 }

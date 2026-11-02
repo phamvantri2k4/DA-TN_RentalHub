@@ -23,11 +23,13 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RentalRequestStatus;
+import rentalhub_be.common.constant.RentalRequestType;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
 import rentalhub_be.dto.contracts.UpdateContractRequest;
+import rentalhub_be.dto.contracts.UpdateContractStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
@@ -593,4 +595,235 @@ class RentalContractServiceImplTest {
         contract.setTerms("Điều khoản ban đầu.");
         contract.setStatus(RentalContractStatus.DRAFT);
         return contract;
-    }}
+    }
+
+    @Test
+    void updateContractStatus_cancelsDraftContract() {
+        RentalContract contract = draftContract();
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.CANCELLED);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.saveAndFlush(anyContract()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
+
+        rentalContractService.updateContractStatus(OWNER_ID, 1L, request);
+
+        assertEquals(RentalContractStatus.CANCELLED, contract.getStatus());
+        assertNotNull(contract.getUpdatedAt());
+        // Huỷ hợp đồng nháp phải trả phòng và đăng lại tin (trigger DB chỉ xử lý ACTIVE).
+        verify(roomService).releaseRoomAfterContractCancelled(9L);
+    }
+
+    @Test
+    void updateContractStatus_cancelsPendingSignatureAndReleasesRoom() {
+        RentalContract contract = draftContract();
+        contract.setStatus(RentalContractStatus.PENDING_SIGNATURE);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.CANCELLED);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.saveAndFlush(anyContract()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
+
+        rentalContractService.updateContractStatus(OWNER_ID, 1L, request);
+
+        assertEquals(RentalContractStatus.CANCELLED, contract.getStatus());
+        verify(roomService).releaseRoomAfterContractCancelled(9L);
+    }
+
+    @Test
+    void updateContractStatus_activatesContractWithAcceptedRentRequestAndAvailableRoom() {
+        RentalContract contract = draftContract();
+        contract.getRentalRequest().setRequestType(RentalRequestType.RENT);
+        contract.getRentalRequest().setStatus(RentalRequestStatus.ACCEPTED);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.findByRoom_IdAndStatus(9L, RentalContractStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+        when(rentalContractRepository.saveAndFlush(anyContract()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
+
+        rentalContractService.updateContractStatus(OWNER_ID, 1L, request);
+
+        assertEquals(RentalContractStatus.ACTIVE, contract.getStatus());
+        // Đồng bộ phòng/bài đăng do trigger DB đảm nhiệm, Java không can thiệp.
+        assertEquals("AVAILABLE", contract.getRoom().getStatus());
+    }
+
+    @Test
+    void updateContractStatus_rejectsActivationWhenRoomNotAvailable() {
+        RentalContract contract = draftContract();
+        contract.getRentalRequest().setRequestType(RentalRequestType.RENT);
+        contract.getRoom().setStatus("RENTED");
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContractStatus(OWNER_ID, 1L, request));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    @Test
+    void updateContractStatus_rejectsActivationWhenRoomHasActiveContract() {
+        RentalContract contract = draftContract();
+        contract.getRentalRequest().setRequestType(RentalRequestType.RENT);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.findByRoom_IdAndStatus(9L, RentalContractStatus.ACTIVE))
+                .thenReturn(Optional.of(new RentalContract()));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContractStatus(OWNER_ID, 1L, request));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    @Test
+    void updateContractStatus_rejectsActivationForNonRentRequest() {
+        RentalContract contract = draftContract();
+        contract.getRentalRequest().setRequestType(RentalRequestType.VIEWING);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContractStatus(OWNER_ID, 1L, request));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    @Test
+    void updateContractStatus_completesActiveContractWithEndDate() {
+        RentalContract contract = draftContract();
+        contract.setStatus(RentalContractStatus.ACTIVE);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.COMPLETED);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.saveAndFlush(anyContract()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
+
+        rentalContractService.updateContractStatus(OWNER_ID, 1L, request);
+
+        assertEquals(RentalContractStatus.COMPLETED, contract.getStatus());
+        // ACTIVE -> COMPLETED do trigger DB đồng bộ phòng/bài đăng, Java không gọi lại.
+        verify(roomService, never()).releaseRoomAfterContractCancelled(any());
+    }
+
+    @Test
+    void updateContractStatus_rejectsCompletedWithoutEndDate() {
+        RentalContract contract = draftContract();
+        contract.setStatus(RentalContractStatus.ACTIVE);
+        contract.setEndDate(null);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.COMPLETED);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContractStatus(OWNER_ID, 1L, request));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    @Test
+    void updateContractStatus_terminatesActiveContract() {
+        RentalContract contract = draftContract();
+        contract.setStatus(RentalContractStatus.ACTIVE);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.TERMINATED);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.saveAndFlush(anyContract()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
+
+        rentalContractService.updateContractStatus(OWNER_ID, 1L, request);
+
+        assertEquals(RentalContractStatus.TERMINATED, contract.getStatus());
+        verify(roomService, never()).releaseRoomAfterContractCancelled(any());
+    }
+
+    @Test
+    void updateContractStatus_rejectsInvalidTransition() {
+        RentalContract contract = draftContract();
+        contract.setStatus(RentalContractStatus.CANCELLED);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContractStatus(OWNER_ID, 1L, request));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    @Test
+    void updateContractStatus_mapsSignatureConstraintViolationToConflict() {
+        RentalContract contract = draftContract();
+        contract.getRentalRequest().setRequestType(RentalRequestType.RENT);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.findByRoom_IdAndStatus(9L, RentalContractStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+        when(rentalContractRepository.saveAndFlush(anyContract()))
+                .thenThrow(new DataIntegrityViolationException(
+                        "An active contract requires an accepted request"));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContractStatus(OWNER_ID, 1L, request));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+    }
+
+    @Test
+    void updateContractStatus_rejectsUnknownContract() {
+        when(rentalContractRepository.findById(99L)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContractStatus(OWNER_ID, 99L,
+                        new UpdateContractStatusRequest(RentalContractStatus.CANCELLED)));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+    }
+
+    @Test
+    void updateContractStatus_rejectsOwnerOtherThanContractOwner() {
+        RentalContract contract = draftContract();
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContractStatus(OWNER_ID + 5, 1L,
+                        new UpdateContractStatusRequest(RentalContractStatus.CANCELLED)));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+}

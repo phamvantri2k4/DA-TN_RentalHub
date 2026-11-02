@@ -38,6 +38,7 @@ describe('RentalRequestListComponent', () => {
   let cancelRentalRequest: ReturnType<typeof vi.fn>;
   let contractByRentalRequest: ReturnType<typeof vi.fn>;
   let updateContract: ReturnType<typeof vi.fn>;
+  let updateContractStatus: ReturnType<typeof vi.fn>;
   let authGetSession: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
 
@@ -170,6 +171,38 @@ describe('RentalRequestListComponent', () => {
         )
       )
     );
+    updateContractStatus = vi.fn(() =>
+      of(
+        successContract(
+          {
+            id: 1,
+            rentalRequestId: 11,
+            roomId: 9,
+            roomName: 'Phòng 101',
+            hostelName: 'Nhà trọ An',
+            hostelAddress: '123 Đường Cầu Giấy',
+            ownerId: 7,
+            ownerName: 'Chủ trọ B',
+            ownerPhone: '0900000000',
+            ownerEmail: 'owner@example.com',
+            renterId: 3,
+            renterName: 'Nguyễn Văn An',
+            renterPhone: '0911111111',
+            renterEmail: 'renter@example.com',
+            startDate: '2026-11-05T00:00:00Z',
+            endDate: '2027-05-05T00:00:00Z',
+            monthlyPrice: 3500000,
+            deposit: 7000000,
+            paymentDueDay: 5,
+            terms: 'Điều 1. Đối tượng hợp đồng',
+            status: 'ACTIVE',
+            createdAt: '2026-11-01T00:00:00Z',
+            updatedAt: '2026-11-02T11:00:00Z'
+          },
+          'Cập nhật trạng thái hợp đồng thành công'
+        )
+      )
+    );
     TestBed.configureTestingModule({
       imports: [RentalRequestListComponent],
       providers: [
@@ -183,7 +216,8 @@ describe('RentalRequestListComponent', () => {
             confirmRentalRequest,
             cancelRentalRequest,
             contractByRentalRequest,
-            updateContract
+            updateContract,
+            updateContractStatus
           }
         },
         { provide: AuthService, useValue: { getSession: authGetSession } },
@@ -916,5 +950,197 @@ describe('RentalRequestListComponent', () => {
       'Chỉ hợp đồng ở trạng thái nháp mới có thể chỉnh sửa.'
     );
     expect(toastShow).not.toHaveBeenCalled();
+  });
+
+  it('shows status badge and available status actions for the owner', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    const badge = fixture.nativeElement.querySelector(
+      '.contract-status-badge'
+    ) as HTMLElement;
+    expect(badge).toBeTruthy();
+    expect(badge.textContent).toContain('Nháp');
+
+    const actions = Array.from(
+      fixture.nativeElement.querySelectorAll('.contract-status-actions button')
+    ) as HTMLButtonElement[];
+    const labels = actions.map((button) => button.textContent?.trim());
+    expect(labels).toEqual(['Chờ ký', 'Kích hoạt', 'Huỷ hợp đồng']);
+  });
+
+  it('hides status actions for non-owner viewers', () => {
+    authGetSession.mockReturnValue({ user: { role: 'RENTER' } });
+    rentalRequests.mockReturnValue(
+      of(page([{ ...rentalRequest, requestType: 'RENT', status: 'ACCEPTED' }]))
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.contract-status-badge')).toBeTruthy();
+    expect(
+      fixture.nativeElement.querySelector('.contract-status-actions')
+    ).toBeNull();
+  });
+
+  it('updates the contract status and refreshes the document', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    const activate = Array.from(
+      fixture.nativeElement.querySelectorAll('.contract-status-actions button') as NodeListOf<HTMLButtonElement>
+    ).find((button) => button.textContent?.includes('Kích hoạt')) as HTMLButtonElement;
+    activate.click();
+    fixture.detectChanges();
+
+    expect(updateContractStatus).toHaveBeenCalledWith(1, 'ACTIVE');
+    expect(fixture.componentInstance.selectedContract?.status).toBe('ACTIVE');
+    expect(toastShow).toHaveBeenCalledWith('Cập nhật trạng thái hợp đồng thành công');
+  });
+
+  it('shows only terminal actions for an active contract', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+    contractByRentalRequest.mockReturnValue(
+      of(
+        successContract(
+          {
+            id: 1,
+            rentalRequestId: 11,
+            roomId: 9,
+            roomName: 'Phòng 101',
+            hostelName: 'Nhà trọ An',
+            hostelAddress: '123 Đường Cầu Giấy',
+            ownerId: 7,
+            ownerName: 'Chủ trọ B',
+            ownerPhone: '0900000000',
+            ownerEmail: 'owner@example.com',
+            renterId: 3,
+            renterName: 'Nguyễn Văn An',
+            renterPhone: '0911111111',
+            renterEmail: 'renter@example.com',
+            startDate: '2026-11-05T00:00:00Z',
+            endDate: '2027-05-05T00:00:00Z',
+            monthlyPrice: 3500000,
+            deposit: 7000000,
+            paymentDueDay: 5,
+            terms: 'Điều 1. Đối tượng hợp đồng',
+            status: 'ACTIVE',
+            createdAt: '2026-11-01T00:00:00Z',
+            updatedAt: '2026-11-02T11:00:00Z'
+          },
+          'Lấy hợp đồng thuê thành công'
+        )
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    const actions = Array.from(
+      fixture.nativeElement.querySelectorAll('.contract-status-actions button')
+    ) as HTMLButtonElement[];
+    const labels = actions.map((button) => button.textContent?.trim());
+    expect(labels).toEqual(['Hoàn tất', 'Chấm dứt']);
+  });
+
+  it('shows an inline error when the status update fails', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+    updateContractStatus.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'Cần đủ chữ ký của bên cho thuê và bên thuê trước khi kích hoạt hợp đồng.' }
+          })
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    const activate = Array.from(
+      fixture.nativeElement.querySelectorAll('.contract-status-actions button') as NodeListOf<HTMLButtonElement>
+    ).find((button) => button.textContent?.includes('Kích hoạt')) as HTMLButtonElement;
+    activate.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Cần đủ chữ ký của bên cho thuê và bên thuê trước khi kích hoạt hợp đồng.'
+    );
+    // Hợp đồng giữ nguyên trạng thái cũ khi lỗi.
+    expect(fixture.componentInstance.selectedContract?.status).toBe('DRAFT');
   });
 });

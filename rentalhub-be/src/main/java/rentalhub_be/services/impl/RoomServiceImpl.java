@@ -387,4 +387,23 @@ public class RoomServiceImpl implements RoomService {
         post.setUpdatedAt(LocalDateTime.now());
         postRepository.saveAndFlush(post);
     }
+
+    @Override
+    @Transactional
+    public void releaseRoomAfterContractCancelled(Long roomId) {
+        // Còn hợp đồng khác đang hiệu lực thì phòng vẫn thuộc hợp đồng đó.
+        if (roomRepository.countActiveContractsByRoomId(roomId) > 0) {
+            return;
+        }
+
+        Room room = roomRepository.findById(roomId).orElse(null);
+        if (room == null || !RoomStatus.RENTED.equals(room.getStatus())) {
+            return;
+        }
+
+        room.setStatus(RoomStatus.AVAILABLE);
+        room.setUpdatedAt(LocalDateTime.now());
+        roomRepository.saveAndFlush(room);
+        syncPostWithRoomStatus(roomId, RoomStatus.AVAILABLE);
+    }
 }

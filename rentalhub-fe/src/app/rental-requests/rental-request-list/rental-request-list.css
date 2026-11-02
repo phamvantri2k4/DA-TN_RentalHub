@@ -549,6 +549,93 @@
   cursor: not-allowed;
 }
 
+/* ============ Trạng thái hợp đồng ============ */
+
+.contract-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.contract-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.contract-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.contract-status-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #b91c1c;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.contract-status-draft {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.contract-status-pending {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.contract-status-active {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.contract-status-completed {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.contract-status-cancelled {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.contract-status-terminated {
+  background: #fdf2f8;
+  color: #be185d;
+}
+
+.contract-action.status-active {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.contract-action.status-cancelled {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.contract-action.status-completed,
+.contract-action.status-terminated,
+.contract-action.status-pending_signature {
+  background: #fff;
+  color: #334155;
+  border-color: rgba(15, 23, 42, 0.15);
+}
+
 .contract-document-loading,
 .contract-document-error {
   background: #fff;

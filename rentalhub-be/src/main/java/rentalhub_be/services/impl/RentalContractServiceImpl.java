@@ -7,12 +7,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RentalRequestStatus;
+import rentalhub_be.common.constant.RentalRequestType;
+import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.util.ContractTemplateRenderer;
 import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
 import rentalhub_be.dto.contracts.UpdateContractRequest;
+import rentalhub_be.dto.contracts.UpdateContractStatusRequest;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
@@ -206,5 +209,120 @@ public class RentalContractServiceImpl implements RentalContractService {
         contract.setUpdatedAt(LocalDateTime.now());
         return rentalContractMapper.toResponse(
                 rentalContractRepository.saveAndFlush(contract));
+    }
+
+    /**
+     * Owner đổi trạng thái hợp đồng, ánh xạ đúng các transition mà trigger
+     * {@code TR_RentalContracts_RequireAcceptedRequest_Update} cho phép:
+     * DRAFT -> PENDING_SIGNATURE/ACTIVE/CANCELLED, PENDING_SIGNATURE -> ACTIVE/CANCELLED,
+     * ACTIVE -> COMPLETED/TERMINATED; các trạng thái kết thúc bị đóng băng.
+     * Khi kích hoạt ACTIVE, trigger DB tự đồng bộ trạng thái phòng/bài đăng —
+     * Java không lặp lại logic đó.
+     */
+    @Override
+    @Transactional
+    public RentalContractResponse updateContractStatus(
+            Long ownerId, Long contractId, UpdateContractStatusRequest request) {
+        RentalContract contract = rentalContractRepository.findById(contractId)
+                .orElseThrow(() -> new AppException(ErrorCode.RENTAL_CONTRACT_NOT_FOUND,
+                        "Không tìm thấy hợp đồng.", HttpStatus.NOT_FOUND));
+
+        if (!contract.getOwner().getId().equals(ownerId)) {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền thay đổi trạng thái hợp đồng này.", HttpStatus.FORBIDDEN);
+        }
+
+        String currentStatus = contract.getStatus();
+        String nextStatus = request.status();
+        if (!isAllowedTransition(currentStatus, nextStatus)) {
+            throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
+                    "Không thể chuyển hợp đồng từ " + contractStatusLabel(currentStatus)
+                            + " sang " + contractStatusLabel(nextStatus) + ".",
+                    HttpStatus.CONFLICT);
+        }
+
+        if (RentalContractStatus.COMPLETED.equals(nextStatus)
+                && contract.getEndDate() == null) {
+            // Khớp CHECK CK_RentalContracts_CompletedRequiresEndDate.
+            throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
+                    "Hợp đồng cần ngày kết thúc trước khi hoàn tất.",
+                    HttpStatus.CONFLICT);
+        }
+
+        if (RentalContractStatus.ACTIVE.equals(nextStatus)
+                && !RentalContractStatus.ACTIVE.equals(currentStatus)) {
+            validateActivation(contract);
+        }
+
+        contract.setStatus(nextStatus);
+        contract.setUpdatedAt(LocalDateTime.now());
+
+        RentalContract saved;
+        try {
+            saved = rentalContractRepository.saveAndFlush(contract);
+        } catch (DataIntegrityViolationException e) {
+            // Trigger DB chặn ACTIVE khi chưa đủ chữ ký của cả hai bên.
+            throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
+                    "Cần đủ chữ ký của bên cho thuê và bên thuê trước khi kích hoạt hợp đồng.",
+                    HttpStatus.CONFLICT);
+        }
+
+        // Huỷ hợp đồng trước khi kích hoạt: trả phòng và đăng lại tin. Trigger DB chỉ
+        // đồng bộ phòng/bài đăng khi hợp đồng rời trạng thái ACTIVE.
+        if (RentalContractStatus.CANCELLED.equals(nextStatus)
+                && !RentalContractStatus.ACTIVE.equals(currentStatus)) {
+            roomService.releaseRoomAfterContractCancelled(saved.getRoom().getId());
+        }
+
+        return rentalContractMapper.toResponse(saved);
+    }
+
+    private boolean isAllowedTransition(String currentStatus, String nextStatus) {
+        return switch (currentStatus) {
+            case RentalContractStatus.DRAFT -> RentalContractStatus.PENDING_SIGNATURE.equals(nextStatus)
+                    || RentalContractStatus.ACTIVE.equals(nextStatus)
+                    || RentalContractStatus.CANCELLED.equals(nextStatus);
+            case RentalContractStatus.PENDING_SIGNATURE -> RentalContractStatus.ACTIVE.equals(nextStatus)
+                    || RentalContractStatus.CANCELLED.equals(nextStatus);
+            case RentalContractStatus.ACTIVE -> RentalContractStatus.COMPLETED.equals(nextStatus)
+                    || RentalContractStatus.TERMINATED.equals(nextStatus);
+            // COMPLETED/CANCELLED/TERMINATED là trạng thái kết thúc.
+            default -> false;
+        };
+    }
+
+    private void validateActivation(RentalContract contract) {
+        RentalRequest rentalRequest = contract.getRentalRequest();
+        if (!RentalRequestType.RENT.equals(rentalRequest.getRequestType())
+                || !RentalRequestStatus.ACCEPTED.equals(rentalRequest.getStatus())) {
+            throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
+                    "Chỉ có thể kích hoạt hợp đồng từ yêu cầu thuê (RENT) đã được chấp nhận.",
+                    HttpStatus.CONFLICT);
+        }
+
+        Room room = contract.getRoom();
+        if (!RoomStatus.AVAILABLE.equals(room.getStatus())) {
+            throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
+                    "Phòng không còn trống nên không thể kích hoạt hợp đồng.",
+                    HttpStatus.CONFLICT);
+        }
+
+        if (rentalContractRepository.findByRoom_IdAndStatus(
+                room.getId(), RentalContractStatus.ACTIVE).isPresent()) {
+            throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
+                    "Phòng này đã có hợp đồng đang hiệu lực.", HttpStatus.CONFLICT);
+        }
+    }
+
+    private String contractStatusLabel(String status) {
+        return switch (status) {
+            case RentalContractStatus.DRAFT -> "nháp";
+            case RentalContractStatus.PENDING_SIGNATURE -> "chờ ký";
+            case RentalContractStatus.ACTIVE -> "đang hiệu lực";
+            case RentalContractStatus.COMPLETED -> "hoàn tất";
+            case RentalContractStatus.CANCELLED -> "đã huỷ";
+            case RentalContractStatus.TERMINATED -> "đã chấm dứt";
+            default -> status;
+        };
     }
 }
