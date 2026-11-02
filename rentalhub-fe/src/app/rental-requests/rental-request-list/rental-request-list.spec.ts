@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiSuccess } from '../../models/auth.model';
 import { PageData } from '../../models/paging.model';
+import { RentalContract } from '../../models/rental-contract.model';
 import { RentalRequest } from '../../models/rental-request.model';
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
@@ -24,6 +25,8 @@ describe('RentalRequestListComponent', () => {
     requestType: 'RENT',
     status: 'PENDING',
     roomStatus: 'AVAILABLE',
+    roomPrice: 3500000,
+    roomDeposit: 7000000,
     note: 'Muốn thuê',
     sentAt: '2026-10-31T09:00:00',
     updatedAt: null
@@ -33,6 +36,7 @@ describe('RentalRequestListComponent', () => {
   let updateRentalRequestStatus: ReturnType<typeof vi.fn>;
   let confirmRentalRequest: ReturnType<typeof vi.fn>;
   let cancelRentalRequest: ReturnType<typeof vi.fn>;
+  let contractByRentalRequest: ReturnType<typeof vi.fn>;
   let authGetSession: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
 
@@ -57,6 +61,13 @@ describe('RentalRequestListComponent', () => {
   }
 
   function success(data: RentalRequest, message = 'OK'): ApiSuccess<RentalRequest> {
+    return { status: 200, code: 'SUCCESS', message, data };
+  }
+
+  function successContract(
+    data: RentalContract,
+    message = 'OK'
+  ): ApiSuccess<RentalContract> {
     return { status: 200, code: 'SUCCESS', message, data };
   }
 
@@ -94,6 +105,38 @@ describe('RentalRequestListComponent', () => {
     );
     authGetSession = vi.fn(() => ({ user: { role: 'RENTER' } }));
     toastShow = vi.fn();
+    contractByRentalRequest = vi.fn(() =>
+      of(
+        successContract(
+          {
+            id: 1,
+            rentalRequestId: 11,
+            roomId: 9,
+            roomName: 'Phòng 101',
+            hostelName: 'Nhà trọ An',
+            hostelAddress: '123 Đường Cầu Giấy',
+            ownerId: 7,
+            ownerName: 'Chủ trọ B',
+            ownerPhone: '0900000000',
+            ownerEmail: 'owner@example.com',
+            renterId: 3,
+            renterName: 'Nguyễn Văn An',
+            renterPhone: '0911111111',
+            renterEmail: 'renter@example.com',
+            startDate: '2026-11-02T00:00:00Z',
+            endDate: null,
+            monthlyPrice: 3500000,
+            deposit: 7000000,
+            paymentDueDay: null,
+            terms: 'Điều 1. Đối tượng hợp đồng\nĐiều 2. Giá thuê và tiền cọc',
+            status: 'DRAFT',
+            createdAt: '2026-11-01T00:00:00Z',
+            updatedAt: null
+          },
+          'Lấy hợp đồng thuê thành công'
+        )
+      )
+    );
     TestBed.configureTestingModule({
       imports: [RentalRequestListComponent],
       providers: [
@@ -105,7 +148,8 @@ describe('RentalRequestListComponent', () => {
             rentalRequests,
             updateRentalRequestStatus,
             confirmRentalRequest,
-            cancelRentalRequest
+            cancelRentalRequest,
+            contractByRentalRequest
           }
         },
         { provide: AuthService, useValue: { getSession: authGetSession } },
@@ -291,6 +335,21 @@ describe('RentalRequestListComponent', () => {
     expect(rentalRequests).toHaveBeenCalledTimes(2);
   });
 
+  it('auto-opens the contract document after accepting a rent request', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+
+    const fixture = createComponent();
+    const approve = fixture.nativeElement.querySelector(
+      '.request-action-approve'
+    ) as HTMLButtonElement;
+
+    approve.click();
+    fixture.detectChanges();
+
+    expect(contractByRentalRequest).toHaveBeenCalledWith(11);
+    expect(fixture.nativeElement.textContent).toContain('HỢP ĐỒNG THUÊ PHÒNG TRỌ');
+  });
+
   it('rejects a pending request', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
     updateRentalRequestStatus.mockReturnValue(
@@ -390,6 +449,24 @@ describe('RentalRequestListComponent', () => {
     expect(rentalRequests).toHaveBeenCalledTimes(2);
   });
 
+  it('auto-opens the contract document after confirming a viewing rental', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(page([{ ...rentalRequest, requestType: 'VIEWING', status: 'ACCEPTED' }]))
+    );
+
+    const fixture = createComponent();
+    const confirm = fixture.nativeElement.querySelector(
+      '.request-action-confirm'
+    ) as HTMLButtonElement;
+
+    confirm.click();
+    fixture.detectChanges();
+
+    expect(contractByRentalRequest).toHaveBeenCalledWith(11);
+    expect(fixture.nativeElement.textContent).toContain('HỢP ĐỒNG THUÊ PHÒNG TRỌ');
+  });
+
   it('hides the confirm-rental action once the room is rented', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
     rentalRequests.mockReturnValue(
@@ -438,5 +515,176 @@ describe('RentalRequestListComponent', () => {
     );
     expect(toastShow).not.toHaveBeenCalled();
     expect(rentalRequests).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers a contract action for accepted rent requests with a rented room', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+
+    expect(view.textContent).toContain('Hợp đồng');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Yêu cầu thuê đã được chấp nhận. Hợp đồng được tạo tự động từ mẫu chuẩn của hệ thống.'
+    );
+  });
+
+  it('shows an inline error when opening a contract fails', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+    contractByRentalRequest.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'Chỉ yêu cầu thuê đã được chấp nhận mới có hợp đồng.' }
+          })
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Chỉ yêu cầu thuê đã được chấp nhận mới có hợp đồng.'
+    );
+    expect(toastShow).not.toHaveBeenCalled();
+  });
+
+  it('opens the contract document modal and renders contract details', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    expect(contractByRentalRequest).toHaveBeenCalledWith(11);
+    expect(fixture.nativeElement.textContent).toContain('HỢP ĐỒNG THUÊ PHÒNG TRỌ');
+    expect(fixture.nativeElement.textContent).toContain('1/HD-9');
+    expect(fixture.nativeElement.textContent).toContain('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM');
+    expect(fixture.nativeElement.textContent).toContain('Chủ trọ B');
+    expect(fixture.nativeElement.textContent).toContain('Nguyễn Văn An');
+    expect(fixture.nativeElement.textContent).toContain('Điều 1. Đối tượng hợp đồng');
+  });
+
+  it('renter can open the contract document for an accepted request', () => {
+    authGetSession.mockReturnValue({ user: { role: 'RENTER' } });
+    rentalRequests.mockReturnValue(
+      of(page([{ ...rentalRequest, requestType: 'RENT', status: 'ACCEPTED' }]))
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    expect(contractByRentalRequest).toHaveBeenCalledWith(11);
+    expect(fixture.nativeElement.textContent).toContain('HỢP ĐỒNG THUÊ PHÒNG TRỌ');
+  });
+
+  it('shows an error inside the contract modal when loading fails', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+    contractByRentalRequest.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 500 }))
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Không tải được hợp đồng');
+  });
+
+  it('closes the contract document modal', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+    view.click();
+    fixture.detectChanges();
+
+    const close = fixture.nativeElement.querySelector(
+      '.contract-action.secondary'
+    ) as HTMLButtonElement;
+    close.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.selectedContract).toBeNull();
+    expect(fixture.componentInstance.showContractDocument).toBe(false);
   });
 });

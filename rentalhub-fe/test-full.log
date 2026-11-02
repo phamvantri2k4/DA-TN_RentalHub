@@ -1,0 +1,17 @@
+❯ Building...
+✔ Building...
+Application bundle generation failed. [3.843 seconds] - 2026-11-01T04:37:44.207Z
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mTS2322: Type '"DRAFT"' is not assignable to type 'RentalRequestStatus'.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/rental-requests/rental-request-list/rental-request-list.spec.ts:115:12:
+[37m      115 │             [32mstatus[37m: 'DRAFT',
+          ╵             [32m~~~~~~[0m
+
+  The expected type comes from property 'status' which is declared here on type 'RentalRequest'
+
+    src/app/models/rental-request.model.ts:23:2:
+[37m      23 │   [32mstatus[37m: RentalRequestStatus;
+         ╵   [32m~~~~~~[0m
+
+

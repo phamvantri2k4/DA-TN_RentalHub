@@ -241,6 +241,53 @@
         </div>
         }
 
+        @if (isOwnerView && request.status === 'ACCEPTED' && request.requestType === 'RENT' && request.roomStatus === 'RENTED') {
+        <div class="request-actions">
+          <p class="request-action-hint">
+            Yêu cầu thuê đã được chấp nhận. Hợp đồng được tạo tự động từ mẫu chuẩn của hệ thống.
+          </p>
+          <div class="request-action-buttons">
+            <button
+              type="button"
+              class="request-action request-action-view-contract"
+              (click)="openContract(request)"
+              [disabled]="loadingContract"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                <path d="M14 2v6h6" />
+                <path d="M9 13h6" />
+                <path d="M9 17h6" />
+              </svg>
+              Hợp đồng
+            </button>
+          </div>
+        </div>
+        }
+
+        @if (!isOwnerView && request.status === 'ACCEPTED') {
+        <div class="request-actions">
+          <p class="request-action-hint">
+            Yêu cầu thuê đã được chấp nhận. Hợp đồng được tạo tự động từ mẫu chuẩn của hệ thống.
+          </p>
+          <div class="request-action-buttons">
+            <button
+              type="button"
+              class="request-action request-action-view-contract"
+              (click)="openContract(request)"
+              [disabled]="loadingContract"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 6s1.5-2 5-2 5 2 5 2 1.5-2 5-2 5 2 5 2v11s-1.5-2-5-2-5 2-5 2-1.5-2-5-2-5 2-5 2Z" />
+                <path d="M2 6v11" />
+                <path d="M12 6v11" />
+              </svg>
+              Hợp đồng
+            </button>
+          </div>
+        </div>
+        }
+
         @if (actionErrorRequestId === request.id && actionErrorMessage) {
         <p class="request-action-error" role="alert">{{ actionErrorMessage }}</p>
         }
@@ -263,6 +310,135 @@
         </button>
       </div>
     </nav>
+    }
+
+    @if (showContractDocument) {
+    <div class="contract-overlay contract-overlay-document" (click)="closeContract()">
+      <section
+        class="contract-document"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="contract-document-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="contract-actions no-print">
+          <button
+            type="button"
+            class="contract-action primary"
+            (click)="printContract()"
+            [disabled]="loadingContract"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9V2h12v7" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <path d="M6 14h12v8H6Z" />
+            </svg>
+            In / Lưu PDF
+          </button>
+          <button type="button" class="contract-action secondary" (click)="closeContract()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+            Đóng
+          </button>
+        </div>
+
+        @if (loadingContract) {
+        <div class="contract-document-loading">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          Đang tải hợp đồng...
+        </div>
+        } @else {
+        <div class="contract-document-error" role="alert" [hidden]="!contractDocumentError">
+          @if (contractDocumentError) {
+          <p>{{ contractDocumentError }}</p>
+          <button type="button" class="contract-action secondary" (click)="closeContract()">Đóng</button>
+          }
+        </div>
+        }
+
+        @if (selectedContract; as c) {
+        <article class="contract-paper">
+          <header class="contract-paper-head">
+            <div class="contract-paper-header-grid">
+              <div class="contract-paper-state">
+                <p class="contract-paper-country"><strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong></p>
+                <p class="contract-paper-motto"><strong>Độc lập - Tự do - Hạnh phúc</strong></p>
+                <p class="contract-paper-rule">-------o0o-------</p>
+              </div>
+              <div class="contract-paper-no">
+                <p>Số: {{ c.id }}/HD-{{ c.roomId }}</p>
+                <p class="contract-paper-place">
+                  {{ c.hostelAddress || c.hostelName }}, ngày {{ contractDay(c.startDate) }} tháng
+                  {{ contractMonth(c.startDate) }} năm {{ contractYear(c.startDate) }}
+                </p>
+              </div>
+              <span class="contract-paper-title-anchor" id="contract-document-title" aria-hidden="true"></span>
+            </div>
+
+            <h2 class="contract-paper-title">HỢP ĐỒNG THUÊ PHÒNG TRỌ</h2>
+            <p class="contract-paper-cite">Căn cứ vào nhu cầu và khả năng của hai bên,</p>
+          </header>
+
+          <section class="contract-paper-section">
+            <p class="contract-paper-party-line"><strong>BÊN CHO THUÊ (BÊN A):</strong></p>
+            <p>Họ và tên: <strong class="contract-paper-underline">{{ c.ownerName }}</strong></p>
+            <p>Số điện thoại: {{ c.ownerPhone || '...........................' }}</p>
+            <p>Email: {{ c.ownerEmail || '...........................' }}</p>
+          </section>
+
+          <section class="contract-paper-section">
+            <p class="contract-paper-party-line"><strong>BÊN THUÊ (BÊN B):</strong></p>
+            <p>Họ và tên: <strong class="contract-paper-underline">{{ c.renterName }}</strong></p>
+            <p>Số điện thoại: {{ c.renterPhone || '...........................' }}</p>
+            <p>Email: {{ c.renterEmail || '...........................' }}</p>
+          </section>
+
+          <section class="contract-paper-section">
+            <p>
+              Bên A đồng ý cho Bên B thuê phòng <strong>{{ c.roomName }}</strong> tại nhà trọ
+              <strong>{{ c.hostelName }}</strong>{{ c.hostelAddress ? ', địa chỉ ' + c.hostelAddress : '' }}.
+            </p>
+          </section>
+
+          <section class="contract-paper-section">
+            <p>1. Giá thuê: <strong>{{ formatPrice(c.monthlyPrice) }}</strong>/tháng.</p>
+            <p>2. Tiền cọc: <strong>{{ formatPrice(c.deposit) }}</strong>{{ c.deposit > 0 ? ', hoàn trả khi Bên B trả phòng đúng cam kết.' : '.' }}</p>
+            <p>
+              3. Thời hạn thuê: từ ngày {{ contractDateText(c.startDate) }} đến
+              {{ c.endDate ? contractDateText(c.endDate) : 'không xác định thời hạn' }}.
+            </p>
+            <p>
+              4. Thanh toán: {{ c.paymentDueDay
+                ? 'Bên B thanh toán tiền phòng trước ngày ' + c.paymentDueDay + ' hàng tháng.'
+                : 'Thời điểm thanh toán tiền phòng do hai bên thỏa thuận.' }}
+            </p>
+          </section>
+
+          <section class="contract-paper-section">
+            <h3 class="contract-paper-articles">ĐIỀU KHOẢN HỢP ĐỒNG</h3>
+            @for (term of getContractTerms(c.terms); track $index) {
+            <p class="contract-term" [class.contract-term-heading]="isTermHeading(term)">{{ term }}</p>
+            }
+          </section>
+
+          <div class="contract-date-line">Ngày ...... tháng ...... năm ............</div>
+
+          <div class="contract-signature-grid">
+            <div>
+              <strong>BÊN CHO THUÊ</strong>
+              <p>Ký và ghi rõ họ tên</p>
+            </div>
+            <div>
+              <strong>BÊN THUÊ</strong>
+              <p>Ký và ghi rõ họ tên</p>
+            </div>
+          </div>
+        </article>
+        }
+      </section>
+    </div>
     }
   </main>
 </div>

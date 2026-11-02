@@ -1,5 +1,6 @@
 package rentalhub_be.dto.rentalrequests;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record RentalRequestResponse(
@@ -12,6 +13,8 @@ public record RentalRequestResponse(
         String requestType,
         String status,
         String roomStatus,
+        BigDecimal roomPrice,
+        BigDecimal roomDeposit,
         String note,
         LocalDateTime sentAt,
         LocalDateTime updatedAt) {

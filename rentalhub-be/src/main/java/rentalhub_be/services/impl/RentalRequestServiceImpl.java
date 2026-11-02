@@ -9,21 +9,25 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.constant.RentalRequestType;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.common.util.ContractTemplateRenderer;
 import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.rentalrequests.CreateRentalRequest;
 import rentalhub_be.dto.rentalrequests.RentalRequestResponse;
 import rentalhub_be.dto.rentalrequests.UpdateRentalRequestStatusRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
+import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RentalRequestMapper;
+import rentalhub_be.repository.RentalContractRepository;
 import rentalhub_be.repository.RentalRequestRepository;
 import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.RentalRequestService;
@@ -40,14 +44,17 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     private final UserRepository userRepository;
     private final RoomService roomService;
     private final RentalRequestMapper rentalRequestMapper;
+    private final RentalContractRepository rentalContractRepository;
 
     public RentalRequestServiceImpl(RentalRequestRepository rentalRequestRepository,
             UserRepository userRepository, RoomService roomService,
-            RentalRequestMapper rentalRequestMapper) {
+            RentalRequestMapper rentalRequestMapper,
+            RentalContractRepository rentalContractRepository) {
         this.rentalRequestRepository = rentalRequestRepository;
         this.userRepository = userRepository;
         this.roomService = roomService;
         this.rentalRequestMapper = rentalRequestMapper;
+        this.rentalContractRepository = rentalContractRepository;
     }
 
     @Override
@@ -152,6 +159,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
             roomService.updateRoomStatus(ownerId, room.getId(),
                     new UpdateRoomStatusRequest(RoomStatus.RENTED));
             rejectCompetingRequests(room.getId(), rentalRequest.getId());
+            createDraftContractForRequest(rentalRequest, room);
         }
 
         rentalRequest.setStatus(status);
@@ -195,6 +203,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         roomService.updateRoomStatus(ownerId, room.getId(),
                 new UpdateRoomStatusRequest(RoomStatus.RENTED));
         rejectCompetingRequests(room.getId(), rentalRequest.getId());
+        createDraftContractForRequest(rentalRequest, room);
 
         rentalRequest.setUpdatedAt(LocalDateTime.now());
         return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
@@ -236,5 +245,30 @@ public class RentalRequestServiceImpl implements RentalRequestService {
             competingRequest.setUpdatedAt(updatedAt);
         });
         rentalRequestRepository.saveAll(competingRequests);
+    }
+
+    /**
+     * Tự động tạo hợp đồng nháp từ mẫu chuẩn khi một giao dịch thuê được xác nhận.
+     * Giá, tiền cọc lấy từ phòng; ngày bắt đầu là hôm nay; điều khoản render từ mẫu.
+     * Lỗi tạo hợp đồng không làm hỏng việc xác nhận thuê.
+     */
+    private void createDraftContractForRequest(RentalRequest rentalRequest, Room room) {
+        if (rentalContractRepository.existsByRentalRequest_Id(rentalRequest.getId())) {
+            return;
+        }
+
+        LocalDateTime startDate = LocalDateTime.now();
+        RentalContract contract = new RentalContract();
+        contract.setRentalRequest(rentalRequest);
+        contract.setRoom(room);
+        contract.setOwner(room.getHostel().getOwner());
+        contract.setRenter(rentalRequest.getRenter());
+        contract.setStartDate(startDate);
+        contract.setMonthlyPrice(room.getPrice());
+        contract.setDeposit(room.getDeposit());
+        contract.setTerms(ContractTemplateRenderer.renderDefaultTerms(
+                rentalRequest, startDate, null, room.getPrice(), room.getDeposit(), null));
+        contract.setStatus(RentalContractStatus.DRAFT);
+        rentalContractRepository.save(contract);
     }
 }

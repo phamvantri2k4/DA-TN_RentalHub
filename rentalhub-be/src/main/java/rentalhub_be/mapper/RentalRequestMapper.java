@@ -20,6 +20,8 @@ public class RentalRequestMapper {
                 rentalRequest.getRequestType(),
                 rentalRequest.getStatus(),
                 room.getStatus(),
+                room.getPrice(),
+                room.getDeposit(),
                 rentalRequest.getNote(),
                 rentalRequest.getSentAt(),
                 rentalRequest.getUpdatedAt());
