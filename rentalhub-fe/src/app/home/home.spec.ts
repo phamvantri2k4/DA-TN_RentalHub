@@ -80,6 +80,8 @@ describe('HomeComponent', () => {
     requestType: 'RENT',
     status: 'PENDING',
     roomStatus: 'AVAILABLE',
+    roomPrice: 3500000,
+    roomDeposit: 7000000,
     note: null,
     sentAt: '2026-10-30T10:15:00',
     updatedAt: null

@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { ApiSuccess, UserProfile } from '../../models/auth.model';
 import { PageData } from '../../models/paging.model';
+import { RentalContract } from '../../models/rental-contract.model';
 import {
   RentalRequest,
   RentalRequestDecision,
@@ -12,13 +13,14 @@ import {
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
-import { formatDateTimeText } from '../../utils/display/date-format';
+import { formatDateText, formatDateTimeText } from '../../utils/display/date-format';
 import {
   RENTAL_REQUEST_STATUS_FILTER_OPTIONS,
   rentalRequestStatusClass,
   rentalRequestStatusLabel,
   rentalRequestTypeLabel
 } from '../../utils/display/rental-request-display';
+import { formatRoomPrice } from '../../utils/display/room-display';
 import { describeLoadError } from '../../utils/http/api-error';
 
 const PAGE_SIZE = 9;
@@ -46,11 +48,27 @@ export class RentalRequestListComponent implements OnInit {
   actionErrorRequestId: number | null = null;
   actionErrorMessage = '';
 
+  showContractDocument = false;
+  loadingContract = false;
+  selectedContract: RentalContract | null = null;
+  contractDocumentError = '';
+  /** Request vừa được xác nhận thuê — tự mở tài liệu hợp đồng sau khi tải xong danh sách. */
+  autoOpenContractRequestId: number | null = null;
+
+  startDateInput = '';
+  endDateInput = '';
+  monthlyPriceInput: number | '' = '';
+  depositInput: number | '' = '';
+  paymentDueDayInput: number | '' = '';
+  termsInput = '';
+
   readonly statusOptions = RENTAL_REQUEST_STATUS_FILTER_OPTIONS;
   readonly statusLabel = rentalRequestStatusLabel;
   readonly statusClass = rentalRequestStatusClass;
   readonly typeLabel = rentalRequestTypeLabel;
   readonly sentAtText = formatDateTimeText;
+  readonly contractDateText = formatDateText;
+  readonly formatPrice = formatRoomPrice;
 
   private requestSeq = 0;
 
@@ -106,6 +124,10 @@ export class RentalRequestListComponent implements OnInit {
     this.loadRequests();
   }
 
+  private replaceInList(updated: RentalRequest): void {
+    this.requests = this.requests.map((item) => (item.id === updated.id ? updated : item));
+  }
+
   private loadRequests(): void {
     const requestSeq = ++this.requestSeq;
     this.loading = true;
@@ -121,6 +143,9 @@ export class RentalRequestListComponent implements OnInit {
         this.totalElements = res.data?.totalElements ?? 0;
         this.totalPages = res.data?.totalPages ?? 0;
         this.page = res.data?.page ?? this.page;
+        if (this.autoOpenContractRequestId !== null) {
+          this.autoOpenContractAfterConfirm(this.autoOpenContractRequestId);
+        }
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -169,13 +194,17 @@ export class RentalRequestListComponent implements OnInit {
           return;
         }
 
-        this.requests = this.requests.map((item) => (item.id === updated.id ? updated : item));
+        this.replaceInList(updated);
         this.toast.show(
           res.message ||
             (decision === 'ACCEPTED'
               ? 'Đã chấp nhận yêu cầu thuê.'
               : 'Đã từ chối yêu cầu thuê.')
         );
+        if (decision === 'ACCEPTED' && updated.requestType === 'RENT') {
+          // Giao dịch thuê được xác nhận: hợp đồng tự sinh từ mẫu, mở luôn để xem.
+          this.autoOpenContractRequestId = updated.id;
+        }
         this.loadRequests();
       },
       error: (err: HttpErrorResponse) => {
@@ -220,7 +249,7 @@ export class RentalRequestListComponent implements OnInit {
           return;
         }
 
-        this.requests = this.requests.map((item) => (item.id === updated.id ? updated : item));
+        this.replaceInList(updated);
         this.toast.show(res.message || 'Đã huỷ yêu cầu thuê phòng.');
         this.loadRequests();
       },
@@ -266,8 +295,12 @@ export class RentalRequestListComponent implements OnInit {
           return;
         }
 
-        this.requests = this.requests.map((item) => (item.id === updated.id ? updated : item));
+        this.replaceInList(updated);
         this.toast.show(res.message || 'Đã xác nhận thuê phòng và ẩn tin đăng.');
+        if (updated.requestType === 'VIEWING' && updated.roomStatus === 'RENTED') {
+          // Giao dịch thuê được xác nhận: hợp đồng tự sinh từ mẫu, mở luôn để xem.
+          this.autoOpenContractRequestId = updated.id;
+        }
         this.loadRequests();
       },
       error: (err: HttpErrorResponse) => {
@@ -281,4 +314,78 @@ export class RentalRequestListComponent implements OnInit {
       }
     });
   }
+
+  /** Mở tài liệu hợp đồng: chưa có thì máy chủ tự sinh từ mẫu chuẩn (ensure). */
+  openContract(request: RentalRequest): void {
+    if (this.loadingContract) return;
+
+    this.showContractDocument = true;
+    this.loadingContract = true;
+    this.selectedContract = null;
+    this.contractDocumentError = '';
+    this.cdr.markForCheck();
+
+    this.http.contractByRentalRequest(request.id).subscribe({
+      next: (res) => {
+        this.loadingContract = false;
+        this.selectedContract = res.data ?? null;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.loadingContract = false;
+        this.contractDocumentError = describeLoadError(
+          err,
+          'Không tải được hợp đồng. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Sau khi xác nhận thuê, tự động mở tài liệu hợp đồng vừa được sinh từ mẫu chuẩn. */
+  private autoOpenContractAfterConfirm(requestId: number): void {
+    const request = this.requests.find((item) => item.id === requestId);
+    if (!request) return;
+
+    this.autoOpenContractRequestId = null;
+    this.openContract(request);
+  }
+
+  closeContract(): void {
+    this.showContractDocument = false;
+    this.loadingContract = false;
+    this.selectedContract = null;
+    this.contractDocumentError = '';
+  }
+
+  printContract(): void {
+    window.print();
+  }
+
+  /** Tách điều khoản hợp đồng thành từng dòng để hiển thị trong tài liệu. */
+  getContractTerms(terms: string | null | undefined): string[] {
+    if (!terms) return [];
+    return terms
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+  }
+
+  /** Dòng "Điều X." hoặc tiêu đề mục được in đậm như văn bản giấy. */
+  isTermHeading(term: string): boolean {
+    return /^(Điều\s+\d+\.)/.test(term);
+  }
+
+  private contractDatePart(iso: string, part: 'day' | 'month' | 'year'): string {
+    const date = iso ? new Date(iso) : null;
+    if (!date || Number.isNaN(date.getTime())) return '....';
+    const pad = (value: number): string => value.toString().padStart(2, '0');
+    if (part === 'day') return pad(date.getDate());
+    if (part === 'month') return pad(date.getMonth() + 1);
+    return date.getFullYear().toString();
+  }
+
+  readonly contractDay = (iso: string): string => this.contractDatePart(iso, 'day');
+  readonly contractMonth = (iso: string): string => this.contractDatePart(iso, 'month');
+  readonly contractYear = (iso: string): string => this.contractDatePart(iso, 'year');
 }

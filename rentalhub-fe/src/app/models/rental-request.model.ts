@@ -22,6 +22,8 @@ export interface RentalRequest {
   requestType: RentalRequestType;
   status: RentalRequestStatus;
   roomStatus: RoomStatus;
+  roomPrice: number;
+  roomDeposit: number;
   note: string | null;
   sentAt: string;
   updatedAt: string | null;

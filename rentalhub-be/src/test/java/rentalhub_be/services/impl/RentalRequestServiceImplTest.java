@@ -29,6 +29,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.constant.RentalRequestType;
 import rentalhub_be.common.constant.RoomStatus;
@@ -40,10 +41,12 @@ import rentalhub_be.dto.rentalrequests.RentalRequestResponse;
 import rentalhub_be.dto.rentalrequests.UpdateRentalRequestStatusRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
+import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RentalRequestMapper;
+import rentalhub_be.repository.RentalContractRepository;
 import rentalhub_be.repository.RentalRequestRepository;
 import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.RoomService;
@@ -58,6 +61,7 @@ class RentalRequestServiceImplTest {
     private UserRepository userRepository;
     private RoomService roomService;
     private RentalRequestMapper rentalRequestMapper;
+    private RentalContractRepository rentalContractRepository;
     private RentalRequestServiceImpl rentalRequestService;
     private User renter;
     private Room room;
@@ -68,21 +72,31 @@ class RentalRequestServiceImplTest {
         userRepository = mock(UserRepository.class);
         roomService = mock(RoomService.class);
         rentalRequestMapper = mock(RentalRequestMapper.class);
+        rentalContractRepository = mock(RentalContractRepository.class);
         rentalRequestService = new RentalRequestServiceImpl(
-                rentalRequestRepository, userRepository, roomService, rentalRequestMapper);
+                rentalRequestRepository, userRepository, roomService, rentalRequestMapper,
+                rentalContractRepository);
 
         renter = new User();
         renter.setId(RENTER_ID);
+        renter.setFullName("Nguyễn Văn An");
+
+        User owner = new User();
+        owner.setId(OWNER_ID);
+        owner.setFullName("Chủ trọ Bình");
 
         Hostel hostel = new Hostel();
         hostel.setId(5L);
         hostel.setName("Nhà trọ An");
+        hostel.setOwner(owner);
 
         room = new Room();
         room.setId(ROOM_ID);
         room.setName("Phòng 101");
         room.setHostel(hostel);
         room.setStatus(RoomStatus.AVAILABLE);
+        room.setPrice(new java.math.BigDecimal("3500000"));
+        room.setDeposit(new java.math.BigDecimal("7000000"));
     }
 
     @Test
@@ -290,6 +304,54 @@ class RentalRequestServiceImplTest {
         assertNotNull(competingRequest.getUpdatedAt());
         verify(rentalRequestRepository).saveAll(List.of(competingRequest));
         verify(rentalRequestRepository).saveAndFlush(rentalRequest);
+    }
+
+    @Test
+    void updateRentalRequestStatus_acceptingRentRequestCreatesDraftContract() {
+        RentalRequest rentalRequest = requestWith(RentalRequestType.RENT, RentalRequestStatus.PENDING);
+        RentalRequestResponse expected = response(RentalRequestType.RENT, "Muốn thuê",
+                RentalRequestStatus.ACCEPTED);
+
+        when(rentalRequestRepository.findById(11L)).thenReturn(Optional.of(rentalRequest));
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString())).thenReturn(room);
+        when(rentalRequestRepository.findByRoom_IdAndStatusAndIdNot(
+                ROOM_ID, RentalRequestStatus.PENDING, 11L)).thenReturn(List.of());
+        when(rentalRequestRepository.saveAndFlush(rentalRequest)).thenReturn(rentalRequest);
+        when(rentalRequestMapper.toResponse(rentalRequest)).thenReturn(expected);
+
+        rentalRequestService.updateRentalRequestStatus(
+                OWNER_ID, 11L, new UpdateRentalRequestStatusRequest("ACCEPTED"));
+
+        ArgumentCaptor<RentalContract> contractCaptor = ArgumentCaptor.forClass(RentalContract.class);
+        verify(rentalContractRepository).save(contractCaptor.capture());
+        RentalContract saved = contractCaptor.getValue();
+        assertEquals(RentalContractStatus.DRAFT, saved.getStatus());
+        assertSame(room, saved.getRoom());
+        assertSame(renter, saved.getRenter());
+        assertEquals(room.getPrice(), saved.getMonthlyPrice());
+        assertEquals(room.getDeposit(), saved.getDeposit());
+        assertNotNull(saved.getStartDate());
+        assertNotNull(saved.getTerms());
+    }
+
+    @Test
+    void updateRentalRequestStatus_acceptingRequestWithExistingContractSkipsCreation() {
+        RentalRequest rentalRequest = requestWith(RentalRequestType.RENT, RentalRequestStatus.PENDING);
+        RentalRequestResponse expected = response(RentalRequestType.RENT, "Muốn thuê",
+                RentalRequestStatus.ACCEPTED);
+
+        when(rentalRequestRepository.findById(11L)).thenReturn(Optional.of(rentalRequest));
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString())).thenReturn(room);
+        when(rentalRequestRepository.findByRoom_IdAndStatusAndIdNot(
+                ROOM_ID, RentalRequestStatus.PENDING, 11L)).thenReturn(List.of());
+        when(rentalRequestRepository.saveAndFlush(rentalRequest)).thenReturn(rentalRequest);
+        when(rentalRequestMapper.toResponse(rentalRequest)).thenReturn(expected);
+        when(rentalContractRepository.existsByRentalRequest_Id(11L)).thenReturn(true);
+
+        rentalRequestService.updateRentalRequestStatus(
+                OWNER_ID, 11L, new UpdateRentalRequestStatusRequest("ACCEPTED"));
+
+        verify(rentalContractRepository, never()).save(any(RentalContract.class));
     }
 
     @Test
@@ -648,6 +710,8 @@ class RentalRequestServiceImplTest {
                 requestType,
                 status,
                 room.getStatus(),
+                room.getPrice(),
+                room.getDeposit(),
                 note,
                 LocalDateTime.of(2026, 10, 31, 9, 0),
                 null);
