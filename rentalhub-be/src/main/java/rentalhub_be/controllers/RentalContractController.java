@@ -17,6 +17,7 @@ import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
 import rentalhub_be.dto.contracts.UpdateContractRequest;
+import rentalhub_be.dto.contracts.UpdateContractStatusRequest;
 import rentalhub_be.services.RentalContractService;
 
 @RestController
@@ -64,5 +65,18 @@ public class RentalContractController {
                 principal.userId(), contractId, request);
         return ResponseEntity.ok(
                 SuccessResponse.ok("Cập nhật hợp đồng thuê thành công", result));
+    }
+
+    @PatchMapping("/{contractId}/status")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RentalContractResponse>> updateContractStatus(
+            Authentication authentication,
+            @PathVariable Long contractId,
+            @Valid @RequestBody UpdateContractStatusRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RentalContractResponse result = rentalContractService.updateContractStatus(
+                principal.userId(), contractId, request);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Cập nhật trạng thái hợp đồng thành công", result));
     }
 }

@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import { ApiSuccess, UserProfile } from '../../models/auth.model';
 import { PageData } from '../../models/paging.model';
-import { RentalContract } from '../../models/rental-contract.model';
+import { RentalContract, RentalContractStatus } from '../../models/rental-contract.model';
 import {
   RentalRequest,
   RentalRequestDecision,
@@ -14,6 +14,7 @@ import {
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
+import { contractStatusClass, contractStatusLabel } from '../../utils/display/contract-display';
 import { formatDateText, formatDateTimeText } from '../../utils/display/date-format';
 import {
   RENTAL_REQUEST_STATUS_FILTER_OPTIONS,
@@ -60,6 +61,10 @@ export class RentalRequestListComponent implements OnInit {
   savingContract = false;
   editContractError = '';
 
+  /** Trạng thái hợp đồng đang được đổi (để khoá nút khi gọi API). */
+  updatingContractStatus = false;
+  contractStatusError = '';
+
   editStartDateInput = '';
   editEndDateInput = '';
   editMonthlyPriceInput: number | '' = '';
@@ -81,6 +86,8 @@ export class RentalRequestListComponent implements OnInit {
   readonly sentAtText = formatDateTimeText;
   readonly contractDateText = formatDateText;
   readonly formatPrice = formatRoomPrice;
+  readonly contractStatusLabel = contractStatusLabel;
+  readonly contractStatusClass = contractStatusClass;
 
   private requestSeq = 0;
 
@@ -368,6 +375,7 @@ export class RentalRequestListComponent implements OnInit {
     this.loadingContract = false;
     this.selectedContract = null;
     this.contractDocumentError = '';
+    this.contractStatusError = '';
   }
 
   get canEditSelectedContract(): boolean {
@@ -475,6 +483,81 @@ export class RentalRequestListComponent implements OnInit {
 
   printContract(): void {
     window.print();
+  }
+
+  /** Các trạng thái tiếp theo owner được chọn theo đúng rule transition của DB. */
+  get availableContractStatusActions(): RentalContractStatus[] {
+    const status = this.selectedContract?.status;
+    if (!this.isOwnerView || !status) return [];
+
+    switch (status) {
+      case 'DRAFT':
+        return ['PENDING_SIGNATURE', 'ACTIVE', 'CANCELLED'];
+      case 'PENDING_SIGNATURE':
+        return ['ACTIVE', 'CANCELLED'];
+      case 'ACTIVE':
+        return ['COMPLETED', 'TERMINATED'];
+      default:
+        return [];
+    }
+  }
+
+  /**
+   * Owner đổi trạng thái hợp đồng. Backend tự kiểm tra điều kiện trước khi ghi
+   * (đủ chữ ký, phòng còn trống, yêu cầu RENT đã chấp nhận) và trigger DB
+   * đồng bộ trạng thái phòng/bài đăng sau khi hợp đồng chuyển sang ACTIVE.
+   */
+  updateContractStatus(nextStatus: RentalContractStatus): void {
+    const contract = this.selectedContract;
+    if (!contract || this.updatingContractStatus) return;
+
+    this.updatingContractStatus = true;
+    this.contractStatusError = '';
+    this.cdr.markForCheck();
+
+    this.http.updateContractStatus(contract.id, nextStatus).subscribe({
+      next: (res) => {
+        this.updatingContractStatus = false;
+        if (res.data) {
+          this.selectedContract = res.data;
+        }
+        this.toast.show(res.message || 'Cập nhật trạng thái hợp đồng thành công.');
+        // Huỷ/hoàn tất/chấm dứt có thể trả phòng và đăng lại tin — tải lại danh sách
+        // để trạng thái phòng hiển thị đúng.
+        this.loadRequests();
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.updatingContractStatus = false;
+        this.contractStatusError = describeLoadError(
+          err,
+          'Không thể cập nhật trạng thái hợp đồng. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  resetContractStatusError(): void {
+    this.contractStatusError = '';
+  }
+
+  /** Nhãn hành động đổi trạng thái hiển thị trên nút. */
+  contractStatusActionLabel(next: RentalContractStatus): string {
+    switch (next) {
+      case 'PENDING_SIGNATURE':
+        return 'Chờ ký';
+      case 'ACTIVE':
+        return 'Kích hoạt';
+      case 'COMPLETED':
+        return 'Hoàn tất';
+      case 'CANCELLED':
+        return 'Huỷ hợp đồng';
+      case 'TERMINATED':
+        return 'Chấm dứt';
+      default:
+        return next;
+    }
   }
 
   /** Tách điều khoản hợp đồng thành từng dòng để hiển thị trong tài liệu. */

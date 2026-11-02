@@ -369,6 +369,28 @@
 
         @if (selectedContract; as c) {
         <article class="contract-paper">
+          <div class="contract-status-bar no-print">
+            <span class="contract-status-badge {{ contractStatusClass(c.status) }}">
+              {{ contractStatusLabel(c.status) }}
+            </span>
+            @if (availableContractStatusActions.length > 0) {
+            <div class="contract-status-actions" role="group" aria-label="Thay đổi trạng thái hợp đồng">
+              @for (next of availableContractStatusActions; track next) {
+              <button
+                type="button"
+                class="contract-action status-{{ next.toLowerCase() }}"
+                (click)="updateContractStatus(next)"
+                [disabled]="updatingContractStatus"
+              >
+                {{ contractStatusActionLabel(next) }}
+              </button>
+              }
+            </div>
+            }
+            @if (contractStatusError) {
+            <p class="contract-status-error" role="alert">{{ contractStatusError }}</p>
+            }
+          </div>
           <header class="contract-paper-head">
             <div class="contract-paper-header-grid">
               <div class="contract-paper-state">
