@@ -10,6 +10,7 @@ import { Listing } from '../../models/listing.model';
 import { Room } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
+import { contractStatusLabel } from '../../utils/display/contract-display';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
 import { formatHostelAddress } from '../../utils/display/hostel-display';
 import {
@@ -449,11 +450,14 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
             ? {
                 fullName: res.data.fullName,
                 avatarUrl: res.data.avatarUrl,
-                rentalStatusLabel: 'Đang thuê',
+                contractStatusLabel: this.tenantStatusLabel(res.data.contractStatus),
                 phone: res.data.phone,
                 email: res.data.email,
                 startDate: res.data.startDate,
-                endDate: res.data.endDate
+                endDate: res.data.endDate,
+                monthlyPrice: res.data.monthlyPrice,
+                deposit: res.data.deposit,
+                paymentDueDay: res.data.paymentDueDay
               }
             : null;
           this.cdr.markForCheck();
@@ -466,6 +470,19 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         }
       });
+  }
+
+  private tenantStatusLabel(status: string): string {
+    switch (status) {
+      case 'DRAFT':
+        return 'Đã giữ phòng';
+      case 'PENDING_SIGNATURE':
+        return 'Chờ nhận phòng';
+      case 'ACTIVE':
+        return 'Đang thuê';
+      default:
+        return contractStatusLabel(status);
+    }
   }
 
   private loadActiveListing(roomId: number, requestSeq: number): void {

@@ -2,16 +2,20 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { AvatarComponent } from '../../../components/avatar/avatar';
 import { formatDate } from '../../../utils/display/date-format';
+import { formatRoomPrice } from '../../../utils/display/room-display';
 
-/** Dữ liệu người thuê tối thiểu để card có thể dùng lại khi API hợp đồng được bổ sung. */
+/** Thông tin người thuê lấy từ hợp đồng thuê hiện tại của phòng. */
 export interface RoomTenantSummary {
   fullName: string;
   avatarUrl?: string | null;
-  rentalStatusLabel: string;
+  contractStatusLabel: string;
   phone?: string | null;
   email?: string | null;
   startDate?: string | null;
   endDate?: string | null;
+  monthlyPrice?: number | null;
+  deposit?: number | null;
+  paymentDueDay?: number | null;
 }
 
 @Component({
@@ -28,5 +32,9 @@ export class RoomTenantCardComponent {
 
   formatDateValue(value: string | null | undefined): string {
     return formatDate(value ?? null) || 'Chưa cập nhật';
+  }
+
+  formatPrice(value: number | null | undefined): string {
+    return value === null || value === undefined ? 'Chưa cập nhật' : formatRoomPrice(value);
   }
 }

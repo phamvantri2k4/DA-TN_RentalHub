@@ -217,15 +217,19 @@ describe('OwnerRoomDetailComponent', () => {
 
   it('shows the current tenant details for a rented room', () => {
     const tenant: RoomTenant = {
+      contractId: 2,
       rentalRequestId: 1,
       renterId: 21,
       fullName: 'Nguyễn Văn Dev',
       phone: '0932569878',
       email: 'anhdevviet@gmail.com',
       avatarUrl: null,
-      rentalStatus: 'ACCEPTED',
+      contractStatus: 'ACTIVE',
       startDate: '2026-10-31T13:57:12',
-      endDate: null
+      endDate: '2027-10-31T13:57:12',
+      monthlyPrice: 3500000,
+      deposit: 7000000,
+      paymentDueDay: 5
     };
     const { fixture } = createComponent(
       of({ status: 200, code: 'SUCCESS', message: 'OK' }),
@@ -237,6 +241,37 @@ describe('OwnerRoomDetailComponent', () => {
     expect(card.textContent).toContain('Đang thuê');
     expect(card.textContent).toContain('0932569878');
     expect(card.textContent).toContain('anhdevviet@gmail.com');
+    expect(card.textContent).toContain('3.500.000 đ');
+    expect(card.textContent).toContain('7.000.000 đ');
+    expect(card.textContent).toContain('Ngày 5 hàng tháng');
     expect(card.textContent).not.toContain('Chưa có người thuê');
+  });
+
+  it('shows a reserved tenant before the contract is active', () => {
+    const tenant: RoomTenant = {
+      contractId: 3,
+      rentalRequestId: 2,
+      renterId: 22,
+      fullName: 'Trần Thị Thuê',
+      phone: null,
+      email: 'thue@example.com',
+      avatarUrl: null,
+      contractStatus: 'PENDING_SIGNATURE',
+      startDate: '2026-11-10T00:00:00',
+      endDate: null,
+      monthlyPrice: 2500000,
+      deposit: 2500000,
+      paymentDueDay: null
+    };
+    const { fixture } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' }),
+      of(success(tenant))
+    );
+
+    const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
+    expect(card.textContent).toContain('Trần Thị Thuê');
+    expect(card.textContent).toContain('Chờ nhận phòng');
+    expect(card.textContent).toContain('2.500.000 đ');
+    expect(card.textContent).not.toContain('Ngày thanh toán');
   });
 });

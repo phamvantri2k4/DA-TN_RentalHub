@@ -39,6 +39,14 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     private static final int DEFAULT_PAGE_SIZE = 9;
     private static final Sort SENT_AT_SORT = Sort.by(Sort.Direction.DESC, "sentAt")
             .and(Sort.by(Sort.Direction.DESC, "id"));
+    private static final List<String> PENDING_REQUEST_STATUSES =
+            List.of(RentalRequestStatus.PENDING);
+    private static final List<String> ACCEPTED_REQUEST_STATUSES =
+            List.of(RentalRequestStatus.ACCEPTED);
+    private static final List<String> CURRENT_CONTRACT_STATUSES = List.of(
+            RentalContractStatus.ACTIVE,
+            RentalContractStatus.PENDING_SIGNATURE,
+            RentalContractStatus.DRAFT);
 
     private final RentalRequestRepository rentalRequestRepository;
     private final UserRepository userRepository;
@@ -60,9 +68,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     @Transactional
     public RentalRequestResponse createRentalRequest(Long renterId, CreateRentalRequest request) {
-        if (rentalRequestRepository.existsByRenter_IdAndRoom_IdAndRequestTypeAndStatusIn(
-                renterId, request.roomId(), request.requestType(),
-                RentalRequestStatus.ACTIVE_STATUSES)) {
+        if (hasBlockingRequest(renterId, request)) {
             throw new AppException(ErrorCode.RENTAL_REQUEST_ALREADY_EXISTS,
                     "Bạn đã có yêu cầu đang được xử lý cho phòng này.",
                     HttpStatus.CONFLICT);
@@ -270,5 +276,28 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                 rentalRequest, startDate, null, room.getPrice(), room.getDeposit(), null));
         contract.setStatus(RentalContractStatus.DRAFT);
         rentalContractRepository.save(contract);
+    }
+
+    /**
+     * Chỉ chặn yêu cầu trùng khi yêu cầu cũ còn hiệu lực thực sự:
+     * đang chờ xử lý, là lịch xem đã chấp nhận, hoặc đang có hợp đồng hiện tại.
+     * Yêu cầu thuê cũ đã gắn với hợp đồng huỷ/hoàn tất không được chặn đăng ký lại.
+     */
+    private boolean hasBlockingRequest(Long renterId, CreateRentalRequest request) {
+        if (rentalRequestRepository.existsByRenter_IdAndRoom_IdAndRequestTypeAndStatusIn(
+                renterId, request.roomId(), request.requestType(),
+                PENDING_REQUEST_STATUSES)) {
+            return true;
+        }
+
+        if (RentalRequestType.VIEWING.equals(request.requestType())
+                && rentalRequestRepository.existsByRenter_IdAndRoom_IdAndRequestTypeAndStatusIn(
+                        renterId, request.roomId(), request.requestType(),
+                        ACCEPTED_REQUEST_STATUSES)) {
+            return true;
+        }
+
+        return rentalContractRepository.existsByRenter_IdAndRoom_IdAndStatusIn(
+                renterId, request.roomId(), CURRENT_CONTRACT_STATUSES);
     }
 }
