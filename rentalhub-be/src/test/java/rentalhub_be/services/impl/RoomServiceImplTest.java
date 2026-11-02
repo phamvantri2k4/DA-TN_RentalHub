@@ -38,7 +38,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
-import rentalhub_be.common.constant.RentalRequestStatus;
+import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
@@ -55,6 +55,7 @@ import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
+import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.RoomImage;
@@ -62,7 +63,7 @@ import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RoomMapper;
 import rentalhub_be.repository.HostelRepository;
 import rentalhub_be.repository.PostRepository;
-import rentalhub_be.repository.RentalRequestRepository;
+import rentalhub_be.repository.RentalContractRepository;
 import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.repository.RoomRepository;
 import rentalhub_be.services.RoomImageStorageService;
@@ -79,7 +80,7 @@ class RoomServiceImplTest {
     private RoomImageRepository roomImageRepository;
     private RoomImageStorageService roomImageStorageService;
     private PostRepository postRepository;
-    private RentalRequestRepository rentalRequestRepository;
+    private RentalContractRepository rentalContractRepository;
     private RoomServiceImpl roomService;
 
     @BeforeEach
@@ -90,10 +91,10 @@ class RoomServiceImplTest {
         roomImageRepository = mock(RoomImageRepository.class);
         roomImageStorageService = mock(RoomImageStorageService.class);
         postRepository = mock(PostRepository.class);
-        rentalRequestRepository = mock(RentalRequestRepository.class);
+        rentalContractRepository = mock(RentalContractRepository.class);
         roomService = new RoomServiceImpl(roomRepository, hostelRepository, roomMapper,
                 roomImageRepository, roomImageStorageService, postRepository,
-                rentalRequestRepository);
+                rentalContractRepository);
     }
 
     @Test
@@ -779,51 +780,115 @@ class RoomServiceImplTest {
     }
 
     @Test
-    void getRoomTenant_returnsAcceptedRenterForRentedRoom() {
+    void getRoomTenant_returnsTenantFromActiveContract() {
         Room room = room(hostel(owner()));
         room.setStatus(RoomStatus.RENTED);
-
-        User renter = new User();
-        renter.setId(21L);
-        renter.setFullName("Nguyễn Văn Dev");
-        renter.setPhone("0932569878");
-        renter.setEmail("anhdevviet@gmail.com");
-        renter.setAvatarUrl("https://example.com/avatar.jpg");
-
-        RentalRequest request = new RentalRequest();
-        request.setId(1L);
-        request.setRoom(room);
-        request.setRenter(renter);
-        request.setStatus(RentalRequestStatus.ACCEPTED);
-        request.setSentAt(LocalDateTime.of(2026, 10, 31, 11, 26));
-        request.setUpdatedAt(LocalDateTime.of(2026, 10, 31, 13, 57));
+        RentalContract contract = contract(room, renter(), RentalContractStatus.ACTIVE,
+                LocalDateTime.of(2026, 10, 31, 13, 57));
 
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
-        when(rentalRequestRepository.findFirstByRoom_IdAndStatusOrderByUpdatedAtDescIdDesc(
-                ROOM_ID, RentalRequestStatus.ACCEPTED)).thenReturn(Optional.of(request));
+        when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, currentTenantStatuses())).thenReturn(List.of(contract));
 
         RoomTenantResponse result = roomService.getRoomTenant(OWNER_ID, ROOM_ID);
 
         assertNotNull(result);
+        assertEquals(2L, result.contractId());
         assertEquals(1L, result.rentalRequestId());
         assertEquals(21L, result.renterId());
         assertEquals("Nguyễn Văn Dev", result.fullName());
         assertEquals("0932569878", result.phone());
         assertEquals("anhdevviet@gmail.com", result.email());
         assertEquals("https://example.com/avatar.jpg", result.avatarUrl());
-        assertEquals(RentalRequestStatus.ACCEPTED, result.rentalStatus());
-        assertEquals(request.getUpdatedAt(), result.startDate());
-        assertNull(result.endDate());
+        assertEquals(RentalContractStatus.ACTIVE, result.contractStatus());
+        assertEquals(contract.getStartDate(), result.startDate());
+        assertEquals(contract.getEndDate(), result.endDate());
+        assertEquals(new BigDecimal("3500000"), result.monthlyPrice());
+        assertEquals(new BigDecimal("7000000"), result.deposit());
+        assertEquals(5, result.paymentDueDay());
     }
 
     @Test
-    void getRoomTenant_returnsNullWhenRoomIsNotRented() {
+    void getRoomTenant_prefersActiveContractOverNewerReservation() {
+        Room room = room(hostel(owner()));
+        RentalContract active = contract(room, renter(), RentalContractStatus.ACTIVE,
+                LocalDateTime.of(2026, 10, 1, 9, 0));
+        RentalContract draft = contract(room, renter(), RentalContractStatus.DRAFT,
+                LocalDateTime.of(2026, 10, 31, 9, 0));
+        draft.setId(3L);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, currentTenantStatuses())).thenReturn(List.of(draft, active));
+
+        RoomTenantResponse result = roomService.getRoomTenant(OWNER_ID, ROOM_ID);
+
+        assertNotNull(result);
+        assertEquals(2L, result.contractId());
+        assertEquals(RentalContractStatus.ACTIVE, result.contractStatus());
+    }
+
+    @Test
+    void getRoomTenant_returnsNullWhenRoomHasNoCurrentContract() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, currentTenantStatuses())).thenReturn(List.of());
+
+        assertNull(roomService.getRoomTenant(OWNER_ID, ROOM_ID));
+    }
+
+    @Test
+    void getRoomTenant_rejectsAnotherOwner() {
         Room room = room(hostel(owner()));
 
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
 
-        assertNull(roomService.getRoomTenant(OWNER_ID, ROOM_ID));
-        verifyNoInteractions(rentalRequestRepository);
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.getRoomTenant(999L, ROOM_ID));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verifyNoInteractions(rentalContractRepository);
+    }
+
+    private List<String> currentTenantStatuses() {
+        return List.of(RentalContractStatus.ACTIVE, RentalContractStatus.PENDING_SIGNATURE,
+                RentalContractStatus.DRAFT);
+    }
+
+    private RentalContract contract(Room room, User renter, String status,
+            LocalDateTime createdAt) {
+        RentalRequest request = new RentalRequest();
+        request.setId(1L);
+        request.setRoom(room);
+        request.setRenter(renter);
+
+        RentalContract contract = new RentalContract();
+        contract.setId(2L);
+        contract.setRentalRequest(request);
+        contract.setRoom(room);
+        contract.setOwner(room.getHostel().getOwner());
+        contract.setRenter(renter);
+        contract.setStatus(status);
+        contract.setStartDate(LocalDateTime.of(2026, 11, 1, 0, 0));
+        contract.setEndDate(LocalDateTime.of(2027, 11, 1, 0, 0));
+        contract.setMonthlyPrice(new BigDecimal("3500000"));
+        contract.setDeposit(new BigDecimal("7000000"));
+        contract.setPaymentDueDay(5);
+        contract.setCreatedAt(createdAt);
+        return contract;
+    }
+
+    private User renter() {
+        User renter = new User();
+        renter.setId(21L);
+        renter.setFullName("Nguyễn Văn Dev");
+        renter.setPhone("0932569878");
+        renter.setEmail("anhdevviet@gmail.com");
+        renter.setAvatarUrl("https://example.com/avatar.jpg");
+        return renter;
     }
 
     private Room room(Hostel hostel) {

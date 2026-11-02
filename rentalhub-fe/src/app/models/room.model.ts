@@ -1,3 +1,5 @@
+import type { RentalContractStatus } from './rental-contract.model';
+
 export type RoomStatus = 'AVAILABLE' | 'RENTED' | 'UNAVAILABLE';
 
 export interface CreateRoomRequest {
@@ -67,15 +69,19 @@ export interface RoomSearchResult {
 }
 
 export interface RoomTenant {
+  contractId: number;
   rentalRequestId: number;
   renterId: number;
   fullName: string;
   phone: string | null;
   email: string;
   avatarUrl: string | null;
-  rentalStatus: string;
+  contractStatus: RentalContractStatus;
   startDate: string | null;
   endDate: string | null;
+  monthlyPrice: number;
+  deposit: number;
+  paymentDueDay: number | null;
 }
 
 export interface RoomSearchQuery {

@@ -131,8 +131,10 @@ class RentalRequestServiceImplTest {
         ArgumentCaptor<Collection<String>> statusCaptor = ArgumentCaptor.forClass(Collection.class);
         verify(rentalRequestRepository).existsByRenter_IdAndRoom_IdAndRequestTypeAndStatusIn(
                 eq(RENTER_ID), eq(ROOM_ID), eq(RentalRequestType.RENT), statusCaptor.capture());
-        assertEquals(new ArrayList<>(RentalRequestStatus.ACTIVE_STATUSES),
+        assertEquals(new ArrayList<>(List.of(RentalRequestStatus.PENDING)),
                 new ArrayList<>(statusCaptor.getValue()));
+        verify(rentalContractRepository).existsByRenter_IdAndRoom_IdAndStatusIn(
+                eq(RENTER_ID), eq(ROOM_ID), anyCollection());
     }
 
     @Test
@@ -159,6 +161,38 @@ class RentalRequestServiceImplTest {
     void createRentalRequest_rejectsActiveDuplicate() {
         when(rentalRequestRepository.existsByRenter_IdAndRoom_IdAndRequestTypeAndStatusIn(
                 eq(RENTER_ID), eq(ROOM_ID), anyString(), anyCollection())).thenReturn(true);
+
+        AppException exception = assertThrows(AppException.class, () -> rentalRequestService
+                .createRentalRequest(RENTER_ID, new CreateRentalRequest(ROOM_ID, "RENT", null)));
+
+        assertEquals(ErrorCode.RENTAL_REQUEST_ALREADY_EXISTS, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verifyNoInteractions(userRepository, roomService);
+        verify(rentalRequestRepository, never()).saveAndFlush(any(RentalRequest.class));
+    }
+
+    @Test
+    void createRentalRequest_allowsNewRentRequestWhenPreviousContractIsTerminal() {
+        CreateRentalRequest request = new CreateRentalRequest(ROOM_ID, "RENT", "Thuê lại");
+        RentalRequestResponse expected = response(RentalRequestType.RENT, "Thuê lại");
+
+        when(userRepository.findById(RENTER_ID)).thenReturn(Optional.of(renter));
+        when(roomService.getPublicRoom(ROOM_ID)).thenReturn(room);
+        when(rentalRequestRepository.saveAndFlush(any(RentalRequest.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalRequestMapper.toResponse(any(RentalRequest.class))).thenReturn(expected);
+
+        RentalRequestResponse result = rentalRequestService.createRentalRequest(RENTER_ID, request);
+
+        assertSame(expected, result);
+        verify(rentalContractRepository).existsByRenter_IdAndRoom_IdAndStatusIn(
+                eq(RENTER_ID), eq(ROOM_ID), anyCollection());
+    }
+
+    @Test
+    void createRentalRequest_rejectsNewRentRequestWhileCurrentContractExists() {
+        when(rentalContractRepository.existsByRenter_IdAndRoom_IdAndStatusIn(
+                eq(RENTER_ID), eq(ROOM_ID), anyCollection())).thenReturn(true);
 
         AppException exception = assertThrows(AppException.class, () -> rentalRequestService
                 .createRentalRequest(RENTER_ID, new CreateRentalRequest(ROOM_ID, "RENT", null)));

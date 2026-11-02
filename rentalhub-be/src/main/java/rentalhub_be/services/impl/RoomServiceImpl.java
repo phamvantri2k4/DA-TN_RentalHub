@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
-import rentalhub_be.common.constant.RentalRequestStatus;
+import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
@@ -35,13 +35,14 @@ import rentalhub_be.dto.rooms.UpdateRoomRequest;
 import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
-import rentalhub_be.entities.RentalRequest;
+import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.RoomImage;
+import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RoomMapper;
 import rentalhub_be.repository.HostelRepository;
 import rentalhub_be.repository.PostRepository;
-import rentalhub_be.repository.RentalRequestRepository;
+import rentalhub_be.repository.RentalContractRepository;
 import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.repository.RoomRepository;
 import rentalhub_be.services.RoomImageStorageService;
@@ -53,6 +54,10 @@ public class RoomServiceImpl implements RoomService {
     private static final String KEYWORD_FIELD = "keyword";
     private static final int PUBLIC_PAGE_SIZE = 9;
     private static final int HOSTEL_PAGE_SIZE = 12;
+    private static final List<String> CURRENT_TENANT_CONTRACT_STATUSES = List.of(
+            RentalContractStatus.ACTIVE,
+            RentalContractStatus.PENDING_SIGNATURE,
+            RentalContractStatus.DRAFT);
 
     private final RoomRepository roomRepository;
     private final HostelRepository hostelRepository;
@@ -60,19 +65,19 @@ public class RoomServiceImpl implements RoomService {
     private final RoomImageRepository roomImageRepository;
     private final RoomImageStorageService roomImageStorageService;
     private final PostRepository postRepository;
-    private final RentalRequestRepository rentalRequestRepository;
+    private final RentalContractRepository rentalContractRepository;
 
     public RoomServiceImpl(RoomRepository roomRepository, HostelRepository hostelRepository,
             RoomMapper roomMapper, RoomImageRepository roomImageRepository,
             RoomImageStorageService roomImageStorageService, PostRepository postRepository,
-            RentalRequestRepository rentalRequestRepository) {
+            RentalContractRepository rentalContractRepository) {
         this.roomRepository = roomRepository;
         this.hostelRepository = hostelRepository;
         this.roomMapper = roomMapper;
         this.roomImageRepository = roomImageRepository;
         this.roomImageStorageService = roomImageStorageService;
         this.postRepository = postRepository;
-        this.rentalRequestRepository = rentalRequestRepository;
+        this.rentalContractRepository = rentalContractRepository;
     }
 
     @Override
@@ -198,33 +203,41 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional(readOnly = true)
     public RoomTenantResponse getRoomTenant(Long ownerId, Long roomId) {
-        Room room = getOwnedRoom(ownerId, roomId,
+        getOwnedRoom(ownerId, roomId,
                 "Bạn không có quyền xem người thuê của phòng này.");
 
-        if (!RoomStatus.RENTED.equals(room.getStatus())) {
-            return null;
+        List<RentalContract> contracts = rentalContractRepository
+                .findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                        roomId, CURRENT_TENANT_CONTRACT_STATUSES);
+        // Một phòng có thể còn hợp đồng nháp cũ; ưu tiên hợp đồng đang hiệu lực,
+        // rồi tới hợp đồng chờ ký, cuối cùng mới là hợp đồng nháp mới nhất.
+        for (String status : CURRENT_TENANT_CONTRACT_STATUSES) {
+            for (RentalContract contract : contracts) {
+                if (status.equals(contract.getStatus())) {
+                    return toRoomTenantResponse(contract);
+                }
+            }
         }
 
-        return rentalRequestRepository
-                .findFirstByRoom_IdAndStatusOrderByUpdatedAtDescIdDesc(
-                        roomId, RentalRequestStatus.ACCEPTED)
-                .map(this::toRoomTenantResponse)
-                .orElse(null);
+        return null;
     }
 
-    private RoomTenantResponse toRoomTenantResponse(RentalRequest rentalRequest) {
+    private RoomTenantResponse toRoomTenantResponse(RentalContract contract) {
+        User renter = contract.getRenter();
         return new RoomTenantResponse(
-                rentalRequest.getId(),
-                rentalRequest.getRenter().getId(),
-                rentalRequest.getRenter().getFullName(),
-                rentalRequest.getRenter().getPhone(),
-                rentalRequest.getRenter().getEmail(),
-                rentalRequest.getRenter().getAvatarUrl(),
-                rentalRequest.getStatus(),
-                rentalRequest.getUpdatedAt() != null
-                        ? rentalRequest.getUpdatedAt()
-                        : rentalRequest.getSentAt(),
-                null);
+                contract.getId(),
+                contract.getRentalRequest().getId(),
+                renter.getId(),
+                renter.getFullName(),
+                renter.getPhone(),
+                renter.getEmail(),
+                renter.getAvatarUrl(),
+                contract.getStatus(),
+                contract.getStartDate(),
+                contract.getEndDate(),
+                contract.getMonthlyPrice(),
+                contract.getDeposit(),
+                contract.getPaymentDueDay());
     }
 
     @Override
