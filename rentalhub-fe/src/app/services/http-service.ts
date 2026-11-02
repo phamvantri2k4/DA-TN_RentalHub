@@ -20,7 +20,7 @@ import {
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
 import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
 import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
-import { CreateContractRequest, RentalContract } from '../models/rental-contract.model';
+import { CreateContractRequest, RentalContract, UpdateContractRequest } from '../models/rental-contract.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
@@ -617,6 +617,19 @@ export class HttpService {
     return this.http
       .get<ApiSuccess<RentalContract>>(
         `${this.API_BASE}/contracts/rental-requests/${requestId}`
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  updateContract(
+    contractId: number,
+    payload: UpdateContractRequest
+  ): Observable<ApiSuccess<RentalContract>> {
+    return this.http
+      .patch<ApiSuccess<RentalContract>>(
+        `${this.API_BASE}/contracts/${contractId}`,
+        payload,
+        this.jsonOptions
       )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }

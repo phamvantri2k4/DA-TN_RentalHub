@@ -27,6 +27,7 @@ import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
+import rentalhub_be.dto.contracts.UpdateContractRequest;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
@@ -452,4 +453,144 @@ class RentalContractServiceImplTest {
         assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
         verify(rentalContractRepository, never()).saveAndFlush(anyContract());
     }
-}
+    @Test
+    void updateContract_updatesDraftContractFields() {
+        RentalContract contract = draftContract();
+        UpdateContractRequest request = new UpdateContractRequest(
+                LocalDateTime.now().plusDays(2),
+                LocalDateTime.now().plusMonths(6),
+                new BigDecimal("4000000"),
+                new BigDecimal("8000000"),
+                10,
+                "Điều khoản đã chỉnh sửa.");
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> invocation.getArgument(0));
+        RentalContractResponse expected = expectedResponse();
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expected);
+
+        RentalContractResponse result = rentalContractService.updateContract(OWNER_ID, 1L, request);
+
+        assertSame(expected, result);
+        assertEquals(request.monthlyPrice(), contract.getMonthlyPrice());
+        assertEquals(request.deposit(), contract.getDeposit());
+        assertEquals(request.paymentDueDay(), contract.getPaymentDueDay());
+        assertEquals(request.endDate(), contract.getEndDate());
+        assertEquals("Điều khoản đã chỉnh sửa.", contract.getTerms());
+        assertNotNull(contract.getUpdatedAt());
+    }
+
+    @Test
+    void updateContract_blankTermsReRendersTemplateWithUpdatedData() {
+        RentalContract contract = draftContract();
+        contract.setTerms("Điều khoản cũ.");
+        UpdateContractRequest request = new UpdateContractRequest(
+                null, null, new BigDecimal("5000000"), null, null, "   ");
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
+
+        rentalContractService.updateContract(OWNER_ID, 1L, request);
+
+        assertEquals(new BigDecimal("5000000"), contract.getMonthlyPrice());
+        assertEquals(true, contract.getTerms().contains("Căn cứ vào nhu cầu và khả năng của hai bên"));
+        assertEquals(true, contract.getTerms().contains("5.000.000"));
+    }
+
+    @Test
+    void updateContract_keepsFieldsWhenRequestValuesAreNull() {
+        RentalContract contract = draftContract();
+        LocalDateTime originalStart = contract.getStartDate();
+        String originalTerms = contract.getTerms();
+        UpdateContractRequest request = new UpdateContractRequest(
+                null, null, null, null, null, null);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
+
+        rentalContractService.updateContract(OWNER_ID, 1L, request);
+
+        assertEquals(originalStart, contract.getStartDate());
+        assertEquals(originalTerms, contract.getTerms());
+    }
+
+    @Test
+    void updateContract_rejectsUnknownContract() {
+        when(rentalContractRepository.findById(99L)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContract(OWNER_ID, 99L,
+                        new UpdateContractRequest(null, null, null, null, null, null)));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    @Test
+    void updateContract_rejectsOwnerOtherThanContractOwner() {
+        RentalContract contract = draftContract();
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContract(OWNER_ID + 5, 1L,
+                        new UpdateContractRequest(null, null, null, null, null, null)));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    @Test
+    void updateContract_rejectsNonDraftContract() {
+        RentalContract contract = draftContract();
+        contract.setStatus(RentalContractStatus.ACTIVE);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContract(OWNER_ID, 1L,
+                        new UpdateContractRequest(null, null, null, null, null, null)));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_UPDATE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    @Test
+    void updateContract_rejectsEndDateBeforeStartDate() {
+        RentalContract contract = draftContract();
+        UpdateContractRequest request = new UpdateContractRequest(
+                LocalDateTime.now().plusDays(5),
+                LocalDateTime.now().plusDays(1),
+                null, null, null, null);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.updateContract(OWNER_ID, 1L, request));
+
+        assertEquals(ErrorCode.VALIDATION_FAILED, exception.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    private RentalContract draftContract() {
+        RentalContract contract = new RentalContract();
+        contract.setId(1L);
+        contract.setRentalRequest(rentalRequest);
+        contract.setRoom(room);
+        contract.setOwner(room.getHostel().getOwner());
+        contract.setRenter(rentalRequest.getRenter());
+        contract.setStartDate(LocalDateTime.now().plusDays(1));
+        contract.setEndDate(LocalDateTime.now().plusMonths(12));
+        contract.setMonthlyPrice(new BigDecimal("3500000"));
+        contract.setDeposit(new BigDecimal("7000000"));
+        contract.setPaymentDueDay(5);
+        contract.setTerms("Điều khoản ban đầu.");
+        contract.setStatus(RentalContractStatus.DRAFT);
+        return contract;
+    }}

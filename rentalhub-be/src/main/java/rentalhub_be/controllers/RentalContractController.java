@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,6 +16,7 @@ import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
+import rentalhub_be.dto.contracts.UpdateContractRequest;
 import rentalhub_be.services.RentalContractService;
 
 @RestController
@@ -49,5 +51,18 @@ public class RentalContractController {
                 principal.userId(), principal.role(), requestId);
         return ResponseEntity.ok(
                 SuccessResponse.ok("Lấy hợp đồng thuê thành công", result));
+    }
+
+    @PatchMapping("/{contractId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RentalContractResponse>> updateContract(
+            Authentication authentication,
+            @PathVariable Long contractId,
+            @Valid @RequestBody UpdateContractRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RentalContractResponse result = rentalContractService.updateContract(
+                principal.userId(), contractId, request);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Cập nhật hợp đồng thuê thành công", result));
     }
 }
