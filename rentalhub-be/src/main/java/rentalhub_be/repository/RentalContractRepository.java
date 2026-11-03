@@ -1,8 +1,11 @@
 package rentalhub_be.repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -38,4 +41,38 @@ public interface RentalContractRepository extends JpaRepository<RentalContract, 
     @EntityGraph(attributePaths = { "renter", "rentalRequest" })
     List<RentalContract> findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
             Long roomId, Collection<String> statuses);
+
+    /**
+     * Lịch sử thuê (hợp đồng đã kết thúc) với bộ lọc tuỳ chọn: từ khoá (tên
+     * người thuê / tên phòng / tên nhà trọ), trạng thái, khoảng thời gian theo
+     * ngày bắt đầu, giới hạn theo phòng hoặc theo người thuê. Kết quả mới nhất
+     * trước, phân trang. Pattern LIKE "%keyword%" đã được escape qua
+     * PageRequestUtils.escapeLikePattern, ESCAPE '!' khớp với util đó.
+     */
+    @Query("""
+            SELECT c FROM RentalContract c
+            WHERE c.status IN :statuses
+              AND (
+                    :ownerId IS NOT NULL AND c.owner.id = :ownerId
+                 OR :renterId IS NOT NULL AND c.renter.id = :renterId
+              )
+              AND (:roomId IS NULL OR c.room.id = :roomId)
+              AND (:fromDate IS NULL OR c.startDate >= :fromDate)
+              AND (:toDate IS NULL OR c.startDate < :toDate)
+              AND (
+                    :keyword IS NULL
+                 OR LOWER(c.renter.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!'
+                 OR LOWER(c.room.name) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!'
+                 OR LOWER(c.room.hostel.name) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!'
+              )
+            """)
+    Page<RentalContract> findEndedContracts(
+            @Param("ownerId") Long ownerId,
+            @Param("renterId") Long renterId,
+            @Param("statuses") Collection<String> statuses,
+            @Param("keyword") String keyword,
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate,
+            @Param("roomId") Long roomId,
+            Pageable pageable);
 }

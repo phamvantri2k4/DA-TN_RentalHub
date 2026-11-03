@@ -1,8 +1,14 @@
 package rentalhub_be.services.impl;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Locale;
 import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,7 +17,9 @@ import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.constant.RentalRequestType;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.util.ContractTemplateRenderer;
+import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
 import rentalhub_be.dto.contracts.UpdateContractRequest;
@@ -309,6 +317,14 @@ public class RentalContractServiceImpl implements RentalContractService {
             RentalContractStatus.PENDING_SIGNATURE,
             RentalContractStatus.ACTIVE);
 
+    /** Hợp đồng đã kết thúc — được ghi nhận vào lịch sử thuê phòng. */
+    private static final Set<String> ENDED_CONTRACT_STATUSES = Set.of(
+            RentalContractStatus.COMPLETED,
+            RentalContractStatus.CANCELLED,
+            RentalContractStatus.TERMINATED);
+
+    private static final int HISTORY_PAGE_SIZE = 9;
+
     private static boolean isCurrentStatus(String status) {
         return CURRENT_CONTRACT_STATUSES.contains(status);
     }
@@ -348,5 +364,62 @@ public class RentalContractServiceImpl implements RentalContractService {
             case RentalContractStatus.TERMINATED -> "đã chấm dứt";
             default -> status;
         };
+    }
+
+    /**
+     * Lịch sử thuê phòng: chỉ hợp đồng đã kết thúc (COMPLETED/TERMINATED/CANCELLED)
+     * được ghi nhận — hợp đồng cũ được giữ nguyên dữ liệu khi phòng cho thuê lại.
+     * Owner tra cứu theo nhà trọ của mình, renter tra cứu lần thuê của chính mình.
+     * Chỉ đọc, không cho chỉnh sửa dữ liệu hợp đồng đã kết thúc.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RentalContractResponse> getRentalHistory(
+            Long userId, String role, String keyword, Collection<String> statuses,
+            LocalDate fromDate, LocalDate toDate, Long roomId, Pageable pageable) {
+        HistoryScope scope = resolveHistoryScope(userId, role);
+
+        Collection<String> historyStatuses = ENDED_CONTRACT_STATUSES;
+        if (statuses != null && !statuses.isEmpty()) {
+            historyStatuses = statuses.stream()
+                    .filter(ENDED_CONTRACT_STATUSES::contains)
+                    .toList();
+            if (historyStatuses.isEmpty()) {
+                throw new AppException(ErrorCode.VALIDATION_FAILED,
+                        "Lịch sử chỉ nhận hợp đồng đã kết thúc (hoàn tất, đã chấm dứt, đã huỷ).",
+                        HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        String normalizedKeyword = PageRequestUtils.normalizeKeyword(keyword);
+        String keywordPattern = normalizedKeyword.isEmpty()
+                ? null
+                : PageRequestUtils.escapeLikePattern(normalizedKeyword.toLowerCase(Locale.ROOT));
+        LocalDateTime fromDateTime = fromDate == null ? null : fromDate.atStartOfDay();
+        // "Đến ngày" là portal-ext inclusive: lấy hết ngày được chọn.
+        LocalDateTime toDateTime = toDate == null ? null : toDate.plusDays(1).atStartOfDay();
+
+        Pageable pageRequest = PageRequestUtils.sanitize(pageable, HISTORY_PAGE_SIZE,
+                Sort.by(Sort.Direction.DESC, "startDate").and(Sort.by(Sort.Direction.DESC, "id")));
+
+        Page<RentalContract> contracts = rentalContractRepository.findEndedContracts(
+                scope.ownerId(), scope.renterId(), historyStatuses, keywordPattern,
+                fromDateTime, toDateTime, roomId, pageRequest);
+
+        return PageResponse.of(contracts.map(rentalContractMapper::toResponse));
+    }
+
+    private HistoryScope resolveHistoryScope(Long userId, String role) {
+        if ("OWNER".equals(role)) {
+            return new HistoryScope(userId, null);
+        }
+        if ("RENTER".equals(role)) {
+            return new HistoryScope(null, userId);
+        }
+        throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                "Bạn không có quyền xem lịch sử thuê phòng.", HttpStatus.FORBIDDEN);
+    }
+
+    private record HistoryScope(Long ownerId, Long renterId) {
     }
 }

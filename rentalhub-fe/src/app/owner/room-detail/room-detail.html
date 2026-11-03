@@ -220,6 +220,27 @@
               }
             }
 
+            <button
+              type="button"
+              class="edit-room-btn"
+              (click)="openRentalHistoryDialog()"
+              [title]="'Xem lịch sử thuê của ' + r.name"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              <span>Lịch sử thuê</span>
+            </button>
+
             <a
               class="edit-room-btn"
               [routerLink]="['/owner/hostels', r.hostelId, 'rooms', r.id, 'edit']"
@@ -822,6 +843,282 @@
           </button>
         </footer>
       </form>
+    </section>
+  </div>
+}
+
+@if (showRentalHistoryDialog) {
+  <div class="overlay" (click)="closeRentalHistoryDialog()">
+    <section
+      class="rental-history-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rental-history-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog-head">
+        <span class="dialog-icon dialog-icon-history" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <div class="dialog-copy">
+          <h2 id="rental-history-title" class="dialog-title">Lịch sử thuê</h2>
+          <p class="dialog-subtitle">
+            Các hợp đồng đã kết thúc của phòng {{ room?.name }} — chỉ xem, không chỉnh sửa.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="dialog-close"
+          (click)="closeRentalHistoryDialog()"
+          aria-label="Đóng hộp thoại lịch sử thuê"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <nav class="status-tabs history-status-tabs" aria-label="Lọc lịch sử theo trạng thái hợp đồng">
+        @for (option of historyStatusOptions; track option.value) {
+        <button
+          type="button"
+          class="status-tab"
+          [class.is-active]="historyStatusFilter === option.value"
+          (click)="selectHistoryStatus(option.value)"
+          [disabled]="historyLoading"
+        >
+          {{ option.label }}
+        </button>
+        }
+      </nav>
+
+      @if (historyErrorMessage) {
+      <section class="card state-card rental-history-state" aria-live="polite">
+        <span class="state-icon state-icon-error" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </span>
+        <h3 class="state-title">Không thể tải lịch sử thuê</h3>
+        <p class="state-text">{{ historyErrorMessage }}</p>
+        <button type="button" class="btn-primary" (click)="loadRentalHistory()">Thử lại</button>
+      </section>
+      } @else if (historyLoading && historyContracts.length === 0) {
+      <section class="card state-card rental-history-state" aria-live="polite">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        <p class="state-text">Đang tải lịch sử thuê của phòng...</p>
+      </section>
+      } @else if (historyContracts.length === 0) {
+      <section class="card state-card rental-history-state" aria-live="polite">
+        <span class="state-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6l1 2h3v16H5V5h3l1-2Z" />
+            <path d="M9 12h6" />
+            <path d="M9 16h6" />
+          </svg>
+        </span>
+        @if (historyStatusFilter) {
+        <h3 class="state-title">Không có hợp đồng ở trạng thái này</h3>
+        <p class="state-text">Thử chọn "Tất cả" để xem toàn bộ hợp đồng đã kết thúc của phòng.</p>
+        <button type="button" class="btn-outline" (click)="selectHistoryStatus('')">Xem tất cả</button>
+        } @else {
+        <h3 class="state-title">Phòng này chưa có lịch sử thuê</h3>
+        <p class="state-text">
+          Khi một hợp đồng thuê của phòng kết thúc (hoàn tất, chấm dứt hoặc huỷ), hợp đồng sẽ được lưu lại tại đây.
+        </p>
+        }
+      </section>
+      } @else {
+      <div class="rental-history-body" (scroll)="onHistoryScroll($event)">
+        <div class="result-summary rental-history-summary" aria-live="polite">
+          @if (historyLoading) {
+          <span class="searching-label">
+            <span class="spinner spinner-dark" aria-hidden="true"></span>
+            Đang tải...
+          </span>
+          } @else {
+          <span>
+            Hiển thị <strong>{{ historyContracts.length }}</strong> trong
+            <strong>{{ historyTotalElements }}</strong> hợp đồng
+          </span>
+          }
+          <span>{{ historyCountLabel }}</span>
+        </div>
+
+        <div class="rental-history-list" [class.is-loading]="historyLoading" aria-label="Danh sách hợp đồng đã kết thúc của phòng">
+        @for (contract of historyContracts; track contract.id) {
+        <article class="history-card">
+          <div class="history-card-head">
+            <div class="history-card-titles">
+              <h3>{{ contract.renterName }}</h3>
+              <p>Hợp đồng #{{ contract.id }}</p>
+            </div>
+            <span [class]="'rental-status ' + historyStatusClass(contract.status)">
+              <span class="rental-status-dot" aria-hidden="true"></span>
+              {{ historyStatusLabel(contract.status) }}
+            </span>
+          </div>
+
+          <dl class="history-meta">
+            <div class="history-meta-item">
+              <dt>Thời gian thuê</dt>
+              <dd>{{ historyDateText(contract.startDate) }} → {{ contract.endDate ? historyDateText(contract.endDate) : 'Chưa xác định' }}</dd>
+            </div>
+            <div class="history-meta-item">
+              <dt>Giá thuê</dt>
+              <dd>{{ historyFormatPrice(contract.monthlyPrice) }}/tháng</dd>
+            </div>
+            <div class="history-meta-item">
+              <dt>Tiền cọc</dt>
+              <dd>{{ historyFormatPrice(contract.deposit) }}</dd>
+            </div>
+          </dl>
+
+          <div class="history-card-actions">
+            <button type="button" class="request-action request-action-view-contract" (click)="openHistoryContract(contract)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                <path d="M14 2v6h6" />
+                <path d="M9 13h6" />
+                <path d="M9 17h6" />
+              </svg>
+              Xem chi tiết
+            </button>
+          </div>
+        </article>
+        }
+        </div>
+
+        @if (historyLoadingMore) {
+        <p class="rental-history-loading-more" role="status">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          Đang tải thêm...
+        </p>
+        }
+      </div>
+      }
+    </section>
+  </div>
+}
+
+@if (showHistoryContractDocument && historySelectedContract) {
+  <div class="contract-overlay contract-overlay-document" (click)="closeHistoryContract()">
+    <section
+      class="contract-document"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="history-contract-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="contract-actions no-print">
+        <button type="button" class="contract-action primary" (click)="printHistoryContract()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9V2h12v7" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <path d="M6 14h12v8H6Z" />
+          </svg>
+          In / Lưu PDF
+        </button>
+        <button type="button" class="contract-action secondary" (click)="closeHistoryContract()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+          Đóng
+        </button>
+      </div>
+
+      <article class="contract-paper">
+        <div class="contract-status-bar no-print">
+          <span class="contract-status-badge {{ historyStatusClass(historySelectedContract.status) }}">
+            {{ historyStatusLabel(historySelectedContract.status) }}
+          </span>
+          <span class="history-readonly-note">Hợp đồng đã kết thúc — chỉ xem, không chỉnh sửa.</span>
+        </div>
+        <header class="contract-paper-head">
+          <div class="contract-paper-header-grid">
+            <div class="contract-paper-state">
+              <p class="contract-paper-country"><strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong></p>
+              <p class="contract-paper-motto"><strong>Độc lập - Tự do - Hạnh phúc</strong></p>
+              <p class="contract-paper-rule">-------o0o-------</p>
+            </div>
+            <div class="contract-paper-no">
+              <p>Số: {{ historySelectedContract.id }}/HD-{{ historySelectedContract.roomId }}</p>
+              <p class="contract-paper-place">
+                {{ historySelectedContract.hostelAddress || historySelectedContract.hostelName }}, ngày
+                {{ historyContractDay(historySelectedContract.startDate) }} tháng
+                {{ historyContractMonth(historySelectedContract.startDate) }} năm
+                {{ historyContractYear(historySelectedContract.startDate) }}
+              </p>
+            </div>
+            <span class="contract-paper-title-anchor" id="history-contract-title" aria-hidden="true"></span>
+          </div>
+
+          <h2 class="contract-paper-title">HỢP ĐỒNG THUÊ PHÒNG TRỌ</h2>
+          <p class="contract-paper-cite">Căn cứ vào nhu cầu và khả năng của hai bên,</p>
+        </header>
+
+        <section class="contract-paper-section">
+          <p class="contract-paper-party-line"><strong>BÊN CHO THUÊ (BÊN A):</strong></p>
+          <p>Họ và tên: <strong class="contract-paper-underline">{{ historySelectedContract.ownerName }}</strong></p>
+          <p>Số điện thoại: {{ historySelectedContract.ownerPhone || '...........................' }}</p>
+          <p>Email: {{ historySelectedContract.ownerEmail || '...........................' }}</p>
+        </section>
+
+        <section class="contract-paper-section">
+          <p class="contract-paper-party-line"><strong>BÊN THUÊ (BÊN B):</strong></p>
+          <p>Họ và tên: <strong class="contract-paper-underline">{{ historySelectedContract.renterName }}</strong></p>
+          <p>Số điện thoại: {{ historySelectedContract.renterPhone || '...........................' }}</p>
+          <p>Email: {{ historySelectedContract.renterEmail || '...........................' }}</p>
+        </section>
+
+        <section class="contract-paper-section">
+          <p>
+            Bên A đồng ý cho Bên B thuê phòng <strong>{{ historySelectedContract.roomName }}</strong> tại nhà trọ
+            <strong>{{ historySelectedContract.hostelName }}</strong>{{ historySelectedContract.hostelAddress ? ', địa chỉ ' + historySelectedContract.hostelAddress : '' }}.
+          </p>
+        </section>
+
+        <section class="contract-paper-section">
+          <p>1. Giá thuê: <strong>{{ historyFormatPrice(historySelectedContract.monthlyPrice) }}</strong>/tháng.</p>
+          <p>2. Tiền cọc: <strong>{{ historyFormatPrice(historySelectedContract.deposit) }}</strong>{{ historySelectedContract.deposit > 0 ? ', hoàn trả khi Bên B trả phòng đúng cam kết.' : '.' }}</p>
+          <p>
+            3. Thời hạn thuê: từ ngày {{ historyDateText(historySelectedContract.startDate) }} đến
+            {{ historySelectedContract.endDate ? historyDateText(historySelectedContract.endDate) : 'không xác định thời hạn' }}.
+          </p>
+          <p>
+            4. Thanh toán: {{ historySelectedContract.paymentDueDay
+              ? 'Bên B thanh toán tiền phòng trước ngày ' + historySelectedContract.paymentDueDay + ' hàng tháng.'
+              : 'Thời điểm thanh toán tiền phòng do hai bên thỏa thuận.' }}
+          </p>
+        </section>
+
+        <section class="contract-paper-section">
+          <h3 class="contract-paper-articles">ĐIỀU KHOẢN HỢP ĐỒNG</h3>
+          @for (term of getHistoryContractTerms(historySelectedContract.terms); track $index) {
+          <p class="contract-term" [class.contract-term-heading]="isHistoryTermHeading(term)">{{ term }}</p>
+          }
+        </section>
+
+        <div class="contract-date-line">Ngày ...... tháng ...... năm ............</div>
+
+        <div class="contract-signature-grid">
+          <div>
+            <strong>BÊN CHO THUÊ</strong>
+            <p>Ký và ghi rõ họ tên</p>
+          </div>
+          <div>
+            <strong>BÊN THUÊ</strong>
+            <p>Ký và ghi rõ họ tên</p>
+          </div>
+        </div>
+      </article>
     </section>
   </div>
 }
