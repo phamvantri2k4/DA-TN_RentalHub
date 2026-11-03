@@ -30,6 +30,11 @@ export class RoomTenantCardComponent {
     return !!this.tenant && (!!this.tenant.primaryTenant || this.tenant.coTenants.length > 0);
   }
 
+  /** Chỉ cho thêm người ở khi hợp đồng đang hiệu lực (ACTIVE) — khớp guard của máy chủ. */
+  get canAssign(): boolean {
+    return this.hasTenant && this.tenant!.primaryTenant?.contractStatus === 'ACTIVE';
+  }
+
   statusLabel(entry: RoomTenantEntry): string {
     switch (entry.contractStatus) {
       case 'DRAFT':

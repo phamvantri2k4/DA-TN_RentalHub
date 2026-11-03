@@ -223,6 +223,11 @@
   white-space: nowrap;
 }
 
+.co-tenant-info .co-tenant-rent {
+  color: #0f766e;
+  font-weight: 600;
+}
+
 .co-tenant-remove {
   display: grid;
   place-items: center;

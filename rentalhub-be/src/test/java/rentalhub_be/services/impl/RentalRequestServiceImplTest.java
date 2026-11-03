@@ -341,7 +341,7 @@ class RentalRequestServiceImplTest {
     }
 
     @Test
-    void updateRentalRequestStatus_acceptingRentRequestCreatesDraftContract() {
+    void updateRentalRequestStatus_acceptingRentRequestCreatesActiveContract() {
         RentalRequest rentalRequest = requestWith(RentalRequestType.RENT, RentalRequestStatus.PENDING);
         RentalRequestResponse expected = response(RentalRequestType.RENT, "Muốn thuê",
                 RentalRequestStatus.ACCEPTED);
@@ -352,20 +352,30 @@ class RentalRequestServiceImplTest {
                 ROOM_ID, RentalRequestStatus.PENDING, 11L)).thenReturn(List.of());
         when(rentalRequestRepository.saveAndFlush(rentalRequest)).thenReturn(rentalRequest);
         when(rentalRequestMapper.toResponse(rentalRequest)).thenReturn(expected);
+        List<String> savedStatuses = new java.util.ArrayList<>();
+        List<RentalContract> savedContracts = new java.util.ArrayList<>();
+        when(rentalContractRepository.saveAndFlush(any(RentalContract.class)))
+                .thenAnswer(invocation -> {
+                    RentalContract contract = invocation.getArgument(0);
+                    savedStatuses.add(contract.getStatus());
+                    savedContracts.add(contract);
+                    return contract;
+                });
 
         rentalRequestService.updateRentalRequestStatus(
                 OWNER_ID, 11L, new UpdateRentalRequestStatusRequest("ACCEPTED"));
 
-        ArgumentCaptor<RentalContract> contractCaptor = ArgumentCaptor.forClass(RentalContract.class);
-        verify(rentalContractRepository).save(contractCaptor.capture());
-        RentalContract saved = contractCaptor.getValue();
-        assertEquals(RentalContractStatus.DRAFT, saved.getStatus());
-        assertSame(room, saved.getRoom());
-        assertSame(renter, saved.getRenter());
-        assertEquals(room.getPrice(), saved.getMonthlyPrice());
-        assertEquals(room.getDeposit(), saved.getDeposit());
-        assertNotNull(saved.getStartDate());
-        assertNotNull(saved.getTerms());
+        verify(rentalContractRepository, org.mockito.Mockito.times(2))
+                .saveAndFlush(any(RentalContract.class));
+        // Lưu DRAFT trước rồi kích hoạt ACTIVE ngay theo nghiệp vụ.
+        assertEquals(List.of(RentalContractStatus.DRAFT, RentalContractStatus.ACTIVE), savedStatuses);
+        RentalContract firstSave = savedContracts.get(0);
+        assertSame(room, firstSave.getRoom());
+        assertSame(renter, firstSave.getRenter());
+        assertEquals(room.getPrice(), firstSave.getMonthlyPrice());
+        assertEquals(room.getDeposit(), firstSave.getDeposit());
+        assertNotNull(firstSave.getStartDate());
+        assertNotNull(firstSave.getTerms());
     }
 
     @Test
@@ -380,12 +390,12 @@ class RentalRequestServiceImplTest {
                 ROOM_ID, RentalRequestStatus.PENDING, 11L)).thenReturn(List.of());
         when(rentalRequestRepository.saveAndFlush(rentalRequest)).thenReturn(rentalRequest);
         when(rentalRequestMapper.toResponse(rentalRequest)).thenReturn(expected);
-        when(rentalContractRepository.existsByRentalRequest_Id(11L)).thenReturn(true);
+        when(rentalContractRepository.existsCurrentByRentalRequest_Id(11L)).thenReturn(true);
 
         rentalRequestService.updateRentalRequestStatus(
                 OWNER_ID, 11L, new UpdateRentalRequestStatusRequest("ACCEPTED"));
 
-        verify(rentalContractRepository, never()).save(any(RentalContract.class));
+        verify(rentalContractRepository, never()).saveAndFlush(any(RentalContract.class));
     }
 
     @Test

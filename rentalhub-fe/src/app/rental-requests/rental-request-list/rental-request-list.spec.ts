@@ -469,7 +469,9 @@ describe('RentalRequestListComponent', () => {
 
     const fixture = createComponent();
 
-    expect(fixture.nativeElement.querySelectorAll('.request-action').length).toBe(0);
+    // Yêu cầu đã xử lý không còn nút duyệt/từ chối; chỉ có thể có nút "Hợp đồng".
+    expect(fixture.nativeElement.querySelectorAll('.request-action-approve').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('.request-action-reject').length).toBe(0);
   });
 
   it('labels the approve action for viewing requests', () => {
@@ -608,6 +610,58 @@ describe('RentalRequestListComponent', () => {
     expect(view.textContent).toContain('Hợp đồng');
     expect(fixture.nativeElement.textContent).toContain(
       'Yêu cầu thuê đã được chấp nhận. Hợp đồng được tạo tự động từ mẫu chuẩn của hệ thống.'
+    );
+  });
+
+  it('offers a contract action for accepted rent requests whose room went back to available', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'RENT',
+            status: 'ACCEPTED',
+            roomStatus: 'AVAILABLE'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+
+    expect(view.textContent).toContain('Hợp đồng');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Hợp đồng trước đó đã kết thúc. Mở hợp đồng để tạo bản nháp mới cho yêu cầu này.'
+    );
+  });
+
+  it('offers a contract action for confirmed viewing requests holding the room', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+    rentalRequests.mockReturnValue(
+      of(
+        page([
+          {
+            ...rentalRequest,
+            requestType: 'VIEWING',
+            status: 'ACCEPTED',
+            roomStatus: 'RENTED'
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+    const view = fixture.nativeElement.querySelector(
+      '.request-action-view-contract'
+    ) as HTMLButtonElement;
+
+    expect(view.textContent).toContain('Hợp đồng');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Đã xác nhận khách thuê. Hợp đồng nháp đang giữ phòng — mở để kích hoạt.'
     );
   });
 
@@ -984,7 +1038,8 @@ describe('RentalRequestListComponent', () => {
       fixture.nativeElement.querySelectorAll('.contract-status-actions button')
     ) as HTMLButtonElement[];
     const labels = actions.map((button) => button.textContent?.trim());
-    expect(labels).toEqual(['Chờ ký', 'Kích hoạt', 'Huỷ hợp đồng']);
+    // Hợp đồng nháp chỉ cho huỷ — kích hoạt là tự động khi chấp nhận thuê.
+    expect(labels).toEqual(['Huỷ hợp đồng']);
   });
 
   it('hides status actions for non-owner viewers', () => {
@@ -1004,39 +1059,6 @@ describe('RentalRequestListComponent', () => {
     expect(
       fixture.nativeElement.querySelector('.contract-status-actions')
     ).toBeNull();
-  });
-
-  it('updates the contract status and refreshes the document', () => {
-    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
-    rentalRequests.mockReturnValue(
-      of(
-        page([
-          {
-            ...rentalRequest,
-            requestType: 'RENT',
-            status: 'ACCEPTED',
-            roomStatus: 'RENTED'
-          }
-        ])
-      )
-    );
-
-    const fixture = createComponent();
-    const view = fixture.nativeElement.querySelector(
-      '.request-action-view-contract'
-    ) as HTMLButtonElement;
-    view.click();
-    fixture.detectChanges();
-
-    const activate = Array.from(
-      fixture.nativeElement.querySelectorAll('.contract-status-actions button') as NodeListOf<HTMLButtonElement>
-    ).find((button) => button.textContent?.includes('Kích hoạt')) as HTMLButtonElement;
-    activate.click();
-    fixture.detectChanges();
-
-    expect(updateContractStatus).toHaveBeenCalledWith(1, 'ACTIVE');
-    expect(fixture.componentInstance.selectedContract?.status).toBe('ACTIVE');
-    expect(toastShow).toHaveBeenCalledWith('Cập nhật trạng thái hợp đồng thành công');
   });
 
   it('shows only terminal actions for an active contract', () => {
@@ -1119,7 +1141,7 @@ describe('RentalRequestListComponent', () => {
         () =>
           new HttpErrorResponse({
             status: 409,
-            error: { message: 'Cần đủ chữ ký của bên cho thuê và bên thuê trước khi kích hoạt hợp đồng.' }
+            error: { message: 'Chỉ có thể cập nhật hợp đồng đang hiện hành.' }
           })
       )
     );
@@ -1131,14 +1153,14 @@ describe('RentalRequestListComponent', () => {
     view.click();
     fixture.detectChanges();
 
-    const activate = Array.from(
+    const cancel = Array.from(
       fixture.nativeElement.querySelectorAll('.contract-status-actions button') as NodeListOf<HTMLButtonElement>
-    ).find((button) => button.textContent?.includes('Kích hoạt')) as HTMLButtonElement;
-    activate.click();
+    ).find((button) => button.textContent?.includes('Huỷ hợp đồng')) as HTMLButtonElement;
+    cancel.click();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain(
-      'Cần đủ chữ ký của bên cho thuê và bên thuê trước khi kích hoạt hợp đồng.'
+      'Chỉ có thể cập nhật hợp đồng đang hiện hành.'
     );
     // Hợp đồng giữ nguyên trạng thái cũ khi lỗi.
     expect(fixture.componentInstance.selectedContract?.status).toBe('DRAFT');

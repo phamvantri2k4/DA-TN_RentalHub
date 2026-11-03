@@ -21,7 +21,7 @@ import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelR
 import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
 import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
 import { CreateContractRequest, RentalContract, RentalContractStatus, UpdateContractRequest } from '../models/rental-contract.model';
-import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
+import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
@@ -329,9 +329,17 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
-  removeTenant(roomId: number, tenantAssignmentId: number): Observable<ApiSuccess<void>> {
+  moveOutTenant(
+    roomId: number,
+    tenantAssignmentId: number,
+    payload: MoveOutTenantRequest
+  ): Observable<ApiSuccess<RoomTenant>> {
     return this.http
-      .delete<ApiSuccess<void>>(`${this.API_BASE}/rooms/${roomId}/tenant/${tenantAssignmentId}`)
+      .patch<ApiSuccess<RoomTenant>>(
+        `${this.API_BASE}/rooms/${roomId}/tenant/${tenantAssignmentId}/move-out`,
+        payload,
+        this.jsonOptions
+      )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 

@@ -165,13 +165,21 @@ public class RentalRequestServiceImpl implements RentalRequestService {
             roomService.updateRoomStatus(ownerId, room.getId(),
                     new UpdateRoomStatusRequest(RoomStatus.RENTED));
             rejectCompetingRequests(room.getId(), rentalRequest.getId());
-            createDraftContractForRequest(rentalRequest, room);
         }
 
         rentalRequest.setStatus(status);
         rentalRequest.setUpdatedAt(LocalDateTime.now());
+        RentalRequestResponse response = rentalRequestMapper.toResponse(
+                rentalRequestRepository.saveAndFlush(rentalRequest));
 
-        return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
+        if (RentalRequestStatus.ACCEPTED.equals(status)
+                && RentalRequestType.RENT.equals(rentalRequest.getRequestType())) {
+            // Ghi trạng thái ACCEPTED xuống DB trước để trigger kích hoạt hợp đồng
+            // kiểm tra được điều kiện "yêu cầu đã chấp nhận".
+            createActiveContractForRequest(rentalRequest, room);
+        }
+
+        return response;
     }
 
     @Override
@@ -209,10 +217,16 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         roomService.updateRoomStatus(ownerId, room.getId(),
                 new UpdateRoomStatusRequest(RoomStatus.RENTED));
         rejectCompetingRequests(room.getId(), rentalRequest.getId());
-        createDraftContractForRequest(rentalRequest, room);
 
         rentalRequest.setUpdatedAt(LocalDateTime.now());
-        return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
+        RentalRequestResponse response = rentalRequestMapper.toResponse(
+                rentalRequestRepository.saveAndFlush(rentalRequest));
+
+        // Ghi trạng thái ACCEPTED xuống DB trước để trigger kích hoạt hợp đồng
+        // kiểm tra được điều kiện "yêu cầu đã chấp nhận".
+        createActiveContractForRequest(rentalRequest, room);
+
+        return response;
     }
 
     @Override
@@ -254,12 +268,16 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     }
 
     /**
-     * Tự động tạo hợp đồng nháp từ mẫu chuẩn khi một giao dịch thuê được xác nhận.
-     * Giá, tiền cọc lấy từ phòng; ngày bắt đầu là hôm nay; điều khoản render từ mẫu.
-     * Lỗi tạo hợp đồng không làm hỏng việc xác nhận thuê.
+     * Tự động tạo hợp đồng từ mẫu chuẩn khi một giao dịch thuê được xác nhận,
+     * và kích hoạt ngay (ACTIVE) — theo nghiệp vụ: hợp đồng thực tế ký giấy bên
+     * ngoài, hệ thống chỉ lưu trữ nên không có bước ký/kích hoạt thủ công.
+     * Cách thức: ghi DRAFT trước rồi cập nhật sang ACTIVE để trigger
+     * {@code TR_RentalContracts_RequireAcceptedRequest_Update} kiểm tra đúng
+     * điều kiện (yêu cầu RENT đã ACCEPTED). Lỗi tạo hợp đồng không làm hỏng
+     * việc xác nhận thuê.
      */
-    private void createDraftContractForRequest(RentalRequest rentalRequest, Room room) {
-        if (rentalContractRepository.existsByRentalRequest_Id(rentalRequest.getId())) {
+    private void createActiveContractForRequest(RentalRequest rentalRequest, Room room) {
+        if (rentalContractRepository.existsCurrentByRentalRequest_Id(rentalRequest.getId())) {
             return;
         }
 
@@ -275,7 +293,12 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         contract.setTerms(ContractTemplateRenderer.renderDefaultTerms(
                 rentalRequest, startDate, null, room.getPrice(), room.getDeposit(), null));
         contract.setStatus(RentalContractStatus.DRAFT);
-        rentalContractRepository.save(contract);
+        rentalContractRepository.saveAndFlush(contract);
+
+        // Kích hoạt ngay: hợp đồng hiệu lực ngay khi chấp nhận thuê.
+        contract.setStatus(RentalContractStatus.ACTIVE);
+        contract.setUpdatedAt(LocalDateTime.now());
+        rentalContractRepository.saveAndFlush(contract);
     }
 
     /**

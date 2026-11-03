@@ -4,10 +4,12 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -30,6 +32,7 @@ import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.rooms.AssignTenantRequest;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
+import rentalhub_be.dto.rooms.MoveOutTenantRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
 import rentalhub_be.dto.rooms.RoomTenantResponse;
@@ -214,21 +217,10 @@ public class RoomServiceImpl implements RoomService {
                 "Bạn không có quyền xem người thuê của phòng này.");
 
         // Người thuê chính lấy từ hợp đồng hiện tại của phòng (ACTIVE > PENDING_SIGNATURE > DRAFT).
-        List<RentalContract> contracts = rentalContractRepository
-                .findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
-                        roomId, CURRENT_TENANT_CONTRACT_STATUSES);
-        RoomTenantResponse.Tenant primaryTenant = null;
-        for (String status : CURRENT_TENANT_CONTRACT_STATUSES) {
-            for (RentalContract contract : contracts) {
-                if (status.equals(contract.getStatus())) {
-                    primaryTenant = toRoomTenantResponse(contract);
-                    break;
-                }
-            }
-            if (primaryTenant != null) {
-                break;
-            }
-        }
+        RentalContract currentContract = findCurrentContract(roomId).orElse(null);
+        RoomTenantResponse.Tenant primaryTenant = currentContract != null
+                ? toRoomTenantResponse(currentContract)
+                : null;
 
         // Người ở chung do chủ trọ nhập tay (không có tài khoản trên hệ thống).
         List<RoomTenantResponse.Tenant> coTenants = roomTenantAssignmentRepository
@@ -250,14 +242,28 @@ public class RoomServiceImpl implements RoomService {
         Room room = getOwnedRoom(ownerId, roomId,
                 "Bạn không có quyền thêm người ở chung cho phòng này.");
 
-        // Người ở chung chỉ thêm được khi phòng đang có người thuê chính từ hợp đồng.
-        if (findCurrentContract(roomId) == null) {
+        // Người ở chỉ thêm được khi phòng đang có hợp đồng hiệu lực (ACTIVE).
+        RentalContract contract = findCurrentContract(roomId)
+                .filter(item -> RentalContractStatus.ACTIVE.equals(item.getStatus()))
+                .orElse(null);
+        if (contract == null) {
             throw new AppException(ErrorCode.ROOM_TENANT_NO_PRIMARY_TENANT,
-                    "Phòng chưa có người thuê. Chỉ có thể thêm người ở chung khi phòng đang có hợp đồng thuê.",
+                    "Phòng chưa có hợp đồng đang hiệu lực. Chỉ có thể thêm người ở khi hợp đồng đã kích hoạt.",
                     HttpStatus.CONFLICT);
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime moveInDate = request.startDate() != null ? request.startDate() : LocalDateTime.now();
+        if (contract.getStartDate() != null && moveInDate.isBefore(contract.getStartDate())) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Ngày bắt đầu ở không thể trước ngày bắt đầu hợp đồng.",
+                    HttpStatus.BAD_REQUEST);
+        }
+        if (contract.getEndDate() != null && moveInDate.isAfter(contract.getEndDate())) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Ngày bắt đầu ở không thể sau ngày kết thúc hợp đồng.",
+                    HttpStatus.BAD_REQUEST);
+        }
+
         RoomTenantAssignment assignment = new RoomTenantAssignment();
         assignment.setRoom(room);
         assignment.setOwner(room.getHostel().getOwner());
@@ -265,18 +271,29 @@ public class RoomServiceImpl implements RoomService {
         assignment.setPhone(request.phone());
         assignment.setEmail(request.email());
         assignment.setNote(request.note());
-        assignment.setStartDate(now);
+        assignment.setStartDate(moveInDate);
+        assignment.setAdditionalRent(request.additionalRent());
         assignment.setStatus(RoomTenantAssignmentStatus.ACTIVE);
         RoomTenantAssignment saved = roomTenantAssignmentRepository.saveAndFlush(assignment);
 
-        // Trả về người ở chung vừa thêm; client refetch để có danh sách đầy đủ.
+        // Phụ thu thỏa thuận khi thêm người: cộng vào giá thuê hiện tại của hợp đồng.
+        if (request.additionalRent() != null
+                && request.additionalRent().compareTo(BigDecimal.ZERO) > 0) {
+            contract.setMonthlyPrice(contract.getMonthlyPrice().add(request.additionalRent()));
+            contract.setUpdatedAt(LocalDateTime.now());
+            rentalContractRepository.saveAndFlush(contract);
+        }
+
+        // Trả về người ở vừa thêm; client refetch để có giá thuê và danh sách đầy đủ.
         return new RoomTenantResponse(null, List.of(toRoomTenantResponse(saved)));
     }
+
     @Override
     @Transactional
-    public void removeTenant(Long ownerId, Long roomId, Long tenantAssignmentId) {
+    public RoomTenantResponse moveOutTenant(Long ownerId, Long roomId, Long tenantAssignmentId,
+            MoveOutTenantRequest request) {
         getOwnedRoom(ownerId, roomId,
-                "Bạn không có quyền xóa người ở chung của phòng này.");
+                "Bạn không có quyền ghi nhận chuyển đi của người ở chung này.");
 
         RoomTenantAssignment assignment = roomTenantAssignmentRepository
                 .findById(tenantAssignmentId)
@@ -285,26 +302,60 @@ public class RoomServiceImpl implements RoomService {
                         "Không tìm thấy người ở chung của phòng này.",
                         HttpStatus.NOT_FOUND));
 
+        if (!RoomTenantAssignmentStatus.ACTIVE.equals(assignment.getStatus())) {
+            throw new AppException(ErrorCode.ROOM_TENANT_MOVE_OUT_CONFLICT,
+                    "Người này đã chuyển đi trước đó.", HttpStatus.CONFLICT);
+        }
+
+        LocalDateTime moveOutDate = request.moveOutDate();
+        if (assignment.getStartDate() != null
+                && moveOutDate.isBefore(assignment.getStartDate())) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Ngày chuyển đi không thể trước ngày bắt đầu ở.",
+                    HttpStatus.BAD_REQUEST);
+        }
+        if (moveOutDate.isAfter(LocalDateTime.now())) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Ngày chuyển đi không thể ở tương lai.",
+                    HttpStatus.BAD_REQUEST);
+        }
+
         LocalDateTime now = LocalDateTime.now();
         assignment.setStatus(RoomTenantAssignmentStatus.ENDED);
-        assignment.setEndedAt(now);
+        assignment.setEndedAt(moveOutDate);
         assignment.setUpdatedAt(now);
+        if (request.note() != null && !request.note().isBlank()) {
+            assignment.setNote(request.note());
+        }
         roomTenantAssignmentRepository.saveAndFlush(assignment);
+
+        // Người có phụ thu chuyển đi: trừ đúng khoản phụ thu đó khỏi giá thuê hợp đồng.
+        BigDecimal additionalRent = assignment.getAdditionalRent();
+        if (additionalRent != null && additionalRent.compareTo(BigDecimal.ZERO) > 0) {
+            findCurrentContract(roomId).ifPresent(contract -> {
+                BigDecimal nextPrice = contract.getMonthlyPrice().subtract(additionalRent);
+                contract.setMonthlyPrice(nextPrice.max(BigDecimal.ZERO));
+                contract.setUpdatedAt(now);
+                rentalContractRepository.saveAndFlush(contract);
+            });
+        }
+
+        return getRoomTenant(ownerId, roomId);
     }
 
     /** Hợp đồng hiện tại của phòng theo thứ tự ưu tiên ACTIVE, PENDING_SIGNATURE, DRAFT. */
-    private RentalContract findCurrentContract(Long roomId) {
+    private Optional<RentalContract> findCurrentContract(Long roomId) {
         List<RentalContract> contracts = rentalContractRepository
                 .findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
                         roomId, CURRENT_TENANT_CONTRACT_STATUSES);
         for (String status : CURRENT_TENANT_CONTRACT_STATUSES) {
             for (RentalContract contract : contracts) {
                 if (status.equals(contract.getStatus())) {
-                    return contract;
+                    return Optional.of(contract);
                 }
             }
         }
-        return null;
+        return Optional.empty();
     }
 
     private RoomTenantResponse.Tenant toRoomTenantResponse(RentalContract contract) {
@@ -325,7 +376,8 @@ public class RoomServiceImpl implements RoomService {
                 contract.getEndDate(),
                 contract.getMonthlyPrice(),
                 contract.getDeposit(),
-                contract.getPaymentDueDay());
+                contract.getPaymentDueDay(),
+                null);
     }
 
     /** Người ở chung nhập trực tiếp không có hợp đồng; trạng thái hiển thị như đang ACTIVE. */
@@ -343,10 +395,11 @@ public class RoomServiceImpl implements RoomService {
                 RoomTenantResponse.SOURCE_MANUAL,
                 assignment.getNote(),
                 assignment.getStartDate(),
+                assignment.getEndedAt(),
                 null,
-                assignment.getMonthlyPrice(),
-                assignment.getDeposit(),
-                assignment.getPaymentDueDay());
+                null,
+                null,
+                assignment.getAdditionalRent());
     }
 
     @Override

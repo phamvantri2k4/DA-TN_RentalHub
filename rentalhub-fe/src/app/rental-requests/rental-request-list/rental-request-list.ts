@@ -485,16 +485,20 @@ export class RentalRequestListComponent implements OnInit {
     window.print();
   }
 
-  /** Các trạng thái tiếp theo owner được chọn theo đúng rule transition của DB. */
+  /**
+   * Các trạng thái tiếp theo owner được chọn theo đúng rule transition của DB.
+   * Hợp đồng tự kích hoạt ACTIVE khi chấp nhận thuê (không có bước ký/kích
+   * hoạt thủ công), nên DRAFT/PENDING_SIGNATURE chỉ cho huỷ — dùng để thu hồi
+   * hợp đồng đã tạo nhầm; ACTIVE cho hoàn tất/chấm dứt.
+   */
   get availableContractStatusActions(): RentalContractStatus[] {
     const status = this.selectedContract?.status;
     if (!this.isOwnerView || !status) return [];
 
     switch (status) {
       case 'DRAFT':
-        return ['PENDING_SIGNATURE', 'ACTIVE', 'CANCELLED'];
       case 'PENDING_SIGNATURE':
-        return ['ACTIVE', 'CANCELLED'];
+        return ['CANCELLED'];
       case 'ACTIVE':
         return ['COMPLETED', 'TERMINATED'];
       default:

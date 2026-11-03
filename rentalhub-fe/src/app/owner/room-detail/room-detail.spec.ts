@@ -74,7 +74,7 @@ describe('OwnerRoomDetailComponent', () => {
       deleteRoom: vi.fn(),
       updateRoomStatus: vi.fn(),
       assignTenant: vi.fn(),
-      removeTenant: vi.fn()
+      moveOutTenant: vi.fn()
     };
 
     TestBed.configureTestingModule({
@@ -233,7 +233,8 @@ describe('OwnerRoomDetailComponent', () => {
     endDate: '2027-10-31T13:57:12',
     monthlyPrice: 3500000,
     deposit: 7000000,
-    paymentDueDay: 5
+    paymentDueDay: 5,
+    additionalRent: null
   };
 
   const coTenantEntry = {
@@ -252,7 +253,8 @@ describe('OwnerRoomDetailComponent', () => {
     endDate: null,
     monthlyPrice: null,
     deposit: null,
-    paymentDueDay: null
+    paymentDueDay: null,
+    additionalRent: null
   };
 
   it('does not show the assign button when the room has no tenant', () => {
@@ -262,6 +264,17 @@ describe('OwnerRoomDetailComponent', () => {
     expect(card.textContent).toContain('Chưa có người thuê');
 
     const assignButton = card.querySelector('.tenant-assign-btn') as HTMLButtonElement;
+    expect(assignButton).toBeNull();
+  });
+
+  it('hides the assign button when the contract is not active', () => {
+    const { fixture } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' }),
+      of(success({ primaryTenant: { ...primaryTenantEntry, contractStatus: 'PENDING_SIGNATURE' as const }, coTenants: [] }))
+    );
+
+    const assignButton = (fixture.nativeElement.querySelector('.tenant-card') as HTMLElement)
+      .querySelector('.tenant-assign-btn') as HTMLButtonElement;
     expect(assignButton).toBeNull();
   });
 
@@ -339,12 +352,15 @@ describe('OwnerRoomDetailComponent', () => {
     expect(fixture.componentInstance.tenantError).toBe('Phòng chưa có người thuê.');
   });
 
-  it('removes a co-tenant and keeps the room rented', () => {
+  it('records a co-tenant move-out and keeps the room rented', () => {
     const { fixture, http } = createComponent(
       of({ status: 200, code: 'SUCCESS', message: 'OK' }),
       of(success({ primaryTenant: primaryTenantEntry, coTenants: [coTenantEntry] }))
     );
-    http['removeTenant'].mockReturnValue(of({ status: 200, code: 'SUCCESS', message: 'Đã xóa người ở chung khỏi phòng', data: null }));
+    http['moveOutTenant'].mockReturnValue(
+      of({ status: 200, code: 'SUCCESS', message: 'Đã ghi nhận người ở chung chuyển đi', data: { primaryTenant: primaryTenantEntry, coTenants: [] } })
+    );
+    // Sau khi ghi nhận chuyển đi, component refetch danh sách đầy đủ.
     http['roomTenant'].mockReturnValue(
       of(success({ primaryTenant: primaryTenantEntry, coTenants: [] }))
     );
@@ -355,21 +371,37 @@ describe('OwnerRoomDetailComponent', () => {
     removeButton.click();
     fixture.detectChanges();
 
-    expect(http['removeTenant']).toHaveBeenCalledWith(9, 7);
+    // Nút remove giờ chỉ mở hộp thoại move-out, chưa gọi API.
+    expect(http['moveOutTenant']).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.showMoveOutDialog).toBe(true);
+    expect(fixture.componentInstance.moveOutTarget?.fullName).toBe('Trần Ở Chung');
+
+    fixture.componentInstance.moveOutForm = {
+      moveOutDate: '2026-11-02T17:00',
+      note: 'Chuyển đi làm xa'
+    };
+    fixture.componentInstance.submitMoveOutTenant();
+    fixture.detectChanges();
+
+    expect(http['moveOutTenant']).toHaveBeenCalledWith(9, 7, {
+      moveOutDate: '2026-11-02T17:00',
+      note: 'Chuyển đi làm xa'
+    });
     expect(fixture.componentInstance.tenant?.coTenants.length).toBe(0);
     expect(fixture.componentInstance.tenant?.primaryTenant?.fullName).toBe('Nguyễn Văn Dev');
+    expect(fixture.componentInstance.showMoveOutDialog).toBe(false);
     expect(fixture.componentInstance.room?.status).toBe('AVAILABLE');
 
     const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
     expect(card.textContent).not.toContain('Trần Ở Chung');
   });
 
-  it('shows an error and keeps the co-tenant when removal fails', () => {
+  it('shows an error and keeps the dialog open when move-out fails', () => {
     const { fixture, http } = createComponent(
       of({ status: 200, code: 'SUCCESS', message: 'OK' }),
       of(success({ primaryTenant: primaryTenantEntry, coTenants: [coTenantEntry] }))
     );
-    http['removeTenant'].mockReturnValue(
+    http['moveOutTenant'].mockReturnValue(
       throwError(() => new HttpErrorResponse({
         status: 404,
         error: { errorCode: 'ROOM_TENANT_NOT_FOUND', message: 'Không tìm thấy người ở chung của phòng này.' }
@@ -380,8 +412,30 @@ describe('OwnerRoomDetailComponent', () => {
     (fixture.nativeElement.querySelector('.co-tenant-remove') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.tenantError).toBe('Không tìm thấy người ở chung của phòng này.');
+    fixture.componentInstance.moveOutForm = { moveOutDate: '2026-11-02T17:00', note: '' };
+    fixture.componentInstance.submitMoveOutTenant();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.moveOutErrorMessage).toBe('Không tìm thấy người ở chung của phòng này.');
     expect(fixture.componentInstance.tenant?.coTenants.length).toBe(1);
+  });
+
+  it('blocks move-out submit when the move-out date is missing', () => {
+    const { fixture, http } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' }),
+      of(success({ primaryTenant: primaryTenantEntry, coTenants: [coTenantEntry] }))
+    );
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.co-tenant-remove') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    fixture.componentInstance.moveOutForm = { moveOutDate: '', note: '' };
+    fixture.componentInstance.submitMoveOutTenant();
+    fixture.detectChanges();
+
+    expect(http['moveOutTenant']).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.moveOutFieldErrors['moveOutDate']).toBeTruthy();
   });
 
   it('shows the primary tenant details for a rented room', () => {

@@ -23,8 +23,11 @@ import {
 } from '../../utils/display/room-display';
 import {
   TenantAssignmentFormValue,
+  TenantMoveOutFormValue,
   emptyTenantAssignmentForm,
+  emptyTenantMoveOutForm,
   validateTenantAssignmentForm,
+  validateTenantMoveOutForm,
 } from '../../utils/form/tenant-assignment-form';
 import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-error';
 import { parsePositiveId } from '../../utils/route/route-id';
@@ -67,6 +70,13 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   assigning = false;
   removingTenant = false;
 
+  // Move-out: hộp thoại ghi nhận ngày chuyển đi + ghi chú của người ở chung.
+  showMoveOutDialog = false;
+  moveOutTarget: RoomTenantEntry | null = null;
+  moveOutForm: TenantMoveOutFormValue = emptyTenantMoveOutForm();
+  moveOutFieldErrors: Record<string, string> = {};
+  moveOutErrorMessage = '';
+
   loading = true;
   errorMessage = '';
   showDeleteDialog = false;
@@ -101,6 +111,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   handleEscape(): void {
     this.closeDeleteDialog();
     this.closeAssignDialog();
+    this.closeMoveOutDialog();
   }
 
   ngOnInit(): void {
@@ -124,6 +135,11 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.assignErrorMessage = '';
       this.assigning = false;
       this.removingTenant = false;
+      this.showMoveOutDialog = false;
+      this.moveOutTarget = null;
+      this.moveOutForm = emptyTenantMoveOutForm();
+      this.moveOutFieldErrors = {};
+      this.moveOutErrorMessage = '';
       this.errorCode = '';
       this.showDeleteDialog = false;
       this.deleting = false;
@@ -209,6 +225,11 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   roomDeposit(room: Room): string {
     return formatRoomPrice(room.deposit);
+  }
+
+  /** Định dạng phụ thu hiển thị trong dialog move-out. */
+  formatMoneyForDialog(value: number | null | undefined): string {
+    return value === null || value === undefined ? '' : formatRoomPrice(value);
   }
 
   roomArea(room: Room): string {
@@ -526,11 +547,14 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
     this.assigning = true;
     const requestSeq = this.requestSeq;
+    const additionalRentRaw = this.assignForm.additionalRent.trim();
     const payload = {
       fullName: this.assignForm.fullName.trim(),
       phone: this.assignForm.phone.trim(),
       email: this.assignForm.email.trim() || undefined,
-      note: this.assignForm.note.trim() || undefined
+      note: this.assignForm.note.trim() || undefined,
+      startDate: this.assignForm.startDate || undefined,
+      additionalRent: additionalRentRaw ? Number(additionalRentRaw) : undefined
     };
 
     this.http.assignTenant(room.id, payload).subscribe({
@@ -556,19 +580,63 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   }
 
   confirmRemoveTenant(tenantAssignmentId: number): void {
+    // Mở hộp thoại move-out thay vì xóa ngay; người có phụ thu sẽ được trừ đúng khoản phụ thu.
+    const target = this.tenant?.coTenants.find(
+      (entry) => entry.assignmentId === tenantAssignmentId
+    );
+    if (!target || this.removingTenant) return;
+
+    this.moveOutTarget = target;
+    this.moveOutForm = emptyTenantMoveOutForm();
+    this.moveOutFieldErrors = {};
+    this.moveOutErrorMessage = '';
+    this.toast.dismiss();
+    this.showMoveOutDialog = true;
+    this.cdr.markForCheck();
+  }
+
+  closeMoveOutDialog(): void {
+    if (this.removingTenant) return;
+    this.showMoveOutDialog = false;
+    this.moveOutTarget = null;
+  }
+
+  clearMoveOutFieldError(field: string): void {
+    if (!this.moveOutFieldErrors[field]) return;
+
+    const next = { ...this.moveOutFieldErrors };
+    delete next[field];
+    this.moveOutFieldErrors = next;
+  }
+
+  submitMoveOutTenant(): void {
     const room = this.room;
-    if (this.removingTenant || !room) return;
+    const target = this.moveOutTarget;
+    if (this.removingTenant || !room || !target?.assignmentId) return;
+
+    this.moveOutErrorMessage = '';
+    this.moveOutFieldErrors = validateTenantMoveOutForm(this.moveOutForm);
+    if (Object.keys(this.moveOutFieldErrors).length > 0) {
+      this.cdr.markForCheck();
+      return;
+    }
 
     this.removingTenant = true;
     this.tenantError = '';
     const requestSeq = this.requestSeq;
+    const payload = {
+      moveOutDate: this.moveOutForm.moveOutDate,
+      note: this.moveOutForm.note.trim() || undefined
+    };
 
-    this.http.removeTenant(room.id, tenantAssignmentId).subscribe({
+    this.http.moveOutTenant(room.id, target.assignmentId, payload).subscribe({
       next: (res) => {
         if (requestSeq !== this.requestSeq) return;
 
         this.removingTenant = false;
-        this.toast.show(res.message || 'Đã xóa người ở chung khỏi phòng.');
+        this.showMoveOutDialog = false;
+        this.moveOutTarget = null;
+        this.toast.show(res.message || 'Đã ghi nhận người ở chung chuyển đi.');
 
         // Nạp lại danh sách; trạng thái phòng không đổi vì do hợp đồng quyết định.
         this.loadTenant(room.id, requestSeq);
@@ -578,7 +646,10 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         if (requestSeq !== this.requestSeq) return;
 
         this.removingTenant = false;
-        this.tenantError = this.describeTenantError(err, 'Không thể xóa người ở chung. Vui lòng thử lại.');
+        this.moveOutErrorMessage = this.describeTenantError(
+          err,
+          'Không thể ghi nhận chuyển đi. Vui lòng thử lại.'
+        );
         this.cdr.markForCheck();
       },
     });
@@ -640,10 +711,14 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     switch (body?.errorCode) {
       case 'ROOM_TENANT_NOT_FOUND':
         return body?.message ?? 'Không tìm thấy người ở chung của phòng này.';
+      case 'ROOM_TENANT_MOVE_OUT_CONFLICT':
+        return body?.message ?? 'Người này đã chuyển đi trước đó.';
+      case 'VALIDATION_FAILED':
+        return body?.message ?? 'Ngày chuyển đi không hợp lệ.';
       case 'ROOM_NOT_FOUND':
         return body?.message ?? 'Không tìm thấy phòng.';
       case 'AUTH_FORBIDDEN':
-        return body?.message ?? 'Bạn không có quyền xóa người ở chung của phòng này.';
+        return body?.message ?? 'Bạn không có quyền ghi nhận chuyển đi của người ở chung này.';
       default:
         return body?.message ?? fallback;
     }

@@ -1,6 +1,7 @@
 package rentalhub_be.services.impl;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -8,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.constant.RentalRequestType;
-import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.util.ContractTemplateRenderer;
@@ -59,9 +59,9 @@ public class RentalContractServiceImpl implements RentalContractService {
         Room room = roomService.getOwnedRoom(ownerId, rentalRequest.getRoom().getId(),
                 "Bạn không có quyền tạo hợp đồng cho phòng này.");
 
-        if (rentalContractRepository.existsByRentalRequest_Id(request.rentalRequestId())) {
+        if (rentalContractRepository.existsCurrentByRentalRequest_Id(request.rentalRequestId())) {
             throw new AppException(ErrorCode.RENTAL_CONTRACT_ALREADY_EXISTS,
-                    "Yêu cầu thuê này đã có hợp đồng.", HttpStatus.CONFLICT);
+                    "Yêu cầu thuê này đã có hợp đồng đang hiện hành.", HttpStatus.CONFLICT);
         }
 
         if (request.endDate() != null && request.endDate().isBefore(request.startDate())) {
@@ -97,8 +97,10 @@ public class RentalContractServiceImpl implements RentalContractService {
     }
 
     /**
-     * Trả về hợp đồng của yêu cầu thuê; chưa có thì tự sinh từ mẫu chuẩn theo
-     * thông tin của yêu cầu (đảm bảo mỗi giao dịch thuê luôn có hợp đồng xem được).
+     * Trả về hợp đồng của yêu cầu thuê; chưa có (hoặc bản cũ đã kết thúc) thì
+     * tự sinh từ mẫu chuẩn theo thông tin của yêu cầu và kích hoạt ngay —
+     * theo nghiệp vụ: hợp đồng thực tế ký giấy bên ngoài, hệ thống chỉ lưu trữ,
+     * không có bước ký/kích hoạt thủ công.
      * Cả owner và renter của giao dịch đều được xem.
      */
     @Override
@@ -120,6 +122,7 @@ public class RentalContractServiceImpl implements RentalContractService {
 
         RentalContract contract = rentalContractRepository
                 .findByRentalRequest_Id(requestId)
+                .filter(c -> isCurrentStatus(c.getStatus()))
                 .orElseGet(() -> {
                     if (!RentalRequestStatus.ACCEPTED.equals(rentalRequest.getStatus())) {
                         throw new AppException(ErrorCode.RENTAL_CONTRACT_CREATE_CONFLICT,
@@ -140,6 +143,12 @@ public class RentalContractServiceImpl implements RentalContractService {
                             rentalRequest, startDate, null, room.getPrice(),
                             room.getDeposit(), null));
                     created.setStatus(RentalContractStatus.DRAFT);
+                    rentalContractRepository.saveAndFlush(created);
+
+                    // Kích hoạt ngay: hợp đồng hiệu lực ngay khi được tạo lại từ
+                    // yêu cầu đã chấp nhận (không có bước ký/kích hoạt thủ công).
+                    created.setStatus(RentalContractStatus.ACTIVE);
+                    created.setUpdatedAt(LocalDateTime.now());
                     return rentalContractRepository.saveAndFlush(created);
                 });
 
@@ -216,8 +225,10 @@ public class RentalContractServiceImpl implements RentalContractService {
      * {@code TR_RentalContracts_RequireAcceptedRequest_Update} cho phép:
      * DRAFT -> PENDING_SIGNATURE/ACTIVE/CANCELLED, PENDING_SIGNATURE -> ACTIVE/CANCELLED,
      * ACTIVE -> COMPLETED/TERMINATED; các trạng thái kết thúc bị đóng băng.
-     * Khi kích hoạt ACTIVE, trigger DB tự đồng bộ trạng thái phòng/bài đăng —
-     * Java không lặp lại logic đó.
+     * Hợp đồng trên hệ thống chỉ lưu trữ/tham khảo (ký giấy ngoài), nên kích hoạt
+     * chỉ yêu cầu: yêu cầu thuê RENT đã ACCEPTED + đúng chủ trọ + không trùng hợp
+     * đồng ACTIVE khác của phòng. Khi kích hoạt ACTIVE, trigger DB tự đồng bộ
+     * trạng thái phòng/bài đăng — Java không lặp lại logic đó.
      */
     @Override
     @Transactional
@@ -261,9 +272,10 @@ public class RentalContractServiceImpl implements RentalContractService {
         try {
             saved = rentalContractRepository.saveAndFlush(contract);
         } catch (DataIntegrityViolationException e) {
-            // Trigger DB chặn ACTIVE khi chưa đủ chữ ký của cả hai bên.
+            // Trigger DB chặn ACTIVE khi yêu cầu thuê không hợp lệ (không phải RENT
+            // đã ACCEPTED, hoặc không đúng chủ trọ của phòng).
             throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
-                    "Cần đủ chữ ký của bên cho thuê và bên thuê trước khi kích hoạt hợp đồng.",
+                    "Chỉ có thể kích hoạt hợp đồng từ yêu cầu thuê đã được chấp nhận.",
                     HttpStatus.CONFLICT);
         }
 
@@ -291,22 +303,34 @@ public class RentalContractServiceImpl implements RentalContractService {
         };
     }
 
+    /** Hợp đồng "hiện hành": chưa kết thúc, còn chiếm giữ phòng hoặc đang hiệu lực. */
+    private static final Set<String> CURRENT_CONTRACT_STATUSES = Set.of(
+            RentalContractStatus.DRAFT,
+            RentalContractStatus.PENDING_SIGNATURE,
+            RentalContractStatus.ACTIVE);
+
+    private static boolean isCurrentStatus(String status) {
+        return CURRENT_CONTRACT_STATUSES.contains(status);
+    }
+
     private void validateActivation(RentalContract contract) {
         RentalRequest rentalRequest = contract.getRentalRequest();
-        if (!RentalRequestType.RENT.equals(rentalRequest.getRequestType())
-                || !RentalRequestStatus.ACCEPTED.equals(rentalRequest.getStatus())) {
+        // Hợp đồng hợp lệ khi được tạo từ yêu cầu thuê (RENT) hoặc từ xác nhận
+        // thuê sau khi xem phòng (VIEWING, xem RentalRequestServiceImpl#confirmRental),
+        // cả hai đều phải ở trạng thái ACCEPTED.
+        boolean acceptedRequest = RentalRequestStatus.ACCEPTED.equals(rentalRequest.getStatus())
+                && (RentalRequestType.RENT.equals(rentalRequest.getRequestType())
+                        || RentalRequestType.VIEWING.equals(rentalRequest.getRequestType()));
+        if (!acceptedRequest) {
             throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
-                    "Chỉ có thể kích hoạt hợp đồng từ yêu cầu thuê (RENT) đã được chấp nhận.",
+                    "Chỉ có thể kích hoạt hợp đồng từ yêu cầu thuê hoặc xác nhận thuê sau xem phòng đã được chấp nhận.",
                     HttpStatus.CONFLICT);
         }
 
         Room room = contract.getRoom();
-        if (!RoomStatus.AVAILABLE.equals(room.getStatus())) {
-            throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
-                    "Phòng không còn trống nên không thể kích hoạt hợp đồng.",
-                    HttpStatus.CONFLICT);
-        }
-
+        // Phòng không cần AVAILABLE: trong luồng chuẩn, phòng đã RENTED do chính
+        // hợp đồng nháp này giữ từ khi chấp nhận yêu cầu thuê (đồng bộ theo V13).
+        // Chỉ chặn khi phòng đang thuộc hợp đồng ACTIVE khác.
         if (rentalContractRepository.findByRoom_IdAndStatus(
                 room.getId(), RentalContractStatus.ACTIVE).isPresent()) {
             throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,

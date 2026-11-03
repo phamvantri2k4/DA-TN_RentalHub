@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -122,7 +123,7 @@ class RentalContractServiceImplTest {
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(9L), anyString())).thenReturn(room);
-        when(rentalContractRepository.existsByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
+        when(rentalContractRepository.existsCurrentByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
         when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> {
             RentalContract contract = invocation.getArgument(0);
             contract.setId(1L);
@@ -146,7 +147,7 @@ class RentalContractServiceImplTest {
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(9L), anyString())).thenReturn(room);
-        when(rentalContractRepository.existsByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
+        when(rentalContractRepository.existsCurrentByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
         when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> {
             RentalContract contract = invocation.getArgument(0);
             contract.setId(1L);
@@ -221,7 +222,7 @@ class RentalContractServiceImplTest {
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(9L), anyString())).thenReturn(room);
-        when(rentalContractRepository.existsByRentalRequest_Id(REQUEST_ID)).thenReturn(true);
+        when(rentalContractRepository.existsCurrentByRentalRequest_Id(REQUEST_ID)).thenReturn(true);
 
         AppException exception = assertThrows(AppException.class,
                 () -> rentalContractService.createContract(OWNER_ID, request));
@@ -245,7 +246,7 @@ class RentalContractServiceImplTest {
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(9L), anyString())).thenReturn(room);
-        when(rentalContractRepository.existsByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
+        when(rentalContractRepository.existsCurrentByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
 
         AppException exception = assertThrows(AppException.class,
                 () -> rentalContractService.createContract(OWNER_ID, request));
@@ -262,7 +263,7 @@ class RentalContractServiceImplTest {
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(9L), anyString())).thenReturn(room);
-        when(rentalContractRepository.existsByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
+        when(rentalContractRepository.existsCurrentByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
         when(rentalContractRepository.saveAndFlush(anyContract()))
                 .thenThrow(new DataIntegrityViolationException("UQ_RentalContracts_RentalRequestId"));
 
@@ -287,7 +288,7 @@ class RentalContractServiceImplTest {
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(9L), anyString())).thenReturn(room);
-        when(rentalContractRepository.existsByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
+        when(rentalContractRepository.existsCurrentByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
         when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> {
             RentalContract contract = invocation.getArgument(0);
             contract.setId(1L);
@@ -318,7 +319,7 @@ class RentalContractServiceImplTest {
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(9L), anyString())).thenReturn(room);
-        when(rentalContractRepository.existsByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
+        when(rentalContractRepository.existsCurrentByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
         when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> invocation.getArgument(0));
         when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
 
@@ -350,7 +351,7 @@ class RentalContractServiceImplTest {
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(9L), anyString())).thenReturn(room);
-        when(rentalContractRepository.existsByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
+        when(rentalContractRepository.existsCurrentByRentalRequest_Id(REQUEST_ID)).thenReturn(false);
         when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> invocation.getArgument(0));
         when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
 
@@ -366,6 +367,7 @@ class RentalContractServiceImplTest {
     void getOrCreate_returnsExistingContractWithoutCreatingNewOne() {
         RentalContract existing = new RentalContract();
         existing.setId(1L);
+        existing.setStatus(RentalContractStatus.DRAFT);
         RentalContractResponse expected = expectedResponse();
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
@@ -387,9 +389,11 @@ class RentalContractServiceImplTest {
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
         when(rentalContractRepository.findByRentalRequest_Id(REQUEST_ID))
                 .thenReturn(Optional.empty());
+        List<String> savedStatuses = new java.util.ArrayList<>();
         when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> {
             RentalContract contract = invocation.getArgument(0);
             contract.setId(1L);
+            savedStatuses.add(contract.getStatus());
             return contract;
         });
         when(rentalContractMapper.toResponse(anyContract())).thenReturn(expected);
@@ -398,20 +402,16 @@ class RentalContractServiceImplTest {
                 OWNER_ID, "OWNER", REQUEST_ID);
 
         assertSame(expected, result);
-        org.mockito.ArgumentCaptor<RentalContract> captor =
-                org.mockito.ArgumentCaptor.forClass(RentalContract.class);
-        verify(rentalContractRepository).saveAndFlush(captor.capture());
-        RentalContract saved = captor.getValue();
-        assertEquals(RentalContractStatus.DRAFT, saved.getStatus());
-        assertEquals(room.getPrice(), saved.getMonthlyPrice());
-        assertEquals(room.getDeposit(), saved.getDeposit());
-        assertEquals(true, saved.getTerms().contains("Căn cứ vào nhu cầu và khả năng của hai bên"));
+        verify(rentalContractRepository, org.mockito.Mockito.times(2)).saveAndFlush(anyContract());
+        // Lưu DRAFT trước rồi kích hoạt ACTIVE ngay theo nghiệp vụ.
+        assertEquals(List.of(RentalContractStatus.DRAFT, RentalContractStatus.ACTIVE), savedStatuses);
     }
 
     @Test
     void getOrCreate_letsRenterViewOwnContract() {
         RentalContract existing = new RentalContract();
         existing.setId(1L);
+        existing.setStatus(RentalContractStatus.ACTIVE);
         RentalContractResponse expected = expectedResponse();
 
         when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
@@ -424,6 +424,32 @@ class RentalContractServiceImplTest {
 
         assertSame(expected, result);
         verify(roomService, never()).getOwnedRoom(any(), any(), anyString());
+    }
+
+    @Test
+    void getOrCreate_recreatesDraftWhenExistingContractIsEnded() {
+        RentalContractResponse expected = expectedResponse();
+        RentalContract ended = new RentalContract();
+        ended.setId(7L);
+        ended.setStatus(RentalContractStatus.CANCELLED);
+
+        when(rentalRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rentalRequest));
+        when(rentalContractRepository.findByRentalRequest_Id(REQUEST_ID))
+                .thenReturn(Optional.of(ended));
+        List<String> savedStatuses = new java.util.ArrayList<>();
+        when(rentalContractRepository.saveAndFlush(anyContract())).thenAnswer(invocation -> {
+            RentalContract contract = invocation.getArgument(0);
+            contract.setId(8L);
+            savedStatuses.add(contract.getStatus());
+            return contract;
+        });
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expected);
+
+        rentalContractService.getOrCreateByRentalRequest(OWNER_ID, "OWNER", REQUEST_ID);
+
+        verify(rentalContractRepository, org.mockito.Mockito.times(2)).saveAndFlush(anyContract());
+        // Lưu DRAFT trước, kích hoạt ACTIVE ngay sau đó — không có bước thủ công.
+        assertEquals(List.of(RentalContractStatus.DRAFT, RentalContractStatus.ACTIVE), savedStatuses);
     }
 
     @Test
@@ -657,21 +683,27 @@ class RentalContractServiceImplTest {
     }
 
     @Test
-    void updateContractStatus_rejectsActivationWhenRoomNotAvailable() {
+    void updateContractStatus_activatesContractEvenWhenRoomRentedByItsOwnDraft() {
         RentalContract contract = draftContract();
         contract.getRentalRequest().setRequestType(RentalRequestType.RENT);
+        contract.getRentalRequest().setStatus(RentalRequestStatus.ACCEPTED);
+        // Luồng chuẩn: phòng RENTED do chính hợp đồng nháp này giữ từ khi chấp nhận yêu cầu.
         contract.getRoom().setStatus("RENTED");
         UpdateContractStatusRequest request =
                 new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
 
         when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.findByRoom_IdAndStatus(9L, RentalContractStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+        when(rentalContractRepository.saveAndFlush(anyContract()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
 
-        AppException exception = assertThrows(AppException.class,
-                () -> rentalContractService.updateContractStatus(OWNER_ID, 1L, request));
+        rentalContractService.updateContractStatus(OWNER_ID, 1L, request);
 
-        assertEquals(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
-        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
-        verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+        assertEquals(RentalContractStatus.ACTIVE, contract.getStatus());
+        // Đồng bộ phòng/bài đăng do trigger DB đảm nhiệm, Java không can thiệp.
+        assertEquals("RENTED", contract.getRoom().getStatus());
     }
 
     @Test
@@ -693,9 +725,31 @@ class RentalContractServiceImplTest {
     }
 
     @Test
-    void updateContractStatus_rejectsActivationForNonRentRequest() {
+    void updateContractStatus_activatesContractFromConfirmedViewingRequest() {
         RentalContract contract = draftContract();
+        // Luồng xác nhận thuê sau khi xem phòng: hợp đồng từ yêu cầu VIEWING đã ACCEPTED.
         contract.getRentalRequest().setRequestType(RentalRequestType.VIEWING);
+        contract.getRentalRequest().setStatus(RentalRequestStatus.ACCEPTED);
+        UpdateContractStatusRequest request =
+                new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
+
+        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
+        when(rentalContractRepository.findByRoom_IdAndStatus(9L, RentalContractStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+        when(rentalContractRepository.saveAndFlush(anyContract()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
+
+        rentalContractService.updateContractStatus(OWNER_ID, 1L, request);
+
+        assertEquals(RentalContractStatus.ACTIVE, contract.getStatus());
+    }
+
+    @Test
+    void updateContractStatus_rejectsActivationForUnacceptedRequest() {
+        RentalContract contract = draftContract();
+        contract.getRentalRequest().setRequestType(RentalRequestType.RENT);
+        contract.getRentalRequest().setStatus(RentalRequestStatus.REJECTED);
         UpdateContractStatusRequest request =
                 new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
 

@@ -241,10 +241,38 @@
         </div>
         }
 
-        @if (isOwnerView && request.status === 'ACCEPTED' && request.requestType === 'RENT' && request.roomStatus === 'RENTED') {
+        @if (isOwnerView && request.status === 'ACCEPTED' && request.requestType === 'VIEWING' && request.roomStatus === 'RENTED') {
         <div class="request-actions">
           <p class="request-action-hint">
+            Đã xác nhận khách thuê. Hợp đồng nháp đang giữ phòng — mở để kích hoạt.
+          </p>
+          <div class="request-action-buttons">
+            <button
+              type="button"
+              class="request-action request-action-view-contract"
+              (click)="openContract(request)"
+              [disabled]="loadingContract"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                <path d="M14 2v6h6" />
+                <path d="M9 13h6" />
+                <path d="M9 17h6" />
+              </svg>
+              Hợp đồng
+            </button>
+          </div>
+        </div>
+        }
+
+        @if (isOwnerView && request.status === 'ACCEPTED' && request.requestType === 'RENT') {
+        <div class="request-actions">
+          <p class="request-action-hint">
+            @if (request.roomStatus === 'RENTED') {
             Yêu cầu thuê đã được chấp nhận. Hợp đồng được tạo tự động từ mẫu chuẩn của hệ thống.
+            } @else {
+            Hợp đồng trước đó đã kết thúc. Mở hợp đồng để tạo bản nháp mới cho yêu cầu này.
+            }
           </p>
           <div class="request-action-buttons">
             <button

@@ -36,6 +36,7 @@ public record RoomTenantResponse(
             LocalDateTime endDate,
             BigDecimal monthlyPrice,
             BigDecimal deposit,
-            Integer paymentDueDay) {
+            Integer paymentDueDay,
+            BigDecimal additionalRent) {
     }
 }

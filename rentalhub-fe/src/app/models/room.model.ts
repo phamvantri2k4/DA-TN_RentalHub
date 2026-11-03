@@ -89,6 +89,8 @@ export interface RoomTenantEntry {
   monthlyPrice: number | null;
   deposit: number | null;
   paymentDueDay: number | null;
+  /** Phí phụ thu thỏa thuận/tháng áp dụng cho người này (null = không có). */
+  additionalRent: number | null;
 }
 
 /** Người thuê của phòng: người thuê chính + các người ở chung cùng phòng. */
@@ -97,11 +99,21 @@ export interface RoomTenant {
   coTenants: RoomTenantEntry[];
 }
 
-/** Thông tin người ở chung nhập tay khi người thuê không có tài khoản trên hệ thống. */
+/** Thêm người ở mới vào phòng đang có hợp đồng hiệu lực (move-in). */
 export interface AssignTenantRequest {
   fullName: string;
   phone: string;
   email?: string;
+  note?: string;
+  /** Ngày bắt đầu ở; bỏ trống thì tính từ hiện tại. */
+  startDate?: string;
+  /** Phí phụ thu thỏa thuận/tháng; không bắt buộc, có thể bằng 0. */
+  additionalRent?: number | null;
+}
+
+/** Ghi nhận người ở chung chuyển đi (move-out) mà không kết thúc hợp đồng. */
+export interface MoveOutTenantRequest {
+  moveOutDate: string;
   note?: string;
 }
 

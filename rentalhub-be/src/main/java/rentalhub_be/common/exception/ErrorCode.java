@@ -74,4 +74,5 @@ public final class ErrorCode {
     public static final String RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT = "RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT";
     public static final String ROOM_TENANT_NO_PRIMARY_TENANT = "ROOM_TENANT_NO_PRIMARY_TENANT";
     public static final String ROOM_TENANT_NOT_FOUND = "ROOM_TENANT_NOT_FOUND";
+    public static final String ROOM_TENANT_MOVE_OUT_CONFLICT = "ROOM_TENANT_MOVE_OUT_CONFLICT";
 }
