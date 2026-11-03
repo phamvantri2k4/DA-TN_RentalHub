@@ -19,6 +19,7 @@ import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RoomStatus;
+import rentalhub_be.common.constant.RoomTenantAssignmentStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
@@ -27,6 +28,7 @@ import rentalhub_be.common.specification.GenericSortBuilder;
 import rentalhub_be.common.specification.GenericSpecification;
 import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.common.util.PageRequestUtils;
+import rentalhub_be.dto.rooms.AssignTenantRequest;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
@@ -38,6 +40,7 @@ import rentalhub_be.entities.Post;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.RoomImage;
+import rentalhub_be.entities.RoomTenantAssignment;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RoomMapper;
 import rentalhub_be.repository.HostelRepository;
@@ -45,6 +48,7 @@ import rentalhub_be.repository.PostRepository;
 import rentalhub_be.repository.RentalContractRepository;
 import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.repository.RoomRepository;
+import rentalhub_be.repository.RoomTenantAssignmentRepository;
 import rentalhub_be.services.RoomImageStorageService;
 import rentalhub_be.services.RoomService;
 
@@ -66,11 +70,13 @@ public class RoomServiceImpl implements RoomService {
     private final RoomImageStorageService roomImageStorageService;
     private final PostRepository postRepository;
     private final RentalContractRepository rentalContractRepository;
+    private final RoomTenantAssignmentRepository roomTenantAssignmentRepository;
 
     public RoomServiceImpl(RoomRepository roomRepository, HostelRepository hostelRepository,
             RoomMapper roomMapper, RoomImageRepository roomImageRepository,
             RoomImageStorageService roomImageStorageService, PostRepository postRepository,
-            RentalContractRepository rentalContractRepository) {
+            RentalContractRepository rentalContractRepository,
+            RoomTenantAssignmentRepository roomTenantAssignmentRepository) {
         this.roomRepository = roomRepository;
         this.hostelRepository = hostelRepository;
         this.roomMapper = roomMapper;
@@ -78,6 +84,7 @@ public class RoomServiceImpl implements RoomService {
         this.roomImageStorageService = roomImageStorageService;
         this.postRepository = postRepository;
         this.rentalContractRepository = rentalContractRepository;
+        this.roomTenantAssignmentRepository = roomTenantAssignmentRepository;
     }
 
     @Override
@@ -206,38 +213,140 @@ public class RoomServiceImpl implements RoomService {
         getOwnedRoom(ownerId, roomId,
                 "Bạn không có quyền xem người thuê của phòng này.");
 
+        // Người thuê chính lấy từ hợp đồng hiện tại của phòng (ACTIVE > PENDING_SIGNATURE > DRAFT).
         List<RentalContract> contracts = rentalContractRepository
                 .findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
                         roomId, CURRENT_TENANT_CONTRACT_STATUSES);
-        // Một phòng có thể còn hợp đồng nháp cũ; ưu tiên hợp đồng đang hiệu lực,
-        // rồi tới hợp đồng chờ ký, cuối cùng mới là hợp đồng nháp mới nhất.
+        RoomTenantResponse.Tenant primaryTenant = null;
         for (String status : CURRENT_TENANT_CONTRACT_STATUSES) {
             for (RentalContract contract : contracts) {
                 if (status.equals(contract.getStatus())) {
-                    return toRoomTenantResponse(contract);
+                    primaryTenant = toRoomTenantResponse(contract);
+                    break;
                 }
+            }
+            if (primaryTenant != null) {
+                break;
             }
         }
 
+        // Người ở chung do chủ trọ nhập tay (không có tài khoản trên hệ thống).
+        List<RoomTenantResponse.Tenant> coTenants = roomTenantAssignmentRepository
+                .findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(
+                        roomId, RoomTenantAssignmentStatus.ACTIVE).stream()
+                .map(this::toRoomTenantResponse)
+                .toList();
+        if (primaryTenant == null && coTenants.isEmpty()) {
+            return null;
+        }
+
+        return new RoomTenantResponse(
+                primaryTenant, coTenants);
+    }
+
+    @Override
+    @Transactional
+    public RoomTenantResponse assignTenant(Long ownerId, Long roomId, AssignTenantRequest request) {
+        Room room = getOwnedRoom(ownerId, roomId,
+                "Bạn không có quyền thêm người ở chung cho phòng này.");
+
+        // Người ở chung chỉ thêm được khi phòng đang có người thuê chính từ hợp đồng.
+        if (findCurrentContract(roomId) == null) {
+            throw new AppException(ErrorCode.ROOM_TENANT_NO_PRIMARY_TENANT,
+                    "Phòng chưa có người thuê. Chỉ có thể thêm người ở chung khi phòng đang có hợp đồng thuê.",
+                    HttpStatus.CONFLICT);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        RoomTenantAssignment assignment = new RoomTenantAssignment();
+        assignment.setRoom(room);
+        assignment.setOwner(room.getHostel().getOwner());
+        assignment.setFullName(request.fullName());
+        assignment.setPhone(request.phone());
+        assignment.setEmail(request.email());
+        assignment.setNote(request.note());
+        assignment.setStartDate(now);
+        assignment.setStatus(RoomTenantAssignmentStatus.ACTIVE);
+        RoomTenantAssignment saved = roomTenantAssignmentRepository.saveAndFlush(assignment);
+
+        // Trả về người ở chung vừa thêm; client refetch để có danh sách đầy đủ.
+        return new RoomTenantResponse(null, List.of(toRoomTenantResponse(saved)));
+    }
+    @Override
+    @Transactional
+    public void removeTenant(Long ownerId, Long roomId, Long tenantAssignmentId) {
+        getOwnedRoom(ownerId, roomId,
+                "Bạn không có quyền xóa người ở chung của phòng này.");
+
+        RoomTenantAssignment assignment = roomTenantAssignmentRepository
+                .findById(tenantAssignmentId)
+                .filter(item -> roomId.equals(item.getRoom().getId()))
+                .orElseThrow(() -> new AppException(ErrorCode.ROOM_TENANT_NOT_FOUND,
+                        "Không tìm thấy người ở chung của phòng này.",
+                        HttpStatus.NOT_FOUND));
+
+        LocalDateTime now = LocalDateTime.now();
+        assignment.setStatus(RoomTenantAssignmentStatus.ENDED);
+        assignment.setEndedAt(now);
+        assignment.setUpdatedAt(now);
+        roomTenantAssignmentRepository.saveAndFlush(assignment);
+    }
+
+    /** Hợp đồng hiện tại của phòng theo thứ tự ưu tiên ACTIVE, PENDING_SIGNATURE, DRAFT. */
+    private RentalContract findCurrentContract(Long roomId) {
+        List<RentalContract> contracts = rentalContractRepository
+                .findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                        roomId, CURRENT_TENANT_CONTRACT_STATUSES);
+        for (String status : CURRENT_TENANT_CONTRACT_STATUSES) {
+            for (RentalContract contract : contracts) {
+                if (status.equals(contract.getStatus())) {
+                    return contract;
+                }
+            }
+        }
         return null;
     }
 
-    private RoomTenantResponse toRoomTenantResponse(RentalContract contract) {
+    private RoomTenantResponse.Tenant toRoomTenantResponse(RentalContract contract) {
         User renter = contract.getRenter();
-        return new RoomTenantResponse(
+        return new RoomTenantResponse.Tenant(
                 contract.getId(),
                 contract.getRentalRequest().getId(),
                 renter.getId(),
+                null,
                 renter.getFullName(),
                 renter.getPhone(),
                 renter.getEmail(),
                 renter.getAvatarUrl(),
                 contract.getStatus(),
+                RoomTenantResponse.SOURCE_CONTRACT,
+                null,
                 contract.getStartDate(),
                 contract.getEndDate(),
                 contract.getMonthlyPrice(),
                 contract.getDeposit(),
                 contract.getPaymentDueDay());
+    }
+
+    /** Người ở chung nhập trực tiếp không có hợp đồng; trạng thái hiển thị như đang ACTIVE. */
+    private RoomTenantResponse.Tenant toRoomTenantResponse(RoomTenantAssignment assignment) {
+        return new RoomTenantResponse.Tenant(
+                null,
+                null,
+                null,
+                assignment.getId(),
+                assignment.getFullName(),
+                assignment.getPhone(),
+                assignment.getEmail(),
+                null,
+                RentalContractStatus.ACTIVE,
+                RoomTenantResponse.SOURCE_MANUAL,
+                assignment.getNote(),
+                assignment.getStartDate(),
+                null,
+                assignment.getMonthlyPrice(),
+                assignment.getDeposit(),
+                assignment.getPaymentDueDay());
     }
 
     @Override

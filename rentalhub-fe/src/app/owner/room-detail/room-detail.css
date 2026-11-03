@@ -638,7 +638,8 @@
   animation: rh-fade 0.18s ease both;
 }
 
-.delete-dialog {
+.delete-dialog,
+.assign-dialog {
   width: 100%;
   max-width: 440px;
   margin: auto;
@@ -648,6 +649,11 @@
   background: #ffffff;
   box-shadow: 0 24px 64px -32px rgba(13, 63, 49, 0.42);
   animation: rh-rise 0.24s ease both;
+}
+
+.assign-dialog {
+  max-width: 480px;
+  border-color: #dcebe4;
 }
 
 .dialog-head {
@@ -792,6 +798,79 @@
   height: 15px;
 }
 
+/* ---------- Tenant assignment dialog ---------- */
+
+.dialog-icon-tenant {
+  background: #e2f1eb;
+  color: var(--rh-primary);
+}
+
+.assign-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.assign-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.assign-form label {
+  color: #4c5c55;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.assign-form .required {
+  color: #b91c1c;
+}
+
+.assign-form input,
+.assign-form textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #d8e5df;
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--room-text);
+  font-size: 13px;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.assign-form textarea {
+  resize: vertical;
+  min-height: 54px;
+}
+
+.assign-form input:focus,
+.assign-form textarea:focus {
+  outline: none;
+  border-color: var(--rh-primary);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.assign-form input.invalid,
+.assign-form textarea.invalid {
+  border-color: #d64545;
+}
+
+.assign-form .field-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.assign-form .btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 /* ---------- Motion ---------- */
 
 @keyframes rh-rise {
@@ -822,7 +901,8 @@
   .info-card,
   .state-card,
   .overlay,
-  .delete-dialog {
+  .delete-dialog,
+  .assign-dialog {
     animation: none;
   }
 }
@@ -948,7 +1028,8 @@
     padding: 16px;
   }
 
-  .delete-dialog {
+  .delete-dialog,
+  .assign-dialog {
     padding: 18px;
     border-radius: 18px;
   }
@@ -958,7 +1039,13 @@
   }
 
   .dialog-actions .btn-outline,
-  .dialog-actions .btn-danger {
+  .dialog-actions .btn-danger,
+  .dialog-actions .btn-primary {
     width: 100%;
+  }
+
+  .assign-dialog {
+    padding: 18px;
+    border-radius: 18px;
   }
 }

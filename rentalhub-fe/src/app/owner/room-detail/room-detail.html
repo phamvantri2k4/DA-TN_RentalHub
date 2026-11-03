@@ -362,6 +362,8 @@
             [loading]="tenantLoading"
             [errorMessage]="tenantError"
             (retry)="retryTenant()"
+            (assign)="openAssignDialog()"
+            (remove)="confirmRemoveTenant($event)"
           />
           <app-room-transfer-history-card [transfers]="transfers" />
         </div>
@@ -535,6 +537,143 @@
           }
         </button>
       </footer>
+    </section>
+  </div>
+}
+
+@if (showAssignDialog) {
+  <div class="overlay" (click)="closeAssignDialog()">
+    <section
+      class="assign-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="assign-tenant-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog-head">
+        <span class="dialog-icon dialog-icon-tenant" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14h3A4.5 4.5 0 0 1 15 18.5V20" />
+            <path d="M16 5.5a3 3 0 0 1 0 5.8" />
+            <path d="M18 14.5a4 4 0 0 1 3 3.9V20" />
+          </svg>
+        </span>
+        <div class="dialog-copy">
+          <h2 id="assign-tenant-title" class="dialog-title">Thêm người ở chung</h2>
+          <p class="dialog-subtitle">Nhập thông tin người ở chung chưa có tài khoản trên hệ thống.</p>
+        </div>
+        <button
+          type="button"
+          class="dialog-close"
+          (click)="closeAssignDialog()"
+          [disabled]="assigning"
+          aria-label="Đóng hộp thoại thêm người ở chung"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <form class="assign-form" (ngSubmit)="submitAssignTenant()" novalidate>
+        @if (assignErrorMessage) {
+          <div class="alert alert-error dialog-error" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
+            <span>{{ assignErrorMessage }}</span>
+          </div>
+        }
+
+        <div class="field">
+          <label for="tenantFullName">Họ và tên <span class="required">*</span></label>
+          <input
+            id="tenantFullName"
+            name="tenantFullName"
+            type="text"
+            [(ngModel)]="assignForm.fullName"
+            maxlength="150"
+            placeholder="Ví dụ: Nguyễn Văn A"
+            autocomplete="off"
+            [class.invalid]="assignFieldErrors['fullName']"
+            (input)="clearAssignFieldError('fullName')"
+          />
+          @if (assignFieldErrors['fullName']) {
+            <p class="field-error">{{ assignFieldErrors['fullName'] }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="tenantPhone">Số điện thoại <span class="required">*</span></label>
+          <input
+            id="tenantPhone"
+            name="tenantPhone"
+            type="tel"
+            [(ngModel)]="assignForm.phone"
+            maxlength="15"
+            placeholder="Ví dụ: 0912345678"
+            autocomplete="off"
+            [class.invalid]="assignFieldErrors['phone']"
+            (input)="clearAssignFieldError('phone')"
+          />
+          @if (assignFieldErrors['phone']) {
+            <p class="field-error">{{ assignFieldErrors['phone'] }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="tenantEmail">Email</label>
+          <input
+            id="tenantEmail"
+            name="tenantEmail"
+            type="email"
+            [(ngModel)]="assignForm.email"
+            maxlength="254"
+            placeholder="Không bắt buộc"
+            autocomplete="off"
+            [class.invalid]="assignFieldErrors['email']"
+            (input)="clearAssignFieldError('email')"
+          />
+          @if (assignFieldErrors['email']) {
+            <p class="field-error">{{ assignFieldErrors['email'] }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="tenantNote">Ghi chú</label>
+          <textarea
+            id="tenantNote"
+            name="tenantNote"
+            rows="2"
+            [(ngModel)]="assignForm.note"
+            maxlength="500"
+            placeholder="Ví dụ: Bạn của người thuê chính, ở chung từ tháng này"
+            [class.invalid]="assignFieldErrors['note']"
+            (input)="clearAssignFieldError('note')"
+          ></textarea>
+          @if (assignFieldErrors['note']) {
+            <p class="field-error">{{ assignFieldErrors['note'] }}</p>
+          }
+        </div>
+
+        <footer class="dialog-actions">
+          <button type="button" class="btn-outline" (click)="closeAssignDialog()" [disabled]="assigning">
+            Hủy
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="assigning" [attr.aria-busy]="assigning">
+            @if (assigning) {
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Đang lưu...</span>
+            } @else {
+              <span>Thêm người ở chung</span>
+            }
+          </button>
+        </footer>
+      </form>
     </section>
   </div>
 }

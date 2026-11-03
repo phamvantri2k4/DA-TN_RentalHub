@@ -1,21 +1,15 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
+import { RoomTenantEntry } from '../../../models/room.model';
 import { AvatarComponent } from '../../../components/avatar/avatar';
 import { formatDate } from '../../../utils/display/date-format';
 import { formatRoomPrice } from '../../../utils/display/room-display';
+import { contractStatusLabel } from '../../../utils/display/contract-display';
 
-/** Thông tin người thuê lấy từ hợp đồng thuê hiện tại của phòng. */
+/** Dữ liệu người thuê của phòng: người thuê chính + các người ở chung cùng phòng. */
 export interface RoomTenantSummary {
-  fullName: string;
-  avatarUrl?: string | null;
-  contractStatusLabel: string;
-  phone?: string | null;
-  email?: string | null;
-  startDate?: string | null;
-  endDate?: string | null;
-  monthlyPrice?: number | null;
-  deposit?: number | null;
-  paymentDueDay?: number | null;
+  primaryTenant: RoomTenantEntry | null;
+  coTenants: RoomTenantEntry[];
 }
 
 @Component({
@@ -29,6 +23,25 @@ export class RoomTenantCardComponent {
   @Input() loading = false;
   @Input() errorMessage = '';
   @Output() retry = new EventEmitter<void>();
+  @Output() assign = new EventEmitter<void>();
+  @Output() remove = new EventEmitter<number>();
+
+  get hasTenant(): boolean {
+    return !!this.tenant && (!!this.tenant.primaryTenant || this.tenant.coTenants.length > 0);
+  }
+
+  statusLabel(entry: RoomTenantEntry): string {
+    switch (entry.contractStatus) {
+      case 'DRAFT':
+        return 'Đã giữ phòng';
+      case 'PENDING_SIGNATURE':
+        return 'Chờ nhận phòng';
+      case 'ACTIVE':
+        return 'Đang thuê';
+      default:
+        return contractStatusLabel(entry.contractStatus);
+    }
+  }
 
   formatDateValue(value: string | null | undefined): string {
     return formatDate(value ?? null) || 'Chưa cập nhật';

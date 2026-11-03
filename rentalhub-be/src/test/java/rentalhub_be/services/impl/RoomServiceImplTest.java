@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -40,6 +41,7 @@ import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RoomStatus;
+import rentalhub_be.common.constant.RoomTenantAssignmentStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
@@ -47,6 +49,7 @@ import rentalhub_be.common.specification.FilterCriteria;
 import rentalhub_be.common.specification.FilterOperation;
 import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.common.specification.SortCriteria;
+import rentalhub_be.dto.rooms.AssignTenantRequest;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
@@ -59,6 +62,7 @@ import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.RoomImage;
+import rentalhub_be.entities.RoomTenantAssignment;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RoomMapper;
 import rentalhub_be.repository.HostelRepository;
@@ -66,6 +70,7 @@ import rentalhub_be.repository.PostRepository;
 import rentalhub_be.repository.RentalContractRepository;
 import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.repository.RoomRepository;
+import rentalhub_be.repository.RoomTenantAssignmentRepository;
 import rentalhub_be.services.RoomImageStorageService;
 
 class RoomServiceImplTest {
@@ -81,6 +86,7 @@ class RoomServiceImplTest {
     private RoomImageStorageService roomImageStorageService;
     private PostRepository postRepository;
     private RentalContractRepository rentalContractRepository;
+    private RoomTenantAssignmentRepository roomTenantAssignmentRepository;
     private RoomServiceImpl roomService;
 
     @BeforeEach
@@ -92,9 +98,10 @@ class RoomServiceImplTest {
         roomImageStorageService = mock(RoomImageStorageService.class);
         postRepository = mock(PostRepository.class);
         rentalContractRepository = mock(RentalContractRepository.class);
+        roomTenantAssignmentRepository = mock(RoomTenantAssignmentRepository.class);
         roomService = new RoomServiceImpl(roomRepository, hostelRepository, roomMapper,
                 roomImageRepository, roomImageStorageService, postRepository,
-                rentalContractRepository);
+                rentalContractRepository, roomTenantAssignmentRepository);
     }
 
     @Test
@@ -789,23 +796,27 @@ class RoomServiceImplTest {
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
         when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
                 ROOM_ID, currentTenantStatuses())).thenReturn(List.of(contract));
+        when(roomTenantAssignmentRepository.findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(
+                ROOM_ID, RoomTenantAssignmentStatus.ACTIVE)).thenReturn(List.of());
 
         RoomTenantResponse result = roomService.getRoomTenant(OWNER_ID, ROOM_ID);
 
         assertNotNull(result);
-        assertEquals(2L, result.contractId());
-        assertEquals(1L, result.rentalRequestId());
-        assertEquals(21L, result.renterId());
-        assertEquals("Nguyễn Văn Dev", result.fullName());
-        assertEquals("0932569878", result.phone());
-        assertEquals("anhdevviet@gmail.com", result.email());
-        assertEquals("https://example.com/avatar.jpg", result.avatarUrl());
-        assertEquals(RentalContractStatus.ACTIVE, result.contractStatus());
-        assertEquals(contract.getStartDate(), result.startDate());
-        assertEquals(contract.getEndDate(), result.endDate());
-        assertEquals(new BigDecimal("3500000"), result.monthlyPrice());
-        assertEquals(new BigDecimal("7000000"), result.deposit());
-        assertEquals(5, result.paymentDueDay());
+        assertNotNull(result.primaryTenant());
+        assertEquals(2L, result.primaryTenant().contractId());
+        assertEquals(1L, result.primaryTenant().rentalRequestId());
+        assertEquals(21L, result.primaryTenant().renterId());
+        assertEquals("Nguyễn Văn Dev", result.primaryTenant().fullName());
+        assertEquals("0932569878", result.primaryTenant().phone());
+        assertEquals("anhdevviet@gmail.com", result.primaryTenant().email());
+        assertEquals("https://example.com/avatar.jpg", result.primaryTenant().avatarUrl());
+        assertEquals(RentalContractStatus.ACTIVE, result.primaryTenant().contractStatus());
+        assertEquals(contract.getStartDate(), result.primaryTenant().startDate());
+        assertEquals(contract.getEndDate(), result.primaryTenant().endDate());
+        assertEquals(new BigDecimal("3500000"), result.primaryTenant().monthlyPrice());
+        assertEquals(new BigDecimal("7000000"), result.primaryTenant().deposit());
+        assertEquals(5, result.primaryTenant().paymentDueDay());
+        assertTrue(result.coTenants().isEmpty());
     }
 
     @Test
@@ -820,12 +831,14 @@ class RoomServiceImplTest {
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
         when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
                 ROOM_ID, currentTenantStatuses())).thenReturn(List.of(draft, active));
+        when(roomTenantAssignmentRepository.findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(
+                ROOM_ID, RoomTenantAssignmentStatus.ACTIVE)).thenReturn(List.of());
 
         RoomTenantResponse result = roomService.getRoomTenant(OWNER_ID, ROOM_ID);
 
         assertNotNull(result);
-        assertEquals(2L, result.contractId());
-        assertEquals(RentalContractStatus.ACTIVE, result.contractStatus());
+        assertEquals(2L, result.primaryTenant().contractId());
+        assertEquals(RentalContractStatus.ACTIVE, result.primaryTenant().contractStatus());
     }
 
     @Test
@@ -835,8 +848,62 @@ class RoomServiceImplTest {
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
         when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
                 ROOM_ID, currentTenantStatuses())).thenReturn(List.of());
+        when(roomTenantAssignmentRepository.findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(
+                ROOM_ID, RoomTenantAssignmentStatus.ACTIVE)).thenReturn(List.of());
 
         assertNull(roomService.getRoomTenant(OWNER_ID, ROOM_ID));
+    }
+
+    @Test
+    void getRoomTenant_returnsCoTenantsWithPrimaryTenant() {
+        Room room = room(hostel(owner()));
+        room.setStatus(RoomStatus.RENTED);
+        RentalContract contract = contract(room, renter(), RentalContractStatus.ACTIVE,
+                LocalDateTime.of(2026, 10, 31, 13, 57));
+        RoomTenantAssignment first = activeAssignment(room, "Trần Ở Chung 1",
+                "0987654321", LocalDateTime.of(2026, 11, 1, 8, 0));
+        first.setId(7L);
+        RoomTenantAssignment second = activeAssignment(room, "Trần Ở Chung 2",
+                "0908070605", LocalDateTime.of(2026, 11, 2, 8, 0));
+        second.setId(8L);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, currentTenantStatuses())).thenReturn(List.of(contract));
+        when(roomTenantAssignmentRepository.findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(
+                ROOM_ID, RoomTenantAssignmentStatus.ACTIVE)).thenReturn(List.of(first, second));
+
+        RoomTenantResponse result = roomService.getRoomTenant(OWNER_ID, ROOM_ID);
+
+        assertNotNull(result);
+        assertEquals("Nguyễn Văn Dev", result.primaryTenant().fullName());
+        assertEquals(RoomTenantResponse.SOURCE_CONTRACT, result.primaryTenant().source());
+        assertEquals(2, result.coTenants().size());
+        assertEquals("Trần Ở Chung 1", result.coTenants().get(0).fullName());
+        assertEquals("Trần Ở Chung 2", result.coTenants().get(1).fullName());
+        assertEquals(RoomTenantResponse.SOURCE_MANUAL, result.coTenants().get(0).source());
+        assertEquals(7L, result.coTenants().get(0).assignmentId());
+    }
+
+    @Test
+    void getRoomTenant_returnsOnlyCoTenantsWhenContractEndedButNotYetCleaned() {
+        Room room = room(hostel(owner()));
+        RoomTenantAssignment assignment = activeAssignment(room, "Trần Ở Chung",
+                "0987654321", LocalDateTime.of(2026, 11, 1, 8, 0));
+        assignment.setId(7L);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, currentTenantStatuses())).thenReturn(List.of());
+        when(roomTenantAssignmentRepository.findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(
+                ROOM_ID, RoomTenantAssignmentStatus.ACTIVE)).thenReturn(List.of(assignment));
+
+        RoomTenantResponse result = roomService.getRoomTenant(OWNER_ID, ROOM_ID);
+
+        assertNotNull(result);
+        assertNull(result.primaryTenant());
+        assertEquals(1, result.coTenants().size());
+        assertEquals("Trần Ở Chung", result.coTenants().get(0).fullName());
     }
 
     @Test
@@ -1314,5 +1381,186 @@ class RoomServiceImplTest {
         assertEquals(RoomStatus.AVAILABLE, room.getStatus());
         verify(roomRepository, never()).saveAndFlush(any(Room.class));
         verifyNoInteractions(postRepository);
+    }
+
+    @Test
+    void assignTenant_savesCoTenantWhenRoomHasPrimaryTenant() {
+        Room room = room(hostel(owner()));
+        room.setStatus(RoomStatus.RENTED);
+        RentalContract contract = contract(room, renter(), RentalContractStatus.ACTIVE,
+                LocalDateTime.of(2026, 10, 31, 13, 57));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, currentTenantStatuses())).thenReturn(List.of(contract));
+        when(roomTenantAssignmentRepository.saveAndFlush(any(RoomTenantAssignment.class)))
+                .thenAnswer(invocation -> {
+                    RoomTenantAssignment saved = invocation.getArgument(0);
+                    saved.setId(7L);
+                    return saved;
+                });
+
+        AssignTenantRequest request = new AssignTenantRequest(
+                " Nguyễn Văn Nhập ", " 0932569878 ", "nhap@example.com", "Ở chung phòng");
+        RoomTenantResponse response = roomService.assignTenant(OWNER_ID, ROOM_ID, request);
+        assertNotNull(response);
+        assertNull(response.primaryTenant());
+        assertEquals(1, response.coTenants().size());
+
+        ArgumentCaptor<RoomTenantAssignment> assignmentCaptor =
+                ArgumentCaptor.forClass(RoomTenantAssignment.class);
+        verify(roomTenantAssignmentRepository).saveAndFlush(assignmentCaptor.capture());
+        RoomTenantAssignment saved = assignmentCaptor.getValue();
+        assertSame(room.getHostel().getOwner(), saved.getOwner());
+        assertEquals(RoomTenantAssignmentStatus.ACTIVE, saved.getStatus());
+
+        RoomTenantResponse.Tenant result = response.coTenants().get(0);
+        assertEquals("Nguyễn Văn Nhập", result.fullName());
+        assertEquals("0932569878", result.phone());
+        assertEquals("nhap@example.com", result.email());
+        assertEquals("Ở chung phòng", result.note());
+        assertEquals(RentalContractStatus.ACTIVE, result.contractStatus());
+        assertEquals(RoomTenantResponse.SOURCE_MANUAL, result.source());
+
+        // Người ở chung không đổi trạng thái phòng; phòng đã RENTED theo hợp đồng.
+        assertEquals(RoomStatus.RENTED, room.getStatus());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(postRepository);
+    }
+
+    @Test
+    void assignTenant_rejectsRoomWithoutPrimaryTenant() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, currentTenantStatuses())).thenReturn(List.of());
+
+        AppException exception = assertThrows(AppException.class, () -> roomService
+                .assignTenant(OWNER_ID, ROOM_ID,
+                        new AssignTenantRequest("Nguyễn Văn A", "0932569878", null, null)));
+
+        assertEquals(ErrorCode.ROOM_TENANT_NO_PRIMARY_TENANT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(roomTenantAssignmentRepository, never())
+                .saveAndFlush(any(RoomTenantAssignment.class));
+        assertEquals(RoomStatus.AVAILABLE, room.getStatus());
+    }
+
+    @Test
+    void assignTenant_allowsMultipleCoTenants() {
+        Room room = room(hostel(owner()));
+        room.setStatus(RoomStatus.RENTED);
+        RentalContract contract = contract(room, renter(), RentalContractStatus.ACTIVE,
+                LocalDateTime.of(2026, 10, 31, 13, 57));
+        RoomTenantAssignment existing = activeAssignment(room, "Trần Ở Chung 1",
+                "0987654321", LocalDateTime.of(2026, 11, 1, 8, 0));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(rentalContractRepository.findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
+                ROOM_ID, currentTenantStatuses())).thenReturn(List.of(contract));
+        when(roomTenantAssignmentRepository.saveAndFlush(any(RoomTenantAssignment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        roomService.assignTenant(OWNER_ID, ROOM_ID,
+                new AssignTenantRequest("Trần Ở Chung 2", "0908070605", null, null));
+
+        ArgumentCaptor<RoomTenantAssignment> assignmentCaptor =
+                ArgumentCaptor.forClass(RoomTenantAssignment.class);
+        verify(roomTenantAssignmentRepository).saveAndFlush(assignmentCaptor.capture());
+        assertEquals("Trần Ở Chung 2", assignmentCaptor.getValue().getFullName());
+        assertEquals(RoomTenantAssignmentStatus.ACTIVE, existing.getStatus());
+    }
+
+    @Test
+    void assignTenant_rejectsAnotherOwner() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        AppException exception = assertThrows(AppException.class, () -> roomService
+                .assignTenant(999L, ROOM_ID,
+                        new AssignTenantRequest("Nguyễn Văn A", "0932569878", null, null)));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        verifyNoInteractions(roomTenantAssignmentRepository);
+    }
+
+    @Test
+    void removeTenant_endsAssignmentWithoutTouchingRoomStatus() {
+        Room room = room(hostel(owner()));
+        room.setStatus(RoomStatus.RENTED);
+        RoomTenantAssignment assignment = activeAssignment(room, "Trần Ở Chung",
+                "0987654321", LocalDateTime.of(2026, 11, 1, 8, 0));
+        assignment.setId(7L);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomTenantAssignmentRepository.findById(7L)).thenReturn(Optional.of(assignment));
+
+        roomService.removeTenant(OWNER_ID, ROOM_ID, 7L);
+
+        assertEquals(RoomTenantAssignmentStatus.ENDED, assignment.getStatus());
+        assertNotNull(assignment.getEndedAt());
+        // Phòng vẫn RENTED vì người thuê chính còn hợp đồng.
+        assertEquals(RoomStatus.RENTED, room.getStatus());
+        verify(roomRepository, never()).saveAndFlush(any(Room.class));
+        verifyNoInteractions(postRepository);
+    }
+
+    @Test
+    void removeTenant_rejectsAssignmentFromAnotherRoom() {
+        Room otherRoom = room(hostel(owner()));
+        otherRoom.setId(999L);
+        RoomTenantAssignment assignment = activeAssignment(otherRoom, "Trần Phòng Khác",
+                "0987654321", LocalDateTime.of(2026, 11, 1, 8, 0));
+        assignment.setId(7L);
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room(hostel(owner()))));
+        when(roomTenantAssignmentRepository.findById(7L)).thenReturn(Optional.of(assignment));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.removeTenant(OWNER_ID, ROOM_ID, 7L));
+
+        assertEquals(ErrorCode.ROOM_TENANT_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        assertEquals(RoomTenantAssignmentStatus.ACTIVE, assignment.getStatus());
+    }
+
+    @Test
+    void removeTenant_rejectsUnknownAssignment() {
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room(hostel(owner()))));
+        when(roomTenantAssignmentRepository.findById(7L)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.removeTenant(OWNER_ID, ROOM_ID, 7L));
+
+        assertEquals(ErrorCode.ROOM_TENANT_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+    }
+
+    @Test
+    void removeTenant_rejectsAnotherOwner() {
+        Room room = room(hostel(owner()));
+
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> roomService.removeTenant(999L, ROOM_ID, 7L));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        verifyNoInteractions(roomTenantAssignmentRepository);
+    }
+
+    private RoomTenantAssignment activeAssignment(Room room, String fullName, String phone,
+            LocalDateTime startDate) {
+        RoomTenantAssignment assignment = new RoomTenantAssignment();
+        assignment.setId(7L);
+        assignment.setRoom(room);
+        assignment.setOwner(room.getHostel().getOwner());
+        assignment.setFullName(fullName);
+        assignment.setPhone(phone);
+        assignment.setStartDate(startDate);
+        assignment.setStatus(RoomTenantAssignmentStatus.ACTIVE);
+        return assignment;
     }
 }

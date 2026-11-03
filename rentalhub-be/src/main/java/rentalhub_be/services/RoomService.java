@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.specification.SearchRequest;
+import rentalhub_be.dto.rooms.AssignTenantRequest;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
@@ -27,6 +28,10 @@ public interface RoomService {
     RoomResponse updateRoomStatus(Long ownerId, Long roomId, UpdateRoomStatusRequest request);
 
     RoomTenantResponse getRoomTenant(Long ownerId, Long roomId);
+
+    RoomTenantResponse assignTenant(Long ownerId, Long roomId, AssignTenantRequest request);
+
+    void removeTenant(Long ownerId, Long roomId, Long tenantAssignmentId);
 
     Room getOwnedRoom(Long ownerId, Long roomId, String forbiddenMessage);
 

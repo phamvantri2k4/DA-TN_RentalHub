@@ -68,20 +68,41 @@ export interface RoomSearchResult {
   updatedAt: string | null;
 }
 
-export interface RoomTenant {
-  contractId: number;
-  rentalRequestId: number;
-  renterId: number;
+/** Nguồn dữ liệu người thuê: từ hợp đồng hiện tại hoặc nhập tay bởi chủ trọ. */
+export type RoomTenantSource = 'CONTRACT' | 'MANUAL';
+
+/** Một người trong phòng: người thuê chính (hợp đồng) hoặc người ở chung (nhập tay). */
+export interface RoomTenantEntry {
+  contractId: number | null;
+  rentalRequestId: number | null;
+  renterId: number | null;
+  assignmentId: number | null;
   fullName: string;
   phone: string | null;
-  email: string;
+  email: string | null;
   avatarUrl: string | null;
   contractStatus: RentalContractStatus;
+  source: RoomTenantSource;
+  note: string | null;
   startDate: string | null;
   endDate: string | null;
-  monthlyPrice: number;
-  deposit: number;
+  monthlyPrice: number | null;
+  deposit: number | null;
   paymentDueDay: number | null;
+}
+
+/** Người thuê của phòng: người thuê chính + các người ở chung cùng phòng. */
+export interface RoomTenant {
+  primaryTenant: RoomTenantEntry | null;
+  coTenants: RoomTenantEntry[];
+}
+
+/** Thông tin người ở chung nhập tay khi người thuê không có tài khoản trên hệ thống. */
+export interface AssignTenantRequest {
+  fullName: string;
+  phone: string;
+  email?: string;
+  note?: string;
 }
 
 export interface RoomSearchQuery {
