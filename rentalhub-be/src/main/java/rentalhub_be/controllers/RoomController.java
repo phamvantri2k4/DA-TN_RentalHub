@@ -23,6 +23,7 @@ import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.config.AuthPrincipal;
+import rentalhub_be.dto.rooms.AssignTenantRequest;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
@@ -118,6 +119,29 @@ public class RoomController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         RoomTenantResponse result = roomService.getRoomTenant(principal.userId(), roomId);
         return ResponseEntity.ok(SuccessResponse.ok("Lấy thông tin người thuê thành công", result));
+    }
+
+    @PostMapping("/{roomId}/tenant")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RoomTenantResponse>> assignTenant(
+            Authentication authentication,
+            @PathVariable Long roomId,
+            @Valid @RequestBody AssignTenantRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RoomTenantResponse result = roomService.assignTenant(principal.userId(), roomId, request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(SuccessResponse.created("Đã thêm người ở chung vào phòng", result));
+    }
+
+    @DeleteMapping("/{roomId}/tenant/{tenantAssignmentId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<Void>> removeTenant(
+            Authentication authentication,
+            @PathVariable Long roomId,
+            @PathVariable Long tenantAssignmentId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        roomService.removeTenant(principal.userId(), roomId, tenantAssignmentId);
+        return ResponseEntity.ok(SuccessResponse.ok("Đã xóa người ở chung khỏi phòng", null));
     }
 
     @PostMapping("/search")

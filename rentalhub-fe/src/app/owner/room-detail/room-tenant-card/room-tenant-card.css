@@ -114,6 +114,146 @@
   padding: 2px 0 0;
 }
 
+.tenant-assign-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+  padding: 0 9px;
+  border: 1px solid var(--room-primary);
+  border-radius: 7px;
+  background: var(--room-primary);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tenant-assign-btn:hover {
+  background: #0b5f58;
+}
+
+.tenant-assign-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tenant-remove-btn {
+  margin-top: 10px;
+  padding: 7px 12px;
+  border: 1px solid #f5d5d5;
+  border-radius: 8px;
+  background: #fff8f8;
+  color: #b91c1c;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tenant-remove-btn:hover {
+  background: #feecec;
+}
+
+.tenant-remove-btn:focus-visible,
+.tenant-assign-btn:focus-visible {
+  outline: 2px solid var(--room-primary);
+  outline-offset: 2px;
+}
+
+.tenant-section + .tenant-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed #e8f0ec;
+}
+
+.tenant-section-label {
+  margin: 0 0 8px;
+  color: #7b8b84;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.co-tenant-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.co-tenant-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #e8f0ec;
+  border-radius: 10px;
+  background: #f8fbf9;
+}
+
+.co-tenant-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.co-tenant-info strong {
+  color: var(--room-text);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.co-tenant-info span {
+  color: #7b8b84;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.co-tenant-info .co-tenant-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.co-tenant-remove {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 1px solid #f5d5d5;
+  border-radius: 8px;
+  background: #fff8f8;
+  color: #b91c1c;
+  cursor: pointer;
+}
+
+.co-tenant-remove:hover {
+  background: #feecec;
+}
+
+.co-tenant-remove:focus-visible {
+  outline: 2px solid var(--room-primary);
+  outline-offset: 2px;
+}
+
+.co-tenant-remove svg {
+  width: 13px;
+  height: 13px;
+}
+
+.tenant-note-row dd {
+  white-space: normal;
+}
+
 .tenant-row {
   display: flex;
   align-items: center;

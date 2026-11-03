@@ -72,7 +72,9 @@ describe('OwnerRoomDetailComponent', () => {
       activeListingForRoom: vi.fn(() => activeListingResponse),
       roomImages: vi.fn(() => of(success([]))),
       deleteRoom: vi.fn(),
-      updateRoomStatus: vi.fn()
+      updateRoomStatus: vi.fn(),
+      assignTenant: vi.fn(),
+      removeTenant: vi.fn()
     };
 
     TestBed.configureTestingModule({
@@ -215,28 +217,181 @@ describe('OwnerRoomDetailComponent', () => {
     expect(field.querySelector('.status-spinner')).toBeNull();
   });
 
-  it('shows the current tenant details for a rented room', () => {
-    const tenant: RoomTenant = {
-      contractId: 2,
-      rentalRequestId: 1,
-      renterId: 21,
-      fullName: 'Nguyễn Văn Dev',
-      phone: '0932569878',
-      email: 'anhdevviet@gmail.com',
-      avatarUrl: null,
-      contractStatus: 'ACTIVE',
-      startDate: '2026-10-31T13:57:12',
-      endDate: '2027-10-31T13:57:12',
-      monthlyPrice: 3500000,
-      deposit: 7000000,
-      paymentDueDay: 5
+  const primaryTenantEntry = {
+    contractId: 2,
+    rentalRequestId: 1,
+    renterId: 21,
+    assignmentId: null,
+    fullName: 'Nguyễn Văn Dev',
+    phone: '0932569878',
+    email: 'anhdevviet@gmail.com',
+    avatarUrl: null,
+    contractStatus: 'ACTIVE' as const,
+    source: 'CONTRACT' as const,
+    note: null,
+    startDate: '2026-10-31T13:57:12',
+    endDate: '2027-10-31T13:57:12',
+    monthlyPrice: 3500000,
+    deposit: 7000000,
+    paymentDueDay: 5
+  };
+
+  const coTenantEntry = {
+    contractId: null,
+    rentalRequestId: null,
+    renterId: null,
+    assignmentId: 7,
+    fullName: 'Trần Ở Chung',
+    phone: '0987654321',
+    email: null,
+    avatarUrl: null,
+    contractStatus: 'ACTIVE' as const,
+    source: 'MANUAL' as const,
+    note: 'Ở chung phòng',
+    startDate: '2026-11-01T00:00:00',
+    endDate: null,
+    monthlyPrice: null,
+    deposit: null,
+    paymentDueDay: null
+  };
+
+  it('does not show the assign button when the room has no tenant', () => {
+    const { fixture } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+
+    const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
+    expect(card.textContent).toContain('Chưa có người thuê');
+
+    const assignButton = card.querySelector('.tenant-assign-btn') as HTMLButtonElement;
+    expect(assignButton).toBeNull();
+  });
+
+  it('assigns a co-tenant when the room already has a primary tenant', () => {
+    const { fixture, http } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' }),
+      of(success({ primaryTenant: primaryTenantEntry, coTenants: [] }))
+    );
+    http['assignTenant'].mockReturnValue(
+      of({ status: 201, code: 'CREATED', message: 'Đã thêm người ở chung vào phòng', data: { primaryTenant: null, coTenants: [coTenantEntry] } })
+    );
+    // Sau khi thêm, component refetch danh sách đầy đủ.
+    http['roomTenant'].mockReturnValue(
+      of(success({ primaryTenant: primaryTenantEntry, coTenants: [coTenantEntry] }))
+    );
+    fixture.detectChanges();
+
+    fixture.componentInstance.openAssignDialog();
+    fixture.componentInstance.assignForm = {
+      ...fixture.componentInstance.assignForm,
+      fullName: 'Trần Ở Chung',
+      phone: '0987654321'
     };
+    fixture.detectChanges();
+    fixture.componentInstance.submitAssignTenant();
+    fixture.detectChanges();
+
+    expect(http['assignTenant']).toHaveBeenCalledWith(9, expect.objectContaining({
+      fullName: 'Trần Ở Chung',
+      phone: '0987654321'
+    }));
+    expect(http['roomTenant']).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance.showAssignDialog).toBe(false);
+    expect(fixture.componentInstance.room?.status).toBe('AVAILABLE');
+
+    const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
+    expect(card.textContent).toContain('Nguyễn Văn Dev');
+    expect(card.textContent).toContain('Trần Ở Chung');
+    expect(card.textContent).toContain('Người ở chung (1)');
+  });
+
+  it('blocks submit and shows field errors when required assignment fields are missing', () => {
+    const { fixture, http } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+
+    fixture.componentInstance.openAssignDialog();
+    fixture.componentInstance.assignForm = { ...fixture.componentInstance.assignForm, fullName: '', phone: '' };
+    fixture.componentInstance.submitAssignTenant();
+    fixture.detectChanges();
+
+    expect(http['assignTenant']).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.assignFieldErrors['fullName']).toBeTruthy();
+    expect(fixture.componentInstance.assignFieldErrors['phone']).toBeTruthy();
+    expect(fixture.componentInstance.showAssignDialog).toBe(true);
+  });
+
+  it('shows the server conflict message when the room has no primary tenant', () => {
+    const { fixture, http } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+    http['assignTenant'].mockReturnValue(
+      throwError(() => new HttpErrorResponse({
+        status: 409,
+        error: { errorCode: 'ROOM_TENANT_NO_PRIMARY_TENANT', message: 'Phòng chưa có người thuê.' }
+      }))
+    );
+
+    fixture.componentInstance.openAssignDialog();
+    fixture.componentInstance.assignForm = {
+      ...fixture.componentInstance.assignForm,
+      fullName: 'Trần Ở Chung',
+      phone: '0987654321'
+    };
+    fixture.componentInstance.submitAssignTenant();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.showAssignDialog).toBe(false);
+    expect(fixture.componentInstance.tenantError).toBe('Phòng chưa có người thuê.');
+  });
+
+  it('removes a co-tenant and keeps the room rented', () => {
+    const { fixture, http } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' }),
+      of(success({ primaryTenant: primaryTenantEntry, coTenants: [coTenantEntry] }))
+    );
+    http['removeTenant'].mockReturnValue(of({ status: 200, code: 'SUCCESS', message: 'Đã xóa người ở chung khỏi phòng', data: null }));
+    http['roomTenant'].mockReturnValue(
+      of(success({ primaryTenant: primaryTenantEntry, coTenants: [] }))
+    );
+    fixture.detectChanges();
+
+    const removeButton = fixture.nativeElement.querySelector('.co-tenant-remove') as HTMLButtonElement;
+    expect(removeButton).toBeTruthy();
+    removeButton.click();
+    fixture.detectChanges();
+
+    expect(http['removeTenant']).toHaveBeenCalledWith(9, 7);
+    expect(fixture.componentInstance.tenant?.coTenants.length).toBe(0);
+    expect(fixture.componentInstance.tenant?.primaryTenant?.fullName).toBe('Nguyễn Văn Dev');
+    expect(fixture.componentInstance.room?.status).toBe('AVAILABLE');
+
+    const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
+    expect(card.textContent).not.toContain('Trần Ở Chung');
+  });
+
+  it('shows an error and keeps the co-tenant when removal fails', () => {
+    const { fixture, http } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' }),
+      of(success({ primaryTenant: primaryTenantEntry, coTenants: [coTenantEntry] }))
+    );
+    http['removeTenant'].mockReturnValue(
+      throwError(() => new HttpErrorResponse({
+        status: 404,
+        error: { errorCode: 'ROOM_TENANT_NOT_FOUND', message: 'Không tìm thấy người ở chung của phòng này.' }
+      }))
+    );
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.co-tenant-remove') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.tenantError).toBe('Không tìm thấy người ở chung của phòng này.');
+    expect(fixture.componentInstance.tenant?.coTenants.length).toBe(1);
+  });
+
+  it('shows the primary tenant details for a rented room', () => {
     const { fixture } = createComponent(
       of({ status: 200, code: 'SUCCESS', message: 'OK' }),
-      of(success(tenant))
+      of(success({ primaryTenant: primaryTenantEntry, coTenants: [] }))
     );
 
     const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
+    expect(card.textContent).toContain('Người thuê chính');
     expect(card.textContent).toContain('Nguyễn Văn Dev');
     expect(card.textContent).toContain('Đang thuê');
     expect(card.textContent).toContain('0932569878');
@@ -247,21 +402,14 @@ describe('OwnerRoomDetailComponent', () => {
     expect(card.textContent).not.toContain('Chưa có người thuê');
   });
 
-  it('shows a reserved tenant before the contract is active', () => {
+  it('shows a reserved primary tenant before the contract is active', () => {
     const tenant: RoomTenant = {
-      contractId: 3,
-      rentalRequestId: 2,
-      renterId: 22,
-      fullName: 'Trần Thị Thuê',
-      phone: null,
-      email: 'thue@example.com',
-      avatarUrl: null,
-      contractStatus: 'PENDING_SIGNATURE',
-      startDate: '2026-11-10T00:00:00',
-      endDate: null,
-      monthlyPrice: 2500000,
-      deposit: 2500000,
-      paymentDueDay: null
+      primaryTenant: {
+        ...primaryTenantEntry,
+        contractStatus: 'PENDING_SIGNATURE',
+        paymentDueDay: null
+      },
+      coTenants: []
     };
     const { fixture } = createComponent(
       of({ status: 200, code: 'SUCCESS', message: 'OK' }),
@@ -269,9 +417,23 @@ describe('OwnerRoomDetailComponent', () => {
     );
 
     const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
-    expect(card.textContent).toContain('Trần Thị Thuê');
+    expect(card.textContent).toContain('Nguyễn Văn Dev');
     expect(card.textContent).toContain('Chờ nhận phòng');
-    expect(card.textContent).toContain('2.500.000 đ');
+    expect(card.textContent).toContain('3.500.000 đ');
     expect(card.textContent).not.toContain('Ngày thanh toán');
+  });
+
+  it('shows co-tenant list alongside the primary tenant', () => {
+    const { fixture } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' }),
+      of(success({ primaryTenant: primaryTenantEntry, coTenants: [coTenantEntry, { ...coTenantEntry, assignmentId: 8, fullName: 'Lê Ở Chung Hai', phone: '0908070605', note: null }] }))
+    );
+
+    const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
+    expect(card.textContent).toContain('Người ở chung (2)');
+    expect(card.textContent).toContain('Trần Ở Chung');
+    expect(card.textContent).toContain('Lê Ở Chung Hai');
+    expect(card.textContent).toContain('0987654321');
+    expect(card.textContent).toContain('Ở chung phòng');
   });
 });

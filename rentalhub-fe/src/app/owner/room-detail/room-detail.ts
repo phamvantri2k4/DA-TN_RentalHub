@@ -1,16 +1,16 @@
 import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { Listing } from '../../models/listing.model';
-import { Room } from '../../models/room.model';
+import { Room, RoomTenant, RoomTenantEntry } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
-import { contractStatusLabel } from '../../utils/display/contract-display';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
 import { formatHostelAddress } from '../../utils/display/hostel-display';
 import {
@@ -21,7 +21,12 @@ import {
   roomStatusClass,
   roomStatusLabel,
 } from '../../utils/display/room-display';
-import { describeLoadError } from '../../utils/http/api-error';
+import {
+  TenantAssignmentFormValue,
+  emptyTenantAssignmentForm,
+  validateTenantAssignmentForm,
+} from '../../utils/form/tenant-assignment-form';
+import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-error';
 import { parsePositiveId } from '../../utils/route/route-id';
 import { RoomImageGalleryComponent } from './room-image-gallery/room-image-gallery';
 import { RoomTenantCardComponent, RoomTenantSummary } from './room-tenant-card/room-tenant-card';
@@ -34,6 +39,7 @@ import {
   selector: 'app-owner-room-detail',
   imports: [
     RouterLink,
+    FormsModule,
     DropdownComponent,
     RoomImageGalleryComponent,
     RoomTenantCardComponent,
@@ -53,6 +59,13 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   tenantError = '';
   // Chưa có API giao dịch; giữ rỗng để card hiển thị empty state.
   transfers: RoomTransferRecord[] = [];
+
+  showAssignDialog = false;
+  assignForm: TenantAssignmentFormValue = emptyTenantAssignmentForm();
+  assignFieldErrors: Record<string, string> = {};
+  assignErrorMessage = '';
+  assigning = false;
+  removingTenant = false;
 
   loading = true;
   errorMessage = '';
@@ -87,6 +100,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   handleEscape(): void {
     this.closeDeleteDialog();
+    this.closeAssignDialog();
   }
 
   ngOnInit(): void {
@@ -104,6 +118,12 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.activeListing = null;
       this.activeListingLoading = false;
       this.activeListingError = false;
+      this.showAssignDialog = false;
+      this.assignForm = emptyTenantAssignmentForm();
+      this.assignFieldErrors = {};
+      this.assignErrorMessage = '';
+      this.assigning = false;
+      this.removingTenant = false;
       this.errorCode = '';
       this.showDeleteDialog = false;
       this.deleting = false;
@@ -446,20 +466,11 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         next: (res) => {
           if (requestSeq !== this.requestSeq) return;
           this.tenantLoading = false;
-          this.tenant = res.data
-            ? {
-                fullName: res.data.fullName,
-                avatarUrl: res.data.avatarUrl,
-                contractStatusLabel: this.tenantStatusLabel(res.data.contractStatus),
-                phone: res.data.phone,
-                email: res.data.email,
-                startDate: res.data.startDate,
-                endDate: res.data.endDate,
-                monthlyPrice: res.data.monthlyPrice,
-                deposit: res.data.deposit,
-                paymentDueDay: res.data.paymentDueDay
-              }
-            : null;
+          if (res.data) {
+            this.applyTenantResponse(res.data);
+          } else {
+            this.tenant = null;
+          }
           this.cdr.markForCheck();
         },
         error: () => {
@@ -472,16 +483,169 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       });
   }
 
-  private tenantStatusLabel(status: string): string {
-    switch (status) {
-      case 'DRAFT':
-        return 'Đã giữ phòng';
-      case 'PENDING_SIGNATURE':
-        return 'Chờ nhận phòng';
-      case 'ACTIVE':
-        return 'Đang thuê';
+  private toTenantEntry(data: RoomTenantEntry): RoomTenantEntry {
+    return {
+      ...data,
+      source: data.source === 'MANUAL' ? 'MANUAL' : 'CONTRACT',
+    };
+  }
+
+  openAssignDialog(): void {
+    if (this.assigning) return;
+    this.assignForm = emptyTenantAssignmentForm();
+    this.assignFieldErrors = {};
+    this.assignErrorMessage = '';
+    this.toast.dismiss();
+    this.showAssignDialog = true;
+    this.cdr.markForCheck();
+  }
+
+  closeAssignDialog(): void {
+    if (this.assigning) return;
+    this.showAssignDialog = false;
+  }
+
+  clearAssignFieldError(field: string): void {
+    if (!this.assignFieldErrors[field]) return;
+
+    const next = { ...this.assignFieldErrors };
+    delete next[field];
+    this.assignFieldErrors = next;
+  }
+
+  submitAssignTenant(): void {
+    const room = this.room;
+    if (this.assigning || !room) return;
+
+    this.assignErrorMessage = '';
+    this.assignFieldErrors = validateTenantAssignmentForm(this.assignForm);
+    if (Object.keys(this.assignFieldErrors).length > 0) {
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.assigning = true;
+    const requestSeq = this.requestSeq;
+    const payload = {
+      fullName: this.assignForm.fullName.trim(),
+      phone: this.assignForm.phone.trim(),
+      email: this.assignForm.email.trim() || undefined,
+      note: this.assignForm.note.trim() || undefined
+    };
+
+    this.http.assignTenant(room.id, payload).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.assigning = false;
+        this.showAssignDialog = false;
+        this.toast.show(res.message || 'Đã thêm người ở chung vào phòng.');
+
+        // Nạp lại danh sách người thuê đầy đủ (người thuê chính + người ở chung).
+        this.loadTenant(room.id, requestSeq);
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.assigning = false;
+        this.handleAssignError(err);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  confirmRemoveTenant(tenantAssignmentId: number): void {
+    const room = this.room;
+    if (this.removingTenant || !room) return;
+
+    this.removingTenant = true;
+    this.tenantError = '';
+    const requestSeq = this.requestSeq;
+
+    this.http.removeTenant(room.id, tenantAssignmentId).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.removingTenant = false;
+        this.toast.show(res.message || 'Đã xóa người ở chung khỏi phòng.');
+
+        // Nạp lại danh sách; trạng thái phòng không đổi vì do hợp đồng quyết định.
+        this.loadTenant(room.id, requestSeq);
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.removingTenant = false;
+        this.tenantError = this.describeTenantError(err, 'Không thể xóa người ở chung. Vui lòng thử lại.');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private applyTenantResponse(data: RoomTenant | null): void {
+    if (!data || (!data.primaryTenant && data.coTenants.length === 0)) {
+      this.tenant = null;
+      return;
+    }
+
+    this.tenant = {
+      primaryTenant: data.primaryTenant ? this.toTenantEntry(data.primaryTenant) : null,
+      coTenants: data.coTenants.map((entry) => this.toTenantEntry(entry)),
+    };
+  }
+
+  private handleAssignError(err: HttpErrorResponse): void {
+    if ((err.name as string) === 'TimeoutError') {
+      this.assignErrorMessage = 'Máy chủ không phản hồi.';
+      return;
+    }
+
+    const body = err.error as ApiError | undefined;
+
+    switch (body?.errorCode) {
+      case 'VALIDATION_FAILED':
+        for (const detail of body?.details ?? []) {
+          this.assignFieldErrors[detail.field] = detail.message;
+        }
+        if (!body?.details?.length) {
+          this.assignErrorMessage = body?.message ?? 'Dữ liệu không hợp lệ';
+        }
+        break;
+      case 'ROOM_TENANT_NO_PRIMARY_TENANT':
+        this.showAssignDialog = false;
+        this.tenantError =
+          body?.message ??
+          'Phòng chưa có người thuê. Chỉ có thể thêm người ở chung khi phòng đang có hợp đồng thuê.';
+        break;
+      case 'ROOM_NOT_FOUND':
+        this.assignErrorMessage = body?.message ?? 'Không tìm thấy phòng.';
+        break;
+      case 'AUTH_FORBIDDEN':
+        this.assignErrorMessage =
+          body?.message ?? 'Bạn không có quyền thêm người ở chung cho phòng này.';
+        break;
       default:
-        return contractStatusLabel(status);
+        this.assignErrorMessage =
+          sessionErrorMessage(body) ??
+          body?.message ??
+          'Không thể thêm người ở chung. Vui lòng thử lại.';
+    }
+  }
+
+  private describeTenantError(error: HttpErrorResponse, fallback: string): string {
+    const body = error.error as ApiError | undefined;
+
+    switch (body?.errorCode) {
+      case 'ROOM_TENANT_NOT_FOUND':
+        return body?.message ?? 'Không tìm thấy người ở chung của phòng này.';
+      case 'ROOM_NOT_FOUND':
+        return body?.message ?? 'Không tìm thấy phòng.';
+      case 'AUTH_FORBIDDEN':
+        return body?.message ?? 'Bạn không có quyền xóa người ở chung của phòng này.';
+      default:
+        return body?.message ?? fallback;
     }
   }
 
