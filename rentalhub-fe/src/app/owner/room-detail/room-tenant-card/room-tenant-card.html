@@ -154,11 +154,11 @@
         </div>
       }
 
-      @if (currentTenant.coTenants.length > 0) {
+      @if (coTenants.length > 0) {
         <div class="tenant-section">
-          <p class="tenant-section-label">Người ở chung ({{ currentTenant.coTenants.length }})</p>
+          <p class="tenant-section-label">Người ở chung ({{ coTenants.length }})</p>
           <ul class="co-tenant-list">
-            @for (coTenant of currentTenant.coTenants; track coTenant.assignmentId) {
+            @for (coTenant of coTenants; track coTenant.assignmentId) {
               <li class="co-tenant-item">
                 <app-avatar
                   [name]="coTenant.fullName"
@@ -180,7 +180,7 @@
                 <button
                   type="button"
                   class="co-tenant-remove"
-                  (click)="remove.emit(coTenant.assignmentId!)"
+                  (click)="removeCoTenant(coTenant)"
                   [attr.aria-label]="'Ghi nhận ' + coTenant.fullName + ' chuyển đi'"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

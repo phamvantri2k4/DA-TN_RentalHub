@@ -27,12 +27,23 @@ export class RoomTenantCardComponent {
   @Output() remove = new EventEmitter<number>();
 
   get hasTenant(): boolean {
-    return !!this.tenant && (!!this.tenant.primaryTenant || this.tenant.coTenants.length > 0);
+    return !!this.tenant?.primaryTenant || this.coTenants.length > 0;
+  }
+
+  /** Danh sách người ở chung, luôn là mảng để template không lỗi khi API thiếu dữ liệu. */
+  get coTenants(): RoomTenantEntry[] {
+    return this.tenant?.coTenants ?? [];
   }
 
   /** Chỉ cho thêm người ở khi hợp đồng đang hiệu lực (ACTIVE) — khớp guard của máy chủ. */
   get canAssign(): boolean {
-    return this.hasTenant && this.tenant!.primaryTenant?.contractStatus === 'ACTIVE';
+    return this.tenant?.primaryTenant?.contractStatus === 'ACTIVE';
+  }
+
+  /** Ghi nhận chuyển đi; bỏ qua nếu người ở chung không có mã phân công. */
+  removeCoTenant(coTenant: RoomTenantEntry): void {
+    if (coTenant.assignmentId === null || coTenant.assignmentId === undefined) return;
+    this.remove.emit(coTenant.assignmentId);
   }
 
   statusLabel(entry: RoomTenantEntry): string {

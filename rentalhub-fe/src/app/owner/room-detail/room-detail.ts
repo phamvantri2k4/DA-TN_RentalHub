@@ -9,6 +9,11 @@ import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { Listing } from '../../models/listing.model';
 import { Room, RoomTenant, RoomTenantEntry } from '../../models/room.model';
+import { PageData } from '../../models/paging.model';
+import {
+  RentalContract,
+  RentalContractStatus
+} from '../../models/rental-contract.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
@@ -30,6 +35,8 @@ import {
   validateTenantMoveOutForm,
 } from '../../utils/form/tenant-assignment-form';
 import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-error';
+import { contractStatusClass, contractStatusLabel } from '../../utils/display/contract-display';
+import { formatDateText } from '../../utils/display/date-format';
 import { parsePositiveId } from '../../utils/route/route-id';
 import { RoomImageGalleryComponent } from './room-image-gallery/room-image-gallery';
 import { RoomTenantCardComponent, RoomTenantSummary } from './room-tenant-card/room-tenant-card';
@@ -49,7 +56,7 @@ import {
     RoomTransferHistoryCardComponent,
   ],
   templateUrl: './room-detail.html',
-  styleUrls: ['./room-detail-card-shared.css', './room-detail.css'],
+  styleUrls: ['./room-detail-card-shared.css', './room-detail.css', './rental-history-dialog.css'],
 })
 export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   room: Room | null = null;
@@ -86,6 +93,28 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   statusErrorMessage = '';
   statusSelection: Room['status'] = 'AVAILABLE';
 
+  // Lịch sử thuê: hộp thoại chỉ đọc mở từ nút "Lịch sử thuê" trên hero.
+  // Danh sách cuộn tải thêm: mỗi lần cuộn tới đáy tự nạp trang kế tiếp.
+  readonly HISTORY_PAGE_SIZE = 9;
+  readonly historyStatusOptions: ReadonlyArray<{ value: RentalContractStatus | ''; label: string }> = [
+    { value: '', label: 'Tất cả' },
+    { value: 'COMPLETED', label: 'Hoàn tất' },
+    { value: 'TERMINATED', label: 'Đã chấm dứt' },
+    { value: 'CANCELLED', label: 'Đã huỷ' }
+  ];
+  showRentalHistoryDialog = false;
+  historyContracts: RentalContract[] = [];
+  historyTotalElements = 0;
+  historyTotalPages = 0;
+  historyPage = 0;
+  historyLoading = false;
+  historyLoadingMore = false;
+  historyHasMore = true;
+  historyErrorMessage = '';
+  historyStatusFilter: RentalContractStatus | '' = '';
+  showHistoryContractDocument = false;
+  historySelectedContract: RentalContract | null = null;
+
   readonly roomStatusOptions: DropdownOption[] = ROOM_STATUS_OPTIONS.map((option) => ({
     value: option.value,
     label: option.label,
@@ -94,6 +123,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   private errorCode = '';
 
   private readonly destroy$ = new Subject<void>();
+  private historyRequestSeq = 0;
   private requestSeq = 0;
   activeListing: Listing | null = null;
   activeListingLoading = false;
@@ -112,6 +142,8 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.closeDeleteDialog();
     this.closeAssignDialog();
     this.closeMoveOutDialog();
+    this.closeRentalHistoryDialog();
+    this.closeHistoryContract();
   }
 
   ngOnInit(): void {
@@ -147,6 +179,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.updatingStatus = false;
       this.statusErrorMessage = '';
       this.statusSelection = 'AVAILABLE';
+      this.resetRentalHistoryState();
 
       if (hostelId === null) {
         this.requestSeq++;
@@ -600,6 +633,219 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.showMoveOutDialog = false;
     this.moveOutTarget = null;
   }
+
+  // ---------- Lịch sử thuê (chỉ đọc, mở từ hero; danh sách cuộn tải thêm) ----------
+
+  readonly historyStatusLabel = contractStatusLabel;
+  readonly historyStatusClass = contractStatusClass;
+  readonly historyDateText = formatDateText;
+  readonly historyFormatPrice = formatRoomPrice;
+
+  /** Số hợp đồng đã tải / tổng số — hiển thị gọn phía trên danh sách. */
+  get historyCountLabel(): string {
+    return `${this.historyContracts.length}/${this.historyTotalElements}`;
+  }
+
+  /** Mở hộp thoại lịch sử thuê: tải lô đầu tiên của danh sách cuộn. */
+  openRentalHistoryDialog(): void {
+    const room = this.room;
+    if (!room) return;
+
+    this.toast.dismiss();
+    this.showRentalHistoryDialog = true;
+    this.historyPage = 0;
+    this.historyStatusFilter = '';
+    this.loadRentalHistory();
+  }
+
+  closeRentalHistoryDialog(): void {
+    if (this.historyLoading && this.historyContracts.length === 0) return;
+    this.showRentalHistoryDialog = false;
+    this.historyErrorMessage = '';
+    this.historyContracts = [];
+    this.historyTotalElements = 0;
+    this.historyTotalPages = 0;
+    this.historyPage = 0;
+    this.historyHasMore = true;
+    this.historyStatusFilter = '';
+  }
+
+  /** Lọc theo trạng thái hợp đồng đã kết thúc; tải lại danh sách từ đầu. */
+  selectHistoryStatus(status: RentalContractStatus | ''): void {
+    if (this.historyStatusFilter === status) return;
+    this.historyStatusFilter = status;
+    this.historyPage = 0;
+    this.historyHasMore = true;
+    this.loadRentalHistory();
+  }
+
+  /** Tải lại danh sách từ trang đầu (dùng khi mở hộp thoại, đổi tab, thử lại). */
+  loadRentalHistory(): void {
+    const room = this.room;
+    if (!room || this.historyLoading) return;
+
+    const requestSeq = ++this.historyRequestSeq;
+    this.historyLoading = true;
+    this.historyErrorMessage = '';
+    this.cdr.markForCheck();
+
+    this.http
+      .rentalHistory({
+        page: 0,
+        size: this.HISTORY_PAGE_SIZE,
+        roomId: room.id,
+        status: this.historyStatusFilter || undefined
+      })
+      .subscribe({
+        next: (res) => {
+          if (requestSeq !== this.historyRequestSeq) return;
+          this.historyLoading = false;
+          this.applyHistoryPage(res.data, /* replace */ true);
+          this.cdr.markForCheck();
+        },
+        error: (err: HttpErrorResponse) => {
+          if (requestSeq !== this.historyRequestSeq) return;
+          this.historyLoading = false;
+          this.historyContracts = [];
+          this.historyTotalElements = 0;
+          this.historyTotalPages = 0;
+          this.historyHasMore = false;
+          this.historyErrorMessage = describeLoadError(
+            err,
+            'Không thể tải lịch sử thuê phòng. Vui lòng thử lại.'
+          );
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  /**
+   * Cuộn tới gần đáy danh sách thì nạp thêm trang kế tiếp và nối vào cuối.
+   * Không phụ thuộc thay đổi liên tục của scrollHeight nên không lặp vô hạn.
+   */
+  onHistoryScroll(event: Event): void {
+    const container = event.target as HTMLElement;
+    if (!this.canLoadMoreHistory) return;
+
+    const distanceToBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    if (distanceToBottom <= 120) {
+      this.loadMoreHistory();
+    }
+  }
+
+  private get canLoadMoreHistory(): boolean {
+    return (
+      this.showRentalHistoryDialog &&
+      !this.historyLoading &&
+      !this.historyLoadingMore &&
+      this.historyHasMore &&
+      this.historyErrorMessage === ''
+    );
+  }
+
+  private loadMoreHistory(): void {
+    const room = this.room;
+    if (!room) return;
+
+    this.historyLoadingMore = true;
+    const requestSeq = ++this.historyRequestSeq;
+    this.cdr.markForCheck();
+
+    this.http
+      .rentalHistory({
+        page: this.historyPage + 1,
+        size: this.HISTORY_PAGE_SIZE,
+        roomId: room.id,
+        status: this.historyStatusFilter || undefined
+      })
+      .subscribe({
+        next: (res) => {
+          if (requestSeq !== this.historyRequestSeq) return;
+          this.historyLoadingMore = false;
+          this.applyHistoryPage(res.data, /* replace */ false);
+          this.cdr.markForCheck();
+        },
+        error: (err: HttpErrorResponse) => {
+          if (requestSeq !== this.historyRequestSeq) return;
+          this.historyLoadingMore = false;
+          this.historyErrorMessage = describeLoadError(
+            err,
+            'Không tải thêm được lịch sử thuê. Vui lòng thử lại.'
+          );
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  /** Ghi nhận một trang kết quả: thay toàn bộ danh sách hoặc nối vào cuối. */
+  private applyHistoryPage(data: PageData<RentalContract> | undefined, replace: boolean): void {
+    const page = data?.content ?? [];
+    this.historyPage = data?.page ?? this.historyPage;
+    this.historyTotalElements = data?.totalElements ?? 0;
+    this.historyTotalPages = data?.totalPages ?? 0;
+    this.historyContracts = replace ? page : [...this.historyContracts, ...page];
+    this.historyHasMore = this.historyPage + 1 < this.historyTotalPages;
+  }
+
+  /** Mở tài liệu hợp đồng đã kết thúc — chỉ đọc, không có nút đổi trạng thái. */
+  openHistoryContract(contract: RentalContract): void {
+    this.showHistoryContractDocument = true;
+    this.historySelectedContract = contract;
+    this.cdr.markForCheck();
+  }
+
+  closeHistoryContract(): void {
+    this.showHistoryContractDocument = false;
+    this.historySelectedContract = null;
+  }
+
+  printHistoryContract(): void {
+    window.print();
+  }
+
+  /** Tách điều khoản hợp đồng thành từng dòng để hiển thị trong tài liệu. */
+  getHistoryContractTerms(terms: string | null | undefined): string[] {
+    if (!terms) return [];
+    return terms
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+  }
+
+  /** Dòng "Điều X." hoặc tiêu đề mục được in đậm như văn bản giấy. */
+  isHistoryTermHeading(term: string): boolean {
+    return /^(Điều\s+\d+\.)/.test(term);
+  }
+
+  private resetRentalHistoryState(): void {
+    this.historyRequestSeq += 1;
+    this.showRentalHistoryDialog = false;
+    this.historyContracts = [];
+    this.historyTotalElements = 0;
+    this.historyTotalPages = 0;
+    this.historyPage = 0;
+    this.historyLoading = false;
+    this.historyLoadingMore = false;
+    this.historyHasMore = true;
+    this.historyErrorMessage = '';
+    this.historyStatusFilter = '';
+    this.showHistoryContractDocument = false;
+    this.historySelectedContract = null;
+  }
+
+  private historyContractDatePart(iso: string, part: 'day' | 'month' | 'year'): string {
+    const date = iso ? new Date(iso) : null;
+    if (!date || Number.isNaN(date.getTime())) return '....';
+    const pad = (value: number): string => value.toString().padStart(2, '0');
+    if (part === 'day') return pad(date.getDate());
+    if (part === 'month') return pad(date.getMonth() + 1);
+    return date.getFullYear().toString();
+  }
+
+  readonly historyContractDay = (iso: string): string => this.historyContractDatePart(iso, 'day');
+  readonly historyContractMonth = (iso: string): string => this.historyContractDatePart(iso, 'month');
+  readonly historyContractYear = (iso: string): string => this.historyContractDatePart(iso, 'year');
 
   clearMoveOutFieldError(field: string): void {
     if (!this.moveOutFieldErrors[field]) return;

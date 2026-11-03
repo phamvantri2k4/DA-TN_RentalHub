@@ -52,3 +52,17 @@ export interface RentalContract {
   createdAt: string;
   updatedAt: string | null;
 }
+
+/**
+ * Tham số truy vấn lịch sử thuê của một phòng (chỉ hợp đồng đã kết thúc).
+ * `roomId` bắt buộc: luồng duy nhất là xem từ trang chi tiết phòng.
+ */
+export interface RentalHistoryQuery {
+  page: number;
+  size: number;
+  roomId: number;
+  keyword?: string;
+  status?: RentalContractStatus | '';
+  fromDate?: string;
+  toDate?: string;
+}

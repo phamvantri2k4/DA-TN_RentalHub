@@ -1,0 +1,570 @@
+﻿/* ============================================================
+   Lịch sử thuê phòng (chỉ đọc) — hộp thoại mở từ room-detail.
+   Gồm: dialog, tabs trạng thái, thẻ hợp đồng, tờ giấy hợp đồng,
+   danh sách cuộn tải thêm (infinite scroll) và style in / lưu PDF (A4).
+   ============================================================ */
+
+/* ---------- Hộp thoại chính ---------- */
+
+.rental-history-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  height: min(84vh, 720px);
+  margin: auto;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid #dcebe4;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 64px -32px rgba(13, 63, 49, 0.42);
+  animation: rh-rise 0.24s ease both;
+}
+
+.dialog-icon-history {
+  background: #e8f5f1;
+  color: var(--rh-primary, #0f766e);
+}
+
+.rental-history-dialog .dialog-head {
+  flex: none;
+}
+
+.history-status-tabs {
+  flex: none;
+  margin: 16px 0 12px;
+}
+
+.rental-history-state {
+  flex: 1;
+  min-height: 220px;
+}
+
+.rental-history-state .btn-primary,
+.rental-history-state .btn-outline {
+  width: auto;
+  margin-top: 14px;
+  padding: 9px 16px;
+  font-size: 13px;
+}
+
+/* Vùng nội dung duy nhất được cuộn: tóm tắt + danh sách hợp đồng. */
+.rental-history-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+.rental-history-summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 12px;
+  padding: 8px 2px;
+  background: #ffffff;
+}
+
+.rental-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rental-history-list.is-loading {
+  opacity: 0.6;
+}
+
+/* Chỉ báo nạp thêm ở cuối danh sách cuộn. */
+.rental-history-loading-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 4px;
+  color: #4b6a60;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.rental-history-loading-more .spinner {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Thẻ hợp đồng đã kết thúc ---------- */
+
+.history-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fbfa;
+  border: 1px solid #e9f1ee;
+}
+
+.history-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.history-card-titles h2,
+.history-card-titles h3 {
+  margin: 0;
+  color: #1c2e28;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.history-card-titles p {
+  margin: 3px 0 0;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e9f1ee;
+}
+
+.history-meta-item dt {
+  color: #6b7a74;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.history-meta-item dd {
+  margin: 3px 0 0;
+  color: #1c2e28;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.history-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+/* Ghi chú chỉ đọc trên tài liệu hợp đồng lịch sử. */
+.history-readonly-note {
+  color: #64748b;
+  font-size: 12px;
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .rental-history-dialog {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .history-meta {
+    flex-direction: column;
+  }
+}
+
+/* ---------- Tabs trạng thái + phân trang trong hộp thoại ---------- */
+
+.rental-history-dialog .status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rental-history-dialog .status-tab {
+  padding: 7px 13px;
+  border: 1px solid #e3ebe7;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #5c6d67;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.rental-history-dialog .status-tab:hover:not(.is-active) {
+  border-color: #cfe3da;
+  color: var(--rh-primary);
+}
+
+.rental-history-dialog .status-tab.is-active {
+  border-color: transparent;
+  background: var(--rh-primary);
+  color: #ffffff;
+}
+
+.rental-history-dialog .status-tab:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rental-history-dialog .result-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.rental-history-dialog .result-summary strong {
+  color: #33443d;
+}
+
+.rental-history-dialog .searching-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #4b6a60;
+  font-weight: 600;
+}
+
+/* Huy hiệu trạng thái hợp đồng trên thẻ lịch sử. */
+.rental-history-dialog .rental-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.rental-history-dialog .rental-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.rental-history-dialog .contract-status-completed {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.rental-history-dialog .contract-status-cancelled {
+  background: #f1f4f3;
+  color: #6b7a74;
+}
+
+.rental-history-dialog .contract-status-terminated {
+  background: #fdf2f8;
+  color: #be185d;
+}
+
+/* Nút "Xem chi tiết" trên thẻ lịch sử. */
+.rental-history-dialog .request-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.rental-history-dialog .request-action svg {
+  width: 14px;
+  height: 14px;
+}
+
+.rental-history-dialog .request-action-view-contract {
+  background: #ecfdf5;
+  color: #0f766e;
+  border: 1px solid rgba(15, 118, 110, 0.25);
+}
+
+.rental-history-dialog .request-action-view-contract:hover {
+  background: #d1fae5;
+}
+
+/* ---------- Overlay + tờ giấy hợp đồng lịch sử ---------- */
+
+.contract-overlay-document {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 24px 12px;
+  background: rgba(13, 42, 33, 0.45);
+}
+
+.contract-overlay-document .contract-document {
+  width: min(880px, 100%);
+  margin: auto;
+  background: transparent;
+  padding: 0;
+}
+
+.contract-overlay-document .contract-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.contract-overlay-document .contract-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.contract-overlay-document .contract-action svg {
+  width: 16px;
+  height: 16px;
+}
+
+.contract-overlay-document .contract-action.primary {
+  background: var(--rh-primary, #0f766e);
+  color: #fff;
+}
+
+.contract-overlay-document .contract-action.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.contract-overlay-document .contract-action.secondary {
+  background: #fff;
+  color: #334155;
+  border-color: rgba(15, 23, 42, 0.15);
+}
+
+.contract-overlay-document .contract-action.secondary:hover {
+  background: #f1f5f9;
+}
+
+.contract-overlay-document .contract-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.contract-overlay-document .contract-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.contract-overlay-document .contract-status-completed {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.contract-overlay-document .contract-status-cancelled {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.contract-overlay-document .contract-status-terminated {
+  background: #fdf2f8;
+  color: #be185d;
+}
+
+/* Tờ giấy hợp đồng: nền trắng, font chữ in kiểu giấy tờ. */
+.contract-paper {
+  background: #fff;
+  border-radius: 4px;
+  padding: 48px 56px;
+  color: #000;
+  font-family: 'Times New Roman', 'Cambria', Georgia, serif;
+  font-size: 15px;
+  line-height: 1.7;
+  box-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.45);
+}
+
+.contract-paper p {
+  margin: 0;
+}
+
+.contract-paper-header-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.contract-paper-state {
+  text-align: center;
+}
+
+.contract-paper-country {
+  font-size: 13.5px;
+  text-transform: uppercase;
+}
+
+.contract-paper-motto {
+  font-size: 13.5px;
+  margin-top: 2px;
+}
+
+.contract-paper-rule {
+  color: #444;
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+.contract-paper-no {
+  text-align: left;
+  font-style: italic;
+  font-size: 14px;
+  padding-top: 6px;
+}
+
+.contract-paper-place {
+  margin-top: 4px;
+}
+
+.contract-paper-title-anchor {
+  display: none;
+}
+
+.contract-paper-title {
+  text-align: center;
+  font-size: 19px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  margin-top: 18px;
+}
+
+.contract-paper-cite {
+  text-align: center;
+  font-style: italic;
+  font-size: 14px;
+  color: #333;
+  margin-top: 10px !important;
+}
+
+.contract-paper-section {
+  margin-top: 20px;
+}
+
+.contract-paper-party-line {
+  margin-bottom: 4px;
+}
+
+.contract-paper-underline {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.contract-paper-articles {
+  font-size: 15px;
+  color: #000;
+  text-transform: uppercase;
+  margin-bottom: 8px !important;
+}
+
+.contract-term {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  text-align: justify;
+}
+
+.contract-term-heading {
+  font-weight: 700;
+}
+
+.contract-date-line {
+  margin-top: 34px;
+  text-align: right;
+  font-style: italic;
+}
+
+.contract-signature-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  text-align: center;
+}
+
+.contract-signature-grid strong {
+  display: block;
+}
+
+.contract-signature-grid p {
+  margin-top: 70px;
+  font-style: italic;
+  color: #333;
+}
+
+@media (max-width: 560px) {
+  .contract-paper {
+    padding: 28px 20px;
+  }
+}
+
+/* In / lưu PDF: khổ giấy A4, chỉ in tờ hợp đồng lịch sử. */
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 16mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .contract-overlay-document,
+  .contract-overlay-document * {
+    visibility: visible;
+  }
+
+  .contract-overlay-document {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    background: #fff;
+    overflow: visible;
+  }
+
+  .contract-actions.no-print,
+  .no-print {
+    display: none !important;
+  }
+
+  .contract-paper {
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+    font-size: 13.5px;
+  }
+}

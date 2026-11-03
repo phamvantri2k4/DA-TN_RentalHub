@@ -20,7 +20,7 @@ import {
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
 import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
 import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
-import { CreateContractRequest, RentalContract, RentalContractStatus, UpdateContractRequest } from '../models/rental-contract.model';
+import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
@@ -664,6 +664,34 @@ export class HttpService {
         { status },
         this.jsonOptions
       )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /**
+   * Lịch sử thuê của một phòng: hợp đồng đã kết thúc, có lọc từ khoá /
+   * trạng thái / thời gian. `roomId` bắt buộc — luồng duy nhất là mở từ
+   * hộp thoại "Lịch sử thuê" trên trang chi tiết phòng.
+   */
+  rentalHistory(query: RentalHistoryQuery): Observable<ApiSuccess<PageData<RentalContract>>> {
+    let params = new HttpParams()
+      .set('page', query.page)
+      .set('size', query.size)
+      .set('roomId', query.roomId);
+    const keyword = query.keyword?.trim();
+    if (keyword) {
+      params = params.set('keyword', keyword);
+    }
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+    if (query.fromDate) {
+      params = params.set('fromDate', query.fromDate);
+    }
+    if (query.toDate) {
+      params = params.set('toDate', query.toDate);
+    }
+    return this.http
+      .get<ApiSuccess<PageData<RentalContract>>>(`${this.API_BASE}/contracts/history`, { params })
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

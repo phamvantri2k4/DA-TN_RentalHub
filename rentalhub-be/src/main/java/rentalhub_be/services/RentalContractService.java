@@ -1,5 +1,9 @@
 package rentalhub_be.services;
 
+import java.time.LocalDate;
+import java.util.Collection;
+import org.springframework.data.domain.Pageable;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
 import rentalhub_be.dto.contracts.UpdateContractRequest;
@@ -15,4 +19,19 @@ public interface RentalContractService {
 
     RentalContractResponse updateContractStatus(
             Long ownerId, Long contractId, UpdateContractStatusRequest request);
+
+    /**
+     * Lịch sử thuê phòng: các hợp đồng đã kết thúc (COMPLETED/TERMINATED/CANCELLED),
+     * chỉ xem không sửa. Owner thấy lịch sử của nhà trọ mình; renter thấy lịch sử
+     * thuê của chính mình. Lọc theo từ khoá, trạng thái, khoảng thời gian và phòng.
+     */
+    PageResponse<RentalContractResponse> getRentalHistory(
+            Long userId,
+            String role,
+            String keyword,
+            Collection<String> statuses,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Long roomId,
+            Pageable pageable);
 }

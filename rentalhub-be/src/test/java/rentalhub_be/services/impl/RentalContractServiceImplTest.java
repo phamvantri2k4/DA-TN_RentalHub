@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,12 +18,16 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RentalRequestStatus;
@@ -879,5 +886,115 @@ class RentalContractServiceImplTest {
         assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
         assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
         verify(rentalContractRepository, never()).saveAndFlush(anyContract());
+    }
+
+    private RentalContract endedContract(String status) {
+        RentalContract contract = new RentalContract();
+        contract.setId(21L);
+        contract.setRentalRequest(rentalRequest);
+        contract.setRoom(room);
+        contract.setOwner(room.getHostel().getOwner());
+        contract.setRenter(rentalRequest.getRenter());
+        contract.setStartDate(LocalDateTime.now().minusMonths(6));
+        contract.setEndDate(LocalDateTime.now().minusDays(1));
+        contract.setMonthlyPrice(new BigDecimal("3500000"));
+        contract.setDeposit(new BigDecimal("7000000"));
+        contract.setPaymentDueDay(5);
+        contract.setTerms("Điều khoản hợp đồng cũ.");
+        contract.setStatus(status);
+        return contract;
+    }
+
+    @Test
+    void getRentalHistory_ownerScopesToOwnEndedContracts() {
+        Page<RentalContract> contractPage = new org.springframework.data.domain.PageImpl<>(
+                List.of(endedContract(RentalContractStatus.COMPLETED)));
+        RentalContractResponse expected = expectedResponse();
+
+        when(rentalContractRepository.findEndedContracts(
+                eq(OWNER_ID), isNull(), anyCollection(), isNull(), isNull(),
+                isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(contractPage);
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expected);
+
+        rentalhub_be.common.response.PageResponse<RentalContractResponse> result =
+                rentalContractService.getRentalHistory(
+                        OWNER_ID, "OWNER", null, null, null, null, null,
+                        PageRequest.of(0, 9));
+
+        assertEquals(1, result.content().size());
+        assertSame(expected, result.content().get(0));
+        assertEquals(1, result.totalElements());
+    }
+
+    @Test
+    void getRentalHistory_renterScopesToOwnHistory() {
+        Page<RentalContract> contractPage = new org.springframework.data.domain.PageImpl<>(
+                List.of(endedContract(RentalContractStatus.TERMINATED)));
+        RentalContractResponse expected = expectedResponse();
+
+        when(rentalContractRepository.findEndedContracts(
+                isNull(), eq(RENTER_ID), anyCollection(), isNull(), isNull(),
+                isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(contractPage);
+        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expected);
+
+        rentalhub_be.common.response.PageResponse<RentalContractResponse> result =
+                rentalContractService.getRentalHistory(
+                        RENTER_ID, "RENTER", null, null, null, null, null,
+                        PageRequest.of(0, 9));
+
+        assertEquals(1, result.content().size());
+    }
+
+    @Test
+    void getRentalHistory_passesKeywordDateAndRoomFilters() {
+        Page<RentalContract> contractPage =
+                new org.springframework.data.domain.PageImpl<>(List.of());
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 6, 30);
+        List<String> statuses = List.of(RentalContractStatus.COMPLETED, "ACTIVE");
+
+        when(rentalContractRepository.findEndedContracts(
+                eq(OWNER_ID), isNull(),
+                eq(List.of(RentalContractStatus.COMPLETED)),
+                eq("an"), eq(from.atStartOfDay()), eq(to.plusDays(1).atStartOfDay()),
+                eq(9L), any(Pageable.class)))
+                .thenReturn(contractPage);
+
+        rentalContractService.getRentalHistory(
+                OWNER_ID, "OWNER", "  An  ", statuses, from, to, 9L,
+                PageRequest.of(0, 9));
+
+        verify(rentalContractRepository).findEndedContracts(
+                eq(OWNER_ID), isNull(),
+                eq(List.of(RentalContractStatus.COMPLETED)),
+                eq("an"), eq(from.atStartOfDay()), eq(to.plusDays(1).atStartOfDay()),
+                eq(9L), any(Pageable.class));
+    }
+
+    @Test
+    void getRentalHistory_rejectsStatusOutsideEndedSet() {
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.getRentalHistory(
+                        OWNER_ID, "OWNER", null, List.of(RentalContractStatus.ACTIVE),
+                        null, null, null, PageRequest.of(0, 9)));
+
+        assertEquals(ErrorCode.VALIDATION_FAILED, exception.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        verify(rentalContractRepository, never())
+                .findEndedContracts(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void getRentalHistory_rejectsUnknownRole() {
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalContractService.getRentalHistory(
+                        1L, "ADMIN", null, null, null, null, null, PageRequest.of(0, 9)));
+
+        assertEquals(ErrorCode.AUTH_FORBIDDEN, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+        verify(rentalContractRepository, never())
+                .findEndedContracts(any(), any(), any(), any(), any(), any(), any(), any());
     }
 }
