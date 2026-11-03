@@ -1,13 +1,18 @@
 package rentalhub_be.dto.rooms;
 
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
- * Thêm người ở chung vào phòng đã có người thuê chính; người ở chung
- * không cần tài khoản trên hệ thống, chỉ cần thông tin liên hệ.
+ * Thêm người ở mới vào phòng đang có hợp đồng hiệu lực (move-in).
+ * Người ở chung không cần tài khoản trên hệ thống, chỉ cần thông tin liên hệ;
+ * phí phụ thu (nếu có thỏa thuận) sẽ được cộng vào giá thuê hợp đồng.
  */
 public record AssignTenantRequest(
 
@@ -26,7 +31,15 @@ public record AssignTenantRequest(
         String email,
 
         @Size(max = 500, message = "Ghi chú tối đa 500 ký tự")
-        String note) {
+        String note,
+
+        /** Ngày bắt đầu ở; bỏ trống thì tính từ hiện tại. */
+        LocalDateTime startDate,
+
+        /** Phí phụ thu thỏa thuận/tháng; không bắt buộc, có thể bằng 0. */
+        @DecimalMin(value = "0", message = "Phí phụ thu phải lớn hơn hoặc bằng 0")
+        @Digits(integer = 16, fraction = 2, message = "Phí phụ thu tối đa 2 chữ số thập phân")
+        BigDecimal additionalRent) {
 
     public AssignTenantRequest {
         fullName = fullName == null ? null : fullName.trim().replaceAll("\\s+", " ");

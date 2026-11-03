@@ -6,6 +6,7 @@ import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.dto.rooms.AssignTenantRequest;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
+import rentalhub_be.dto.rooms.MoveOutTenantRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
 import rentalhub_be.dto.rooms.RoomTenantResponse;
@@ -29,9 +30,19 @@ public interface RoomService {
 
     RoomTenantResponse getRoomTenant(Long ownerId, Long roomId);
 
+    /**
+     * Move-in: thêm người ở mới vào phòng đang có hợp đồng hiệu lực.
+     * Phí phụ thu (nếu có) được cộng vào giá thuê hiện tại của hợp đồng.
+     */
     RoomTenantResponse assignTenant(Long ownerId, Long roomId, AssignTenantRequest request);
 
-    void removeTenant(Long ownerId, Long roomId, Long tenantAssignmentId);
+    /**
+     * Move-out: ghi nhận người ở chung chuyển đi. Người có phụ thu thì trừ đúng
+     * khoản phụ thu khỏi giá thuê hợp đồng; người không có phụ thu chỉ cập
+     * nhật trạng thái lưu trú. Hợp đồng không kết thúc.
+     */
+    RoomTenantResponse moveOutTenant(Long ownerId, Long roomId, Long tenantAssignmentId,
+            MoveOutTenantRequest request);
 
     Room getOwnedRoom(Long ownerId, Long roomId, String forbiddenMessage);
 

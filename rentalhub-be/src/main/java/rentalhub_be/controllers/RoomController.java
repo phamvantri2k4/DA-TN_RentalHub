@@ -25,6 +25,7 @@ import rentalhub_be.common.specification.SearchRequest;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.rooms.AssignTenantRequest;
 import rentalhub_be.dto.rooms.CreateRoomRequest;
+import rentalhub_be.dto.rooms.MoveOutTenantRequest;
 import rentalhub_be.dto.rooms.RoomResponse;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
 import rentalhub_be.dto.rooms.RoomTenantResponse;
@@ -133,15 +134,17 @@ public class RoomController {
                 .body(SuccessResponse.created("Đã thêm người ở chung vào phòng", result));
     }
 
-    @DeleteMapping("/{roomId}/tenant/{tenantAssignmentId}")
+    @PatchMapping("/{roomId}/tenant/{tenantAssignmentId}/move-out")
     @PreAuthorize("hasRole('OWNER')")
-    public ResponseEntity<SuccessResponse<Void>> removeTenant(
+    public ResponseEntity<SuccessResponse<RoomTenantResponse>> moveOutTenant(
             Authentication authentication,
             @PathVariable Long roomId,
-            @PathVariable Long tenantAssignmentId) {
+            @PathVariable Long tenantAssignmentId,
+            @Valid @RequestBody MoveOutTenantRequest request) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
-        roomService.removeTenant(principal.userId(), roomId, tenantAssignmentId);
-        return ResponseEntity.ok(SuccessResponse.ok("Đã xóa người ở chung khỏi phòng", null));
+        RoomTenantResponse result = roomService.moveOutTenant(
+                principal.userId(), roomId, tenantAssignmentId, request);
+        return ResponseEntity.ok(SuccessResponse.ok("Đã ghi nhận người ở chung chuyển đi", result));
     }
 
     @PostMapping("/search")

@@ -12,7 +12,7 @@
       <h2 id="room-tenant-title">Người thuê phòng</h2>
       <p>Người thuê chính và những người ở chung cùng phòng.</p>
     </div>
-    @if (!loading && !errorMessage && hasTenant) {
+    @if (!loading && !errorMessage && canAssign) {
       <button type="button" class="tenant-assign-btn" (click)="assign.emit()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 5v14" />
@@ -170,6 +170,9 @@
                   @if (coTenant.phone) {
                     <span>{{ coTenant.phone }}</span>
                   }
+                  @if (coTenant.additionalRent !== null && coTenant.additionalRent > 0) {
+                    <span class="co-tenant-rent">Phụ thu: {{ formatPrice(coTenant.additionalRent) }}/tháng</span>
+                  }
                   @if (coTenant.note) {
                     <span class="co-tenant-note">{{ coTenant.note }}</span>
                   }
@@ -178,7 +181,7 @@
                   type="button"
                   class="co-tenant-remove"
                   (click)="remove.emit(coTenant.assignmentId!)"
-                  [attr.aria-label]="'Xóa ' + coTenant.fullName + ' khỏi phòng'"
+                  [attr.aria-label]="'Ghi nhận ' + coTenant.fullName + ' chuyển đi'"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 6h18" />

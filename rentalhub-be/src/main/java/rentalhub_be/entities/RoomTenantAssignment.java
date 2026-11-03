@@ -53,6 +53,10 @@ public class RoomTenantAssignment {
     @Column(name = "Note", length = 500)
     private String note;
 
+    /** Phí phụ thu thỏa thuận khi thêm người ở vào giữa hợp đồng (không bắt buộc). */
+    @Column(name = "AdditionalRent", precision = 18, scale = 2)
+    private BigDecimal additionalRent;
+
     @Column(name = "StartDate")
     private LocalDateTime startDate;
 

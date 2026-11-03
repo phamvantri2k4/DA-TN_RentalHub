@@ -866,6 +866,28 @@
   line-height: 1.4;
 }
 
+.assign-form .field-hint {
+  margin: 0;
+  color: #7b8b84;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.assign-form .dialog-note {
+  margin: 0;
+  color: #4c5c55;
+  font-size: 12.5px;
+  line-height: 1.6;
+  padding: 10px 12px;
+  border: 1px solid #e2ede8;
+  border-radius: 9px;
+  background: #f6faf8;
+}
+
+.assign-form .dialog-note strong {
+  color: #1c2e28;
+}
+
 .assign-form .btn-primary:disabled {
   opacity: 0.65;
   cursor: not-allowed;
