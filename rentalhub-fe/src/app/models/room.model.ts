@@ -136,3 +136,41 @@ export interface HostelRoomSearchQuery {
   page: number;
   size: number;
 }
+
+/** Một bản ghi tính điện nước đã lưu của phòng cho một kỳ thanh toán. */
+export interface UtilityBill {
+  id: number;
+  roomId: number;
+  roomName: string;
+  hostelName: string;
+  periodMonth: number;
+  periodYear: number;
+  previousElectricityIndex: number;
+  currentElectricityIndex: number;
+  electricityUnitPrice: number;
+  waterUnitPrice: number;
+  tenantCount: number;
+  electricityAmount: number;
+  waterAmount: number;
+  totalAmount: number;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+/** Dữ liệu mở form tính điện nước: kỳ gần nhất + số người đang thuê. */
+export interface UtilityBillCalculationContext {
+  lastPeriodYear: number | null;
+  lastPeriodMonth: number | null;
+  lastElectricityIndex: number | null;
+  currentTenantCount: number;
+}
+
+/** Nhập liệu tính điện nước một kỳ; kỳ đầu tiên phải nhập cả previousElectricityIndex. */
+export interface CalculateUtilityBillRequest {
+  periodMonth: number;
+  periodYear: number;
+  previousElectricityIndex?: number | null;
+  currentElectricityIndex: number;
+  electricityUnitPrice: number;
+  waterUnitPrice: number;
+}

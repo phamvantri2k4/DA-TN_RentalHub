@@ -164,6 +164,110 @@
   font-style: italic;
 }
 
+/* ---------- Hộp thoại tính điện nước ---------- */
+
+.utility-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: min(84vh, 720px);
+  margin: auto;
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid #dcebe4;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 64px -32px rgba(13, 63, 49, 0.42);
+  animation: rh-rise 0.24s ease both;
+}
+
+.dialog-icon-utility {
+  background: #fef9ec;
+  color: #b45309;
+}
+
+.utility-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.utility-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.utility-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.utility-field span {
+  color: #4b5b54;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.utility-field input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #dcebe4;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1c2e28;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.utility-field input:focus {
+  outline: none;
+  border-color: var(--rh-primary, #0f766e);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+}
+
+.utility-field input:disabled {
+  background: #f3f7f5;
+  color: #8b9992;
+}
+
+.utility-tenant-note {
+  margin: 0;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.utility-tenant-note strong {
+  color: #1c2e28;
+}
+
+.utility-preview h3 {
+  margin: 0 0 8px;
+  color: #1c2e28;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.utility-preview .utility-total dd {
+  color: var(--rh-primary, #0f766e);
+  font-size: 15px;
+  font-weight: 750;
+}
+
+@media (max-width: 560px) {
+  .utility-dialog {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .utility-field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 640px) {
   .rental-history-dialog {
     padding: 16px;
@@ -266,6 +370,17 @@
 .rental-history-dialog .contract-status-terminated {
   background: #fdf2f8;
   color: #be185d;
+}
+
+/* Huy hiệu tổng tiền trong lịch sử điện nước. */
+.utility-total-badge {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 750;
 }
 
 /* Nút "Xem chi tiết" trên thẻ lịch sử. */

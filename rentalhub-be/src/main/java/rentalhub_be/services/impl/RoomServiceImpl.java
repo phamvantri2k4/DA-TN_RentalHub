@@ -237,6 +237,16 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public int countActiveRoomTenants(Long roomId) {
+        int primary = findCurrentContract(roomId).isPresent() ? 1 : 0;
+        int coTenants = roomTenantAssignmentRepository
+                .findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(
+                        roomId, RoomTenantAssignmentStatus.ACTIVE).size();
+        return primary + coTenants;
+    }
+
+    @Override
     @Transactional
     public RoomTenantResponse assignTenant(Long ownerId, Long roomId, AssignTenantRequest request) {
         Room room = getOwnedRoom(ownerId, roomId,
