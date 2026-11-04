@@ -8,7 +8,7 @@ import { DropdownComponent, DropdownOption } from '../../components/dropdown/dro
 import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { Listing } from '../../models/listing.model';
-import { Room, RoomTenant, RoomTenantEntry } from '../../models/room.model';
+import { Room, RoomTenant, RoomTenantEntry, UtilityBill, CalculateUtilityBillRequest } from '../../models/room.model';
 import { PageData } from '../../models/paging.model';
 import {
   RentalContract,
@@ -115,6 +115,24 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   showHistoryContractDocument = false;
   historySelectedContract: RentalContract | null = null;
 
+  // Tính điện nước: hộp thoại nhập chỉ số/đơn giá theo kỳ + lịch sử các kỳ đã lưu.
+  showUtilityDialog = false;
+  utilityContextLoading = false;
+  utilityContextError = '';
+  utilityForm = { periodMonth: 1, periodYear: new Date().getFullYear(), previousElectricityIndex: '', currentElectricityIndex: '', electricityUnitPrice: '', waterUnitPrice: '' };
+  utilityLastIndex: number | null = null;
+  utilityTenantCount = 0;
+  utilityPreview: UtilityBill | null = null;
+  utilityPreviewing = false;
+  utilitySaving = false;
+  utilityFieldErrors: string[] = [];
+  utilityErrorMessage = '';
+  showUtilityHistoryDialog = false;
+  utilityHistory: UtilityBill[] = [];
+  utilityHistoryLoading = false;
+  utilityHistoryError = '';
+  private utilityRequestSeq = 0;
+
   readonly roomStatusOptions: DropdownOption[] = ROOM_STATUS_OPTIONS.map((option) => ({
     value: option.value,
     label: option.label,
@@ -144,6 +162,8 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.closeMoveOutDialog();
     this.closeRentalHistoryDialog();
     this.closeHistoryContract();
+    this.closeUtilityDialog();
+    this.closeUtilityHistoryDialog();
   }
 
   ngOnInit(): void {
@@ -180,6 +200,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.statusErrorMessage = '';
       this.statusSelection = 'AVAILABLE';
       this.resetRentalHistoryState();
+      this.resetUtilityState();
 
       if (hostelId === null) {
         this.requestSeq++;
@@ -846,6 +867,271 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   readonly historyContractDay = (iso: string): string => this.historyContractDatePart(iso, 'day');
   readonly historyContractMonth = (iso: string): string => this.historyContractDatePart(iso, 'month');
   readonly historyContractYear = (iso: string): string => this.historyContractDatePart(iso, 'year');
+
+  // ---------- Tính điện nước (owner nhập chỉ số + đơn giá theo kỳ) ----------
+
+  readonly utilityFormatPrice = formatRoomPrice;
+  readonly utilityDateTimeText = formatDateTime;
+
+  /** Mở hộp thoại tính điện nước: tải kỳ gần nhất + số người đang thuê. */
+  openUtilityDialog(): void {
+    const room = this.room;
+    if (!room) return;
+
+    this.toast.dismiss();
+    this.showUtilityDialog = true;
+    this.utilityContextLoading = true;
+    this.utilityContextError = '';
+    this.utilityPreview = null;
+    this.utilityFieldErrors = [];
+    this.utilityErrorMessage = '';
+    this.cdr.markForCheck();
+
+    const requestSeq = ++this.utilityRequestSeq;
+    this.http.utilityBillContext(room.id).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.utilityRequestSeq) return;
+        this.utilityContextLoading = false;
+        const context = res.data;
+        this.utilityTenantCount = context?.currentTenantCount ?? 0;
+        this.utilityLastIndex = context?.lastElectricityIndex ?? null;
+        const now = new Date();
+        this.utilityForm = {
+          periodMonth: now.getMonth() + 1,
+          periodYear: now.getFullYear(),
+          previousElectricityIndex: '',
+          currentElectricityIndex: '',
+          electricityUnitPrice: '',
+          waterUnitPrice: ''
+        };
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.utilityRequestSeq) return;
+        this.utilityContextLoading = false;
+        this.utilityContextError = describeLoadError(
+          err,
+          'Không thể tải dữ liệu tính điện nước. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  closeUtilityDialog(): void {
+    if (this.utilitySaving) return;
+    this.showUtilityDialog = false;
+    this.utilityPreview = null;
+    this.utilityFieldErrors = [];
+    this.utilityErrorMessage = '';
+  }
+
+  /** Người dùng nhập tay chỉ số tháng trước → bỏ auto-fill từ kỳ trước. */
+  onUtilityPreviousIndexInput(value: string | number): void {
+    this.utilityForm.previousElectricityIndex = String(value ?? '');
+  }
+
+  /** Validate + trả payload; gắn lỗi vào utilityFieldErrors nếu dữ liệu chưa hợp lệ. */
+  private buildUtilityPayload(): CalculateUtilityBillRequest | null {
+    const errors: string[] = [];
+    const month = Number(this.utilityForm.periodMonth);
+    const year = Number(this.utilityForm.periodYear);
+    const currentIndex = Number(this.utilityForm.currentElectricityIndex);
+    const electricityPrice = Number(this.utilityForm.electricityUnitPrice);
+    const waterPrice = Number(this.utilityForm.waterUnitPrice);
+
+    if (!Number.isInteger(month) || month < 1 || month > 12) {
+      errors.push('Tháng của kỳ thanh toán phải từ 1 đến 12.');
+    }
+    if (!Number.isInteger(year) || year < 2000 || year > 2999) {
+      errors.push('Năm của kỳ thanh toán không hợp lệ.');
+    }
+    if (!Number.isFinite(currentIndex) || currentIndex < 0) {
+      errors.push('Vui lòng nhập chỉ số điện tháng này (lớn hơn hoặc bằng 0).');
+    }
+    if (!Number.isFinite(electricityPrice) || electricityPrice < 0) {
+      errors.push('Vui lòng nhập đơn giá điện hợp lệ.');
+    }
+    if (!Number.isFinite(waterPrice) || waterPrice < 0) {
+      errors.push('Vui lòng nhập đơn giá nước hợp lệ.');
+    }
+
+    // Lần tính đầu tiên (chưa có kỳ lưu): bắt buộc nhập chỉ số tháng trước.
+    let previousIndex: number | null = null;
+    if (this.utilityForm.previousElectricityIndex.trim() !== '') {
+      previousIndex = Number(this.utilityForm.previousElectricityIndex);
+      if (!Number.isFinite(previousIndex) || previousIndex < 0) {
+        errors.push('Chỉ số điện tháng trước phải là số lớn hơn hoặc bằng 0.');
+      }
+    } else if (this.utilityLastIndex === null) {
+      errors.push('Đây là lần tính đầu tiên của phòng. Vui lòng nhập chỉ số điện tháng trước.');
+    }
+
+    if (errors.length > 0) {
+      this.utilityFieldErrors = errors;
+      return null;
+    }
+
+    return {
+      periodMonth: month,
+      periodYear: year,
+      previousElectricityIndex: previousIndex,
+      currentElectricityIndex: currentIndex,
+      electricityUnitPrice: electricityPrice,
+      waterUnitPrice: waterPrice
+    };
+  }
+
+  /** Gọi API preview để tính thử — chủ trọ kiểm tra trước khi lưu. */
+  previewUtility(): void {
+    const room = this.room;
+    if (!room || this.utilitySaving || this.utilityPreviewing) return;
+
+    const payload = this.buildUtilityPayload();
+    if (payload === null) {
+      this.utilityPreview = null;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    // Chỉ số cuối kỳ < đầu kỳ thì chặn luôn ở client, khớp rule của máy chủ.
+    const previous = payload.previousElectricityIndex ?? this.utilityLastIndex ?? 0;
+    if (payload.currentElectricityIndex < previous) {
+      this.utilityFieldErrors = ['Chỉ số điện cuối kỳ không được nhỏ hơn chỉ số đầu kỳ.'];
+      this.utilityPreview = null;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.utilityFieldErrors = [];
+    this.utilityPreviewing = true;
+    this.cdr.markForCheck();
+
+    const requestSeq = this.utilityRequestSeq;
+    this.http.previewUtilityBill(room.id, payload).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.utilityRequestSeq) return;
+        this.utilityPreviewing = false;
+        this.utilityPreview = res.data ?? null;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.utilityRequestSeq) return;
+        this.utilityPreviewing = false;
+        this.utilityPreview = null;
+        this.utilityFieldErrors = [this.describeUtilityError(err, 'Không tính được điện nước. Vui lòng thử lại.')];
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Lưu kết quả của lần preview gần nhất; mỗi phòng mỗi kỳ chỉ một bản ghi. */
+  confirmSaveUtility(): void {
+    const room = this.room;
+    if (!room || this.utilitySaving || !this.utilityPreview) return;
+
+    const payload = this.buildUtilityPayload();
+    if (payload === null) {
+      this.utilityPreview = null;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.utilitySaving = true;
+    this.utilityErrorMessage = '';
+    this.cdr.markForCheck();
+
+    const requestSeq = this.utilityRequestSeq;
+    this.http.calculateUtilityBill(room.id, payload).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.utilityRequestSeq) return;
+        this.utilitySaving = false;
+        this.showUtilityDialog = false;
+        this.utilityPreview = null;
+        this.toast.show(res.message || 'Đã lưu kết quả tính điện nước.');
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.utilityRequestSeq) return;
+        this.utilitySaving = false;
+        this.utilityErrorMessage = this.describeUtilityError(err, 'Không lưu được kết quả tính điện nước. Vui lòng thử lại.');
+        this.utilityFieldErrors = [this.utilityErrorMessage];
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Lịch sử điện nước: các kỳ đã lưu của phòng, kỳ mới nhất trước. */
+  openUtilityHistoryDialog(): void {
+    const room = this.room;
+    if (!room) return;
+
+    this.toast.dismiss();
+    this.showUtilityHistoryDialog = true;
+    this.utilityHistoryLoading = true;
+    this.utilityHistoryError = '';
+    this.cdr.markForCheck();
+
+    const requestSeq = ++this.utilityRequestSeq;
+    this.http.utilityBillHistory(room.id).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.utilityRequestSeq) return;
+        this.utilityHistoryLoading = false;
+        this.utilityHistory = res.data ?? [];
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.utilityRequestSeq) return;
+        this.utilityHistoryLoading = false;
+        this.utilityHistory = [];
+        this.utilityHistoryError = describeLoadError(
+          err,
+          'Không thể tải lịch sử điện nước. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  closeUtilityHistoryDialog(): void {
+    this.showUtilityHistoryDialog = false;
+    this.utilityHistoryError = '';
+  }
+
+  private describeUtilityError(error: HttpErrorResponse, fallback: string): string {
+    const body = error.error as ApiError | undefined;
+    switch (body?.errorCode) {
+      case 'UTILITY_BILL_PERIOD_EXISTS':
+        return body?.message ?? 'Kỳ này đã có bản ghi tính điện nước.';
+      case 'UTILITY_BILL_INDEX_CONFLICT':
+        return body?.message ?? 'Chỉ số điện cuối kỳ không được nhỏ hơn chỉ số đầu kỳ.';
+      case 'UTILITY_BILL_PREVIOUS_INDEX_REQUIRED':
+        return body?.message ?? 'Vui lòng nhập chỉ số điện tháng trước.';
+      case 'UTILITY_BILL_NO_ACTIVE_TENANT':
+        return body?.message ?? 'Phòng chưa có người thuê đang ở.';
+      default:
+        return describeLoadError(error, fallback);
+    }
+  }
+
+  private resetUtilityState(): void {
+    this.utilityRequestSeq += 1;
+    this.showUtilityDialog = false;
+    this.utilityContextLoading = false;
+    this.utilityContextError = '';
+    this.utilityForm = { periodMonth: 1, periodYear: new Date().getFullYear(), previousElectricityIndex: '', currentElectricityIndex: '', electricityUnitPrice: '', waterUnitPrice: '' };
+    this.utilityLastIndex = null;
+    this.utilityTenantCount = 0;
+    this.utilityPreview = null;
+    this.utilityPreviewing = false;
+    this.utilitySaving = false;
+    this.utilityFieldErrors = [];
+    this.utilityErrorMessage = '';
+    this.showUtilityHistoryDialog = false;
+    this.utilityHistory = [];
+    this.utilityHistoryLoading = false;
+    this.utilityHistoryError = '';
+  }
 
   clearMoveOutFieldError(field: string): void {
     if (!this.moveOutFieldErrors[field]) return;

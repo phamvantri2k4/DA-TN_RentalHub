@@ -31,6 +31,12 @@ public interface RoomService {
     RoomTenantResponse getRoomTenant(Long ownerId, Long roomId);
 
     /**
+     * Số người đang thuê phòng: người thuê chính (hợp đồng hiện hành) cộng
+     * các người ở chung còn ACTIVE — dùng để tính tiền nước theo đầu người.
+     */
+    int countActiveRoomTenants(Long roomId);
+
+    /**
      * Move-in: thêm người ở mới vào phòng đang có hợp đồng hiệu lực.
      * Phí phụ thu (nếu có) được cộng vào giá thuê hiện tại của hợp đồng.
      */

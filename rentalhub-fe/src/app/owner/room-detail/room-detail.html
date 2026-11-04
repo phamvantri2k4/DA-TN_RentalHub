@@ -241,6 +241,49 @@
               <span>Lịch sử thuê</span>
             </button>
 
+            <button
+              type="button"
+              class="edit-room-btn"
+              (click)="openUtilityDialog()"
+              [title]="'Tính điện nước của ' + r.name"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z" />
+              </svg>
+              <span>Tính điện nước</span>
+            </button>
+
+            <button
+              type="button"
+              class="edit-room-btn"
+              (click)="openUtilityHistoryDialog()"
+              [title]="'Xem lịch sử điện nước của ' + r.name"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 3v18h18" />
+                <path d="M7 15v-4" />
+                <path d="M12 15V7" />
+                <path d="M17 15v-6" />
+              </svg>
+              <span>Lịch sử điện nước</span>
+            </button>
+
             <a
               class="edit-room-btn"
               [routerLink]="['/owner/hostels', r.hostelId, 'rooms', r.id, 'edit']"
@@ -1119,6 +1162,292 @@
           </div>
         </div>
       </article>
+    </section>
+  </div>
+}
+
+@if (showUtilityDialog) {
+  <div class="overlay" (click)="closeUtilityDialog()">
+    <section
+      class="utility-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="utility-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog-head">
+        <span class="dialog-icon dialog-icon-utility" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z" />
+          </svg>
+        </span>
+        <div class="dialog-copy">
+          <h2 id="utility-title" class="dialog-title">Tính điện nước</h2>
+          <p class="dialog-subtitle">
+            Nhập chỉ số và đơn giá theo kỳ thanh toán của phòng {{ room?.name }}.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="dialog-close"
+          (click)="closeUtilityDialog()"
+          aria-label="Đóng hộp thoại tính điện nước"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      @if (utilityContextError) {
+      <section class="card state-card rental-history-state" aria-live="polite">
+        <span class="state-icon state-icon-error" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </span>
+        <h3 class="state-title">Không thể tải dữ liệu tính điện nước</h3>
+        <p class="state-text">{{ utilityContextError }}</p>
+        <button type="button" class="btn-primary" (click)="openUtilityDialog()">Thử lại</button>
+      </section>
+      } @else if (utilityContextLoading) {
+      <section class="card state-card rental-history-state" aria-live="polite">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        <p class="state-text">Đang tải dữ liệu phòng...</p>
+      </section>
+      } @else {
+      <form class="utility-form" (ngSubmit)="previewUtility()" novalidate>
+        <div class="utility-field-grid">
+          <label class="utility-field">
+            <span>Kỳ thanh toán (tháng)</span>
+            <input
+              type="number"
+              min="1"
+              max="12"
+              [(ngModel)]="utilityForm.periodMonth"
+              name="periodMonth"
+              [disabled]="utilitySaving"
+            />
+          </label>
+          <label class="utility-field">
+            <span>Năm</span>
+            <input
+              type="number"
+              min="2000"
+              max="2999"
+              [(ngModel)]="utilityForm.periodYear"
+              name="periodYear"
+              [disabled]="utilitySaving"
+            />
+          </label>
+          <label class="utility-field">
+            <span>Chỉ số điện tháng trước</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              [ngModel]="utilityForm.previousElectricityIndex"
+              (ngModelChange)="onUtilityPreviousIndexInput($event)"
+              [placeholder]="utilityLastIndex === null ? 'Nhập chỉ số đầu kỳ' : 'Tự động: ' + utilityLastIndex"
+              name="previousElectricityIndex"
+              [disabled]="utilitySaving"
+            />
+          </label>
+          <label class="utility-field">
+            <span>Chỉ số điện tháng này</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              [(ngModel)]="utilityForm.currentElectricityIndex"
+              name="currentElectricityIndex"
+              [disabled]="utilitySaving"
+            />
+          </label>
+          <label class="utility-field">
+            <span>Đơn giá điện (VNĐ/kWh)</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="utilityForm.electricityUnitPrice"
+              name="electricityUnitPrice"
+              [disabled]="utilitySaving"
+            />
+          </label>
+          <label class="utility-field">
+            <span>Đơn giá nước (VNĐ/người)</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="utilityForm.waterUnitPrice"
+              name="waterUnitPrice"
+              [disabled]="utilitySaving"
+            />
+          </label>
+        </div>
+
+        <p class="utility-tenant-note">
+          Số người tính tiền nước: <strong>{{ utilityTenantCount }}</strong>
+          (tự động theo người đang thuê của phòng)
+        </p>
+
+        @if (utilityFieldErrors.length > 0) {
+        <div class="alert alert-error" role="alert">
+          @for (message of utilityFieldErrors; track message) {
+          <p>{{ message }}</p>
+          }
+        </div>
+        }
+
+        @if (utilityPreview) {
+        <section class="utility-preview" aria-label="Xem trước kết quả tính">
+          <h3>Xem trước kết quả</h3>
+          <dl class="history-meta">
+            <div class="history-meta-item">
+              <dt>Lượng điện tiêu thụ</dt>
+              <dd>{{ utilityPreview.currentElectricityIndex - utilityPreview.previousElectricityIndex }} kWh</dd>
+            </div>
+            <div class="history-meta-item">
+              <dt>Tiền điện</dt>
+              <dd>{{ utilityFormatPrice(utilityPreview.electricityAmount) }}</dd>
+            </div>
+            <div class="history-meta-item">
+              <dt>Tiền nước ({{ utilityPreview.tenantCount }} người)</dt>
+              <dd>{{ utilityFormatPrice(utilityPreview.waterAmount) }}</dd>
+            </div>
+            <div class="history-meta-item utility-total">
+              <dt>Tổng cộng</dt>
+              <dd>{{ utilityFormatPrice(utilityPreview.totalAmount) }}</dd>
+            </div>
+          </dl>
+        </section>
+        }
+
+        <footer class="dialog-actions">
+          <button type="button" class="btn-outline" (click)="closeUtilityDialog()" [disabled]="utilitySaving">
+            Đóng
+          </button>
+          <button type="button" class="btn-outline" (click)="previewUtility()" [disabled]="utilitySaving || utilityPreviewing">
+            @if (utilityPreviewing) {
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Đang tính...</span>
+            } @else {
+              <span>Kiểm tra kết quả</span>
+            }
+          </button>
+          <button type="button" class="btn-primary" (click)="confirmSaveUtility()" [disabled]="utilitySaving || !utilityPreview">
+            @if (utilitySaving) {
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Đang lưu...</span>
+            } @else {
+              <span>Lưu kết quả</span>
+            }
+          </button>
+        </footer>
+      </form>
+      }
+    </section>
+  </div>
+}
+
+@if (showUtilityHistoryDialog) {
+  <div class="overlay" (click)="closeUtilityHistoryDialog()">
+    <section
+      class="rental-history-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="utility-history-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog-head">
+        <span class="dialog-icon dialog-icon-utility" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M7 15v-4" />
+            <path d="M12 15V7" />
+            <path d="M17 15v-6" />
+          </svg>
+        </span>
+        <div class="dialog-copy">
+          <h2 id="utility-history-title" class="dialog-title">Lịch sử điện nước</h2>
+          <p class="dialog-subtitle">
+            Các kỳ đã lưu của phòng {{ room?.name }} — kỳ mới nhất trước.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="dialog-close"
+          (click)="closeUtilityHistoryDialog()"
+          aria-label="Đóng hộp thoại lịch sử điện nước"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="rental-history-body">
+        @if (utilityHistoryError) {
+        <section class="card state-card rental-history-state" aria-live="polite">
+          <h3 class="state-title">Không thể tải lịch sử điện nước</h3>
+          <p class="state-text">{{ utilityHistoryError }}</p>
+          <button type="button" class="btn-primary" (click)="openUtilityHistoryDialog()">Thử lại</button>
+        </section>
+        } @else if (utilityHistoryLoading) {
+        <section class="card state-card rental-history-state" aria-live="polite">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          <p class="state-text">Đang tải lịch sử...</p>
+        </section>
+        } @else if (utilityHistory.length === 0) {
+        <section class="card state-card rental-history-state" aria-live="polite">
+          <h3 class="state-title">Chưa có kỳ điện nước nào được lưu</h3>
+          <p class="state-text">Dùng nút "Tính điện nước" để tính và lưu kỳ đầu tiên.</p>
+        </section>
+        } @else {
+        <div class="rental-history-list">
+          @for (bill of utilityHistory; track bill.id) {
+          <article class="history-card">
+            <div class="history-card-head">
+              <div class="history-card-titles">
+                <h3>Kỳ {{ bill.periodMonth }}/{{ bill.periodYear }}</h3>
+                <p>Lưu lúc {{ utilityDateTimeText(bill.createdAt) }}</p>
+              </div>
+              <span class="utility-total-badge">{{ utilityFormatPrice(bill.totalAmount) }}</span>
+            </div>
+
+            <dl class="history-meta">
+              <div class="history-meta-item">
+                <dt>Chỉ số điện (đầu → cuối)</dt>
+                <dd>{{ bill.previousElectricityIndex }} → {{ bill.currentElectricityIndex }} kWh</dd>
+              </div>
+              <div class="history-meta-item">
+                <dt>Lượng tiêu thụ</dt>
+                <dd>{{ bill.currentElectricityIndex - bill.previousElectricityIndex }} kWh</dd>
+              </div>
+              <div class="history-meta-item">
+                <dt>Tiền điện</dt>
+                <dd>{{ utilityFormatPrice(bill.electricityAmount) }}</dd>
+              </div>
+              <div class="history-meta-item">
+                <dt>Tiền nước ({{ bill.tenantCount }} người)</dt>
+                <dd>{{ utilityFormatPrice(bill.waterAmount) }}</dd>
+              </div>
+              <div class="history-meta-item">
+                <dt>Đơn giá điện / nước</dt>
+                <dd>{{ utilityFormatPrice(bill.electricityUnitPrice) }} / {{ utilityFormatPrice(bill.waterUnitPrice) }}</dd>
+              </div>
+            </dl>
+          </article>
+          }
+        </div>
+        }
+      </div>
     </section>
   </div>
 }

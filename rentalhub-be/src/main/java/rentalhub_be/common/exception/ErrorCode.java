@@ -75,4 +75,9 @@ public final class ErrorCode {
     public static final String ROOM_TENANT_NO_PRIMARY_TENANT = "ROOM_TENANT_NO_PRIMARY_TENANT";
     public static final String ROOM_TENANT_NOT_FOUND = "ROOM_TENANT_NOT_FOUND";
     public static final String ROOM_TENANT_MOVE_OUT_CONFLICT = "ROOM_TENANT_MOVE_OUT_CONFLICT";
+    public static final String UTILITY_BILL_PERIOD_EXISTS = "UTILITY_BILL_PERIOD_EXISTS";
+    public static final String UTILITY_BILL_INDEX_CONFLICT = "UTILITY_BILL_INDEX_CONFLICT";
+    public static final String UTILITY_BILL_PREVIOUS_INDEX_REQUIRED = "UTILITY_BILL_PREVIOUS_INDEX_REQUIRED";
+    public static final String UTILITY_BILL_NOT_FOUND = "UTILITY_BILL_NOT_FOUND";
+    public static final String UTILITY_BILL_NO_ACTIVE_TENANT = "UTILITY_BILL_NO_ACTIVE_TENANT";
 }

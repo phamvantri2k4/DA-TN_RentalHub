@@ -21,7 +21,7 @@ import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelR
 import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
 import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
 import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
-import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest } from '../models/room.model';
+import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
@@ -337,6 +337,50 @@ export class HttpService {
     return this.http
       .patch<ApiSuccess<RoomTenant>>(
         `${this.API_BASE}/rooms/${roomId}/tenant/${tenantAssignmentId}/move-out`,
+        payload,
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Dữ liệu mở form tính điện nước: kỳ gần nhất (chỉ số cuối kỳ) + số người đang thuê. */
+  utilityBillContext(roomId: number): Observable<ApiSuccess<UtilityBillCalculationContext>> {
+    return this.http
+      .get<ApiSuccess<UtilityBillCalculationContext>>(
+        `${this.API_BASE}/rooms/${roomId}/utility-bills/context`
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Lịch sử điện nước đã lưu của phòng, kỳ mới nhất trước. */
+  utilityBillHistory(roomId: number): Observable<ApiSuccess<UtilityBill[]>> {
+    return this.http
+      .get<ApiSuccess<UtilityBill[]>>(`${this.API_BASE}/rooms/${roomId}/utility-bills`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Xem trước kết quả tính điện nước chưa lưu để chủ trọ kiểm tra. */
+  previewUtilityBill(
+    roomId: number,
+    payload: CalculateUtilityBillRequest
+  ): Observable<ApiSuccess<UtilityBill>> {
+    return this.http
+      .post<ApiSuccess<UtilityBill>>(
+        `${this.API_BASE}/rooms/${roomId}/utility-bills/preview`,
+        payload,
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Tính và lưu bản ghi điện nước của một kỳ; mỗi phòng mỗi kỳ chỉ một bản ghi. */
+  calculateUtilityBill(
+    roomId: number,
+    payload: CalculateUtilityBillRequest
+  ): Observable<ApiSuccess<UtilityBill>> {
+    return this.http
+      .post<ApiSuccess<UtilityBill>>(
+        `${this.API_BASE}/rooms/${roomId}/utility-bills`,
         payload,
         this.jsonOptions
       )
