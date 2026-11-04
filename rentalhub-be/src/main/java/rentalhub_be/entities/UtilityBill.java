@@ -74,6 +74,10 @@ public class UtilityBill {
     @Column(name = "TotalAmount", nullable = false, precision = 18, scale = 2)
     private BigDecimal totalAmount;
 
+    /** Chủ trọ xác nhận kỳ này không phát sinh điện nước (tổng 0 đã chốt). */
+    @Column(name = "NoChargeConfirmed", nullable = false)
+    private boolean noChargeConfirmed;
+
     @Generated(event = EventType.INSERT)
     @Column(name = "CreatedAt", nullable = false, insertable = false, updatable = false)
     private LocalDateTime createdAt;

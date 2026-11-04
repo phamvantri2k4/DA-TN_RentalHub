@@ -22,6 +22,7 @@ import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListi
 import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
 import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
+import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDetail } from '../models/invoice.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
@@ -384,6 +385,75 @@ export class HttpService {
         payload,
         this.jsonOptions
       )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Bản ghi điện nước đã lưu của một kỳ (null khi kỳ chưa có bản ghi). */
+  utilityBillForPeriod(
+    roomId: number,
+    periodMonth: number,
+    periodYear: number
+  ): Observable<ApiSuccess<UtilityBill | null>> {
+    const params = new HttpParams()
+      .set('periodMonth', periodMonth)
+      .set('periodYear', periodYear);
+    return this.http
+      .get<ApiSuccess<UtilityBill | null>>(
+        `${this.API_BASE}/rooms/${roomId}/utility-bills/period`,
+        { params }
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Xác nhận kỳ không phát sinh điện nước; hóa đơn chờ sẽ được phát hành. */
+  confirmNoCharge(
+    roomId: number,
+    payload: ConfirmNoChargeRequest
+  ): Observable<ApiSuccess<ConfirmNoChargeResult>> {
+    return this.http
+      .post<ApiSuccess<ConfirmNoChargeResult>>(
+        `${this.API_BASE}/rooms/${roomId}/utility-bills/confirm-no-charge`,
+        payload,
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Dữ liệu mở form tạo hóa đơn của phòng cho một kỳ. */
+  invoiceContext(
+    roomId: number,
+    periodMonth: number,
+    periodYear: number
+  ): Observable<ApiSuccess<InvoiceContext>> {
+    const params = new HttpParams()
+      .set('periodMonth', periodMonth)
+      .set('periodYear', periodYear);
+    return this.http
+      .get<ApiSuccess<InvoiceContext>>(
+        `${this.API_BASE}/rooms/${roomId}/invoices/context`,
+        { params }
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Tạo hóa đơn của kỳ; hóa đơn đã tồn tại thì backend trả CONFLICT. */
+  createInvoice(
+    roomId: number,
+    payload: CreateInvoiceRequest
+  ): Observable<ApiSuccess<Invoice>> {
+    return this.http
+      .post<ApiSuccess<Invoice>>(
+        `${this.API_BASE}/rooms/${roomId}/invoices`,
+        payload,
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Chi tiết hóa đơn cho cả chủ trọ và người thuê của hợp đồng. */
+  invoiceDetail(invoiceId: number): Observable<ApiSuccess<InvoiceDetail>> {
+    return this.http
+      .get<ApiSuccess<InvoiceDetail>>(`${this.API_BASE}/invoices/${invoiceId}`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 

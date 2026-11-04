@@ -83,4 +83,59 @@ public class EmailServiceImpl implements EmailService {
         }
         return false;
     }
+
+    private static final java.time.format.DateTimeFormatter INVOICE_DATE_FORMAT =
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    @Override
+    public void sendInvoiceIssuedEmail(String toEmail, InvoiceIssuedPayload payload) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(from);
+        message.setTo(toEmail);
+        message.setSubject("[RentalHub] Hóa đơn tháng " + payload.periodMonth() + "/"
+                + payload.periodYear() + " - " + payload.roomName());
+        StringBuilder text = new StringBuilder();
+        text.append("Xin chào ").append(payload.renterName()).append(",\n\n");
+        text.append("Hóa đơn tháng ").append(payload.periodMonth()).append("/")
+                .append(payload.periodYear()).append(" cho phòng ")
+                .append(payload.roomName()).append(" (").append(payload.hostelName())
+                .append(") đã được phát hành.\n");
+        if (payload.totalAmount() != null) {
+            text.append("Số tiền: ").append(payload.totalAmount().toPlainString())
+                    .append(" VNĐ\n");
+        }
+        if (payload.dueDate() != null) {
+            text.append("Hạn thanh toán: ")
+                    .append(payload.dueDate().format(INVOICE_DATE_FORMAT)).append("\n");
+        }
+        if (payload.invoiceLink() != null) {
+            text.append("\nXem chi tiết và thanh toán: ").append(payload.invoiceLink()).append("\n");
+        }
+        text.append("\nTrân trọng,\nRentalHub");
+        message.setText(text.toString());
+        sendOtpMessage(message);
+    }
+
+    @Override
+    public void sendOwnerUtilityReminderEmail(String toEmail, OwnerUtilityReminderPayload payload) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(from);
+        message.setTo(toEmail);
+        message.setSubject("[RentalHub] Nhắc ghi điện nước tháng " + payload.periodMonth() + "/"
+                + payload.periodYear() + " - " + payload.roomName());
+        StringBuilder text = new StringBuilder();
+        text.append("Xin chào ").append(payload.ownerName()).append(",\n\n");
+        text.append("Hóa đơn tháng ").append(payload.periodMonth()).append("/")
+                .append(payload.periodYear()).append(" của phòng ")
+                .append(payload.roomName()).append(" (").append(payload.hostelName())
+                .append(") sẽ đến hạn vào ").append(payload.dueDateText()).append(".\n");
+        text.append("Phòng chưa có dữ liệu điện nước của kỳ này. ")
+                .append("Vui lòng ghi chỉ số điện nước để hóa đơn được phát hành cho người thuê.\n");
+        if (payload.roomLink() != null) {
+            text.append("\nNhập chỉ số tại: ").append(payload.roomLink()).append("\n");
+        }
+        text.append("\nTrân trọng,\nRentalHub");
+        message.setText(text.toString());
+        sendOtpMessage(message);
+    }
 }

@@ -34,4 +34,11 @@ public interface RentalContractService {
             LocalDate toDate,
             Long roomId,
             Pageable pageable);
+
+    /** Toàn bộ hợp đồng theo một trạng thái (dùng bởi job tự động hóa hóa đơn). */
+    java.util.List<rentalhub_be.entities.RentalContract> findByStatus(String status);
+
+    /** Hợp đồng của một phòng theo các trạng thái (mới nhất trước). */
+    java.util.List<rentalhub_be.entities.RentalContract> findByRoom_IdAndStatusIn(
+            Long roomId, java.util.Collection<String> statuses);
 }

@@ -114,18 +114,24 @@
   padding: 2px 0 0;
 }
 
+.tenant-card .card-head {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
 .tenant-assign-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 5px;
   flex: none;
   margin-left: auto;
-  padding: 0 9px;
+  padding: 7px 12px;
   border: 1px solid var(--room-primary);
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--room-primary);
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 650;
   line-height: 1.2;
   white-space: nowrap;
@@ -137,8 +143,21 @@
 }
 
 .tenant-assign-btn svg {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 640px) {
+  .tenant-card .card-head {
+    align-items: flex-start;
+  }
+
+  .tenant-assign-btn {
+    width: 100%;
+    margin-left: 0;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
 }
 
 .tenant-remove-btn {

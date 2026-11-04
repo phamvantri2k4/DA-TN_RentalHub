@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.utility.CalculateUtilityBillRequest;
+import rentalhub_be.dto.utility.ConfirmNoChargeRequest;
+import rentalhub_be.dto.utility.ConfirmNoChargeResult;
 import rentalhub_be.dto.utility.UtilityBillCalculationContext;
 import rentalhub_be.dto.utility.UtilityBillResponse;
 import rentalhub_be.services.UtilityBillService;
@@ -80,5 +82,42 @@ public class UtilityBillController {
                 principal.userId(), roomId);
         return ResponseEntity.ok(
                 SuccessResponse.ok("Lấy thông tin tính điện nước thành công", result));
+    }
+
+    /**
+     * Xem bản ghi điện nước đã lưu của một kỳ (để mở form hóa đơn hiển thị
+     * đúng số liệu kỳ đó).
+     */
+    @GetMapping("/period")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<UtilityBillResponse>> findBill(
+            Authentication authentication,
+            @PathVariable Long roomId,
+            @org.springframework.web.bind.annotation.RequestParam("periodMonth")
+            Integer periodMonth,
+            @org.springframework.web.bind.annotation.RequestParam("periodYear")
+            Integer periodYear) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        java.util.Optional<UtilityBillResponse> result = utilityBillService.findBill(
+                principal.userId(), roomId, periodYear, periodMonth);
+        return result
+                .map(bill -> ResponseEntity.ok(
+                        SuccessResponse.ok("Lấy bản ghi điện nước thành công", bill)))
+                .orElseGet(() -> ResponseEntity.ok(SuccessResponse.ok(
+                        "Kỳ này chưa có bản ghi điện nước", null)));
+    }
+
+    /** Xác nhận kỳ không phát sinh điện nước; hóa đơn chờ sẽ được phát hành. */
+    @PostMapping("/confirm-no-charge")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<ConfirmNoChargeResult>> confirmNoCharge(
+            Authentication authentication,
+            @PathVariable Long roomId,
+            @Valid @RequestBody ConfirmNoChargeRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        ConfirmNoChargeResult result = utilityBillService.confirmNoCharge(
+                principal.userId(), roomId, request);
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Đã xác nhận kỳ không phát sinh điện nước", result));
     }
 }

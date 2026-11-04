@@ -1,0 +1,386 @@
+package rentalhub_be.services.impl;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import rentalhub_be.common.constant.InvoiceEmailType;
+import rentalhub_be.common.constant.InvoiceStatus;
+import rentalhub_be.common.constant.RentalContractStatus;
+import rentalhub_be.common.exception.AppException;
+import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.util.InvoiceDueDateCalculator;
+import rentalhub_be.dto.invoices.CreateInvoiceRequest;
+import rentalhub_be.dto.invoices.InvoiceContextResponse;
+import rentalhub_be.dto.invoices.InvoiceDetailResponse;
+import rentalhub_be.dto.invoices.InvoiceEmailInfo;
+import rentalhub_be.dto.invoices.InvoicePaymentInfo;
+import rentalhub_be.dto.invoices.InvoiceResponse;
+import rentalhub_be.dto.utility.UtilityBillResponse;
+import rentalhub_be.entities.Invoice;
+import rentalhub_be.entities.RentalContract;
+import rentalhub_be.entities.Room;
+import rentalhub_be.entities.User;
+import rentalhub_be.entities.UserBankAccount;
+import rentalhub_be.mapper.InvoiceMapper;
+import rentalhub_be.repository.InvoiceRepository;
+import rentalhub_be.repository.PaymentReminderEmailLogRepository;
+import rentalhub_be.services.InvoiceEmailService;
+import rentalhub_be.services.InvoiceService;
+import rentalhub_be.services.RentalContractService;
+import rentalhub_be.services.RoomService;
+import rentalhub_be.services.UserBankAccountService;
+import rentalhub_be.services.UtilityBillService;
+
+@Service
+public class InvoiceServiceImpl implements InvoiceService {
+
+    private static final Logger logger = LoggerFactory.getLogger(InvoiceServiceImpl.class);
+    private static final String FORBIDDEN_MESSAGE =
+            "Bạn không có quyền tạo hóa đơn cho phòng này.";
+    private static final List<String> INVOICE_ELIGIBLE_CONTRACT_STATUSES = List.of(
+            RentalContractStatus.ACTIVE,
+            RentalContractStatus.COMPLETED,
+            RentalContractStatus.TERMINATED);
+
+    private final InvoiceRepository invoiceRepository;
+    private final PaymentReminderEmailLogRepository emailLogRepository;
+    private final RoomService roomService;
+    private final RentalContractService rentalContractService;
+    private final UtilityBillService utilityBillService;
+    private final UserBankAccountService userBankAccountService;
+    private final InvoiceEmailService invoiceEmailService;
+    private final InvoiceMapper invoiceMapper;
+    private final Clock clock;
+
+    public InvoiceServiceImpl(
+            InvoiceRepository invoiceRepository,
+            PaymentReminderEmailLogRepository emailLogRepository,
+            RoomService roomService,
+            RentalContractService rentalContractService,
+            UtilityBillService utilityBillService,
+            UserBankAccountService userBankAccountService,
+            InvoiceEmailService invoiceEmailService,
+            InvoiceMapper invoiceMapper,
+            Clock clock) {
+        this.invoiceRepository = invoiceRepository;
+        this.emailLogRepository = emailLogRepository;
+        this.roomService = roomService;
+        this.rentalContractService = rentalContractService;
+        this.utilityBillService = utilityBillService;
+        this.userBankAccountService = userBankAccountService;
+        this.invoiceEmailService = invoiceEmailService;
+        this.invoiceMapper = invoiceMapper;
+        this.clock = clock;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InvoiceContextResponse getCreateContext(
+            Long ownerId, Long roomId, Integer periodMonth, Integer periodYear) {
+        roomService.getOwnedRoom(ownerId, roomId, FORBIDDEN_MESSAGE);
+        validatePeriodBasic(periodMonth, periodYear);
+
+        RentalContract contract = resolveContractForPeriod(roomId, periodYear, periodMonth);
+        LocalDate today = LocalDate.now(clock);
+        if (today.isBefore(contract.getStartDate().toLocalDate())) {
+            throw periodOutOfRange();
+        }
+
+        UtilityBillResponse utilityBill = utilityBillService
+                .findBill(ownerId, roomId, periodYear, periodMonth)
+                .orElse(null);
+        Invoice existingInvoice = invoiceRepository
+                .findByRentalContract_IdAndBillingYearAndBillingMonth(
+                        contract.getId(), periodYear, periodMonth)
+                .orElse(null);
+
+        return invoiceMapper.toContext(contract, utilityBill, existingInvoice,
+                periodMonth, periodYear, today);
+    }
+
+    @Override
+    @Transactional
+    public InvoiceResponse createInvoice(
+            Long ownerId, Long roomId, CreateInvoiceRequest request) {
+        roomService.getOwnedRoom(ownerId, roomId, FORBIDDEN_MESSAGE);
+        validatePeriodBasic(request.periodMonth(), request.periodYear());
+
+        RentalContract contract = resolveContractForPeriod(
+                roomId, request.periodYear(), request.periodMonth());
+        LocalDate today = LocalDate.now(clock);
+        if (today.isBefore(contract.getStartDate().toLocalDate())) {
+            throw periodOutOfRange();
+        }
+
+        Invoice invoice = createInvoiceForContract(
+                contract, request.periodYear(), request.periodMonth(), request.note());
+        return invoiceMapper.toResponse(invoice);
+    }
+
+    @Override
+    @Transactional
+    public Invoice createInvoiceForContract(
+            RentalContract contract, int periodYear, int periodMonth, String note) {
+        if (invoiceRepository.existsByRentalContract_IdAndBillingYearAndBillingMonth(
+                contract.getId(), periodYear, periodMonth)) {
+            throw duplicatePeriod();
+        }
+
+        Long roomId = contract.getRoom().getId();
+        UtilityBillResponse utilityBill = utilityBillService
+                .findBill(contract.getOwner().getId(), roomId, periodYear, periodMonth)
+                .orElse(null);
+
+        LocalDate today = LocalDate.now(clock);
+        LocalDate dueDate = InvoiceDueDateCalculator.calculate(
+                contract.getPaymentDueDay(), contract.getStartDate(),
+                periodYear, periodMonth)
+                .dueDate();
+
+        Invoice invoice = new Invoice();
+        invoice.setRentalContract(contract);
+        invoice.setBillingMonth(periodMonth);
+        invoice.setBillingYear(periodYear);
+        invoice.setDueDate(dueDate.atStartOfDay());
+        invoice.setNote(normalizeNote(note));
+        invoice.setRentAmount(contract.getMonthlyPrice());
+
+        if (isValidUtility(utilityBill)) {
+            BigDecimal total = contract.getMonthlyPrice()
+                    .add(utilityBill.electricityAmount())
+                    .add(utilityBill.waterAmount());
+            invoice.setIssuedAt(LocalDateTime.now(clock));
+            invoice.setElectricityAmount(utilityBill.electricityAmount());
+            invoice.setWaterAmount(utilityBill.waterAmount());
+            invoice.setTotalAmount(total);
+            invoice.setStatus(today.isAfter(dueDate)
+                    ? InvoiceStatus.OVERDUE : InvoiceStatus.UNPAID);
+        } else if (utilityBill != null) {
+            // Bản ghi tổng 0 chưa xác nhận: không đủ điều kiện phát hành.
+            throw noChargeConfirmationRequired();
+        } else {
+            invoice.setStatus(InvoiceStatus.PENDING_UTILITY);
+        }
+
+        try {
+            Invoice saved = invoiceRepository.saveAndFlush(invoice);
+            if (isIssued(saved)) {
+                dispatchInvoiceEmailAfterCommit(saved);
+            }
+            return saved;
+        } catch (DataIntegrityViolationException exception) {
+            // Hai request đồng thời: unique key chặn bản ghi thứ hai.
+            throw duplicatePeriod();
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InvoiceDetailResponse getInvoiceDetail(Long userId, Long invoiceId) {
+        Invoice invoice = invoiceRepository.findWithContractById(invoiceId)
+                .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND,
+                        "Không tìm thấy hóa đơn.", HttpStatus.NOT_FOUND));
+
+        RentalContract contract = invoice.getRentalContract();
+        boolean isRenter = contract.getRenter().getId().equals(userId);
+        boolean isOwner = contract.getOwner().getId().equals(userId);
+        if (!isRenter && !isOwner) {
+            throw new AppException(ErrorCode.INVOICE_ACCESS_DENIED,
+                    "Bạn không có quyền xem hóa đơn này.", HttpStatus.FORBIDDEN);
+        }
+
+        InvoicePaymentInfo payment = buildPaymentInfo(invoice);
+        InvoiceEmailInfo email = buildEmailInfo(invoice);
+        return invoiceMapper.toDetail(invoice, payment, email);
+    }
+
+    @Override
+    public void dispatchInvoiceEmailAfterCommit(Invoice invoice) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            // Không có transaction (ví dụ gọi ngoài luồng @Transactional): gửi ngay.
+            sendInvoiceEmailQuietly(invoice);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                sendInvoiceEmailQuietly(invoice);
+            }
+        });
+    }
+
+    /** Gửi email hóa đơn, nuốt lỗi để không làm mất hóa đơn đã commit. */
+    private void sendInvoiceEmailQuietly(Invoice invoice) {
+        try {
+            String status = invoiceEmailService.sendInvoiceIssuedEmail(
+                    invoice, LocalDateTime.now(clock));
+            logger.info("[Invoice] Email hóa đơn {} trạng thái {}.",
+                    invoice.getId(), status);
+        } catch (RuntimeException exception) {
+            logger.error("[Invoice] Gửi email hóa đơn {} lỗi.",
+                    invoice.getId(), exception);
+        }
+    }
+
+    /** Thông tin thanh toán chỉ đọc; payable chỉ khi UNPAID/OVERDUE có ngân hàng. */
+    private InvoicePaymentInfo buildPaymentInfo(Invoice invoice) {
+        String status = invoice.getStatus();
+        UserBankAccount bank = userBankAccountService
+                .readDefaultBankAccount(invoice.getRentalContract().getOwner().getId())
+                .orElse(null);
+        boolean hasBank = bank != null;
+        boolean payable = (InvoiceStatus.UNPAID.equals(status)
+                || InvoiceStatus.OVERDUE.equals(status)) && hasBank;
+
+        String reason = null;
+        if (InvoiceStatus.PENDING_UTILITY.equals(status)) {
+            reason = "UTILITY_PENDING";
+        } else if (InvoiceStatus.CANCELLED.equals(status)) {
+            reason = "CANCELLED";
+        } else if (InvoiceStatus.PAID.equals(status)) {
+            reason = "ALREADY_PAID";
+        } else if (!hasBank) {
+            reason = "PAYMENT_METHOD_NOT_CONFIGURED";
+        }
+
+        String reference = InvoiceEmailServiceImpl.paymentReference(invoice.getId());
+        if (!hasBank) {
+            return new InvoicePaymentInfo(false, false, reason, null, null, null,
+                    reference, null);
+        }
+        return new InvoicePaymentInfo(true, payable, reason,
+                bank.getBankName() != null ? bank.getBankName() : bank.getBankId(),
+                bank.getBankAccountNo(),
+                bank.getBankAccountName(),
+                reference,
+                "Chuyển khoản đúng số tiền và ghi mã " + reference + " trong nội dung.");
+    }
+
+    private InvoiceEmailInfo buildEmailInfo(Invoice invoice) {
+        return emailLogRepository.findByRentalContract_IdAndBillingYearAndBillingMonthAndEmailType(
+                        invoice.getRentalContract().getId(), invoice.getBillingYear(),
+                        invoice.getBillingMonth(), InvoiceEmailType.INVOICE_ISSUED)
+                .map(log -> new InvoiceEmailInfo(
+                        log.getEmailStatus(), log.getSentAt(), log.getAttemptCount()))
+                .orElseGet(() -> invoiceMapper.toEmailInfo(invoice));
+    }
+
+    /**
+     * Hợp đồng phù hợp với kỳ. Một phòng có thể có nhiều hợp đồng phủ cùng kỳ
+     * (người cũ trả phòng, người mới dọn vào trong cùng tháng), nên ưu tiên hợp
+     * đồng đang hiệu lực. Chỉ báo xung đột khi có nhiều hơn một hợp đồng ACTIVE
+     * cùng phủ kỳ; nếu không còn ACTIVE thì lấy hợp đồng bắt đầu muộn nhất.
+     */
+    private RentalContract resolveContractForPeriod(Long roomId, int periodYear, int periodMonth) {
+        List<RentalContract> covering = rentalContractService
+                .findByRoom_IdAndStatusIn(roomId, INVOICE_ELIGIBLE_CONTRACT_STATUSES).stream()
+                .filter(contract -> contractCoversPeriod(contract, periodYear, periodMonth))
+                .toList();
+        if (covering.isEmpty()) {
+            throw new AppException(ErrorCode.INVOICE_NO_CONTRACT_FOR_PERIOD,
+                    "Phòng chưa có hợp đồng phù hợp với kỳ đã chọn nên không thể tạo hóa đơn.",
+                    HttpStatus.CONFLICT);
+        }
+
+        List<RentalContract> active = covering.stream()
+                .filter(contract -> RentalContractStatus.ACTIVE.equals(contract.getStatus()))
+                .toList();
+        if (active.size() > 1) {
+            throw new AppException(ErrorCode.INVOICE_CONTRACT_CONFLICT,
+                    "Phòng có nhiều hơn một hợp đồng đang hiệu lực cho kỳ đã chọn. "
+                            + "Vui lòng kiểm tra dữ liệu hợp đồng.",
+                    HttpStatus.CONFLICT);
+        }
+        if (active.size() == 1) {
+            return active.get(0);
+        }
+
+        // Không còn hợp đồng hiệu lực: dùng hợp đồng của người thuê gần nhất.
+        return covering.stream()
+                .max(Comparator.comparing(RentalContract::getStartDate)
+                        .thenComparing(RentalContract::getId,
+                                Comparator.nullsFirst(Comparator.naturalOrder())))
+                .orElseThrow();
+    }
+
+    /** Kỳ thuộc khoảng tháng [startDate, endDate] của hợp đồng (endDate null = không giới hạn). */
+    private boolean contractCoversPeriod(RentalContract contract, int periodYear, int periodMonth) {
+        LocalDate start = contract.getStartDate().toLocalDate();
+        YearMonth period = YearMonth.of(periodYear, periodMonth);
+        if (period.isBefore(YearMonth.from(start))) {
+            return false;
+        }
+        if (contract.getEndDate() != null
+                && period.isAfter(YearMonth.from(contract.getEndDate().toLocalDate()))) {
+            return false;
+        }
+        return true;
+    }
+
+    /** Đủ điều kiện phát hành: bản ghi tổng > 0, hoặc tổng 0 đã xác nhận. */
+    private boolean isValidUtility(UtilityBillResponse utilityBill) {
+        if (utilityBill == null) {
+            return false;
+        }
+        BigDecimal total = utilityBill.totalAmount();
+        if (total == null) {
+            return false;
+        }
+        if (total.compareTo(BigDecimal.ZERO) > 0) {
+            return true;
+        }
+        return utilityBill.noChargeConfirmed();
+    }
+
+    private String normalizeNote(String note) {
+        if (note == null || note.isBlank()) {
+            return null;
+        }
+        return note.trim();
+    }
+
+    private boolean isIssued(Invoice invoice) {
+        return invoice.getIssuedAt() != null;
+    }
+
+    private void validatePeriodBasic(Integer periodMonth, Integer periodYear) {
+        if (periodMonth == null || periodMonth < 1 || periodMonth > 12) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Tháng của kỳ thanh toán phải từ 1 đến 12.", HttpStatus.BAD_REQUEST);
+        }
+        if (periodYear == null || periodYear < 2000 || periodYear > 2999) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Năm của kỳ thanh toán không hợp lệ.", HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private AppException duplicatePeriod() {
+        return new AppException(ErrorCode.INVOICE_PERIOD_EXISTS,
+                "Hợp đồng này đã có hóa đơn cho kỳ đã chọn.", HttpStatus.CONFLICT);
+    }
+
+    private AppException noChargeConfirmationRequired() {
+        return new AppException(ErrorCode.UTILITY_BILL_NO_CHARGE_CONFIRMATION_REQUIRED,
+                "Bản ghi điện nước của kỳ này tổng 0 nhưng chưa được xác nhận. "
+                        + "Vui lòng xác nhận kỳ không phát sinh điện nước trước khi tạo hóa đơn.",
+                HttpStatus.CONFLICT);
+    }
+
+    private AppException periodOutOfRange() {
+        return new AppException(ErrorCode.VALIDATION_FAILED,
+                "Kỳ thanh toán phải trong thời gian thuê của hợp đồng.", HttpStatus.BAD_REQUEST);
+    }
+}
