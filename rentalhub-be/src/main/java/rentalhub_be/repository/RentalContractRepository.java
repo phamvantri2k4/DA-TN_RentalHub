@@ -42,6 +42,9 @@ public interface RentalContractRepository extends JpaRepository<RentalContract, 
     List<RentalContract> findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
             Long roomId, Collection<String> statuses);
 
+    /** Toàn bộ hợp đồng theo trạng thái (dùng bởi job tự động hóa hóa đơn). */
+    List<RentalContract> findByStatus(String status);
+
     /**
      * Lịch sử thuê (hợp đồng đã kết thúc) với bộ lọc tuỳ chọn: từ khoá (tên
      * người thuê / tên phòng / tên nhà trọ), trạng thái, khoảng thời gian theo

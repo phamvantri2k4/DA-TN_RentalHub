@@ -80,4 +80,12 @@ public final class ErrorCode {
     public static final String UTILITY_BILL_PREVIOUS_INDEX_REQUIRED = "UTILITY_BILL_PREVIOUS_INDEX_REQUIRED";
     public static final String UTILITY_BILL_NOT_FOUND = "UTILITY_BILL_NOT_FOUND";
     public static final String UTILITY_BILL_NO_ACTIVE_TENANT = "UTILITY_BILL_NO_ACTIVE_TENANT";
+    public static final String INVOICE_NOT_FOUND = "INVOICE_NOT_FOUND";
+    public static final String INVOICE_ACCESS_DENIED = "INVOICE_ACCESS_DENIED";
+    public static final String INVOICE_PERIOD_EXISTS = "INVOICE_PERIOD_EXISTS";
+    public static final String INVOICE_NO_CONTRACT_FOR_PERIOD = "INVOICE_NO_CONTRACT_FOR_PERIOD";
+    public static final String INVOICE_CONTRACT_CONFLICT = "INVOICE_CONTRACT_CONFLICT";
+    public static final String INVOICE_PENDING_UTILITY = "INVOICE_PENDING_UTILITY";
+    public static final String UTILITY_BILL_NO_CHARGE_CONFIRMATION_REQUIRED =
+            "UTILITY_BILL_NO_CHARGE_CONFIRMATION_REQUIRED";
 }

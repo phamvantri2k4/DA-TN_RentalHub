@@ -422,4 +422,18 @@ public class RentalContractServiceImpl implements RentalContractService {
 
     private record HistoryScope(Long ownerId, Long renterId) {
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<rentalhub_be.entities.RentalContract> findByStatus(String status) {
+        return rentalContractRepository.findByStatus(status);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<rentalhub_be.entities.RentalContract> findByRoom_IdAndStatusIn(
+            Long roomId, java.util.Collection<String> statuses) {
+        return rentalContractRepository
+                .findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(roomId, statuses);
+    }
 }

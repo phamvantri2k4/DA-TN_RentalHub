@@ -2,13 +2,14 @@ import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, switchMap, takeUntil } from 'rxjs';
 
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
-import { ApiError } from '../../models/auth.model';
+import { ApiError, ApiSuccess } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { Listing } from '../../models/listing.model';
 import { Room, RoomTenant, RoomTenantEntry, UtilityBill, CalculateUtilityBillRequest } from '../../models/room.model';
+import { CreateInvoiceRequest, Invoice, InvoiceContext } from '../../models/invoice.model';
 import { PageData } from '../../models/paging.model';
 import {
   RentalContract,
@@ -133,6 +134,33 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   utilityHistoryError = '';
   private utilityRequestSeq = 0;
 
+  // Hóa đơn tháng: chọn kỳ → xem tiền thuê + điện nước → khởi tạo và gửi email.
+  showInvoiceDialog = false;
+  invoiceContextLoading = false;
+  invoiceContextError = '';
+  invoiceForm = { periodMonth: new Date().getMonth() + 1, periodYear: new Date().getFullYear(), note: '' };
+  invoiceContext: InvoiceContext | null = null;
+  invoiceCreating = false;
+  invoiceConfirmingNoCharge = false;
+  invoiceFieldErrors: string[] = [];
+  invoiceErrorMessage = '';
+  private invoiceRequestSeq = 0;
+
+  // Nhập điện nước ngay trong dialog hóa đơn (gộp luồng tính + tạo bill).
+  invoiceUtilityEnabled = false;
+  invoiceUtilityForm = {
+    previousElectricityIndex: '',
+    currentElectricityIndex: '',
+    electricityUnitPrice: '',
+    waterUnitPrice: ''
+  };
+  invoiceUtilityLastIndex: number | null = null;
+  invoiceUtilityTenantCount = 0;
+  invoiceUtilityContextLoading = false;
+  invoiceUtilityPreviewing = false;
+  invoiceUtilityPreview: UtilityBill | null = null;
+  private invoiceUtilityRequestSeq = 0;
+
   readonly roomStatusOptions: DropdownOption[] = ROOM_STATUS_OPTIONS.map((option) => ({
     value: option.value,
     label: option.label,
@@ -164,6 +192,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.closeHistoryContract();
     this.closeUtilityDialog();
     this.closeUtilityHistoryDialog();
+    this.closeInvoiceDialog();
   }
 
   ngOnInit(): void {
@@ -201,6 +230,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.statusSelection = 'AVAILABLE';
       this.resetRentalHistoryState();
       this.resetUtilityState();
+      this.resetInvoiceState();
 
       if (hostelId === null) {
         this.requestSeq++;
@@ -601,7 +631,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
     this.assigning = true;
     const requestSeq = this.requestSeq;
-    const additionalRentRaw = this.assignForm.additionalRent.trim();
+    const additionalRentRaw = this.assignForm.additionalRent == null
+      ? ''
+      : String(this.assignForm.additionalRent).trim();
     const payload = {
       fullName: this.assignForm.fullName.trim(),
       phone: this.assignForm.phone.trim(),
@@ -1131,6 +1163,503 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.utilityHistory = [];
     this.utilityHistoryLoading = false;
     this.utilityHistoryError = '';
+  }
+
+  // ---------- Hóa đơn tháng (chọn kỳ → khởi tạo bill → gửi email) ----------
+
+  readonly invoiceFormatPrice = formatRoomPrice;
+
+  /** Mở hộp thoại hóa đơn: mặc định kỳ hiện tại và tải dữ liệu kỳ đó. */
+  openInvoiceDialog(): void {
+    const room = this.room;
+    if (!room) return;
+
+    this.toast.dismiss();
+    this.showInvoiceDialog = true;
+    this.invoiceErrorMessage = '';
+    this.invoiceFieldErrors = [];
+    this.invoiceForm = {
+      periodMonth: new Date().getMonth() + 1,
+      periodYear: new Date().getFullYear(),
+      note: ''
+    };
+    this.resetInvoiceUtilityInput();
+    this.loadInvoiceUtilityContext();
+    this.loadInvoiceContext();
+  }
+
+  /** Xóa trắng phần nhập điện nước trong dialog hóa đơn. */
+  private resetInvoiceUtilityInput(): void {
+    this.invoiceUtilityEnabled = false;
+    this.invoiceUtilityForm = {
+      previousElectricityIndex: '',
+      currentElectricityIndex: '',
+      electricityUnitPrice: '',
+      waterUnitPrice: ''
+    };
+    this.invoiceUtilityPreview = null;
+    this.invoiceUtilityPreviewing = false;
+  }
+
+  /** Tải kỳ gần nhất + số người đang thuê để gợi ý khi nhập điện nước. */
+  private loadInvoiceUtilityContext(): void {
+    const room = this.room;
+    if (!room) return;
+    this.invoiceUtilityContextLoading = true;
+    const requestSeq = ++this.invoiceUtilityRequestSeq;
+    this.http.utilityBillContext(room.id).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.invoiceUtilityRequestSeq) return;
+        const context = res.data;
+        this.invoiceUtilityTenantCount = context?.currentTenantCount ?? 0;
+        this.invoiceUtilityLastIndex = context?.lastElectricityIndex ?? null;
+        this.invoiceUtilityContextLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (requestSeq !== this.invoiceUtilityRequestSeq) return;
+        // Không tải được gợi ý thì vẫn cho nhập tay.
+        this.invoiceUtilityTenantCount = 0;
+        this.invoiceUtilityLastIndex = null;
+        this.invoiceUtilityContextLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  closeInvoiceDialog(): void {
+    if (this.invoiceCreating || this.invoiceConfirmingNoCharge) return;
+    this.showInvoiceDialog = false;
+    this.invoiceContext = null;
+    this.invoiceFieldErrors = [];
+    this.invoiceErrorMessage = '';
+    this.resetInvoiceUtilityInput();
+  }
+
+  /** Người dùng đổi tháng/năm → tải lại dữ liệu kỳ mới. */
+  reloadInvoiceContext(): void {
+    this.invoiceErrorMessage = '';
+    this.invoiceFieldErrors = [];
+    this.loadInvoiceContext();
+  }
+
+  private loadInvoiceContext(): void {
+    const room = this.room;
+    if (!room) return;
+
+    const month = Number(this.invoiceForm.periodMonth);
+    const year = Number(this.invoiceForm.periodYear);
+    if (!Number.isInteger(month) || month < 1 || month > 12
+      || !Number.isInteger(year) || year < 2000 || year > 2999) {
+      this.invoiceContext = null;
+      this.invoiceFieldErrors = ['Kỳ thanh toán phải có tháng từ 1 đến 12 và năm hợp lệ.'];
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.invoiceContextLoading = true;
+    this.invoiceContextError = '';
+    this.invoiceContext = null;
+    this.cdr.markForCheck();
+
+    const requestSeq = ++this.invoiceRequestSeq;
+    this.http.invoiceContext(room.id, month, year).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.invoiceRequestSeq) return;
+        this.invoiceContextLoading = false;
+        this.invoiceContext = res.data ?? null;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.invoiceRequestSeq) return;
+        this.invoiceContextLoading = false;
+        this.invoiceContextError = this.describeInvoiceError(
+          err,
+          'Không thể tải thông tin tạo hóa đơn. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Khởi tạo hóa đơn của kỳ đang xem; thành công mở trang chi tiết hóa đơn. */
+  createInvoice(): void {
+    const room = this.room;
+    const context = this.invoiceContext;
+    if (!room || !context || this.invoiceCreating || context.existingInvoiceId) return;
+
+    if (this.isZeroTotalUnconfirmed()) {
+      this.invoiceFieldErrors = [
+        'Bản ghi điện nước của kỳ này tổng 0 nhưng chưa xác nhận. '
+        + 'Vui lòng xác nhận kỳ không phát sinh điện nước trước.'
+      ];
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.invoiceErrorMessage = '';
+    this.invoiceFieldErrors = [];
+
+    // Kỳ chưa có điện nước mà chủ trọ có nhập chỉ số → lưu điện nước rồi tạo bill.
+    if (!context.utilityCalculated && this.hasInvoiceUtilityInput()) {
+      const utilityPayload = this.buildInvoiceUtilityPayload();
+      if (utilityPayload === null) {
+        this.cdr.markForCheck();
+        return;
+      }
+
+      this.invoiceCreating = true;
+      this.cdr.markForCheck();
+      const requestSeq = this.invoiceRequestSeq;
+      let utilitySaved = false;
+
+      this.http.calculateUtilityBill(room.id, utilityPayload)
+        .pipe(switchMap(() => {
+          utilitySaved = true;
+          return this.http.createInvoice(room.id, this.buildInvoicePayload());
+        }))
+        .subscribe({
+          next: (res) => this.onInvoiceCreated(requestSeq, res),
+          error: (err: HttpErrorResponse) => {
+            this.onInvoiceCreateError(requestSeq, err);
+            if (utilitySaved) {
+              // Điện nước đã lưu: nạp lại ngữ cảnh để lần sau chỉ cần tạo hóa đơn.
+              this.loadInvoiceContext();
+            }
+          }
+        });
+      return;
+    }
+
+    this.invoiceCreating = true;
+    this.cdr.markForCheck();
+    const requestSeq = this.invoiceRequestSeq;
+    this.http.createInvoice(room.id, this.buildInvoicePayload()).subscribe({
+      next: (res) => this.onInvoiceCreated(requestSeq, res),
+      error: (err: HttpErrorResponse) => this.onInvoiceCreateError(requestSeq, err)
+    });
+  }
+
+  private buildInvoicePayload(): CreateInvoiceRequest {
+    return {
+      periodMonth: Number(this.invoiceForm.periodMonth),
+      periodYear: Number(this.invoiceForm.periodYear),
+      note: this.invoiceForm.note?.trim() ? this.invoiceForm.note.trim() : null
+    };
+  }
+
+  private onInvoiceCreated(requestSeq: number, res: ApiSuccess<Invoice>): void {
+    if (requestSeq !== this.invoiceRequestSeq) return;
+    this.invoiceCreating = false;
+    this.showInvoiceDialog = false;
+    this.toast.show(res.message || 'Đã tạo hóa đơn.');
+    const invoiceId = res.data?.id;
+    this.cdr.markForCheck();
+    if (invoiceId) {
+      this.router.navigate(['/invoices', invoiceId]);
+    }
+  }
+
+  private onInvoiceCreateError(requestSeq: number, err: HttpErrorResponse): void {
+    if (requestSeq !== this.invoiceRequestSeq) return;
+    this.invoiceCreating = false;
+    this.invoiceErrorMessage = this.describeInvoiceError(
+      err,
+      'Không tạo được hóa đơn. Vui lòng thử lại.'
+    );
+    this.invoiceFieldErrors = [this.invoiceErrorMessage];
+    this.cdr.markForCheck();
+  }
+
+  /** Chuẩn hóa giá trị ô nhập có thể là string/number/null (do input number). */
+  private rawText(value: string | number | null | undefined): string {
+    return value === null || value === undefined ? '' : String(value).trim();
+  }
+
+  /** Có bất kỳ ô điện nước nào được nhập → chủ trọ muốn chốt điện nước ngay. */
+  hasInvoiceUtilityInput(): boolean {
+    const form = this.invoiceUtilityForm;
+    return this.rawText(form.previousElectricityIndex) !== ''
+      || this.rawText(form.currentElectricityIndex) !== ''
+      || this.rawText(form.electricityUnitPrice) !== ''
+      || this.rawText(form.waterUnitPrice) !== '';
+  }
+
+  /** Validate phần nhập điện nước trong dialog hóa đơn; lỗi gắn vào invoiceFieldErrors. */
+  private buildInvoiceUtilityPayload(): CalculateUtilityBillRequest | null {
+    const errors: string[] = [];
+    const month = Number(this.invoiceForm.periodMonth);
+    const year = Number(this.invoiceForm.periodYear);
+    const currentRaw = this.rawText(this.invoiceUtilityForm.currentElectricityIndex);
+    const electricityRaw = this.rawText(this.invoiceUtilityForm.electricityUnitPrice);
+    const waterRaw = this.rawText(this.invoiceUtilityForm.waterUnitPrice);
+    const previousRaw = this.rawText(this.invoiceUtilityForm.previousElectricityIndex);
+
+    if (!Number.isInteger(month) || month < 1 || month > 12) {
+      errors.push('Tháng của kỳ thanh toán phải từ 1 đến 12.');
+    }
+    if (!Number.isInteger(year) || year < 2000 || year > 2999) {
+      errors.push('Năm của kỳ thanh toán không hợp lệ.');
+    }
+
+    const currentIndex = Number(currentRaw);
+    if (currentRaw === '') {
+      errors.push('Vui lòng nhập chỉ số điện tháng này.');
+    } else if (!Number.isFinite(currentIndex) || currentIndex < 0) {
+      errors.push('Vui lòng nhập chỉ số điện tháng này (lớn hơn hoặc bằng 0).');
+    }
+
+    const electricityPrice = Number(electricityRaw);
+    if (electricityRaw === '') {
+      errors.push('Vui lòng nhập đơn giá điện.');
+    } else if (!Number.isFinite(electricityPrice) || electricityPrice < 0) {
+      errors.push('Vui lòng nhập đơn giá điện hợp lệ.');
+    }
+
+    const waterPrice = Number(waterRaw);
+    if (waterRaw === '') {
+      errors.push('Vui lòng nhập đơn giá nước.');
+    } else if (!Number.isFinite(waterPrice) || waterPrice < 0) {
+      errors.push('Vui lòng nhập đơn giá nước hợp lệ.');
+    }
+
+    let previousIndex: number | null = null;
+    if (previousRaw !== '') {
+      previousIndex = Number(previousRaw);
+      if (!Number.isFinite(previousIndex) || previousIndex < 0) {
+        errors.push('Chỉ số điện tháng trước phải là số lớn hơn hoặc bằng 0.');
+      }
+    } else if (this.invoiceUtilityLastIndex === null) {
+      errors.push('Đây là lần tính đầu tiên của phòng. Vui lòng nhập chỉ số điện tháng trước.');
+    }
+
+    if (errors.length > 0) {
+      this.invoiceFieldErrors = errors;
+      return null;
+    }
+
+    const previous = previousIndex ?? this.invoiceUtilityLastIndex ?? 0;
+    if (currentIndex < previous) {
+      this.invoiceFieldErrors = ['Chỉ số điện cuối kỳ không được nhỏ hơn chỉ số đầu kỳ.'];
+      return null;
+    }
+
+    return {
+      periodMonth: month,
+      periodYear: year,
+      previousElectricityIndex: previousIndex,
+      currentElectricityIndex: currentIndex,
+      electricityUnitPrice: electricityPrice,
+      waterUnitPrice: waterPrice
+    };
+  }
+
+  /** Tính thử điện nước ngay trong dialog hóa đơn. */
+  previewInvoiceUtility(): void {
+    const room = this.room;
+    if (!room || this.invoiceUtilityPreviewing) return;
+
+    const payload = this.buildInvoiceUtilityPayload();
+    if (payload === null) {
+      this.invoiceUtilityPreview = null;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.invoiceFieldErrors = [];
+    this.invoiceUtilityPreviewing = true;
+    this.cdr.markForCheck();
+
+    const requestSeq = this.invoiceUtilityRequestSeq;
+    this.http.previewUtilityBill(room.id, payload).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.invoiceUtilityRequestSeq) return;
+        this.invoiceUtilityPreviewing = false;
+        this.invoiceUtilityPreview = res.data ?? null;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.invoiceUtilityRequestSeq) return;
+        this.invoiceUtilityPreviewing = false;
+        this.invoiceUtilityPreview = null;
+        this.invoiceFieldErrors = [
+          this.describeUtilityError(err, 'Không tính được điện nước. Vui lòng thử lại.')
+        ];
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Bật/tắt phần nhập điện nước trong dialog hóa đơn. */
+  toggleInvoiceUtility(): void {
+    this.invoiceUtilityEnabled = !this.invoiceUtilityEnabled;
+    if (!this.invoiceUtilityEnabled) {
+      this.resetInvoiceUtilityInput();
+    }
+    this.invoiceFieldErrors = [];
+    this.cdr.markForCheck();
+  }
+
+  /** Tổng dự kiến = tiền thuê + điện nước xem trước (nếu có). */
+  invoicePreviewTotal(): number | null {
+    const context = this.invoiceContext;
+    if (!context || !this.invoiceUtilityPreview) return null;
+    return Number(context.rentAmount)
+      + Number(this.invoiceUtilityPreview.electricityAmount)
+      + Number(this.invoiceUtilityPreview.waterAmount);
+  }
+
+  /** Hiển thị giá an toàn với giá trị null (hóa đơn chờ chưa chốt). */
+  invoicePrice(value: number | null): string {
+    return value === null || value === undefined ? '—' : formatRoomPrice(value);
+  }
+
+  /** Tiền điện hiển thị: số đã chốt của kỳ, hoặc kết quả xem trước. */
+  invoiceElectricityDisplay(): number | null {
+    if (this.invoiceContext?.utilityCalculated) {
+      return this.invoiceContext.electricityAmount;
+    }
+    return this.invoiceUtilityPreview?.electricityAmount ?? null;
+  }
+
+  /** Tiền nước hiển thị: số đã chốt của kỳ, hoặc kết quả xem trước. */
+  invoiceWaterDisplay(): number | null {
+    if (this.invoiceContext?.utilityCalculated) {
+      return this.invoiceContext.waterAmount;
+    }
+    return this.invoiceUtilityPreview?.waterAmount ?? null;
+  }
+
+  /** Tổng cộng hiển thị: số đã chốt của kỳ, hoặc tổng dự kiến xem trước. */
+  invoiceTotalDisplay(): number | null {
+    if (this.invoiceContext?.utilityCalculated) {
+      return this.invoiceContext.totalAmount;
+    }
+    return this.invoicePreviewTotal();
+  }
+
+  /** Chuỗi tổng cộng an toàn cho template. */
+  invoiceTotalText(): string {
+    const total = this.invoiceTotalDisplay();
+    return total === null ? 'Chưa xác định' : formatRoomPrice(total);
+  }
+
+
+  /** Xác nhận kỳ không phát sinh điện nước; hóa đơn chờ (nếu có) sẽ phát hành. */
+  confirmNoCharge(): void {
+    const room = this.room;
+    if (!room || this.invoiceConfirmingNoCharge) return;
+
+    this.invoiceConfirmingNoCharge = true;
+    this.invoiceErrorMessage = '';
+    this.invoiceFieldErrors = [];
+    this.cdr.markForCheck();
+
+    const requestSeq = this.invoiceRequestSeq;
+    const payload = {
+      periodMonth: Number(this.invoiceForm.periodMonth),
+      periodYear: Number(this.invoiceForm.periodYear),
+      note: this.invoiceForm.note?.trim() ? this.invoiceForm.note.trim() : null
+    };
+
+    this.http.confirmNoCharge(room.id, payload).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.invoiceRequestSeq) return;
+        this.invoiceConfirmingNoCharge = false;
+        this.toast.show(res.message || 'Đã xác nhận kỳ không phát sinh điện nước.');
+        const invoiceId = res.data?.invoiceId;
+        if (invoiceId) {
+          this.showInvoiceDialog = false;
+          this.cdr.markForCheck();
+          this.router.navigate(['/invoices', invoiceId]);
+        } else {
+          this.loadInvoiceContext();
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.invoiceRequestSeq) return;
+        this.invoiceConfirmingNoCharge = false;
+        this.invoiceErrorMessage = this.describeInvoiceError(
+          err,
+          'Không xác nhận được kỳ không phát sinh điện nước. Vui lòng thử lại.'
+        );
+        this.invoiceFieldErrors = [this.invoiceErrorMessage];
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Bản ghi điện nước tổng 0 nhưng chưa xác nhận → cần xác nhận trước khi tạo. */
+  isZeroTotalUnconfirmed(): boolean {
+    const context = this.invoiceContext;
+    if (!context || !context.utilityCalculated
+      || context.electricityAmount === null || context.waterAmount === null) {
+      return false;
+    }
+    const totalUtility = Number(context.electricityAmount) + Number(context.waterAmount);
+    return totalUtility === 0 && !context.noChargeConfirmed;
+  }
+
+  /** Kỳ đã có hóa đơn → hiển thị nút mở chi tiết thay vì tạo mới. */
+  hasExistingInvoice(): boolean {
+    return this.invoiceContext?.existingInvoiceId != null;
+  }
+
+  /** Mở trang chi tiết hóa đơn đã tồn tại của kỳ. */
+  openExistingInvoice(): void {
+    const invoiceId = this.invoiceContext?.existingInvoiceId;
+    if (invoiceId == null) return;
+    this.showInvoiceDialog = false;
+    this.router.navigate(['/invoices', invoiceId]);
+  }
+
+  /** Kỳ chưa có bản ghi điện nước → cho phép xác nhận không phát sinh. */
+  canConfirmNoCharge(): boolean {
+    const context = this.invoiceContext;
+    if (!context || context.existingInvoiceId) return false;
+    return !context.utilityCalculated;
+  }
+
+  private describeInvoiceError(error: HttpErrorResponse, fallback: string): string {
+    const body = error.error as ApiError | undefined;
+    switch (body?.errorCode) {
+      case 'INVOICE_PERIOD_EXISTS':
+        return body?.message ?? 'Kỳ này đã có hóa đơn.';
+      case 'INVOICE_NO_CONTRACT_FOR_PERIOD':
+        return body?.message ?? 'Phòng chưa có hợp đồng phù hợp với kỳ đã chọn.';
+      case 'INVOICE_CONTRACT_CONFLICT':
+        return body?.message ?? 'Phòng có nhiều hợp đồng phù hợp với kỳ đã chọn.';
+      case 'INVOICE_PENDING_UTILITY':
+        return body?.message ?? 'Hóa đơn đang chờ điện nước.';
+      case 'UTILITY_BILL_NO_CHARGE_CONFIRMATION_REQUIRED':
+        return body?.message ?? 'Kỳ này tổng 0 nhưng chưa xác nhận không phát sinh.';
+      case 'UTILITY_BILL_PERIOD_EXISTS':
+        return body?.message ?? 'Kỳ này đã có bản ghi điện nước.';
+      case 'UTILITY_BILL_NO_ACTIVE_TENANT':
+        return body?.message ?? 'Phòng chưa có người thuê đang ở.';
+      default:
+        return describeLoadError(error, fallback);
+    }
+  }
+
+  private resetInvoiceState(): void {
+    this.invoiceRequestSeq += 1;
+    this.showInvoiceDialog = false;
+    this.invoiceContextLoading = false;
+    this.invoiceContextError = '';
+    this.invoiceForm = {
+      periodMonth: new Date().getMonth() + 1,
+      periodYear: new Date().getFullYear(),
+      note: ''
+    };
+    this.invoiceContext = null;
+    this.invoiceCreating = false;
+    this.invoiceConfirmingNoCharge = false;
+    this.invoiceFieldErrors = [];
+    this.invoiceErrorMessage = '';
+    this.invoiceUtilityRequestSeq += 1;
+    this.invoiceUtilityContextLoading = false;
+    this.resetInvoiceUtilityInput();
   }
 
   clearMoveOutFieldError(field: string): void {

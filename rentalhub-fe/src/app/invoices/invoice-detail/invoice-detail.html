@@ -1,0 +1,125 @@
+<div class="invoice-page">
+  <main class="invoice-content">
+    <a class="invoice-back" routerLink="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      Về trang chủ
+    </a>
+
+    @if (loading) {
+    <section class="invoice-card invoice-state" aria-live="polite">
+      <span class="spinner spinner-dark" aria-hidden="true"></span>
+      <p>Đang tải hóa đơn...</p>
+    </section>
+    } @else if (errorMessage) {
+    <section class="invoice-card invoice-state" role="alert">
+      <h1 class="invoice-state-title">Không thể mở hóa đơn</h1>
+      <p>{{ errorMessage }}</p>
+      <button type="button" class="btn-primary" (click)="retry()">Thử lại</button>
+    </section>
+    } @else if (invoice) {
+    <section class="invoice-card">
+      <header class="invoice-head">
+        <div>
+          <p class="invoice-eyebrow">Hóa đơn tháng {{ invoice.periodMonth }}/{{ invoice.periodYear }}</p>
+          <h1 class="invoice-title">{{ invoice.roomName }}</h1>
+          <p class="invoice-subtitle">
+            {{ invoice.hostelName }}@if (invoice.hostelAddress) {<span> — {{ invoice.hostelAddress }}</span>}
+          </p>
+        </div>
+        <span class="invoice-status" [attr.data-status]="invoice.status">
+          {{ statusLabel(invoice.status) }}
+        </span>
+      </header>
+
+      @if (invoice.utilityPending) {
+      <div class="invoice-note" role="status">
+        Hóa đơn đang chờ dữ liệu điện nước. Số tiền cuối cùng sẽ được chốt khi chủ trọ
+        ghi chỉ số hoặc xác nhận kỳ không phát sinh.
+      </div>
+      }
+
+      <dl class="invoice-grid">
+        <div class="invoice-item">
+          <dt>Tiền thuê</dt>
+          <dd>{{ price(invoice.rentAmount) }}</dd>
+        </div>
+        <div class="invoice-item">
+          <dt>Tiền điện</dt>
+          <dd>{{ price(invoice.electricityAmount) }}</dd>
+        </div>
+        <div class="invoice-item">
+          <dt>Tiền nước</dt>
+          <dd>{{ price(invoice.waterAmount) }}</dd>
+        </div>
+        <div class="invoice-item invoice-item-total">
+          <dt>Tổng cộng</dt>
+          <dd>{{ price(invoice.totalAmount) }}</dd>
+        </div>
+        <div class="invoice-item">
+          <dt>Hạn thanh toán</dt>
+          <dd>{{ invoice.dueDate }}</dd>
+        </div>
+        <div class="invoice-item">
+          <dt>Người thuê</dt>
+          <dd>{{ invoice.renterName }}</dd>
+        </div>
+        <div class="invoice-item">
+          <dt>Chủ trọ</dt>
+          <dd>{{ invoice.ownerName }}</dd>
+        </div>
+        <div class="invoice-item">
+          <dt>Phát hành lúc</dt>
+          <dd>{{ invoice.issuedAt ? formatDateTime(invoice.issuedAt) : '—' }}</dd>
+        </div>
+        @if (invoice.paidAt) {
+        <div class="invoice-item">
+          <dt>Đã thanh toán lúc</dt>
+          <dd>{{ formatDateTime(invoice.paidAt) }}</dd>
+        </div>
+        }
+      </dl>
+
+      @if (invoice.note) {
+      <p class="invoice-note-text"><strong>Ghi chú:</strong> {{ invoice.note }}</p>
+      }
+
+      <section class="invoice-section">
+        <h2 class="invoice-section-title">Thanh toán</h2>
+        <p class="invoice-reference">Mã tham chiếu: <strong>{{ invoice.paymentReference }}</strong></p>
+        @if (invoice.payment.hasBankAccount) {
+        <dl class="invoice-grid">
+          <div class="invoice-item">
+            <dt>Ngân hàng</dt>
+            <dd>{{ invoice.payment.bankName || '—' }}</dd>
+          </div>
+          <div class="invoice-item">
+            <dt>Số tài khoản</dt>
+            <dd>{{ invoice.payment.bankAccountNo || '—' }}</dd>
+          </div>
+          <div class="invoice-item">
+            <dt>Chủ tài khoản</dt>
+            <dd>{{ invoice.payment.bankAccountName || '—' }}</dd>
+          </div>
+        </dl>
+        @if (invoice.payment.transferInstruction) {
+        <p class="invoice-note-text">{{ invoice.payment.transferInstruction }}</p>
+        }
+        } @else {
+        <p class="invoice-note-text">Chủ trọ chưa cấu hình tài khoản nhận tiền.</p>
+        }
+      </section>
+
+      <section class="invoice-section">
+        <h2 class="invoice-section-title">Email hóa đơn</h2>
+        <p class="invoice-note-text">
+          Trạng thái: <strong>{{ emailStatusLabel(invoice.email.status) }}</strong>
+          @if (invoice.email.sentAt) {<span> — {{ formatDateTime(invoice.email.sentAt) }}</span>}
+          @if (invoice.email.attemptCount > 0) {<span> ({{ invoice.email.attemptCount }} lần thử)</span>}
+        </p>
+      </section>
+    </section>
+    }
+  </main>
+</div>

@@ -153,6 +153,7 @@ export interface UtilityBill {
   electricityAmount: number;
   waterAmount: number;
   totalAmount: number;
+  noChargeConfirmed: boolean;
   createdAt: string;
   updatedAt: string | null;
 }

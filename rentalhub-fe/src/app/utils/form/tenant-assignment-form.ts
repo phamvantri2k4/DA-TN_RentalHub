@@ -30,7 +30,8 @@ export function validateTenantAssignmentForm(
   const fullName = form.fullName.trim();
   const phone = form.phone.trim();
   const email = form.email.trim();
-  const additionalRent = form.additionalRent.trim();
+  // additionalRent có thể là number khi binding input number trước đây → ép về chuỗi.
+  const additionalRent = form.additionalRent == null ? '' : String(form.additionalRent).trim();
 
   if (!fullName) errors['fullName'] = 'Vui lòng nhập họ tên người ở chung';
   else if (fullName.length > 150) errors['fullName'] = 'Họ tên tối đa 150 ký tự';

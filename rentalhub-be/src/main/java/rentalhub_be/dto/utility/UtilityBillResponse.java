@@ -23,6 +23,7 @@ public record UtilityBillResponse(
         BigDecimal electricityAmount,
         BigDecimal waterAmount,
         BigDecimal totalAmount,
+        boolean noChargeConfirmed,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 }

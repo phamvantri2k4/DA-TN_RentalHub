@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -15,10 +16,12 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.utility.CalculateUtilityBillRequest;
+import rentalhub_be.dto.utility.ConfirmNoChargeRequest;
 import rentalhub_be.dto.utility.UtilityBillCalculationContext;
 import rentalhub_be.dto.utility.UtilityBillResponse;
 import rentalhub_be.entities.Hostel;
@@ -27,6 +30,7 @@ import rentalhub_be.entities.User;
 import rentalhub_be.entities.UtilityBill;
 import rentalhub_be.mapper.UtilityBillMapper;
 import rentalhub_be.repository.UtilityBillRepository;
+import rentalhub_be.services.InvoiceResolutionService;
 import rentalhub_be.services.RoomService;
 
 class UtilityBillServiceImplTest {
@@ -37,6 +41,10 @@ class UtilityBillServiceImplTest {
     private UtilityBillRepository utilityBillRepository;
     private RoomService roomService;
     private UtilityBillMapper utilityBillMapper;
+    @SuppressWarnings("unchecked")
+    private final ObjectProvider<InvoiceResolutionService> resolutionServiceProvider =
+            org.mockito.Mockito.mock(ObjectProvider.class);
+    private InvoiceResolutionService invoiceResolutionService;
     private UtilityBillServiceImpl utilityBillService;
 
     @BeforeEach
@@ -44,8 +52,12 @@ class UtilityBillServiceImplTest {
         utilityBillRepository = org.mockito.Mockito.mock(UtilityBillRepository.class);
         roomService = org.mockito.Mockito.mock(RoomService.class);
         utilityBillMapper = org.mockito.Mockito.mock(UtilityBillMapper.class);
+        invoiceResolutionService = org.mockito.Mockito.mock(InvoiceResolutionService.class);
+        org.mockito.Mockito.when(resolutionServiceProvider.getIfAvailable())
+                .thenReturn(invoiceResolutionService);
         utilityBillService = new UtilityBillServiceImpl(
-                utilityBillRepository, roomService, utilityBillMapper);
+                utilityBillRepository, roomService, utilityBillMapper,
+                resolutionServiceProvider);
     }
 
     private Room room() {
@@ -69,6 +81,7 @@ class UtilityBillServiceImplTest {
                 bill.getElectricityUnitPrice(), bill.getWaterUnitPrice(),
                 bill.getTenantCount(), bill.getElectricityAmount(),
                 bill.getWaterAmount(), bill.getTotalAmount(),
+                bill.isNoChargeConfirmed(),
                 bill.getCreatedAt(), bill.getUpdatedAt());
     }
 
@@ -106,6 +119,8 @@ class UtilityBillServiceImplTest {
         assertEquals(10, captor.getValue().getPeriodMonth());
         assertEquals(2026, captor.getValue().getPeriodYear());
         assertEquals(OWNER_ID, captor.getValue().getOwner().getId());
+        // Lưu điện nước phải phát hành hóa đơn đang chờ của kỳ.
+        verify(invoiceResolutionService).resolveForPeriod(ROOM_ID, 2026, 10);
     }
 
     @Test
@@ -307,5 +322,117 @@ class UtilityBillServiceImplTest {
         assertNull(context.lastPeriodMonth());
         assertNull(context.lastElectricityIndex());
         assertEquals(1, context.currentTenantCount());
+    }
+
+    @Test
+    void findBill_existingPeriod_returnsMappedBill() {
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), any())).thenReturn(room());
+        UtilityBill saved = new UtilityBill();
+        saved.setId(88L);
+        saved.setPeriodMonth(10);
+        saved.setPeriodYear(2026);
+        saved.setTotalAmount(new BigDecimal("325000"));
+        when(utilityBillRepository.findByRoom_IdAndPeriodYearAndPeriodMonth(ROOM_ID, 2026, 10))
+                .thenReturn(Optional.of(saved));
+        when(utilityBillMapper.toResponse(any(UtilityBill.class)))
+                .thenAnswer(invocation -> responseOf(invocation.getArgument(0)));
+
+        Optional<UtilityBillResponse> result =
+                utilityBillService.findBill(OWNER_ID, ROOM_ID, 2026, 10);
+
+        assertEquals(2026, result.orElseThrow().periodYear());
+    }
+
+    @Test
+    void confirmNoCharge_savesZeroBillWithFlagAndResolvesPendingInvoice() {
+        Room room = room();
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), any())).thenReturn(room);
+        when(roomService.countActiveRoomTenants(eq(ROOM_ID))).thenReturn(2);
+        when(utilityBillRepository.findByRoom_IdAndPeriodYearAndPeriodMonth(ROOM_ID, 2026, 10))
+                .thenReturn(Optional.empty());
+        when(utilityBillRepository.saveAndFlush(any(UtilityBill.class))).thenAnswer(invocation -> {
+            UtilityBill saved = invocation.getArgument(0);
+            saved.setId(90L);
+            return saved;
+        });
+        when(utilityBillMapper.toResponse(any(UtilityBill.class)))
+                .thenAnswer(invocation -> responseOf(invocation.getArgument(0)));
+
+        var result = utilityBillService.confirmNoCharge(
+                OWNER_ID, ROOM_ID, new ConfirmNoChargeRequest(10, 2026, "Trống tháng này"));
+
+        assertNotNull(result.utilityBill());
+        assertTrue(result.utilityBill().noChargeConfirmed());
+        assertEquals(0, result.utilityBill().totalAmount().compareTo(BigDecimal.ZERO));
+
+        ArgumentCaptor<UtilityBill> captor = ArgumentCaptor.forClass(UtilityBill.class);
+        verify(utilityBillRepository).saveAndFlush(captor.capture());
+        assertTrue(captor.getValue().isNoChargeConfirmed());
+        assertEquals(0, captor.getValue().getTotalAmount().compareTo(BigDecimal.ZERO));
+        verify(invoiceResolutionService).resolveForPeriod(ROOM_ID, 2026, 10);
+    }
+
+    @Test
+    void confirmNoCharge_existingRecord_conflict() {
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), any())).thenReturn(room());
+        UtilityBill existing = new UtilityBill();
+        existing.setId(91L);
+        existing.setPeriodMonth(10);
+        existing.setPeriodYear(2026);
+        existing.setTotalAmount(new BigDecimal("325000"));
+        existing.setNoChargeConfirmed(false);
+        when(utilityBillRepository.findByRoom_IdAndPeriodYearAndPeriodMonth(ROOM_ID, 2026, 10))
+                .thenReturn(Optional.of(existing));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> utilityBillService.confirmNoCharge(OWNER_ID, ROOM_ID,
+                        new ConfirmNoChargeRequest(10, 2026, null)));
+
+        assertEquals(ErrorCode.UTILITY_BILL_PERIOD_EXISTS, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(invoiceResolutionService, org.mockito.Mockito.never())
+                .resolveForPeriod(any(), org.mockito.ArgumentMatchers.anyInt(),
+                        org.mockito.ArgumentMatchers.anyInt());
+    }
+
+    @Test
+    void confirmNoCharge_zeroUnconfirmedBill_marksConfirmedAndResolves() {
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), any())).thenReturn(room());
+        UtilityBill existing = new UtilityBill();
+        existing.setId(92L);
+        existing.setPeriodMonth(10);
+        existing.setPeriodYear(2026);
+        existing.setTotalAmount(BigDecimal.ZERO);
+        existing.setNoChargeConfirmed(false);
+        when(utilityBillRepository.findByRoom_IdAndPeriodYearAndPeriodMonth(ROOM_ID, 2026, 10))
+                .thenReturn(Optional.of(existing));
+        when(utilityBillRepository.saveAndFlush(any(UtilityBill.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(utilityBillMapper.toResponse(any(UtilityBill.class)))
+                .thenAnswer(invocation -> responseOf(invocation.getArgument(0)));
+
+        var result = utilityBillService.confirmNoCharge(
+                OWNER_ID, ROOM_ID, new ConfirmNoChargeRequest(10, 2026, null));
+
+        assertTrue(result.utilityBill().noChargeConfirmed());
+        assertTrue(existing.isNoChargeConfirmed());
+        verify(utilityBillRepository, org.mockito.Mockito.never())
+                .existsByRoom_IdAndPeriodYearAndPeriodMonth(any(), any(), any());
+        verify(invoiceResolutionService).resolveForPeriod(ROOM_ID, 2026, 10);
+    }
+
+    @Test
+    void confirmNoCharge_noActiveTenant_conflict() {
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), any())).thenReturn(room());
+        when(utilityBillRepository.findByRoom_IdAndPeriodYearAndPeriodMonth(ROOM_ID, 2026, 10))
+                .thenReturn(Optional.empty());
+        when(roomService.countActiveRoomTenants(eq(ROOM_ID))).thenReturn(0);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> utilityBillService.confirmNoCharge(OWNER_ID, ROOM_ID,
+                        new ConfirmNoChargeRequest(10, 2026, null)));
+
+        assertEquals(ErrorCode.UTILITY_BILL_NO_ACTIVE_TENANT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
     }
 }

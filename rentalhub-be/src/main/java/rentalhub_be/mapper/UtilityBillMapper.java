@@ -23,6 +23,7 @@ public class UtilityBillMapper {
                 bill.getElectricityAmount(),
                 bill.getWaterAmount(),
                 bill.getTotalAmount(),
+                bill.isNoChargeConfirmed(),
                 bill.getCreatedAt(),
                 bill.getUpdatedAt());
     }

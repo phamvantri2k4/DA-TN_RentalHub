@@ -4,18 +4,22 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.dto.utility.CalculateUtilityBillRequest;
+import rentalhub_be.dto.utility.ConfirmNoChargeRequest;
+import rentalhub_be.dto.utility.ConfirmNoChargeResult;
 import rentalhub_be.dto.utility.UtilityBillCalculationContext;
 import rentalhub_be.dto.utility.UtilityBillResponse;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.UtilityBill;
 import rentalhub_be.mapper.UtilityBillMapper;
 import rentalhub_be.repository.UtilityBillRepository;
+import rentalhub_be.services.InvoiceResolutionService;
 import rentalhub_be.services.RoomService;
 import rentalhub_be.services.UtilityBillService;
 
@@ -28,12 +32,15 @@ public class UtilityBillServiceImpl implements UtilityBillService {
     private final UtilityBillRepository utilityBillRepository;
     private final RoomService roomService;
     private final UtilityBillMapper utilityBillMapper;
+    private final ObjectProvider<InvoiceResolutionService> resolutionServiceProvider;
 
     public UtilityBillServiceImpl(UtilityBillRepository utilityBillRepository,
-            RoomService roomService, UtilityBillMapper utilityBillMapper) {
+            RoomService roomService, UtilityBillMapper utilityBillMapper,
+            ObjectProvider<InvoiceResolutionService> resolutionServiceProvider) {
         this.utilityBillRepository = utilityBillRepository;
         this.roomService = roomService;
         this.utilityBillMapper = utilityBillMapper;
+        this.resolutionServiceProvider = resolutionServiceProvider;
     }
 
     @Override
@@ -52,6 +59,12 @@ public class UtilityBillServiceImpl implements UtilityBillService {
         UtilityBill bill = buildBill(room, roomId, request);
         bill.setUpdatedAt(LocalDateTime.now());
         UtilityBill saved = utilityBillRepository.saveAndFlush(bill);
+
+        // Có điện nước của kỳ → phát hành hóa đơn đang chờ (nếu có).
+        InvoiceResolutionService resolution = resolutionServiceProvider.getIfAvailable();
+        if (resolution != null) {
+            resolution.resolveForPeriod(roomId, request.periodYear(), request.periodMonth());
+        }
         return utilityBillMapper.toResponse(saved);
     }
 
@@ -144,5 +157,79 @@ public class UtilityBillServiceImpl implements UtilityBillService {
         bill.setWaterAmount(waterAmount);
         bill.setTotalAmount(electricityAmount.add(waterAmount));
         return bill;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<UtilityBillResponse> findBill(
+            Long ownerId, Long roomId, Integer periodYear, Integer periodMonth) {
+        roomService.getOwnedRoom(ownerId, roomId, FORBIDDEN_MESSAGE);
+        return utilityBillRepository
+                .findByRoom_IdAndPeriodYearAndPeriodMonth(roomId, periodYear, periodMonth)
+                .map(utilityBillMapper::toResponse);
+    }
+
+    @Override
+    @Transactional
+    public ConfirmNoChargeResult confirmNoCharge(
+            Long ownerId, Long roomId, ConfirmNoChargeRequest request) {
+        Room room = roomService.getOwnedRoom(ownerId, roomId, FORBIDDEN_MESSAGE);
+
+        UtilityBill existing = utilityBillRepository
+                .findByRoom_IdAndPeriodYearAndPeriodMonth(
+                        roomId, request.periodYear(), request.periodMonth())
+                .orElse(null);
+        if (existing != null) {
+            // Bill tổng 0 nhưng chưa xác nhận: chỉ cần đánh dấu xác nhận.
+            boolean zeroUnconfirmed = existing.getTotalAmount() != null
+                    && existing.getTotalAmount().compareTo(java.math.BigDecimal.ZERO) == 0
+                    && !existing.isNoChargeConfirmed();
+            if (!zeroUnconfirmed) {
+                throw new AppException(ErrorCode.UTILITY_BILL_PERIOD_EXISTS,
+                        "Phòng này đã có bản ghi tính điện nước cho kỳ đã chọn. "
+                                + "Không thể xác nhận lại.",
+                        HttpStatus.CONFLICT);
+            }
+            existing.setNoChargeConfirmed(true);
+            existing.setUpdatedAt(LocalDateTime.now());
+            UtilityBill updated = utilityBillRepository.saveAndFlush(existing);
+            resolvePendingInvoice(roomId, request);
+            return new ConfirmNoChargeResult(utilityBillMapper.toResponse(updated), null, null);
+        }
+
+        if (roomService.countActiveRoomTenants(roomId) <= 0) {
+            throw new AppException(ErrorCode.UTILITY_BILL_NO_ACTIVE_TENANT,
+                    "Phòng chưa có người thuê đang ở nên không thể xác nhận kỳ này.",
+                    HttpStatus.CONFLICT);
+        }
+
+        UtilityBill bill = new UtilityBill();
+        bill.setRoom(room);
+        bill.setOwner(room.getHostel().getOwner());
+        bill.setPeriodMonth(request.periodMonth());
+        bill.setPeriodYear(request.periodYear());
+        // Không dùng điện: không có chỉ số, các khoản phí đều 0 và đã xác nhận.
+        bill.setPreviousElectricityIndex(java.math.BigDecimal.ZERO);
+        bill.setCurrentElectricityIndex(java.math.BigDecimal.ZERO);
+        bill.setElectricityUnitPrice(java.math.BigDecimal.ZERO);
+        bill.setWaterUnitPrice(java.math.BigDecimal.ZERO);
+        bill.setTenantCount(0);
+        bill.setElectricityAmount(java.math.BigDecimal.ZERO);
+        bill.setWaterAmount(java.math.BigDecimal.ZERO);
+        bill.setTotalAmount(java.math.BigDecimal.ZERO);
+        bill.setNoChargeConfirmed(true);
+        bill.setUpdatedAt(LocalDateTime.now());
+        UtilityBill saved = utilityBillRepository.saveAndFlush(bill);
+
+        resolvePendingInvoice(roomId, request);
+        return new ConfirmNoChargeResult(utilityBillMapper.toResponse(saved), null, null);
+    }
+
+    /** Hóa đơn chờ của kỳ được phát hành với tổng chỉ gồm tiền thuê. */
+    private void resolvePendingInvoice(Long roomId, ConfirmNoChargeRequest request) {
+        InvoiceResolutionService resolution = resolutionServiceProvider.getIfAvailable();
+        if (resolution != null) {
+            resolution.resolveForPeriod(roomId, request.periodYear(), request.periodMonth());
+        }
     }
 }
