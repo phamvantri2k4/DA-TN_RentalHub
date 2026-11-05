@@ -17,9 +17,11 @@ public interface PaymentReminderEmailLogRepository
     List<PaymentReminderEmailLog> findByEmailStatusInAndDueDateBetween(
             List<String> statuses, LocalDateTime from, LocalDateTime to);
 
-    /** Email FAILED còn lượt retry, lần thử cuối cách đây đủ lâu. */
-    List<PaymentReminderEmailLog> findByEmailStatusAndLastAttemptAtBeforeAndAttemptCountLessThan(
-            String emailStatus, LocalDateTime lastAttemptBefore, Integer maxAttempts);
+    /** Email FAILED của một loại còn lượt retry, lần thử cuối cách đây đủ lâu. */
+    List<PaymentReminderEmailLog>
+            findByEmailTypeAndEmailStatusAndLastAttemptAtBeforeAndAttemptCountLessThan(
+                    String emailType, String emailStatus, LocalDateTime lastAttemptBefore,
+                    Integer maxAttempts);
 
     /** Log SENDING treo (crash giữa chừng) để thu hồi về FAILED. */
     List<PaymentReminderEmailLog> findByEmailStatusAndLastAttemptAtBefore(

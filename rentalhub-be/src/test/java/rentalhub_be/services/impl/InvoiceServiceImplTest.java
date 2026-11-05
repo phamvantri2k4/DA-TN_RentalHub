@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -21,13 +22,18 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.constant.InvoiceStatus;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.invoices.CreateInvoiceRequest;
 import rentalhub_be.dto.invoices.InvoiceContextResponse;
+import rentalhub_be.dto.invoices.InvoiceDebtSummaryResponse;
 import rentalhub_be.dto.invoices.InvoiceDetailResponse;
 import rentalhub_be.dto.invoices.InvoiceResponse;
 import rentalhub_be.dto.utility.UtilityBillResponse;
@@ -288,6 +294,27 @@ class InvoiceServiceImplTest {
     }
 
     @Test
+    void getCreateContext_draftContract_returnsContext() {
+        // Phòng đã thuê nhưng hợp đồng còn ở DRAFT (ký giấy bên ngoài): vẫn lập được hóa đơn.
+        RentalContract draft = contract();
+        draft.setStatus(RentalContractStatus.DRAFT);
+        when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), any())).thenReturn(
+                draft.getRoom());
+        when(rentalContractService.findByRoom_IdAndStatusIn(eq(ROOM_ID), any()))
+                .thenReturn(List.of(draft));
+        when(utilityBillService.findBill(OWNER_ID, ROOM_ID, 2026, 11))
+                .thenReturn(Optional.empty());
+        when(invoiceRepository.findByRentalContract_IdAndBillingYearAndBillingMonth(
+                CONTRACT_ID, 2026, 11)).thenReturn(Optional.empty());
+
+        InvoiceContextResponse result = invoiceService.getCreateContext(
+                OWNER_ID, ROOM_ID, 11, 2026);
+
+        assertEquals(CONTRACT_ID, result.contractId());
+        assertEquals(RentalContractStatus.DRAFT, result.contractStatus());
+    }
+
+    @Test
     void createInvoice_validPeriod_createsInvoice() {
         RentalContract contract = contract();
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), any())).thenReturn(
@@ -419,5 +446,181 @@ class InvoiceServiceImplTest {
 
         assertEquals(ErrorCode.INVOICE_NOT_FOUND, exception.getErrorCode());
         assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+    }
+
+    @Test
+    void getInvoices_ownerRole_returnsOwnerInvoices() {
+        Invoice invoice = sampleInvoice(500L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findByRentalContract_Owner_Id(eq(OWNER_ID), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(invoice)));
+
+        PageResponse<InvoiceResponse> result = invoiceService.getInvoices(
+                OWNER_ID, "OWNER", null, PageRequest.of(0, 12));
+
+        assertEquals(1, result.content().size());
+        assertEquals(500L, result.content().get(0).id());
+        assertEquals(1, result.totalElements());
+    }
+
+    @Test
+    void getInvoices_renterRoleWithStatus_normalizesStatus() {
+        Invoice invoice = sampleInvoice(501L, contract(), InvoiceStatus.PAID);
+        when(invoiceRepository.findByRentalContract_Renter_IdAndStatus(
+                eq(RENTER_ID), eq(InvoiceStatus.PAID), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(invoice)));
+
+        PageResponse<InvoiceResponse> result = invoiceService.getInvoices(
+                RENTER_ID, "RENTER", "paid", PageRequest.of(0, 12));
+
+        assertEquals(501L, result.content().get(0).id());
+    }
+
+    @Test
+    void getInvoices_invalidStatus_badRequest() {
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.getInvoices(
+                        OWNER_ID, "OWNER", "NOPE", PageRequest.of(0, 12)));
+
+        assertEquals(ErrorCode.VALIDATION_FAILED, exception.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+    }
+
+    @Test
+    void markInvoicePaid_unpaidOwner_setsPaid() {
+        Invoice invoice = sampleInvoice(600L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findWithContractById(600L)).thenReturn(Optional.of(invoice));
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(inv -> inv.getArgument(0));
+        stubDetailDependencies();
+
+        InvoiceDetailResponse result = invoiceService.markInvoicePaid(OWNER_ID, 600L);
+
+        assertEquals(InvoiceStatus.PAID, result.status());
+        assertNotNull(result.paidAt());
+    }
+
+    @Test
+    void markInvoicePaid_pendingUtility_conflict() {
+        Invoice invoice = sampleInvoice(601L, contract(), InvoiceStatus.PENDING_UTILITY);
+        when(invoiceRepository.findWithContractById(601L)).thenReturn(Optional.of(invoice));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.markInvoicePaid(OWNER_ID, 601L));
+
+        assertEquals(ErrorCode.INVOICE_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+    }
+
+    @Test
+    void markInvoicePaid_alreadyPaid_idempotent() {
+        Invoice invoice = sampleInvoice(602L, contract(), InvoiceStatus.PAID);
+        when(invoiceRepository.findWithContractById(602L)).thenReturn(Optional.of(invoice));
+        stubDetailDependencies();
+
+        InvoiceDetailResponse result = invoiceService.markInvoicePaid(OWNER_ID, 602L);
+
+        assertEquals(InvoiceStatus.PAID, result.status());
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+    }
+
+    @Test
+    void markInvoicePaid_notOwner_forbidden() {
+        Invoice invoice = sampleInvoice(603L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findWithContractById(603L)).thenReturn(Optional.of(invoice));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.markInvoicePaid(RENTER_ID, 603L));
+
+        assertEquals(ErrorCode.INVOICE_ACCESS_DENIED, exception.getErrorCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
+    }
+
+    @Test
+    void cancelInvoice_pendingUtility_setsCancelled() {
+        Invoice invoice = sampleInvoice(700L, contract(), InvoiceStatus.PENDING_UTILITY);
+        when(invoiceRepository.findWithContractById(700L)).thenReturn(Optional.of(invoice));
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(inv -> inv.getArgument(0));
+        stubDetailDependencies();
+
+        InvoiceDetailResponse result = invoiceService.cancelInvoice(OWNER_ID, 700L);
+
+        assertEquals(InvoiceStatus.CANCELLED, result.status());
+    }
+
+    @Test
+    void cancelInvoice_paid_conflict() {
+        Invoice invoice = sampleInvoice(701L, contract(), InvoiceStatus.PAID);
+        when(invoiceRepository.findWithContractById(701L)).thenReturn(Optional.of(invoice));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.cancelInvoice(OWNER_ID, 701L));
+
+        assertEquals(ErrorCode.INVOICE_STATUS_UPDATE_CONFLICT, exception.getErrorCode());
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+    }
+
+    @Test
+    void cancelInvoice_notFound() {
+        when(invoiceRepository.findWithContractById(702L)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.cancelInvoice(OWNER_ID, 702L));
+
+        assertEquals(ErrorCode.INVOICE_NOT_FOUND, exception.getErrorCode());
+    }
+
+    @Test
+    void getOwnerDebtSummary_groupsOverdueInvoicesByRoom() {
+        RentalContract contract = contract();
+        Invoice older = sampleInvoice(800L, contract, InvoiceStatus.OVERDUE);
+        older.setDueDate(LocalDateTime.of(2026, 10, 25, 0, 0));
+        older.setTotalAmount(new BigDecimal("5000000"));
+        Invoice newer = sampleInvoice(801L, contract, InvoiceStatus.OVERDUE);
+        newer.setDueDate(LocalDateTime.of(2026, 11, 15, 0, 0));
+        newer.setTotalAmount(new BigDecimal("3325000"));
+        when(invoiceRepository.findByRentalContract_Owner_IdAndStatus(
+                OWNER_ID, InvoiceStatus.OVERDUE)).thenReturn(List.of(older, newer));
+
+        List<InvoiceDebtSummaryResponse> result = invoiceService.getOwnerDebtSummary(OWNER_ID);
+
+        assertEquals(1, result.size());
+        InvoiceDebtSummaryResponse summary = result.get(0);
+        assertEquals(CONTRACT_ID, summary.contractId());
+        assertEquals(ROOM_ID, summary.roomId());
+        assertEquals(2L, summary.overdueCount());
+        assertEquals(0, summary.totalDue().compareTo(new BigDecimal("8325000")));
+        assertEquals(LocalDate.of(2026, 10, 25), summary.oldestDueDate());
+        // Từ 2026-10-25 đến "hôm nay" cố định 2026-11-20 là 26 ngày.
+        assertEquals(26, summary.daysOverdue());
+    }
+
+    @Test
+    void getOwnerDebtSummary_noOverdue_returnsEmpty() {
+        when(invoiceRepository.findByRentalContract_Owner_IdAndStatus(
+                OWNER_ID, InvoiceStatus.OVERDUE)).thenReturn(List.of());
+
+        assertTrue(invoiceService.getOwnerDebtSummary(OWNER_ID).isEmpty());
+    }
+
+    private Invoice sampleInvoice(Long id, RentalContract contract, String status) {
+        Invoice invoice = new Invoice();
+        invoice.setId(id);
+        invoice.setRentalContract(contract);
+        invoice.setBillingMonth(11);
+        invoice.setBillingYear(2026);
+        invoice.setRentAmount(new BigDecimal("3000000"));
+        invoice.setTotalAmount(new BigDecimal("3325000"));
+        invoice.setDueDate(LocalDateTime.of(2026, 11, 25, 0, 0));
+        invoice.setStatus(status);
+        return invoice;
+    }
+
+    private void stubDetailDependencies() {
+        when(userBankAccountService.readDefaultBankAccount(OWNER_ID))
+                .thenReturn(Optional.empty());
+        when(emailLogRepository
+                .findByRentalContract_IdAndBillingYearAndBillingMonthAndEmailType(
+                        eq(CONTRACT_ID), eq(2026), eq(11), any()))
+                .thenReturn(Optional.empty());
     }
 }

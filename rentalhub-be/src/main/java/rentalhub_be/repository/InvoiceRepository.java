@@ -1,6 +1,8 @@
 package rentalhub_be.repository;
 
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +16,34 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     Optional<Invoice> findByRentalContract_IdAndBillingYearAndBillingMonth(
             Long contractId, Integer billingYear, Integer billingMonth);
+
+    /** Danh sách hóa đơn của chủ trọ (lọc theo trạng thái nếu có), mới nhất trước. */
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    Page<Invoice> findByRentalContract_Owner_Id(Long ownerId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    Page<Invoice> findByRentalContract_Owner_IdAndStatus(
+            Long ownerId, String status, Pageable pageable);
+
+    /** Danh sách hóa đơn của người thuê (lọc theo trạng thái nếu có), mới nhất trước. */
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    Page<Invoice> findByRentalContract_Renter_Id(Long renterId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    Page<Invoice> findByRentalContract_Renter_IdAndStatus(
+            Long renterId, String status, Pageable pageable);
 
     /**
      * Hóa đơn chờ điện nước của một phòng/kỳ (phòng qua hợp đồng). Dùng khi
@@ -30,6 +60,13 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     /** Hóa đơn UNPAID đã quá hạn — job hằng ngày chuyển sang OVERDUE. */
     java.util.List<Invoice> findByStatusAndDueDateBefore(String status, java.time.LocalDateTime before);
+
+    /** Hóa đơn quá hạn của mọi hợp đồng thuộc chủ trọ — tính tổng nợ theo phòng. */
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    java.util.List<Invoice> findByRentalContract_Owner_IdAndStatus(Long ownerId, String status);
 
     @EntityGraph(attributePaths = {
             "rentalContract", "rentalContract.room", "rentalContract.room.hostel",

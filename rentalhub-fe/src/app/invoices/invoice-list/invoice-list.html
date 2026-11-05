@@ -1,0 +1,135 @@
+<div class="invoice-page">
+  <main class="invoice-content invoice-list-content">
+    <header class="invoice-list-head">
+      <div>
+        <p class="invoice-eyebrow">{{ isOwner ? 'Quản lý thu tiền' : 'Hóa đơn của tôi' }}</p>
+        <h1 class="invoice-title">Danh sách hóa đơn</h1>
+        <p class="invoice-subtitle">
+          @if (isOwner) {
+          Theo dõi hóa đơn thu hàng tháng và cập nhật trạng thái thanh toán.
+          } @else {
+          Theo dõi các hóa đơn tiền phòng và điện nước của bạn.
+          }
+        </p>
+      </div>
+      <span class="invoice-total-pill">{{ totalElements }} hóa đơn</span>
+    </header>
+
+    <div class="invoice-filter-row">
+      <app-dropdown
+        [options]="statusOptions"
+        [value]="statusFilter"
+        (valueChange)="selectStatus($any($event))"
+        ariaLabel="Lọc hóa đơn theo trạng thái"
+      ></app-dropdown>
+    </div>
+
+    @if (isOwner && debts.length > 0) {
+    <section class="invoice-debt-card" aria-label="Phòng đang nợ tiền">
+      <header class="invoice-debt-head">
+        <div>
+          <h2 class="invoice-debt-title">Phòng đang nợ tiền</h2>
+          <p class="invoice-debt-sub">
+            {{ debts.length }} phòng chưa thanh toán hóa đơn quá hạn.
+          </p>
+        </div>
+        <span class="invoice-debt-total">{{ debtTotalText }}</span>
+      </header>
+      <ul class="invoice-debt-list">
+        @for (debt of debts; track debt.contractId) {
+        <li class="invoice-debt-item">
+          <div>
+            <p class="invoice-debt-room">{{ debt.roomName }} — {{ debt.hostelName }}</p>
+            <p class="invoice-debt-meta">
+              {{ debt.renterName }} · {{ debt.overdueCount }} hóa đơn · quá hạn
+              {{ debt.daysOverdue }} ngày
+            </p>
+          </div>
+          <span class="invoice-debt-amount">{{ formatPrice(debt.totalDue) }}</span>
+        </li>
+        }
+      </ul>
+    </section>
+    }
+
+    @if (errorMessage) {
+    <section class="invoice-card invoice-state" role="alert">
+      <h2 class="invoice-state-title">Không thể tải hóa đơn</h2>
+      <p>{{ errorMessage }}</p>
+      <button type="button" class="btn-primary" (click)="retry()">Thử lại</button>
+    </section>
+    } @else if (loading && invoices.length === 0) {
+    <section class="invoice-card invoice-state" aria-live="polite">
+      <span class="spinner spinner-dark" aria-hidden="true"></span>
+      <p>Đang tải danh sách hóa đơn...</p>
+    </section>
+    } @else if (invoices.length === 0) {
+    <section class="invoice-card invoice-state" aria-live="polite">
+      <h2 class="invoice-state-title">Chưa có hóa đơn</h2>
+      <p>
+        @if (isOwner) {
+        Hóa đơn sẽ xuất hiện tại đây sau khi bạn tạo cho phòng của mình.
+        } @else {
+        Hóa đơn tiền phòng sẽ xuất hiện tại đây khi chủ trọ phát hành.
+        }
+      </p>
+    </section>
+    } @else {
+    <div class="result-summary" aria-live="polite">
+      @if (loading) {
+      <span class="searching-label">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        Đang tải...
+      </span>
+      } @else {
+      <span>Hiển thị <strong>{{ invoices.length }}</strong> trong <strong>{{ totalElements }}</strong> hóa đơn</span>
+      }
+      <span>{{ pageLabel }}</span>
+    </div>
+
+    <section class="invoice-list" [class.is-loading]="loading" aria-label="Danh sách hóa đơn">
+      @for (invoice of invoices; track invoice.id) {
+      <a class="invoice-list-item" [routerLink]="['/invoices', invoice.id]">
+        <div class="invoice-list-main">
+          <p class="invoice-list-period">Kỳ {{ invoice.periodMonth }}/{{ invoice.periodYear }}</p>
+          <h2 class="invoice-list-room">{{ invoice.roomName }}</h2>
+          <p class="invoice-list-hostel">{{ invoice.hostelName }}</p>
+          <p class="invoice-list-meta">
+            @if (isOwner) {
+            <span>Người thuê: <strong>{{ invoice.renterName }}</strong></span>
+            } @else {
+            <span>Hạn thanh toán: <strong>{{ dateText(invoice.dueDate) }}</strong></span>
+            @if (overdueDays(invoice.dueDate, invoice.status); as daysOverdue) {
+            <span class="invoice-overdue-hint">Quá hạn {{ daysOverdue }} ngày</span>
+            }
+            }
+          </p>
+        </div>
+        <div class="invoice-list-side">
+          <span class="invoice-status" [attr.data-status]="invoice.status">
+            {{ statusLabel(invoice.status) }}
+          </span>
+          <span class="invoice-list-amount">{{ price(invoice.totalAmount) }}</span>
+        </div>
+      </a>
+      }
+    </section>
+
+    <nav class="pager" aria-label="Phân trang hóa đơn">
+      <div class="pager-inner">
+        <button type="button" class="pager-btn" (click)="previousPage()" [disabled]="!canGoPrevious" aria-label="Trang trước">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <span class="pager-label">{{ pageLabel }}</span>
+        <button type="button" class="pager-btn" (click)="nextPage()" [disabled]="!canGoNext" aria-label="Trang sau">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+    }
+  </main>
+</div>

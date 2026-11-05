@@ -22,7 +22,7 @@ import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListi
 import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
 import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
-import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDetail } from '../models/invoice.model';
+import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery } from '../models/invoice.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
 import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
@@ -454,6 +454,46 @@ export class HttpService {
   invoiceDetail(invoiceId: number): Observable<ApiSuccess<InvoiceDetail>> {
     return this.http
       .get<ApiSuccess<InvoiceDetail>>(`${this.API_BASE}/invoices/${invoiceId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Danh sách hóa đơn của người dùng hiện tại (chủ trọ hoặc người thuê). */
+  invoiceList(query: InvoiceListQuery): Observable<ApiSuccess<PageData<Invoice>>> {
+    let params = new HttpParams().set('page', query.page).set('size', query.size);
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+    return this.http
+      .get<ApiSuccess<PageData<Invoice>>>(`${this.API_BASE}/invoices`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Chủ trọ: danh sách phòng đang nợ tiền chưa trả (hóa đơn quá hạn). */
+  invoiceDebts(): Observable<ApiSuccess<InvoiceDebtSummary[]>> {
+    return this.http
+      .get<ApiSuccess<InvoiceDebtSummary[]>>(`${this.API_BASE}/invoices/debts`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Chủ trọ đánh dấu hóa đơn đã thanh toán. */
+  markInvoicePaid(invoiceId: number): Observable<ApiSuccess<InvoiceDetail>> {
+    return this.http
+      .post<ApiSuccess<InvoiceDetail>>(
+        `${this.API_BASE}/invoices/${invoiceId}/pay`,
+        {},
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Chủ trọ huỷ hóa đơn chưa thanh toán. */
+  cancelInvoice(invoiceId: number): Observable<ApiSuccess<InvoiceDetail>> {
+    return this.http
+      .post<ApiSuccess<InvoiceDetail>>(
+        `${this.API_BASE}/invoices/${invoiceId}/cancel`,
+        {},
+        this.jsonOptions
+      )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
