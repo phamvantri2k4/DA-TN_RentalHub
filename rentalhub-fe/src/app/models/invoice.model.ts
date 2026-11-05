@@ -18,6 +18,31 @@ export interface CreateInvoiceRequest {
   note?: string | null;
 }
 
+/** Truy vấn danh sách hóa đơn có phân trang và lọc theo trạng thái. */
+export interface InvoiceListQuery {
+  page: number;
+  size: number;
+  status?: InvoiceStatus | null;
+}
+
+/**
+ * Tổng nợ của một phòng/hợp đồng đang có hóa đơn quá hạn (màn công nợ của
+ * chủ trọ). `daysOverdue` tính theo hóa đơn quá hạn lâu nhất.
+ */
+export interface InvoiceDebtSummary {
+  contractId: number;
+  roomId: number;
+  roomName: string;
+  hostelId: number;
+  hostelName: string;
+  renterId: number;
+  renterName: string;
+  overdueCount: number;
+  totalDue: number;
+  oldestDueDate: string;
+  daysOverdue: number;
+}
+
 /**
  * Dữ liệu mở form tạo hóa đơn của phòng cho một kỳ: tiền thuê, điện nước đã
  * lưu, tổng và hạn thanh toán tự tính, kèm hóa đơn đã tồn tại để khóa form.

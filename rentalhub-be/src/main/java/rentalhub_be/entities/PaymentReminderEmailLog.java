@@ -45,7 +45,7 @@ public class PaymentReminderEmailLog {
     @Column(name = "RecipientEmail", nullable = false, length = 254)
     private String recipientEmail;
 
-    /** Loại email: INVOICE_ISSUED hoặc OWNER_UTILITY_REMINDER. */
+    /** Loại email: INVOICE_ISSUED, OWNER_UTILITY_REMINDER hoặc RENTER_OVERDUE_REMINDER. */
     @Column(name = "EmailType", nullable = false, length = 30)
     private String emailType;
 

@@ -5,12 +5,22 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,9 +31,12 @@ import rentalhub_be.common.constant.InvoiceStatus;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
+import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.util.InvoiceDueDateCalculator;
+import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.invoices.CreateInvoiceRequest;
 import rentalhub_be.dto.invoices.InvoiceContextResponse;
+import rentalhub_be.dto.invoices.InvoiceDebtSummaryResponse;
 import rentalhub_be.dto.invoices.InvoiceDetailResponse;
 import rentalhub_be.dto.invoices.InvoiceEmailInfo;
 import rentalhub_be.dto.invoices.InvoicePaymentInfo;
@@ -50,10 +63,23 @@ public class InvoiceServiceImpl implements InvoiceService {
     private static final Logger logger = LoggerFactory.getLogger(InvoiceServiceImpl.class);
     private static final String FORBIDDEN_MESSAGE =
             "Bạn không có quyền tạo hóa đơn cho phòng này.";
+    /**
+     * Trạng thái hợp đồng được dùng để lập hóa đơn. Gồm cả DRAFT/PENDING_SIGNATURE
+     * vì hợp đồng thực tế ký giấy bên ngoài, hệ thống chỉ lưu trữ và không có
+     * bước kích hoạt thủ công — nhiều phòng đã thuê vẫn giữ hợp đồng ở DRAFT.
+     */
     private static final List<String> INVOICE_ELIGIBLE_CONTRACT_STATUSES = List.of(
             RentalContractStatus.ACTIVE,
+            RentalContractStatus.PENDING_SIGNATURE,
+            RentalContractStatus.DRAFT,
             RentalContractStatus.COMPLETED,
             RentalContractStatus.TERMINATED);
+    private static final int DEFAULT_PAGE_SIZE = 12;
+    /** Danh sách hóa đơn: kỳ mới nhất trước, cùng kỳ thì bản ghi mới nhất trước. */
+    private static final Sort INVOICE_LIST_SORT = Sort.by(
+            Sort.Order.desc("billingYear"),
+            Sort.Order.desc("billingMonth"),
+            Sort.Order.desc("id"));
 
     private final InvoiceRepository invoiceRepository;
     private final PaymentReminderEmailLogRepository emailLogRepository;
@@ -202,6 +228,135 @@ public class InvoiceServiceImpl implements InvoiceService {
                     "Bạn không có quyền xem hóa đơn này.", HttpStatus.FORBIDDEN);
         }
 
+        return mapDetail(invoice);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<InvoiceResponse> getInvoices(
+            Long userId, String role, String status, Pageable pageable) {
+        Pageable pageRequest = PageRequestUtils.sanitize(
+                pageable, DEFAULT_PAGE_SIZE, INVOICE_LIST_SORT);
+        String normalizedStatus = normalizeStatusFilter(status);
+
+        Page<Invoice> invoices;
+        if ("OWNER".equals(role)) {
+            invoices = normalizedStatus == null
+                    ? invoiceRepository.findByRentalContract_Owner_Id(userId, pageRequest)
+                    : invoiceRepository.findByRentalContract_Owner_IdAndStatus(
+                            userId, normalizedStatus, pageRequest);
+        } else if ("RENTER".equals(role)) {
+            invoices = normalizedStatus == null
+                    ? invoiceRepository.findByRentalContract_Renter_Id(userId, pageRequest)
+                    : invoiceRepository.findByRentalContract_Renter_IdAndStatus(
+                            userId, normalizedStatus, pageRequest);
+        } else {
+            throw new AppException(ErrorCode.AUTH_FORBIDDEN,
+                    "Bạn không có quyền xem danh sách hóa đơn.", HttpStatus.FORBIDDEN);
+        }
+
+        return PageResponse.of(invoices.map(invoiceMapper::toResponse));
+    }
+
+    @Override
+    @Transactional
+    public InvoiceDetailResponse markInvoicePaid(Long ownerId, Long invoiceId) {
+        Invoice invoice = requireOwnedInvoice(ownerId, invoiceId);
+        String status = invoice.getStatus();
+        if (InvoiceStatus.PAID.equals(status)) {
+            // Đã thanh toán: giữ nguyên, trả về để UI không báo lỗi khi bấm lại.
+            return mapDetail(invoice);
+        }
+        if (!InvoiceStatus.UNPAID.equals(status) && !InvoiceStatus.OVERDUE.equals(status)) {
+            throw invoiceStatusConflict(
+                    "Chỉ hóa đơn chưa thanh toán hoặc quá hạn mới có thể đánh dấu đã thanh toán.");
+        }
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        invoice.setStatus(InvoiceStatus.PAID);
+        invoice.setPaidAt(now);
+        invoice.setUpdatedAt(now);
+        return mapDetail(invoiceRepository.save(invoice));
+    }
+
+    @Override
+    @Transactional
+    public InvoiceDetailResponse cancelInvoice(Long ownerId, Long invoiceId) {
+        Invoice invoice = requireOwnedInvoice(ownerId, invoiceId);
+        String status = invoice.getStatus();
+        if (InvoiceStatus.CANCELLED.equals(status)) {
+            // Đã huỷ: giữ nguyên, trả về để UI không báo lỗi khi bấm lại.
+            return mapDetail(invoice);
+        }
+        if (InvoiceStatus.PAID.equals(status)) {
+            throw invoiceStatusConflict("Hóa đơn đã thanh toán nên không thể huỷ.");
+        }
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        invoice.setStatus(InvoiceStatus.CANCELLED);
+        invoice.setUpdatedAt(now);
+        return mapDetail(invoiceRepository.save(invoice));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<InvoiceDebtSummaryResponse> getOwnerDebtSummary(Long ownerId) {
+        List<Invoice> overdueInvoices = invoiceRepository
+                .findByRentalContract_Owner_IdAndStatus(ownerId, InvoiceStatus.OVERDUE);
+        LocalDate today = LocalDate.now(clock);
+        Map<Long, List<Invoice>> byContract = overdueInvoices.stream()
+                .collect(Collectors.groupingBy(
+                        invoice -> invoice.getRentalContract().getId(),
+                        LinkedHashMap::new, Collectors.toList()));
+
+        List<InvoiceDebtSummaryResponse> summaries = new ArrayList<>();
+        for (List<Invoice> group : byContract.values()) {
+            RentalContract contract = group.get(0).getRentalContract();
+            Room room = contract.getRoom();
+            BigDecimal totalDue = group.stream()
+                    .map(Invoice::getTotalAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            LocalDate oldestDueDate = group.stream()
+                    .map(invoice -> invoice.getDueDate().toLocalDate())
+                    .min(LocalDate::compareTo)
+                    .orElse(today);
+            long daysOverdue = Math.max(0, ChronoUnit.DAYS.between(oldestDueDate, today));
+            summaries.add(new InvoiceDebtSummaryResponse(
+                    contract.getId(),
+                    room.getId(),
+                    room.getName(),
+                    room.getHostel().getId(),
+                    room.getHostel().getName(),
+                    contract.getRenter().getId(),
+                    contract.getRenter().getFullName(),
+                    (long) group.size(),
+                    totalDue,
+                    oldestDueDate,
+                    daysOverdue));
+        }
+
+        // Nợ lâu nhất trước; cùng số ngày thì nợ nhiều hơn trước.
+        summaries.sort(Comparator.comparingLong(InvoiceDebtSummaryResponse::daysOverdue)
+                .reversed()
+                .thenComparing(InvoiceDebtSummaryResponse::totalDue,
+                        Comparator.reverseOrder()));
+        return summaries;
+    }
+
+    /** Tải hóa đơn và bảo đảm người gọi là chủ trọ của hợp đồng. */
+    private Invoice requireOwnedInvoice(Long userId, Long invoiceId) {
+        Invoice invoice = invoiceRepository.findWithContractById(invoiceId)
+                .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND,
+                        "Không tìm thấy hóa đơn.", HttpStatus.NOT_FOUND));
+        if (!invoice.getRentalContract().getOwner().getId().equals(userId)) {
+            throw new AppException(ErrorCode.INVOICE_ACCESS_DENIED,
+                    "Bạn không có quyền quản lý hóa đơn này.", HttpStatus.FORBIDDEN);
+        }
+        return invoice;
+    }
+
+    private InvoiceDetailResponse mapDetail(Invoice invoice) {
         InvoicePaymentInfo payment = buildPaymentInfo(invoice);
         InvoiceEmailInfo email = buildEmailInfo(invoice);
         return invoiceMapper.toDetail(invoice, payment, email);
@@ -370,6 +525,24 @@ public class InvoiceServiceImpl implements InvoiceService {
     private AppException duplicatePeriod() {
         return new AppException(ErrorCode.INVOICE_PERIOD_EXISTS,
                 "Hợp đồng này đã có hóa đơn cho kỳ đã chọn.", HttpStatus.CONFLICT);
+    }
+
+    /** Chuẩn hóa bộ lọc trạng thái; trả về null khi không lọc. */
+    private String normalizeStatusFilter(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+        String normalized = status.trim().toUpperCase(Locale.ROOT);
+        if (!InvoiceStatus.ALL.contains(normalized)) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Trạng thái hóa đơn không hợp lệ.", HttpStatus.BAD_REQUEST);
+        }
+        return normalized;
+    }
+
+    private AppException invoiceStatusConflict(String message) {
+        return new AppException(ErrorCode.INVOICE_STATUS_UPDATE_CONFLICT, message,
+                HttpStatus.CONFLICT);
     }
 
     private AppException noChargeConfirmationRequired() {

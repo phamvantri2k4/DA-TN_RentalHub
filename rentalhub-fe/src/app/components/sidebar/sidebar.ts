@@ -58,6 +58,18 @@ const MENU_ITEMS: MenuItem[] = [
     circles: []
   },
   {
+    label: 'Hóa đơn',
+    route: '/invoices',
+    roles: ['OWNER', 'RENTER'],
+    paths: [
+      'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z',
+      'M14 2v6h6',
+      'M9 13h6',
+      'M9 17h6'
+    ],
+    circles: []
+  },
+  {
     label: 'Quản lý người dùng',
     route: '/admin/users',
     roles: ['ADMIN'],

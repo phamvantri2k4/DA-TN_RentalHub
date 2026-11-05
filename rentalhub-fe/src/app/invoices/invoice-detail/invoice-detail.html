@@ -1,10 +1,10 @@
 <div class="invoice-page">
   <main class="invoice-content">
-    <a class="invoice-back" routerLink="/">
+    <a class="invoice-back" routerLink="/invoices">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m15 18-6-6 6-6" />
       </svg>
-      Về trang chủ
+      Về danh sách hóa đơn
     </a>
 
     @if (loading) {
@@ -37,6 +37,12 @@
       <div class="invoice-note" role="status">
         Hóa đơn đang chờ dữ liệu điện nước. Số tiền cuối cùng sẽ được chốt khi chủ trọ
         ghi chỉ số hoặc xác nhận kỳ không phát sinh.
+      </div>
+      }
+
+      @if (overdueDays(invoice.dueDate, invoice.status); as daysOverdue) {
+      <div class="invoice-overdue" role="alert">
+        Hóa đơn đã quá hạn thanh toán {{ daysOverdue }} ngày. Vui lòng thanh toán sớm.
       </div>
       }
 
@@ -119,6 +125,37 @@
           @if (invoice.email.attemptCount > 0) {<span> ({{ invoice.email.attemptCount }} lần thử)</span>}
         </p>
       </section>
+
+      @if (canMarkPaid() || canCancel()) {
+      <section class="invoice-section">
+        <h2 class="invoice-section-title">Quản lý trạng thái</h2>
+        <div class="invoice-actions">
+          @if (canMarkPaid()) {
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="actionInProgress"
+            (click)="markPaid()"
+          >
+            Đánh dấu đã thanh toán
+          </button>
+          }
+          @if (canCancel()) {
+          <button
+            type="button"
+            class="btn-outline invoice-cancel"
+            [disabled]="actionInProgress"
+            (click)="cancel()"
+          >
+            Huỷ hóa đơn
+          </button>
+          }
+        </div>
+        @if (actionErrorMessage) {
+        <p class="invoice-action-error" role="alert">{{ actionErrorMessage }}</p>
+        }
+      </section>
+      }
     </section>
     }
   </main>

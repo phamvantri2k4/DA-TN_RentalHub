@@ -19,7 +19,8 @@ import rentalhub_be.services.RentalContractService;
  * Job tự động hóa hóa đơn:
  * <ul>
  *   <li>chạy hằng ngày: tạo hóa đơn hợp đồng ACTIVE trong cửa sổ 3 kỳ,
- *       nhắc chủ trọ D-3, chuyển OVERDUE, giải quyết PENDING_UTILITY;</li>
+ *       nhắc chủ trọ D-3, chuyển OVERDUE, nhắc người thuê quá hạn,
+ *       cảnh báo chủ trọ công nợ quá hạn, giải quyết PENDING_UTILITY;</li>
  *   <li>chạy lặp 15 phút: retry email hóa đơn gửi thất bại (tối đa 5 lần)
  *       và thu hồi log SENDING treo.</li>
  * </ul>
@@ -59,6 +60,8 @@ public class InvoiceAutomationScheduler {
         logger.info("[InvoiceAutomation] Bắt đầu job hóa đơn ngày {}.", today);
 
         int transitioned = 0;
+        int reminded = 0;
+        int alerted = 0;
         int resolved = 0;
         List<RentalContract> activeContracts =
                 rentalContractService.findByStatus(RentalContractStatus.ACTIVE);
@@ -91,14 +94,27 @@ public class InvoiceAutomationScheduler {
         }
 
         try {
+            reminded = invoiceAutomationService.remindRentersOfOverdueInvoices(today);
+        } catch (RuntimeException exception) {
+            logger.error("[InvoiceAutomation] Nhắc người thuê quá hạn lỗi.", exception);
+        }
+
+        try {
+            alerted = invoiceAutomationService.notifyOwnersOfOverdueInvoices(today);
+        } catch (RuntimeException exception) {
+            logger.error("[InvoiceAutomation] Cảnh báo chủ trọ công nợ lỗi.", exception);
+        }
+
+        try {
             resolved = invoiceAutomationService.resolvePendingInvoicesForEndedContracts(
                     LocalDateTime.now(clock));
         } catch (RuntimeException exception) {
             logger.error("[InvoiceAutomation] Giải quyết hóa đơn chờ lỗi.", exception);
         }
 
-        logger.info("[InvoiceAutomation] Job ngày xong: chuyển {} OVERDUE, giải quyết {} chờ.",
-                transitioned, resolved);
+        logger.info("[InvoiceAutomation] Job ngày xong: chuyển {} OVERDUE, nhắc {} người thuê,"
+                        + " cảnh báo {} chủ trọ, giải quyết {} chờ.",
+                transitioned, reminded, alerted, resolved);
     }
 
     /** Job 15 phút: thu hồi log SENDING treo và retry email FAILED còn lượt. */

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { adminGuard } from './services/admin.guard';
 import { authGuard } from './services/auth.guard';
+import { invoiceAccessGuard } from './services/invoice-access.guard';
 import { ownerGuard } from './services/owner.guard';
 import { rentalRequestGuard } from './services/rental-request.guard';
 import { renterGuard } from './services/renter.guard';
@@ -148,7 +149,14 @@ export const routes: Routes = [
         title: 'RentalHub — Quản lý người dùng'
       },
       {
+        path: 'invoices',
+        canActivate: [invoiceAccessGuard],
+        loadComponent: () => import('./invoices/invoice-list/invoice-list').then((m) => m.InvoiceListComponent),
+        title: 'RentalHub — Danh sách hóa đơn'
+      },
+      {
         path: 'invoices/:invoiceId',
+        canActivate: [invoiceAccessGuard],
         loadComponent: () => import('./invoices/invoice-detail/invoice-detail').then((m) => m.InvoiceDetailComponent),
         title: 'RentalHub — Chi tiết hóa đơn'
       }

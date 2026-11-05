@@ -96,9 +96,12 @@ public class InvoiceEmailServiceImpl implements InvoiceEmailService {
     @Override
     @Transactional
     public int retryFailedEmails(LocalDateTime lastAttemptBefore, LocalDateTime now) {
+        // Chỉ retry email hóa đơn (INVOICE_ISSUED); email nhắc chủ trọ/người thuê
+        // do job hằng ngày tự gửi lại theo luồng riêng của chúng.
         List<PaymentReminderEmailLog> failed = emailLogRepository
-                .findByEmailStatusAndLastAttemptAtBeforeAndAttemptCountLessThan(
-                        InvoiceEmailStatus.FAILED, lastAttemptBefore, MAX_ATTEMPTS);
+                .findByEmailTypeAndEmailStatusAndLastAttemptAtBeforeAndAttemptCountLessThan(
+                        InvoiceEmailType.INVOICE_ISSUED, InvoiceEmailStatus.FAILED,
+                        lastAttemptBefore, MAX_ATTEMPTS);
         int retried = 0;
         for (PaymentReminderEmailLog log : failed) {
             log.setEmailStatus(InvoiceEmailStatus.SENDING);
