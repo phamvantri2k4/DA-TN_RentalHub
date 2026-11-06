@@ -1,5 +1,6 @@
 package rentalhub_be.controllers;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -9,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,8 +19,13 @@ import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.invoices.InvoiceDebtSummaryResponse;
 import rentalhub_be.dto.invoices.InvoiceDetailResponse;
+import rentalhub_be.dto.invoices.InvoicePaymentHistoryResponse;
 import rentalhub_be.dto.invoices.InvoiceResponse;
+import rentalhub_be.dto.invoices.PaymentQrResponse;
+import rentalhub_be.dto.invoices.RecordPaymentRequest;
+import rentalhub_be.dto.invoices.RoomPaymentHistoryResponse;
 import rentalhub_be.services.InvoiceService;
+import rentalhub_be.services.SePayPaymentService;
 
 /** Danh sách, chi tiết và quản lý trạng thái hóa đơn cho chủ trọ và người thuê. */
 @RestController
@@ -26,9 +33,12 @@ import rentalhub_be.services.InvoiceService;
 public class InvoiceDetailController {
 
     private final InvoiceService invoiceService;
+    private final SePayPaymentService sePayPaymentService;
 
-    public InvoiceDetailController(InvoiceService invoiceService) {
+    public InvoiceDetailController(InvoiceService invoiceService,
+            SePayPaymentService sePayPaymentService) {
         this.invoiceService = invoiceService;
+        this.sePayPaymentService = sePayPaymentService;
     }
 
     /** Danh sách hóa đơn theo vai trò (OWNER/RENTER), lọc theo trạng thái nếu có. */
@@ -89,5 +99,57 @@ public class InvoiceDetailController {
         InvoiceDetailResponse result = invoiceService.cancelInvoice(
                 principal.userId(), invoiceId);
         return ResponseEntity.ok(SuccessResponse.ok("Đã huỷ hóa đơn", result));
+    }
+
+    /** Chủ trọ ghi nhận thanh toán cho hóa đơn (số tiền, phương thức, ngày, ghi chú). */
+    @PostMapping("/{invoiceId}/payments")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<InvoicePaymentHistoryResponse>> recordPayment(
+            Authentication authentication,
+            @PathVariable Long invoiceId,
+            @Valid @RequestBody RecordPaymentRequest request) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        InvoicePaymentHistoryResponse result = invoiceService.recordPayment(
+                principal.userId(), invoiceId, request);
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Đã ghi nhận thanh toán", result));
+    }
+
+    /** Lịch sử thanh toán của hóa đơn (chủ trọ sở hữu hoặc người thuê hợp đồng). */
+    @GetMapping("/{invoiceId}/payments")
+    public ResponseEntity<SuccessResponse<InvoicePaymentHistoryResponse>> getPaymentHistory(
+            Authentication authentication,
+            @PathVariable Long invoiceId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        InvoicePaymentHistoryResponse result = invoiceService.getPaymentHistory(
+                principal.userId(), invoiceId);
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Lấy lịch sử thanh toán thành công", result));
+    }
+
+    /** Lịch sử thanh toán tiền phòng của một phòng (mọi kỳ); chỉ chủ trọ sở hữu. */
+    @GetMapping("/room-payment-history")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<RoomPaymentHistoryResponse>>
+            getRoomPaymentHistory(
+            Authentication authentication,
+            @RequestParam("roomId") Long roomId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        RoomPaymentHistoryResponse result =
+                invoiceService.getRoomPaymentHistory(principal.userId(), roomId);
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Lấy lịch sử thanh toán của phòng thành công", result));
+    }
+
+    /** Mã QR thanh toán của hóa đơn (VietQR từ tài khoản nhận của chủ trọ). */
+    @GetMapping("/{invoiceId}/payment-qr")
+    public ResponseEntity<SuccessResponse<PaymentQrResponse>> getPaymentQr(
+            Authentication authentication,
+            @PathVariable Long invoiceId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        PaymentQrResponse result = sePayPaymentService.createPaymentQr(
+                principal.userId(), invoiceId);
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Tạo mã QR thanh toán thành công", result));
     }
 }

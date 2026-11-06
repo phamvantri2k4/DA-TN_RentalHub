@@ -6,17 +6,19 @@ import java.time.YearMonth;
 import org.springframework.stereotype.Component;
 import rentalhub_be.common.constant.InvoiceStatus;
 import rentalhub_be.common.util.InvoiceDueDateCalculator;
+import rentalhub_be.common.util.InvoiceReference;
 import rentalhub_be.dto.invoices.InvoiceContextResponse;
 import rentalhub_be.dto.invoices.InvoiceDetailResponse;
 import rentalhub_be.dto.invoices.InvoiceEmailInfo;
 import rentalhub_be.dto.invoices.InvoicePaymentInfo;
+import rentalhub_be.dto.invoices.InvoicePaymentRecordResponse;
 import rentalhub_be.dto.invoices.InvoiceResponse;
 import rentalhub_be.dto.utility.UtilityBillResponse;
 import rentalhub_be.entities.Invoice;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.User;
-import rentalhub_be.services.impl.InvoiceEmailServiceImpl;
+import rentalhub_be.entities.UtilityBillPayment;
 
 @Component
 public class InvoiceMapper {
@@ -55,7 +57,7 @@ public class InvoiceMapper {
                 invoice.getStatus(),
                 InvoiceStatus.PENDING_UTILITY.equals(invoice.getStatus()),
                 invoice.getNote(),
-                InvoiceEmailServiceImpl.paymentReference(invoice.getId()),
+                InvoiceReference.paymentReference(invoice.getId()),
                 null,
                 null,
                 invoice.getCreatedAt(),
@@ -139,6 +141,16 @@ public class InvoiceMapper {
 
     public InvoiceDetailResponse toDetail(
             Invoice invoice, InvoicePaymentInfo payment, InvoiceEmailInfo invoiceEmail) {
+        return toDetail(invoice, payment, invoiceEmail, BigDecimal.ZERO, invoice.getTotalAmount());
+    }
+
+    /** Bản detail kèm số đã trả/còn nợ tính từ ledger thanh toán SUCCESS. */
+    public InvoiceDetailResponse toDetail(
+            Invoice invoice,
+            InvoicePaymentInfo payment,
+            InvoiceEmailInfo invoiceEmail,
+            BigDecimal paidAmount,
+            BigDecimal remainingAmount) {
         RentalContract contract = invoice.getRentalContract();
         Room room = contract.getRoom();
         return new InvoiceDetailResponse(
@@ -163,10 +175,12 @@ public class InvoiceMapper {
                 invoice.getStatus(),
                 InvoiceStatus.PENDING_UTILITY.equals(invoice.getStatus()),
                 invoice.getNote(),
-                InvoiceEmailServiceImpl.paymentReference(invoice.getId()),
+                InvoiceReference.paymentReference(invoice.getId()),
                 payment,
                 invoiceEmail,
                 invoice.getPaidAt(),
+                paidAmount,
+                remainingAmount,
                 invoice.getCreatedAt(),
                 invoice.getUpdatedAt());
     }
@@ -174,6 +188,22 @@ public class InvoiceMapper {
     public InvoiceEmailInfo toEmailInfo(Invoice invoice) {
         // Chưa có log email (hóa đơn chưa phát hành): NOT_SENT/0.
         return new InvoiceEmailInfo(EMAIL_STATUS_NOT_SENT, null, 0);
+    }
+
+    /** Một dòng lịch sử thanh toán cho UI. */
+    public InvoicePaymentRecordResponse toPaymentRecord(UtilityBillPayment payment) {
+        return new InvoicePaymentRecordResponse(
+                payment.getId(),
+                payment.getInvoice().getId(),
+                payment.getPaidBy().getId(),
+                payment.getPaidBy().getFullName(),
+                payment.getAmount(),
+                payment.getPaymentMethod(),
+                payment.getStatus(),
+                payment.getTransactionReference(),
+                payment.getPaidAt(),
+                payment.getCreatedAt(),
+                payment.getNote());
     }
 
     private String resolveSnapshotSource(Invoice existingInvoice, RentalContract contract) {

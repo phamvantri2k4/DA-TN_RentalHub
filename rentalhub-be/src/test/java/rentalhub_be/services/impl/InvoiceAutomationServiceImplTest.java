@@ -62,6 +62,8 @@ class InvoiceAutomationServiceImplTest {
         utilityBillRepository = org.mockito.Mockito.mock(UtilityBillRepository.class);
         emailLogRepository = org.mockito.Mockito.mock(PaymentReminderEmailLogRepository.class);
         invoiceService = org.mockito.Mockito.mock(InvoiceService.class);
+        // Mặc định hóa đơn chưa có payment SUCCESS nào.
+        when(invoiceService.paidAmountOf(any())).thenReturn(java.math.BigDecimal.ZERO);
         emailService = org.mockito.Mockito.mock(EmailService.class);
         @SuppressWarnings("unchecked")
         ObjectProvider<InvoiceResolutionService> provider =

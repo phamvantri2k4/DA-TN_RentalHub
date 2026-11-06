@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +28,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import rentalhub_be.common.constant.InvoiceStatus;
+import rentalhub_be.common.constant.PaymentMethod;
+import rentalhub_be.common.constant.PaymentStatus;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
@@ -35,16 +38,20 @@ import rentalhub_be.dto.invoices.CreateInvoiceRequest;
 import rentalhub_be.dto.invoices.InvoiceContextResponse;
 import rentalhub_be.dto.invoices.InvoiceDebtSummaryResponse;
 import rentalhub_be.dto.invoices.InvoiceDetailResponse;
+import rentalhub_be.dto.invoices.InvoicePaymentHistoryResponse;
 import rentalhub_be.dto.invoices.InvoiceResponse;
+import rentalhub_be.dto.invoices.RecordPaymentRequest;
 import rentalhub_be.dto.utility.UtilityBillResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Invoice;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.User;
+import rentalhub_be.entities.UtilityBillPayment;
 import rentalhub_be.mapper.InvoiceMapper;
 import rentalhub_be.repository.InvoiceRepository;
 import rentalhub_be.repository.PaymentReminderEmailLogRepository;
+import rentalhub_be.repository.UtilityBillPaymentRepository;
 import rentalhub_be.services.InvoiceEmailService;
 import rentalhub_be.services.RentalContractService;
 import rentalhub_be.services.RoomService;
@@ -64,6 +71,7 @@ class InvoiceServiceImplTest {
 
     private InvoiceRepository invoiceRepository;
     private PaymentReminderEmailLogRepository emailLogRepository;
+    private UtilityBillPaymentRepository paymentRepository;
     private RoomService roomService;
     private RentalContractService rentalContractService;
     private UtilityBillService utilityBillService;
@@ -75,15 +83,21 @@ class InvoiceServiceImplTest {
     void setUp() {
         invoiceRepository = org.mockito.Mockito.mock(InvoiceRepository.class);
         emailLogRepository = org.mockito.Mockito.mock(PaymentReminderEmailLogRepository.class);
+        paymentRepository = org.mockito.Mockito.mock(UtilityBillPaymentRepository.class);
         roomService = org.mockito.Mockito.mock(RoomService.class);
         rentalContractService = org.mockito.Mockito.mock(RentalContractService.class);
         utilityBillService = org.mockito.Mockito.mock(UtilityBillService.class);
         userBankAccountService = org.mockito.Mockito.mock(UserBankAccountService.class);
         invoiceEmailService = org.mockito.Mockito.mock(InvoiceEmailService.class);
+        // Mặc định chưa có thanh toán nào; test thanh toán sẽ stub lại.
+        when(paymentRepository.sumSuccessAmountByInvoiceId(any()))
+                .thenReturn(BigDecimal.ZERO);
+        when(paymentRepository.sumSuccessAmountByInvoiceIds(any()))
+                .thenReturn(List.of());
         invoiceService = new InvoiceServiceImpl(
-                invoiceRepository, emailLogRepository, roomService, rentalContractService,
-                utilityBillService, userBankAccountService, invoiceEmailService,
-                new InvoiceMapper(), CLOCK);
+                invoiceRepository, emailLogRepository, paymentRepository, roomService,
+                rentalContractService, utilityBillService, userBankAccountService,
+                invoiceEmailService, new InvoiceMapper(), CLOCK);
     }
 
     private RentalContract contract() {
@@ -600,6 +614,170 @@ class InvoiceServiceImplTest {
                 OWNER_ID, InvoiceStatus.OVERDUE)).thenReturn(List.of());
 
         assertTrue(invoiceService.getOwnerDebtSummary(OWNER_ID).isEmpty());
+    }
+
+    @Test
+    void recordPayment_fullAmount_marksInvoicePaid() {
+        Invoice invoice = sampleInvoice(900L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findWithContractById(900L)).thenReturn(Optional.of(invoice));
+        when(invoiceRepository.findByIdForUpdate(900L)).thenReturn(Optional.of(invoice));
+        List<UtilityBillPayment> savedPayments = new ArrayList<>();
+        when(paymentRepository.saveAndFlush(any())).thenAnswer(inv -> {
+            UtilityBillPayment saved = inv.getArgument(0);
+            saved.setId(7L);
+            savedPayments.add(saved);
+            return saved;
+        });
+        when(paymentRepository.findByInvoice_IdOrderByPaidAtDescIdDesc(900L))
+                .thenAnswer(inv -> new ArrayList<>(savedPayments));
+        stubDetailDependencies();
+
+        InvoicePaymentHistoryResponse result = invoiceService.recordPayment(
+                OWNER_ID, 900L, new RecordPaymentRequest(
+                        new BigDecimal("3325000"), "CASH", LocalDate.of(2026, 11, 20),
+                        "Thu tiền tại chỗ", "FT123"));
+
+        assertEquals(0, result.paidAmount().compareTo(new BigDecimal("3325000")));
+        assertEquals(0, result.remainingAmount().compareTo(BigDecimal.ZERO));
+        assertEquals(InvoiceStatus.PAID, invoice.getStatus());
+        assertNotNull(invoice.getPaidAt());
+        assertEquals(1, result.payments().size());
+        assertEquals("CASH", result.payments().get(0).paymentMethod());
+        assertEquals(PaymentStatus.SUCCESS, result.payments().get(0).status());
+        assertEquals("FT123", result.payments().get(0).transactionReference());
+    }
+
+    @Test
+    void recordPayment_partialAmount_keepsInvoiceUnpaid() {
+        Invoice invoice = sampleInvoice(901L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findWithContractById(901L)).thenReturn(Optional.of(invoice));
+        when(invoiceRepository.findByIdForUpdate(901L)).thenReturn(Optional.of(invoice));
+        List<UtilityBillPayment> savedPayments = new ArrayList<>();
+        when(paymentRepository.saveAndFlush(any())).thenAnswer(inv -> {
+            UtilityBillPayment saved = inv.getArgument(0);
+            saved.setId(8L);
+            savedPayments.add(saved);
+            return saved;
+        });
+        when(paymentRepository.findByInvoice_IdOrderByPaidAtDescIdDesc(901L))
+                .thenAnswer(inv -> new ArrayList<>(savedPayments));
+        stubDetailDependencies();
+
+        InvoicePaymentHistoryResponse result = invoiceService.recordPayment(
+                OWNER_ID, 901L, new RecordPaymentRequest(
+                        new BigDecimal("1000000"), "BANK_TRANSFER", null, null, null));
+
+        assertEquals(0, result.paidAmount().compareTo(new BigDecimal("1000000")));
+        assertEquals(0, result.remainingAmount().compareTo(new BigDecimal("2325000")));
+        assertEquals(InvoiceStatus.UNPAID, invoice.getStatus());
+        assertNull(invoice.getPaidAt());
+    }
+
+    @Test
+    void recordPayment_exceedsRemaining_conflict() {
+        Invoice invoice = sampleInvoice(902L, contract(), InvoiceStatus.OVERDUE);
+        when(invoiceRepository.findWithContractById(902L)).thenReturn(Optional.of(invoice));
+        when(invoiceRepository.findByIdForUpdate(902L)).thenReturn(Optional.of(invoice));
+        when(paymentRepository.sumSuccessAmountByInvoiceId(902L))
+                .thenReturn(new BigDecimal("3000000"));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.recordPayment(OWNER_ID, 902L, new RecordPaymentRequest(
+                        new BigDecimal("500000"), "CASH", null, null, null)));
+
+        assertEquals(ErrorCode.PAYMENT_INVALID_AMOUNT, exception.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        verify(paymentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void recordPayment_invalidMethod_conflict() {
+        Invoice invoice = sampleInvoice(903L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findWithContractById(903L)).thenReturn(Optional.of(invoice));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.recordPayment(OWNER_ID, 903L, new RecordPaymentRequest(
+                        new BigDecimal("100000"), "BITCOIN", null, null, null)));
+
+        assertEquals(ErrorCode.PAYMENT_INVALID_METHOD, exception.getErrorCode());
+        verify(paymentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void recordPayment_duplicateReference_conflict() {
+        Invoice invoice = sampleInvoice(904L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findWithContractById(904L)).thenReturn(Optional.of(invoice));
+        when(invoiceRepository.findByIdForUpdate(904L)).thenReturn(Optional.of(invoice));
+        when(paymentRepository.existsByTransactionReference("FT999")).thenReturn(true);
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.recordPayment(OWNER_ID, 904L, new RecordPaymentRequest(
+                        new BigDecimal("100000"), "CASH", null, null, "FT999")));
+
+        assertEquals(ErrorCode.PAYMENT_DUPLICATE, exception.getErrorCode());
+        verify(paymentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void recordPayment_cancelledInvoice_conflict() {
+        Invoice invoice = sampleInvoice(905L, contract(), InvoiceStatus.CANCELLED);
+        when(invoiceRepository.findWithContractById(905L)).thenReturn(Optional.of(invoice));
+        when(invoiceRepository.findByIdForUpdate(905L)).thenReturn(Optional.of(invoice));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.recordPayment(OWNER_ID, 905L, new RecordPaymentRequest(
+                        new BigDecimal("100000"), "CASH", null, null, null)));
+
+        assertEquals(ErrorCode.PAYMENT_STATUS_CONFLICT, exception.getErrorCode());
+        verify(paymentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void recordPayment_notOwner_forbidden() {
+        Invoice invoice = sampleInvoice(906L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findWithContractById(906L)).thenReturn(Optional.of(invoice));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.recordPayment(RENTER_ID, 906L, new RecordPaymentRequest(
+                        new BigDecimal("100000"), "CASH", null, null, null)));
+
+        assertEquals(ErrorCode.INVOICE_ACCESS_DENIED, exception.getErrorCode());
+        verify(paymentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void getPaymentHistory_ownerSeesAggregatedHistory() {
+        Invoice invoice = sampleInvoice(907L, contract(), InvoiceStatus.UNPAID);
+        UtilityBillPayment earlier = new UtilityBillPayment();
+        earlier.setId(11L);
+        earlier.setInvoice(invoice);
+        earlier.setPaidBy(invoice.getRentalContract().getRenter());
+        earlier.setAmount(new BigDecimal("500000"));
+        earlier.setPaymentMethod(PaymentMethod.CASH);
+        earlier.setStatus(PaymentStatus.SUCCESS);
+        earlier.setPaidAt(LocalDateTime.of(2026, 11, 10, 8, 0));
+        when(invoiceRepository.findWithContractById(907L)).thenReturn(Optional.of(invoice));
+        when(paymentRepository.findByInvoice_IdOrderByPaidAtDescIdDesc(907L))
+                .thenReturn(List.of(earlier));
+
+        InvoicePaymentHistoryResponse result = invoiceService.getPaymentHistory(
+                OWNER_ID, 907L);
+
+        assertEquals(0, result.paidAmount().compareTo(new BigDecimal("500000")));
+        assertEquals(0, result.remainingAmount().compareTo(new BigDecimal("2825000")));
+        assertEquals(1, result.payments().size());
+        assertEquals("Người thuê B", result.payments().get(0).paidByName());
+    }
+
+    @Test
+    void getPaymentHistory_notRelatedUser_forbidden() {
+        Invoice invoice = sampleInvoice(908L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findWithContractById(908L)).thenReturn(Optional.of(invoice));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> invoiceService.getPaymentHistory(999L, 908L));
+
+        assertEquals(ErrorCode.INVOICE_ACCESS_DENIED, exception.getErrorCode());
     }
 
     private Invoice sampleInvoice(Long id, RentalContract contract, String status) {

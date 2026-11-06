@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import rentalhub_be.entities.Invoice;
@@ -13,6 +14,15 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     boolean existsByRentalContract_IdAndBillingYearAndBillingMonth(
             Long contractId, Integer billingYear, Integer billingMonth);
+
+    /**
+     * Khóa hàng hóa đơn (PESSIMISTIC_WRITE) để ghi nhận thanh toán tuần tự:
+     * hai request đồng thời cho cùng hóa đơn sẽ xếp hàng, bản sau đọc lại số
+     * nợ còn lại sau khi bản trước đã commit.
+     */
+    @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Invoice i WHERE i.id = :invoiceId")
+    Optional<Invoice> findByIdForUpdate(@Param("invoiceId") Long invoiceId);
 
     Optional<Invoice> findByRentalContract_IdAndBillingYearAndBillingMonth(
             Long contractId, Integer billingYear, Integer billingMonth);
