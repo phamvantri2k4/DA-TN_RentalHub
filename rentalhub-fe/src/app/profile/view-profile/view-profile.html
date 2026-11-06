@@ -222,6 +222,131 @@
       </p>
     </section>
 
+    @if (isOwner) {
+    <section class="card details-card bank-card" aria-labelledby="bank-title">
+      <div class="group-head">
+        <span class="group-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <path d="M2 10h20" />
+            <path d="M6 15h4" />
+            <path d="M14 15h2" />
+          </svg>
+        </span>
+        <h2 id="bank-title" class="group-title">Tài khoản nhận tiền</h2>
+        <p class="group-hint">Dùng để hiển thị hướng dẫn chuyển khoản và mã QR thanh toán hóa đơn.</p>
+      </div>
+
+      @if (bankError) {
+      <p class="alert alert-error" role="alert">{{ bankError }}</p>
+      }
+
+      @if (!showBankForm) {
+      <div class="info-rows">
+        @if (bankAccount) {
+        <div class="info-row">
+          <span class="row-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="20" height="12" rx="2" />
+              <circle cx="12" cy="12" r="2.5" />
+              <path d="M6 12h.01M18 12h.01" />
+            </svg>
+          </span>
+          <div class="row-body">
+            <span class="row-label">
+              {{ bankAccount.bankName || bankAccount.bankId }}
+              @if (bankAccount.bankName) { <span class="row-sub">({{ bankAccount.bankId }})</span> }
+            </span>
+            <span class="row-value bank-number">{{ bankAccount.bankAccountNo }}</span>
+          </div>
+        </div>
+        @if (bankAccount.bankAccountName) {
+        <div class="info-row">
+          <span class="row-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            </svg>
+          </span>
+          <div class="row-body">
+            <span class="row-label">Chủ tài khoản</span>
+            <span class="row-value">{{ bankAccount.bankAccountName }}</span>
+          </div>
+        </div>
+        }
+        } @else {
+        <p class="address-value info-empty">Chưa cấu hình tài khoản ngân hàng nhận tiền.</p>
+        }
+      </div>
+
+      <div class="bank-actions">
+        <button type="button" class="btn-primary" (click)="openBankForm()">
+          {{ bankAccount ? 'Sửa tài khoản' : '+ Thêm tài khoản nhận tiền' }}
+        </button>
+        @if (bankAccount) {
+        <button type="button" class="btn-outline bank-remove" [disabled]="bankSaving"
+          (click)="deleteBankAccount()">
+          Xoá
+        </button>
+        }
+      </div>
+      }
+
+      @if (showBankForm) {
+      <form class="bank-form" (submit)="saveBankAccount(); $event.preventDefault()">
+        <div class="bank-form-row">
+          <label class="bank-field">
+            <span class="bank-field-label">Ngân hàng *</span>
+            <select name="bankId" [(ngModel)]="bankFormBankId"
+              (ngModelChange)="selectBankOption($event)" [disabled]="bankSaving">
+              <option value="" disabled>Chọn ngân hàng hỗ trợ VietQR</option>
+              @if (legacyBankCode) {
+              <option [value]="legacyBankCode">
+                {{ legacyBankCode }} (đã lưu trước đây)
+              </option>
+              }
+              @for (option of bankOptions; track option.code) {
+              <option [value]="option.code">{{ option.name }} ({{ option.code }})</option>
+              }
+            </select>
+          </label>
+          <label class="bank-field">
+            <span class="bank-field-label">Số tài khoản *</span>
+            <input type="text" name="bankAccountNo" maxlength="50" inputmode="numeric"
+              [(ngModel)]="bankFormBankAccountNo" [disabled]="bankSaving"
+              placeholder="VD: 1017588888" />
+          </label>
+        </div>
+        <div class="bank-form-row">
+          <label class="bank-field">
+            <span class="bank-field-label">Chủ tài khoản</span>
+            <input type="text" name="bankAccountName" maxlength="150"
+              [(ngModel)]="bankFormBankAccountName" [disabled]="bankSaving"
+              placeholder="VD: Nguyễn Văn A" />
+          </label>
+          <div class="bank-field bank-field-note">
+            <span class="bank-field-label">&nbsp;</span>
+            <p class="bank-hint">
+              Chọn ngân hàng từ danh sách hỗ trợ VietQR; mã và tên ngân hàng sẽ được tự điền.
+            </p>
+          </div>
+        </div>
+        @if (bankError) {
+        <p class="alert alert-error" role="alert">{{ bankError }}</p>
+        }
+        <div class="bank-form-actions">
+          <button type="submit" class="btn-primary" [disabled]="bankSaving">
+            {{ bankSaving ? 'Đang lưu...' : 'Lưu tài khoản' }}
+          </button>
+          <button type="button" class="btn-outline" [disabled]="bankSaving"
+            (click)="closeBankForm()">
+            Huỷ
+          </button>
+        </div>
+      </form>
+      }
+    </section>
+    }
+
     @if (showDeleteDialog) {
     <app-delete-account [username]="profile.username" (closed)="closeDeleteDialog()"
       (deleted)="onAccountDeleted($event)" />

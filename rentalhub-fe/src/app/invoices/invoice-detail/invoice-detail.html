@@ -14,12 +14,19 @@
     </section>
     } @else if (errorMessage) {
     <section class="invoice-card invoice-state" role="alert">
+      <span class="invoice-state-icon is-error" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4" />
+          <path d="M12 16h.01" />
+        </svg>
+      </span>
       <h1 class="invoice-state-title">Không thể mở hóa đơn</h1>
       <p>{{ errorMessage }}</p>
       <button type="button" class="btn-primary" (click)="retry()">Thử lại</button>
     </section>
     } @else if (invoice) {
-    <section class="invoice-card">
+    <section class="invoice-card invoice-detail-card">
       <header class="invoice-head">
         <div>
           <p class="invoice-eyebrow">Hóa đơn tháng {{ invoice.periodMonth }}/{{ invoice.periodYear }}</p>
@@ -35,16 +42,45 @@
 
       @if (invoice.utilityPending) {
       <div class="invoice-note" role="status">
-        Hóa đơn đang chờ dữ liệu điện nước. Số tiền cuối cùng sẽ được chốt khi chủ trọ
-        ghi chỉ số hoặc xác nhận kỳ không phát sinh.
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+        <span>
+          Hóa đơn đang chờ dữ liệu điện nước. Số tiền cuối cùng sẽ được chốt khi chủ trọ
+          ghi chỉ số hoặc xác nhận kỳ không phát sinh.
+        </span>
       </div>
       }
 
       @if (overdueDays(invoice.dueDate, invoice.status); as daysOverdue) {
       <div class="invoice-overdue" role="alert">
-        Hóa đơn đã quá hạn thanh toán {{ daysOverdue }} ngày. Vui lòng thanh toán sớm.
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+        </svg>
+        <span>Hóa đơn đã quá hạn thanh toán {{ daysOverdue }} ngày. Vui lòng thanh toán sớm.</span>
       </div>
       }
+
+      <div class="invoice-summary">
+        <div class="invoice-summary-block is-primary">
+          <span class="invoice-summary-label">Tổng cộng</span>
+          <strong class="invoice-summary-value">{{ price(invoice.totalAmount) }}</strong>
+        </div>
+        <div class="invoice-summary-block">
+          <span class="invoice-summary-label">Hạn thanh toán</span>
+          <strong class="invoice-summary-value">{{ dateText(invoice.dueDate) }}</strong>
+        </div>
+        @if (invoice.paidAt) {
+        <div class="invoice-summary-block">
+          <span class="invoice-summary-label">Đã thanh toán lúc</span>
+          <strong class="invoice-summary-value invoice-summary-value-sm">{{ formatDateTime(invoice.paidAt) }}</strong>
+        </div>
+        }
+      </div>
 
       <dl class="invoice-grid">
         <div class="invoice-item">
@@ -59,14 +95,6 @@
           <dt>Tiền nước</dt>
           <dd>{{ price(invoice.waterAmount) }}</dd>
         </div>
-        <div class="invoice-item invoice-item-total">
-          <dt>Tổng cộng</dt>
-          <dd>{{ price(invoice.totalAmount) }}</dd>
-        </div>
-        <div class="invoice-item">
-          <dt>Hạn thanh toán</dt>
-          <dd>{{ invoice.dueDate }}</dd>
-        </div>
         <div class="invoice-item">
           <dt>Người thuê</dt>
           <dd>{{ invoice.renterName }}</dd>
@@ -79,12 +107,6 @@
           <dt>Phát hành lúc</dt>
           <dd>{{ invoice.issuedAt ? formatDateTime(invoice.issuedAt) : '—' }}</dd>
         </div>
-        @if (invoice.paidAt) {
-        <div class="invoice-item">
-          <dt>Đã thanh toán lúc</dt>
-          <dd>{{ formatDateTime(invoice.paidAt) }}</dd>
-        </div>
-        }
       </dl>
 
       @if (invoice.note) {
@@ -92,8 +114,22 @@
       }
 
       <section class="invoice-section">
-        <h2 class="invoice-section-title">Thanh toán</h2>
-        <p class="invoice-reference">Mã tham chiếu: <strong>{{ invoice.paymentReference }}</strong></p>
+        <div class="invoice-section-head">
+          <h2 class="invoice-section-title">Thanh toán</h2>
+          <span class="invoice-reference-chip">{{ invoice.paymentReference }}</span>
+        </div>
+        @if (invoice.paidAt) {
+        <div class="invoice-summary">
+          <div class="invoice-summary-block is-primary">
+            <span class="invoice-summary-label">Đã nhận</span>
+            <strong class="invoice-summary-value">{{ price(invoice.paidAmount) }}</strong>
+          </div>
+          <div class="invoice-summary-block">
+            <span class="invoice-summary-label">Còn nợ</span>
+            <strong class="invoice-summary-value">{{ price(invoice.remainingAmount) }}</strong>
+          </div>
+        </div>
+        }
         @if (invoice.payment.hasBankAccount) {
         <dl class="invoice-grid">
           <div class="invoice-item">
@@ -117,12 +153,224 @@
         }
       </section>
 
+      @if (canPayByQr()) {
       <section class="invoice-section">
-        <h2 class="invoice-section-title">Email hóa đơn</h2>
+        <div class="invoice-section-head">
+          <h2 class="invoice-section-title">Thanh toán qua QR</h2>
+          @if (!paymentQr) {
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="qrLoading"
+            (click)="loadPaymentQr()"
+          >
+            {{ qrLoading ? 'Đang tạo...' : '+ Quét mã thanh toán' }}
+          </button>
+          }
+        </div>
+        @if (qrError) {
+        <p class="invoice-action-error" role="alert">{{ qrError }}</p>
+        }
+        @if (paymentQr) {
+        <div class="qr-payment">
+          <div class="qr-image-wrap" [class.qr-done]="qrSucceeded">
+            <img
+              [src]="paymentQr.qrImageUrl"
+              alt="Mã QR thanh toán hóa đơn"
+              class="qr-image"
+            />
+            @if (qrSucceeded) {
+            <div class="qr-overlay qr-overlay-success" role="status">
+              <svg class="qr-check" viewBox="0 0 52 52" aria-hidden="true">
+                <circle class="qr-check-circle" cx="26" cy="26" r="24" fill="none" />
+                <path class="qr-check-mark" fill="none" d="M14 27l8 8 16-16" />
+              </svg>
+              <span class="qr-overlay-text qr-overlay-text-success">Thanh toán thành công!</span>
+            </div>
+            }
+          </div>
+          @if (qrAwaiting) {
+          <div class="qr-waiting" role="status">
+            <span class="qr-waiting-spinner" aria-hidden="true"></span>
+            <span>Đang chờ bạn quét mã và chuyển khoản... Đừng tắt trang này.</span>
+          </div>
+          }
+          <dl class="invoice-grid qr-details">
+            <div class="invoice-item">
+              <dt>Ngân hàng</dt>
+              <dd>{{ paymentQr.bankName || '—' }}</dd>
+            </div>
+            <div class="invoice-item">
+              <dt>Số tài khoản</dt>
+              <dd>{{ paymentQr.bankAccountNo || '—' }}</dd>
+            </div>
+            <div class="invoice-item">
+              <dt>Chủ tài khoản</dt>
+              <dd>{{ paymentQr.bankAccountName || '—' }}</dd>
+            </div>
+            <div class="invoice-item">
+              <dt>Số tiền</dt>
+              <dd>{{ price(paymentQr.amount) }}</dd>
+            </div>
+            <div class="invoice-item">
+              <dt>Nội dung chuyển khoản</dt>
+              <dd class="qr-content">{{ paymentQr.content }}</dd>
+            </div>
+          </dl>
+          <p class="invoice-note-text">{{ paymentQr.instruction }}</p>
+          @if (!qrAwaiting && !qrSucceeded) {
+          <div class="invoice-actions">
+            <button
+              type="button"
+              class="btn-outline"
+              [disabled]="qrLoading"
+              (click)="loadPaymentQr()"
+            >
+              Làm mới mã
+            </button>
+          </div>
+          }
+        </div>
+        }
+      </section>
+      }
+
+      @if (canRecordPayment()) {
+      <section class="invoice-section">
+        <div class="invoice-section-head">
+          <h2 class="invoice-section-title">Ghi nhận thanh toán</h2>
+          @if (!showPaymentForm) {
+          <button type="button" class="btn-primary" (click)="togglePaymentForm()">
+            + Ghi nhận thanh toán
+          </button>
+          }
+        </div>
+        @if (showPaymentForm) {
+        <form class="payment-form" (submit)="submitPayment(); $event.preventDefault()">
+          <div class="payment-form-row">
+            <label class="payment-field">
+              <span class="payment-field-label">Số tiền (còn nợ {{ maxRemainingText }})</span>
+              <input
+                type="number"
+                name="amount"
+                min="0"
+                step="1000"
+                [(ngModel)]="paymentAmountText"
+                [disabled]="actionInProgress"
+                placeholder="Nhập số tiền đã nhận"
+              />
+            </label>
+            <label class="payment-field">
+              <span class="payment-field-label">Phương thức</span>
+              <select name="method" [(ngModel)]="paymentMethod" [disabled]="actionInProgress">
+                @for (option of paymentMethodOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <div class="payment-form-row">
+            <label class="payment-field">
+              <span class="payment-field-label">Ngày giao dịch</span>
+              <input
+                type="date"
+                name="transactionDate"
+                [(ngModel)]="paymentDateText"
+                [disabled]="actionInProgress"
+              />
+            </label>
+            <label class="payment-field">
+              <span class="payment-field-label">Mã tham chiếu (tùy chọn)</span>
+              <input
+                type="text"
+                name="transactionReference"
+                [(ngModel)]="paymentReferenceText"
+                [disabled]="actionInProgress"
+                maxlength="191"
+                placeholder="VD: mã giao dịch ngân hàng"
+              />
+            </label>
+          </div>
+          <label class="payment-field">
+            <span class="payment-field-label">Ghi chú (tùy chọn)</span>
+            <textarea
+              name="note"
+              rows="2"
+              [(ngModel)]="paymentNote"
+              [disabled]="actionInProgress"
+              maxlength="500"
+              placeholder="VD: Người thuê trả tiền mặt tại nhà"
+            ></textarea>
+          </label>
+          @if (paymentFormError) {
+          <p class="invoice-action-error" role="alert">{{ paymentFormError }}</p>
+          }
+          <div class="invoice-actions">
+            <button type="submit" class="btn-primary" [disabled]="actionInProgress">
+              Lưu thanh toán
+            </button>
+            <button
+              type="button"
+              class="btn-outline"
+              [disabled]="actionInProgress"
+              (click)="togglePaymentForm()"
+            >
+              Đóng
+            </button>
+          </div>
+        </form>
+        }
+      </section>
+      }
+
+      @if (paymentHistory.length > 0) {
+      <section class="invoice-section">
+        <div class="invoice-section-head">
+          <h2 class="invoice-section-title">Lịch sử thanh toán</h2>
+          <span class="invoice-total-pill">{{ paymentHistory.length }} giao dịch</span>
+        </div>
+        <ul class="payment-history">
+          @for (record of paymentHistory; track record.id) {
+          <li class="payment-history-item">
+            <div class="payment-history-main">
+              <strong class="payment-history-amount">{{ price(record.amount) }}</strong>
+              <span class="payment-history-method">{{ paymentMethodLabel(record.paymentMethod) }}</span>
+              <span
+                class="payment-history-status"
+                [attr.data-status]="record.status"
+              >{{ paymentStatusLabel(record.status) }}</span>
+            </div>
+            <p class="payment-history-meta">
+              {{ formatDateTime(record.paidAt ?? record.createdAt) }}
+              @if (record.transactionReference) {
+              <span> · Mã {{ record.transactionReference }}</span>
+              }
+              @if (record.note) {
+              <span> · {{ record.note }}</span>
+              }
+            </p>
+          </li>
+          }
+        </ul>
+      </section>
+      }
+
+      <section class="invoice-section">
+        <div class="invoice-section-head">
+          <h2 class="invoice-section-title">Email hóa đơn</h2>
+          <span class="invoice-email-status" [attr.data-status]="invoice.email.status">
+            {{ emailStatusLabel(invoice.email.status) }}
+          </span>
+        </div>
         <p class="invoice-note-text">
-          Trạng thái: <strong>{{ emailStatusLabel(invoice.email.status) }}</strong>
-          @if (invoice.email.sentAt) {<span> — {{ formatDateTime(invoice.email.sentAt) }}</span>}
-          @if (invoice.email.attemptCount > 0) {<span> ({{ invoice.email.attemptCount }} lần thử)</span>}
+          @if (invoice.email.sentAt) {
+          Gửi lúc {{ formatDateTime(invoice.email.sentAt) }}.
+          } @else {
+          Chưa có thời điểm gửi email.
+          }
+          @if (invoice.email.attemptCount > 0) {
+          <span class="invoice-email-attempts">Số lần thử: {{ invoice.email.attemptCount }}.</span>
+          }
         </p>
       </section>
 

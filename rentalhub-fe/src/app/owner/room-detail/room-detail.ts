@@ -9,7 +9,7 @@ import { ApiError, ApiSuccess } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { Listing } from '../../models/listing.model';
 import { Room, RoomTenant, RoomTenantEntry, UtilityBill, CalculateUtilityBillRequest } from '../../models/room.model';
-import { CreateInvoiceRequest, Invoice, InvoiceContext } from '../../models/invoice.model';
+import { CreateInvoiceRequest, Invoice, InvoiceContext, RoomPaymentHistory } from '../../models/invoice.model';
 import { PageData } from '../../models/paging.model';
 import {
   RentalContract,
@@ -20,6 +20,10 @@ import { ToastService } from '../../services/toast.service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
 import { formatHostelAddress } from '../../utils/display/hostel-display';
 import {
+  invoiceStatusLabel,
+  paymentMethodLabel,
+  paymentRecordStatusLabel,
+} from '../../utils/display/invoice-display';import {
   ROOM_STATUS_OPTIONS,
   formatRoomArea,
   formatRoomPrice,
@@ -57,7 +61,7 @@ import {
     RoomTransferHistoryCardComponent,
   ],
   templateUrl: './room-detail.html',
-  styleUrls: ['./room-detail-card-shared.css', './room-detail.css', './rental-history-dialog.css'],
+  styleUrls: ['./room-detail-card-shared.css', './room-detail.css', './rental-history-dialog.css', './payment-history-dialog.css'],
 })
 export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   room: Room | null = null;
@@ -146,6 +150,13 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   invoiceErrorMessage = '';
   private invoiceRequestSeq = 0;
 
+  // Lịch sử thanh toán tiền phòng: mọi kỳ đã ghi nhận, bấm hóa đơn mở chi tiết.
+  showPaymentHistoryDialog = false;
+  paymentHistory: RoomPaymentHistory | null = null;
+  paymentHistoryLoading = false;
+  paymentHistoryError = '';
+  private paymentHistoryRequestSeq = 0;
+
   // Nhập điện nước ngay trong dialog hóa đơn (gộp luồng tính + tạo bill).
   invoiceUtilityEnabled = false;
   invoiceUtilityForm = {
@@ -193,6 +204,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.closeUtilityDialog();
     this.closeUtilityHistoryDialog();
     this.closeInvoiceDialog();
+    this.closePaymentHistoryDialog();
   }
 
   ngOnInit(): void {
@@ -231,6 +243,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.resetRentalHistoryState();
       this.resetUtilityState();
       this.resetInvoiceState();
+      this.resetPaymentHistoryState();
 
       if (hostelId === null) {
         this.requestSeq++;
@@ -468,6 +481,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         this.loadHostel(res.data.hostelId, requestSeq);
         this.loadActiveListing(res.data.id, requestSeq);
         this.loadTenant(res.data.id, requestSeq);
+        this.loadTransferHistory(res.data.id, requestSeq);
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -1163,6 +1177,143 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.utilityHistory = [];
     this.utilityHistoryLoading = false;
     this.utilityHistoryError = '';
+  }
+
+  // ---------- Lịch sử thanh toán tiền phòng ----------
+
+  readonly paymentFormatPrice = formatRoomPrice;
+
+  /** Mở hộp thoại lịch sử thanh toán: mọi kỳ đã ghi nhận của phòng. */
+  openPaymentHistoryDialog(): void {
+    const room = this.room;
+    if (!room) return;
+
+    this.toast.dismiss();
+    this.showPaymentHistoryDialog = true;
+    this.paymentHistoryLoading = true;
+    this.paymentHistoryError = '';
+    this.cdr.markForCheck();
+
+    const requestSeq = ++this.paymentHistoryRequestSeq;
+    this.http.roomPaymentHistory(room.id).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.paymentHistoryRequestSeq) return;
+        this.paymentHistoryLoading = false;
+        this.paymentHistory = res.data ?? null;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.paymentHistoryRequestSeq) return;
+        this.paymentHistoryLoading = false;
+        this.paymentHistory = null;
+        this.paymentHistoryError = describeLoadError(
+          err,
+          'Không thể tải lịch sử thanh toán. Vui lòng thử lại.'
+        );
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  closePaymentHistoryDialog(): void {
+    this.showPaymentHistoryDialog = false;
+    this.paymentHistoryError = '';
+  }
+
+  /**
+   * Nạp "Lịch sử chuyển tiền" trên trang: mỗi lần ghi nhận thanh toán thành
+   * công của phòng là một dòng; bấm vào mở chi tiết hóa đơn tương ứng.
+   */
+  private loadTransferHistory(roomId: number, requestSeq: number): void {
+    this.http.roomPaymentHistory(roomId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (requestSeq !== this.requestSeq) return;
+          this.transfers = (res.data?.invoices ?? []).flatMap((invoice) =>
+            invoice.payments.map((payment) => ({
+              id: payment.id,
+              invoiceId: invoice.invoiceId,
+              occurredAt: payment.paidAt || payment.createdAt,
+              amount: payment.amount,
+              description: `Hóa đơn #${invoice.invoiceId} — kỳ ${invoice.periodMonth}/${invoice.periodYear}`,
+              statusLabel: paymentRecordStatusLabel(payment.status),
+              statusTone:
+                payment.status === 'SUCCESS' ? 'success'
+                : payment.status === 'PENDING' ? 'pending'
+                : 'failed'
+            }))
+          );
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          // Card lịch sử chuyển tiền là phụ: tải lỗi không chặn trang.
+          if (requestSeq !== this.requestSeq) return;
+          this.transfers = [];
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  /** Mở chi tiết hóa đơn khi bấm vào một dòng chuyển tiền. */
+  openTransferInvoice(invoiceId: number): void {
+    this.router.navigate(['/invoices', invoiceId]);
+  }
+
+  private resetPaymentHistoryState(): void {
+    this.paymentHistoryRequestSeq += 1;
+    this.showPaymentHistoryDialog = false;
+    this.paymentHistory = null;
+    this.paymentHistoryLoading = false;
+    this.paymentHistoryError = '';
+  }
+
+  /** Tổng tiền đã nhận trên tất cả hóa đơn trong lịch sử của phòng. */
+  get paymentHistoryTotalPaid(): number {
+    return (this.paymentHistory?.invoices ?? []).reduce(
+      (sum, invoice) => sum + invoice.paidAmount,
+      0
+    );
+  }
+
+  readonly paymentStatusLabel = invoiceStatusLabel;
+
+  paymentStatusClass(status: string): string {
+    switch (status) {
+      case 'PAID':
+        return 'is-paid';
+      case 'OVERDUE':
+        return 'is-overdue';
+      case 'UNPAID':
+        return 'is-unpaid';
+      case 'CANCELLED':
+        return 'is-cancelled';
+      default:
+        return 'is-pending';
+    }
+  }
+
+  readonly paymentMethodLabel = paymentMethodLabel;
+
+  readonly paymentRecordStatusLabel = paymentRecordStatusLabel;
+
+  paymentRecordStatusClass(status: string): string {
+    switch (status) {
+      case 'SUCCESS':
+        return 'is-paid';
+      case 'PENDING':
+        return 'is-pending';
+      default:
+        return 'is-cancelled';
+    }
+  }
+
+  paymentDateTime(value: string | null): string {
+    return formatDateTime(value) || 'Chưa ghi nhận';
+  }
+
+  invoiceDetailLink(invoiceId: number): string {
+    return `/invoices/${invoiceId}`;
   }
 
   // ---------- Hóa đơn tháng (chọn kỳ → khởi tạo bill → gửi email) ----------

@@ -7,7 +7,7 @@ import { Invoice, InvoiceDebtSummary, InvoiceStatus } from '../../models/invoice
 import { DropdownComponent } from '../../components/dropdown/dropdown';
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
-import { formatDateTimeText } from '../../utils/display/date-format';
+import { formatDateText } from '../../utils/display/date-format';
 import {
   INVOICE_STATUS_FILTER_OPTIONS,
   invoiceOverdueDays,
@@ -39,7 +39,7 @@ export class InvoiceListComponent implements OnInit {
 
   readonly statusOptions = INVOICE_STATUS_FILTER_OPTIONS;
   readonly statusLabel = invoiceStatusLabel;
-  readonly dateText = formatDateTimeText;
+  readonly dateText = formatDateText;
   readonly formatPrice = formatRoomPrice;
   readonly overdueDays = invoiceOverdueDays;
 

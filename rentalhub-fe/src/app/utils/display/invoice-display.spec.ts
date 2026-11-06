@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { invoiceOverdueDays } from './invoice-display';
+import {
+  invoiceOverdueDays,
+  paymentMethodLabel,
+  paymentRecordStatusLabel
+} from './invoice-display';
 
 describe('invoiceOverdueDays', () => {
   it('returns null when the invoice is not overdue', () => {
@@ -29,5 +33,20 @@ describe('invoiceOverdueDays', () => {
     ).padStart(2, '0')}`;
 
     expect(invoiceOverdueDays(iso, 'OVERDUE')).toBeNull();
+  });
+});
+
+describe('payment labels', () => {
+  it('maps payment methods to Vietnamese labels', () => {
+    expect(paymentMethodLabel('CASH')).toBe('Tiền mặt');
+    expect(paymentMethodLabel('BANK_TRANSFER')).toBe('Chuyển khoản');
+    expect(paymentMethodLabel('UNKNOWN')).toBe('UNKNOWN');
+  });
+
+  it('maps payment record statuses to Vietnamese labels', () => {
+    expect(paymentRecordStatusLabel('SUCCESS')).toBe('Thành công');
+    expect(paymentRecordStatusLabel('PENDING')).toBe('Đang chờ');
+    expect(paymentRecordStatusLabel('FAILED')).toBe('Thất bại');
+    expect(paymentRecordStatusLabel('REFUNDED')).toBe('Đã hoàn');
   });
 });

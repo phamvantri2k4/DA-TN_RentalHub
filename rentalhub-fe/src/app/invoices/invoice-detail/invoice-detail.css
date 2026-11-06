@@ -3,19 +3,40 @@
 .invoice-back {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   width: fit-content;
-  color: #0d3f31;
-  font-size: 13.5px;
+  padding: 7px 12px 7px 9px;
+  border: 1px solid var(--rh-border);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--rh-primary-dark);
+  font-size: 13px;
   font-weight: 650;
   text-decoration: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .invoice-back svg {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
 }
 
 .invoice-back:hover {
-  text-decoration: underline;
+  border-color: #bfe5da;
+  background: #f3faf7;
+}
+
+.invoice-back:focus-visible {
+  outline: 2px solid var(--rh-primary);
+  outline-offset: 2px;
+}
+
+.invoice-detail-card {
+  padding-bottom: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invoice-back {
+    transition: none;
+  }
 }

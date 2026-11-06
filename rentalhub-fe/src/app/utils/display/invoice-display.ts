@@ -1,4 +1,40 @@
-import { InvoiceEmailStatus, InvoiceStatus } from '../../models/invoice.model';
+import { InvoiceEmailStatus, InvoicePaymentMethod, InvoiceStatus } from '../../models/invoice.model';
+
+/** Lựa chọn phương thức thanh toán cho form ghi nhận. */
+export const PAYMENT_METHOD_OPTIONS: { value: InvoicePaymentMethod; label: string }[] = [
+  { value: 'CASH', label: 'Tiền mặt' },
+  { value: 'BANK_TRANSFER', label: 'Chuyển khoản' },
+  { value: 'VNPAY', label: 'VNPay' },
+  { value: 'OTHER', label: 'Khác' }
+];
+
+const PAYMENT_METHOD_LABELS: Record<InvoicePaymentMethod, string> = {
+  CASH: 'Tiền mặt',
+  BANK_TRANSFER: 'Chuyển khoản',
+  VNPAY: 'VNPay',
+  OTHER: 'Khác'
+};
+
+/** Nhãn tiếng Việt của phương thức thanh toán. */
+export function paymentMethodLabel(method: string): string {
+  return PAYMENT_METHOD_LABELS[method as InvoicePaymentMethod] ?? method;
+}
+
+/** Nhãn trạng thái của một dòng thanh toán. */
+export function paymentRecordStatusLabel(status: string): string {
+  switch (status) {
+    case 'SUCCESS':
+      return 'Thành công';
+    case 'PENDING':
+      return 'Đang chờ';
+    case 'FAILED':
+      return 'Thất bại';
+    case 'REFUNDED':
+      return 'Đã hoàn';
+    default:
+      return status;
+  }
+}
 
 /** Lựa chọn lọc danh sách hóa đơn theo trạng thái (dùng cho app-dropdown). */
 export const INVOICE_STATUS_FILTER_OPTIONS: {

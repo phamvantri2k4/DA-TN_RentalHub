@@ -1,7 +1,7 @@
 /* Kiểu riêng trang danh sách hóa đơn; kiểu chung nằm ở ../invoice-shared.css. */
 
 .invoice-list-content {
-  max-width: 860px;
+  max-width: 900px;
 }
 
 .invoice-list-head {
@@ -12,58 +12,126 @@
 }
 
 .invoice-total-pill {
-  flex-shrink: 0;
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 7px 13px;
+  border: 1px solid #c9ece2;
   border-radius: 999px;
-  background: #e7f6ee;
-  color: #0f7b4f;
-  font-size: 12.5px;
-  font-weight: 650;
+  background: var(--rh-primary-soft);
+  color: var(--rh-primary-dark);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
+
+/* ---------- Thanh lọc ---------- */
 
 .invoice-filter-row {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--rh-border);
+  border-radius: 14px;
+  background: #ffffff;
 }
+
+.invoice-filter-label {
+  color: var(--rh-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.invoice-filter-row app-dropdown {
+  width: 220px;
+  max-width: 100%;
+}
+
+/* ---------- Công nợ chủ trọ ---------- */
 
 .invoice-debt-card {
   padding: 20px;
-  border: 1px solid #f3d0cd;
-  border-radius: 16px;
-  background: #fff7f6;
+  border: 1px solid #f5d3cf;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fff8f7, #fffdfd);
+  box-shadow: 0 16px 34px -30px rgba(180, 35, 24, 0.35);
 }
 
 .invoice-debt-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 16px;
+}
+
+.invoice-debt-heading {
+  display: flex;
+  align-items: flex-start;
   gap: 12px;
+  min-width: 0;
+}
+
+.invoice-debt-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: #fee9e7;
+  color: #b42318;
+}
+
+.invoice-debt-icon svg {
+  width: 20px;
+  height: 20px;
 }
 
 .invoice-debt-title {
   margin: 0;
-  color: #b42318;
+  color: #991b1b;
   font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .invoice-debt-sub {
   margin: 4px 0 0;
   color: #8a5a55;
-  font-size: 13px;
+  font-size: 12.5px;
+}
+
+.invoice-debt-total-wrap {
+  flex: none;
+  text-align: right;
+}
+
+.invoice-debt-total-label {
+  display: block;
+  color: #9a6b66;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .invoice-debt-total {
-  flex-shrink: 0;
+  display: block;
+  margin-top: 2px;
   color: #b42318;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .invoice-debt-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -72,31 +140,69 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid #f7e0dd;
   border-radius: 12px;
   background: #ffffff;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.invoice-debt-item:hover {
+  border-color: #efc4bf;
+  box-shadow: 0 10px 20px -18px rgba(180, 35, 24, 0.4);
+}
+
+.invoice-debt-main {
+  min-width: 0;
 }
 
 .invoice-debt-room {
   margin: 0;
-  color: #14231e;
+  color: var(--rh-ink);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 700;
+}
+
+.invoice-debt-hostel {
+  color: var(--rh-muted);
+  font-weight: 500;
 }
 
 .invoice-debt-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   margin: 3px 0 0;
   color: #6b7d75;
   font-size: 12.5px;
 }
 
+.invoice-debt-dot {
+  color: #c4a6a2;
+}
+
+.invoice-debt-late {
+  color: #b42318;
+  font-weight: 650;
+}
+
+.invoice-debt-due {
+  margin: 4px 0 0;
+  color: #9a6b66;
+  font-size: 11.5px;
+}
+
 .invoice-debt-amount {
-  flex-shrink: 0;
+  flex: none;
   color: #b42318;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
+  white-space: nowrap;
 }
+
+/* ---------- Danh sách hóa đơn ---------- */
 
 .invoice-list {
   display: flex;
@@ -114,20 +220,26 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
   padding: 18px 20px;
-  border: 1px solid #dcebe4;
+  border: 1px solid var(--rh-border);
   border-radius: 16px;
   background: #ffffff;
   color: inherit;
   text-decoration: none;
+  box-shadow: 0 10px 26px -26px rgba(18, 43, 58, 0.35);
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .invoice-list-item:hover {
   border-color: #bfe5da;
-  box-shadow: 0 14px 28px -24px rgba(9, 79, 69, 0.55);
+  box-shadow: 0 16px 32px -26px rgba(9, 79, 69, 0.5);
   transform: translateY(-1px);
+}
+
+.invoice-list-item:focus-visible {
+  outline: 2px solid var(--rh-primary);
+  outline-offset: 2px;
 }
 
 .invoice-list-main {
@@ -136,48 +248,93 @@
 
 .invoice-list-period {
   margin: 0;
-  color: #6b7d75;
-  font-size: 12.5px;
+  color: var(--rh-muted);
+  font-size: 12px;
   font-weight: 650;
+  letter-spacing: 0.02em;
 }
 
 .invoice-list-room {
-  margin: 2px 0 0;
-  color: #14231e;
+  margin: 3px 0 0;
+  color: var(--rh-ink);
   font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .invoice-list-hostel {
   margin: 2px 0 0;
-  color: #5a6d65;
-  font-size: 13.5px;
-}
-
-.invoice-list-meta {
-  margin: 8px 0 0;
-  color: #6b7d75;
+  color: var(--rh-muted);
   font-size: 13px;
 }
 
-.invoice-overdue-hint {
-  margin-left: 8px;
-  color: #b42318;
+.invoice-list-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 9px 0 0;
+  color: #6b7d75;
+  font-size: 12.5px;
+}
+
+.invoice-list-meta strong {
+  color: #33443d;
   font-weight: 650;
+}
+
+.invoice-meta-dot {
+  color: #c0cbc6;
+}
+
+.invoice-overdue-hint {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef1f1;
+  color: #b91c1c;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .invoice-list-side {
   display: flex;
-  flex-direction: column;
   align-items: flex-end;
+  flex: none;
+  flex-direction: column;
   gap: 8px;
-  flex-shrink: 0;
 }
 
 .invoice-list-amount {
-  color: #0d3f31;
+  color: var(--rh-primary-dark);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
+
+.invoice-list-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--rh-primary);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.invoice-list-cta svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.18s ease;
+}
+
+.invoice-list-item:hover .invoice-list-cta svg {
+  transform: translateX(2px);
+}
+
+/* ---------- Responsive ---------- */
 
 @media (max-width: 560px) {
   .invoice-list-head {
@@ -185,7 +342,25 @@
   }
 
   .invoice-filter-row {
-    justify-content: stretch;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .invoice-filter-row app-dropdown {
+    width: 100%;
+  }
+
+  .invoice-debt-head {
+    flex-direction: column;
+  }
+
+  .invoice-debt-total-wrap {
+    text-align: left;
+  }
+
+  .invoice-debt-item {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .invoice-list-item {
@@ -194,6 +369,26 @@
   }
 
   .invoice-list-side {
-    align-items: flex-start;
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invoice-list-item,
+  .invoice-debt-item,
+  .invoice-list-cta svg {
+    transition: none;
+  }
+
+  .invoice-list-item:hover {
+    transform: none;
+  }
+
+  .invoice-list-item:hover .invoice-list-cta svg {
+    transform: none;
   }
 }

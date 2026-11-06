@@ -86,3 +86,23 @@ export interface UpdateUserStatusRequest {
 export interface ResetUserPasswordRequest {
   newPassword: string;
 }
+
+/** Tài khoản ngân hàng mặc định của chủ trọ (nhận tiền thanh toán hóa đơn). */
+export interface BankAccount {
+  id: number;
+  bankId: string;
+  bankName: string | null;
+  bankAccountNo: string;
+  bankAccountName: string | null;
+  isDefault: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+/** Payload PUT /api/users/me/bank-account — tạo hoặc cập nhật tài khoản mặc định. */
+export interface SaveBankAccountRequest {
+  bankId: string;
+  bankName?: string | null;
+  bankAccountNo: string;
+  bankAccountName?: string | null;
+}

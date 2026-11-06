@@ -22,10 +22,10 @@ import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListi
 import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
 import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
-import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery } from '../models/invoice.model';
+import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery, InvoicePaymentHistory, PaymentQr, RecordPaymentRequest, RoomPaymentHistory } from '../models/invoice.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
-import { PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
+import { BankAccount, PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, SaveBankAccountRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
 
 @Injectable({
   providedIn: 'root'
@@ -93,6 +93,28 @@ export class HttpService {
   updateMyProfile(payload: PatchProfileRequest): Observable<ApiSuccess<UpdateProfileResponse>> {
     return this.http
       .patch<ApiSuccess<UpdateProfileResponse>>(`${this.API_BASE}/users/me`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Tài khoản ngân hàng mặc định của chủ trọ (dùng nhận tiền hóa đơn). */
+  myBankAccount(): Observable<ApiSuccess<BankAccount>> {
+    return this.http
+      .get<ApiSuccess<BankAccount>>(`${this.API_BASE}/users/me/bank-account`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Tạo hoặc cập nhật tài khoản ngân hàng mặc định (UPSERT). */
+  saveMyBankAccount(payload: SaveBankAccountRequest): Observable<ApiSuccess<BankAccount>> {
+    return this.http
+      .put<ApiSuccess<BankAccount>>(
+        `${this.API_BASE}/users/me/bank-account`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Xoá tài khoản ngân hàng mặc định của chủ trọ. */
+  deleteMyBankAccount(): Observable<ApiSuccess<never>> {
+    return this.http
+      .delete<ApiSuccess<never>>(`${this.API_BASE}/users/me/bank-account`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
@@ -493,6 +515,51 @@ export class HttpService {
         `${this.API_BASE}/invoices/${invoiceId}/cancel`,
         {},
         this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Chủ trọ ghi nhận thanh toán cho hóa đơn (số tiền, phương thức, ngày, ghi chú). */
+  recordPayment(
+    invoiceId: number,
+    request: RecordPaymentRequest
+  ): Observable<ApiSuccess<InvoicePaymentHistory>> {
+    return this.http
+      .post<ApiSuccess<InvoicePaymentHistory>>(
+        `${this.API_BASE}/invoices/${invoiceId}/payments`,
+        request,
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Lịch sử thanh toán của hóa đơn (chủ trọ sở hữu hoặc người thuê hợp đồng). */
+  invoicePaymentHistory(
+    invoiceId: number
+  ): Observable<ApiSuccess<InvoicePaymentHistory>> {
+    return this.http
+      .get<ApiSuccess<InvoicePaymentHistory>>(
+        `${this.API_BASE}/invoices/${invoiceId}/payments`
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Lịch sử thanh toán tiền phòng của một phòng (mọi kỳ, mới nhất trước). */
+  roomPaymentHistory(roomId: number): Observable<ApiSuccess<RoomPaymentHistory>> {
+    const params = new HttpParams().set('roomId', roomId);
+    return this.http
+      .get<ApiSuccess<RoomPaymentHistory>>(
+        `${this.API_BASE}/invoices/room-payment-history`,
+        { params }
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Mã QR thanh toán của hóa đơn (VietQR từ tài khoản nhận của chủ trọ). */
+  invoicePaymentQr(invoiceId: number): Observable<ApiSuccess<PaymentQr>> {
+    return this.http
+      .get<ApiSuccess<PaymentQr>>(
+        `${this.API_BASE}/invoices/${invoiceId}/payment-qr`
       )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
