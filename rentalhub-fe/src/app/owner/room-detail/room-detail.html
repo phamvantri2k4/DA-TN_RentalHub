@@ -287,6 +287,28 @@
             <button
               type="button"
               class="edit-room-btn"
+              (click)="openPaymentHistoryDialog()"
+              [title]="'Xem lịch sử thanh toán của ' + r.name"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 7H5a2 2 0 0 1 0-4h13v4" />
+                <path d="M3 5v14a2 2 0 0 0 2 2h16v-6" />
+                <path d="M21 11h-5a2 2 0 0 0 0 4h5v-4Z" />
+              </svg>
+              <span>Lịch sử thanh toán</span>
+            </button>
+
+            <button
+              type="button"
+              class="edit-room-btn"
               (click)="openInvoiceDialog()"
               [title]="'Tạo hóa đơn tháng cho ' + r.name"
             >
@@ -452,7 +474,10 @@
             (assign)="openAssignDialog()"
             (remove)="confirmRemoveTenant($event)"
           />
-          <app-room-transfer-history-card [transfers]="transfers" />
+          <app-room-transfer-history-card
+            [transfers]="transfers"
+            (transferClick)="openTransferInvoice($event)"
+          />
         </div>
 
         <section class="card info-card description-card" aria-labelledby="room-description-title">
@@ -1468,6 +1493,136 @@
           </article>
           }
         </div>
+        }
+      </div>
+    </section>
+  </div>
+}
+
+@if (showPaymentHistoryDialog) {
+  <div class="overlay" (click)="closePaymentHistoryDialog()">
+    <section
+      class="rental-history-dialog payment-history-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-history-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog-head">
+        <span class="dialog-icon dialog-icon-payment" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 7H5a2 2 0 0 1 0-4h13v4" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h16v-6" />
+            <path d="M21 11h-5a2 2 0 0 0 0 4h5v-4Z" />
+          </svg>
+        </span>
+        <div class="dialog-copy">
+          <h2 id="payment-history-title" class="dialog-title">Lịch sử thanh toán tiền phòng</h2>
+          <p class="dialog-subtitle">
+            Các khoản đã ghi nhận của phòng {{ room?.name }} — mới nhất trước.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="dialog-close"
+          (click)="closePaymentHistoryDialog()"
+          aria-label="Đóng hộp thoại lịch sử thanh toán"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="rental-history-body">
+        @if (paymentHistoryError) {
+        <section class="card state-card rental-history-state" aria-live="polite">
+          <h3 class="state-title">Không thể tải lịch sử thanh toán</h3>
+          <p class="state-text">{{ paymentHistoryError }}</p>
+          <button type="button" class="btn-primary" (click)="openPaymentHistoryDialog()">Thử lại</button>
+        </section>
+        } @else if (paymentHistoryLoading) {
+        <section class="card state-card rental-history-state" aria-live="polite">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          <p class="state-text">Đang tải lịch sử thanh toán...</p>
+        </section>
+        } @else if (paymentHistory && paymentHistory.invoices.length > 0) {
+        <div class="payment-history-summary">
+          <span>Tổng đã nhận</span>
+          <strong>{{ paymentFormatPrice(paymentHistoryTotalPaid) }}</strong>
+        </div>
+        <div class="payment-history-list">
+          @for (invoice of paymentHistory.invoices; track invoice.invoiceId) {
+          <article class="payment-invoice-card">
+            <header class="payment-invoice-head">
+              <div class="payment-invoice-title">
+                <h3>Hóa đơn #{{ invoice.invoiceId }}</h3>
+                <p>Kỳ {{ invoice.periodMonth }}/{{ invoice.periodYear }}</p>
+              </div>
+              <span [class]="'payment-status-chip ' + paymentStatusClass(invoice.status)">
+                {{ paymentStatusLabel(invoice.status) }}
+              </span>
+            </header>
+
+            <dl class="payment-invoice-meta">
+              <div>
+                <dt>Tổng hóa đơn</dt>
+                <dd>{{ paymentFormatPrice(invoice.totalAmount) }}</dd>
+              </div>
+              <div>
+                <dt>Đã thanh toán</dt>
+                <dd>{{ paymentFormatPrice(invoice.paidAmount) }}</dd>
+              </div>
+              <div>
+                <dt>Còn nợ</dt>
+                <dd [class.is-debt]="invoice.remainingAmount > 0">{{ paymentFormatPrice(invoice.remainingAmount) }}</dd>
+              </div>
+            </dl>
+
+            <ul class="payment-record-list">
+              @for (payment of invoice.payments; track payment.id) {
+              <li class="payment-record">
+                <div class="payment-record-main">
+                  <span class="payment-record-amount">{{ paymentFormatPrice(payment.amount) }}</span>
+                  <span class="payment-record-method">{{ paymentMethodLabel(payment.paymentMethod) }}</span>
+                  <span [class]="'payment-record-status ' + paymentRecordStatusClass(payment.status)">
+                    {{ paymentRecordStatusLabel(payment.status) }}
+                  </span>
+                </div>
+                <div class="payment-record-meta">
+                  <span>{{ paymentDateTime(payment.paidAt || payment.createdAt) }}</span>
+                  <span>Người ghi nhận: {{ payment.paidByName }}</span>
+                  @if (payment.transactionReference) {
+                  <span>Mã GD: {{ payment.transactionReference }}</span>
+                  }
+                </div>
+                @if (payment.note) {
+                <p class="payment-record-note">{{ payment.note }}</p>
+                }
+              </li>
+              }
+            </ul>
+
+            <a
+              class="payment-invoice-link"
+              [routerLink]="invoiceDetailLink(invoice.invoiceId)"
+              (click)="closePaymentHistoryDialog()"
+            >
+              Xem chi tiết hóa đơn
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </a>
+          </article>
+          }
+        </div>
+        } @else {
+        <section class="card state-card rental-history-state" aria-live="polite">
+          <h3 class="state-title">Chưa có thanh toán nào</h3>
+          <p class="state-text">Các khoản thanh toán của phòng sẽ hiển thị tại đây sau khi được ghi nhận.</p>
+        </section>
         }
       </div>
     </section>

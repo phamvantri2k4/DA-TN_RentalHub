@@ -71,6 +71,7 @@ describe('OwnerRoomDetailComponent', () => {
       roomTenant: vi.fn(() => tenantResponse),
       activeListingForRoom: vi.fn(() => activeListingResponse),
       roomImages: vi.fn(() => of(success([]))),
+      roomPaymentHistory: vi.fn(() => of(success({ roomId: 9, roomName: 'Phòng 101', invoices: [] }))),
       deleteRoom: vi.fn(),
       updateRoomStatus: vi.fn(),
       assignTenant: vi.fn(),

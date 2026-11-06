@@ -1,0 +1,227 @@
+/* ---------- Lịch sử thanh toán tiền phòng ---------- */
+
+.payment-history-dialog {
+  max-width: 680px;
+}
+
+.dialog-icon-payment {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.payment-history-summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #ecfdf5;
+  border: 1px solid #d1fae5;
+  color: #047857;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.payment-history-summary strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.payment-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.payment-invoice-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8fbfa;
+  border: 1px solid #e9f1ee;
+}
+
+.payment-invoice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.payment-invoice-title h3 {
+  margin: 0;
+  color: #1c2e28;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.payment-invoice-title p {
+  margin: 3px 0 0;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.payment-status-chip {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.payment-status-chip.is-paid {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.payment-status-chip.is-overdue,
+.payment-status-chip.is-unpaid {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.payment-status-chip.is-pending {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.payment-status-chip.is-cancelled {
+  background: #f1f4f3;
+  color: #6b7a74;
+}
+
+.payment-invoice-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e9f1ee;
+}
+
+.payment-invoice-meta dt {
+  color: #6b7a74;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.payment-invoice-meta dd {
+  margin: 3px 0 0;
+  color: #1c2e28;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.payment-invoice-meta dd.is-debt {
+  color: #b91c1c;
+}
+
+.payment-record-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment-record {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e9f1ee;
+}
+
+.payment-record-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.payment-record-amount {
+  color: #0f766e;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.payment-record-method {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f2f9f5;
+  color: #4b6a60;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.payment-record-status {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.payment-record-status.is-paid {
+  color: #047857;
+}
+
+.payment-record-status.is-pending {
+  color: #b45309;
+}
+
+.payment-record-status.is-cancelled {
+  color: #b91c1c;
+}
+
+.payment-record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  color: #6b7a74;
+  font-size: 12px;
+}
+
+.payment-record-note {
+  margin: 6px 0 0;
+  color: #4b5b54;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.payment-invoice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid rgba(15, 118, 110, 0.25);
+  color: #0f766e;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.payment-invoice-link:hover {
+  background: #d1fae5;
+}
+
+.payment-invoice-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 560px) {
+  .payment-invoice-meta {
+    grid-template-columns: 1fr;
+  }
+}

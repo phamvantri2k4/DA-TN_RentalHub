@@ -1,13 +1,15 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, output } from '@angular/core';
 
 import { formatDateTime } from '../../../utils/display/date-format';
 import { formatRoomPrice } from '../../../utils/display/room-display';
 
 export type RoomTransferStatusTone = 'success' | 'pending' | 'failed' | 'neutral';
 
-/** Dữ liệu giao dịch tối thiểu để card có thể dùng lại khi API thanh toán được bổ sung. */
+/** Dữ liệu một dòng lịch sử chuyển tiền của phòng. */
 export interface RoomTransferRecord {
   id: number;
+  /** Hóa đơn phát sinh khoản chuyển tiền này — bấm dòng để mở chi tiết. */
+  invoiceId: number;
   occurredAt: string;
   amount: number;
   description?: string | null;
@@ -23,6 +25,9 @@ export interface RoomTransferRecord {
 })
 export class RoomTransferHistoryCardComponent {
   @Input() transfers: RoomTransferRecord[] = [];
+
+  /** Bấm một dòng chuyển tiền → mở chi tiết hóa đơn tương ứng. */
+  readonly transferClick = output<number>();
 
   formatAmount(amount: number): string {
     return formatRoomPrice(amount);

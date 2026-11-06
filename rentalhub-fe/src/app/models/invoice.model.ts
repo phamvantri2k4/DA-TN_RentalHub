@@ -147,6 +147,8 @@ export interface InvoiceDetail {
   payment: InvoicePaymentInfo;
   email: InvoiceEmailInfo;
   paidAt: string | null;
+  paidAmount: number;
+  remainingAmount: number;
   createdAt: string;
   updatedAt: string | null;
 }
@@ -163,4 +165,65 @@ export interface ConfirmNoChargeResult {
   utilityBill: UtilityBill;
   invoiceId: number | null;
   invoiceStatus: InvoiceStatus | null;
+}
+
+/** Phương thức thanh toán (khớp CHECK constraint bảng UtilityBillPayments). */
+export type InvoicePaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'VNPAY' | 'OTHER';
+
+/** Một dòng lịch sử thanh toán của hóa đơn. */
+export interface InvoicePaymentRecord {
+  id: number;
+  invoiceId: number;
+  paidByUserId: number;
+  paidByName: string;
+  amount: number;
+  paymentMethod: InvoicePaymentMethod;
+  status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
+  transactionReference: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  note: string | null;
+}
+
+/** Lịch sử thanh toán kèm tổng đã nhận và còn nợ của một hóa đơn. */
+export interface InvoicePaymentHistory {
+  invoiceId: number;
+  totalAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  payments: InvoicePaymentRecord[];
+}
+
+/** Một hóa đơn trong lịch sử thanh toán của phòng (kèm kỳ và trạng thái). */
+export interface RoomInvoicePaymentHistory extends InvoicePaymentHistory {
+  periodMonth: number;
+  periodYear: number;
+  status: InvoiceStatus;
+}
+
+/** Lịch sử thanh toán tiền phòng của một phòng (mọi kỳ, mới nhất trước). */
+export interface RoomPaymentHistory {
+  roomId: number;
+  roomName: string;
+  invoices: RoomInvoicePaymentHistory[];
+}
+
+/** Yêu cầu ghi nhận thanh toán của chủ trọ cho một hóa đơn. */
+export interface RecordPaymentRequest {
+  amount: number;
+  paymentMethod: InvoicePaymentMethod;
+  transactionDate?: string | null;
+  note?: string | null;
+  transactionReference?: string | null;
+}
+
+/** Mã QR thanh toán của hóa đơn (VietQR từ tài khoản nhận của chủ trọ). */
+export interface PaymentQr {
+  qrImageUrl: string;
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountName: string;
+  amount: number;
+  content: string;
+  instruction: string;
 }

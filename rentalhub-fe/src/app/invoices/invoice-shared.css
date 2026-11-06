@@ -1,200 +1,405 @@
 /* Kiểu dùng chung cho trang danh sách và chi tiết hóa đơn. */
 
+:host {
+  display: block;
+}
+
 .invoice-page {
   min-height: 100%;
-  padding: 24px 16px 48px;
-  background: #f4f8f6;
+  padding: 28px 20px 56px;
+  background: var(--rh-page);
 }
 
 .invoice-content {
-  max-width: 760px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
 }
 
 .invoice-card {
-  padding: 24px;
-  border: 1px solid #dcebe4;
-  border-radius: 20px;
+  padding: 26px 28px;
+  border: 1px solid var(--rh-border);
+  border-radius: 18px;
   background: #ffffff;
-  box-shadow: 0 20px 48px -34px rgba(13, 63, 49, 0.42);
+  box-shadow: 0 18px 44px -36px rgba(18, 43, 58, 0.4);
 }
+
+/* ---------- Trạng thái tải / trống / lỗi ---------- */
 
 .invoice-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  padding: 40px 24px;
   text-align: center;
+}
+
+.invoice-state-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--rh-primary-soft);
+  color: var(--rh-primary);
+}
+
+.invoice-state-icon.is-error {
+  background: #fef2f2;
+  color: var(--rh-danger);
+}
+
+.invoice-state-icon svg {
+  width: 24px;
+  height: 24px;
 }
 
 .invoice-state-title {
   margin: 0;
-  color: #1c2e28;
+  color: var(--rh-ink);
   font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
+
+.invoice-state p {
+  max-width: 440px;
+  margin: 0;
+  color: var(--rh-muted);
+  font-size: 13.5px;
+}
+
+.invoice-state .btn-primary {
+  width: auto;
+  min-width: 132px;
+  margin-top: 4px;
+}
+
+/* ---------- Header ---------- */
 
 .invoice-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #e6f1ec;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rh-border);
 }
 
 .invoice-eyebrow {
-  margin: 0 0 4px;
-  color: #6b7d75;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
+  margin: 0 0 5px;
+  color: var(--rh-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .invoice-title {
   margin: 0;
-  color: #14231e;
-  font-size: 22px;
+  color: var(--rh-ink);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .invoice-subtitle {
-  margin: 4px 0 0;
-  color: #5a6d65;
-  font-size: 13.5px;
+  margin: 5px 0 0;
+  color: var(--rh-muted);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
+/* ---------- Badge trạng thái ---------- */
+
 .invoice-status {
-  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
   background: #eef4f1;
   color: #3f594f;
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.invoice-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .invoice-status[data-status='UNPAID'] {
-  background: #fff6e6;
+  background: #fff7e6;
   color: #b45309;
 }
 
 .invoice-status[data-status='PAID'] {
-  background: #e7f6ee;
-  color: #0f7b4f;
+  background: #e8f7ef;
+  color: #15803d;
 }
 
 .invoice-status[data-status='OVERDUE'] {
-  background: #fdecec;
-  color: #b42318;
+  background: #fef1f1;
+  color: #b91c1c;
 }
 
 .invoice-status[data-status='PENDING_UTILITY'] {
   background: #eef2ff;
-  color: #3b4cca;
+  color: #4f46e5;
 }
 
 .invoice-status[data-status='CANCELLED'] {
-  background: #f1f1f1;
-  color: #6b7280;
+  background: #f1f4f3;
+  color: #6b7a74;
 }
 
+/* ---------- Thông báo ---------- */
+
 .invoice-note {
-  margin: 16px 0 0;
-  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 18px 0 0;
+  padding: 13px 15px;
+  border: 1px solid #dbe7ff;
   border-radius: 12px;
-  background: #eef4ff;
+  background: #f2f6ff;
   color: #33415c;
-  font-size: 13.5px;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .invoice-overdue {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 16px 0 0;
-  padding: 12px 14px;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 18px 0 0;
+  padding: 13px 15px;
+  border: 1px solid #fecaca;
   border-radius: 12px;
-  background: #fdecec;
-  color: #b42318;
-  font-size: 13.5px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.55;
 }
+
+.invoice-note svg,
+.invoice-overdue svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+/* ---------- Tóm tắt số tiền ---------- */
+
+.invoice-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.invoice-summary-block {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--rh-border);
+  border-radius: 14px;
+  background: #fbfdfc;
+}
+
+.invoice-summary-block.is-primary {
+  border-color: #c9ece2;
+  background: linear-gradient(135deg, #f1fcf8, var(--rh-primary-soft));
+}
+
+.invoice-summary-label {
+  display: block;
+  color: var(--rh-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.invoice-summary-value {
+  display: block;
+  margin-top: 3px;
+  color: var(--rh-ink);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.invoice-summary-block.is-primary .invoice-summary-value {
+  color: var(--rh-primary-dark);
+  font-size: 21px;
+}
+
+.invoice-summary-value-sm {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ---------- Lưới thông tin ---------- */
 
 .invoice-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 20px;
-  margin: 18px 0 0;
+  gap: 14px 24px;
+  margin: 20px 0 0;
 }
 
 .invoice-item {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 3px;
 }
 
 .invoice-item dt {
-  color: #6b7d75;
-  font-size: 12.5px;
+  color: var(--rh-muted);
+  font-size: 12px;
 }
 
 .invoice-item dd {
   margin: 0;
-  color: #1c2e28;
-  font-size: 15px;
+  color: var(--rh-ink);
+  font-size: 14.5px;
   font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
 .invoice-item-total dd {
-  color: #0d3f31;
-  font-size: 19px;
+  color: var(--rh-primary-dark);
+  font-size: 18px;
 }
 
 .invoice-note-text {
   margin: 14px 0 0;
   color: #4b5b54;
-  font-size: 13.5px;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .invoice-section {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid #e6f1ec;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rh-border);
+}
+
+.invoice-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .invoice-section-title {
   margin: 0;
-  color: #14231e;
+  color: var(--rh-ink);
   font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .invoice-reference {
   margin: 8px 0 0;
   color: #4b5b54;
-  font-size: 13.5px;
+  font-size: 13px;
 }
+
+.invoice-reference-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #f2f6f5;
+  color: #42544d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Trạng thái email ---------- */
+
+.invoice-email-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #eef4f1;
+  color: #52625b;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.invoice-email-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.invoice-email-status[data-status='SENT'] {
+  background: #e8f7ef;
+  color: #15803d;
+}
+
+.invoice-email-status[data-status='FAILED'] {
+  background: #fef1f1;
+  color: #b91c1c;
+}
+
+.invoice-email-status[data-status='PENDING'],
+.invoice-email-status[data-status='SENDING'] {
+  background: #fff7e6;
+  color: #b45309;
+}
+
+.invoice-email-status[data-status='SKIPPED'] {
+  background: #f1f4f3;
+  color: #6b7a74;
+}
+
+.invoice-email-attempts {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--rh-muted);
+}
+
+/* ---------- Thao tác ---------- */
 
 .invoice-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
-.invoice-actions button {
-  min-width: 168px;
-}
-
-.invoice-cancel {
-  border-color: #f0c6c2;
-  color: #b42318;
-}
-
-.invoice-cancel:hover:not(:disabled) {
-  background: #fdf1f0;
+.invoice-actions .btn-primary,
+.invoice-actions .btn-outline {
+  width: auto;
+  min-width: 180px;
+  margin-top: 0;
 }
 
 .invoice-actions button:disabled {
@@ -202,18 +407,30 @@
   cursor: not-allowed;
 }
 
+.invoice-cancel {
+  border-color: #f3cfcb;
+  color: #b42318;
+}
+
+.invoice-cancel:hover:not(:disabled) {
+  border-color: #e9b4ae;
+  background: #fef2f2;
+}
+
 .invoice-action-error {
   margin: 12px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #fdecec;
-  color: #b42318;
-  font-size: 13.5px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
 }
+
+/* ---------- Tải / phân trang ---------- */
 
 .spinner-dark {
   margin-bottom: 10px;
-  border-color: rgba(15, 118, 110, 0.2);
+  border-color: rgba(0, 127, 115, 0.2);
   border-top-color: var(--rh-primary);
 }
 
@@ -221,22 +438,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
-  padding: 0 2px;
-  color: #6b7a74;
+  gap: 12px;
+  padding: 0 4px;
+  color: var(--rh-muted);
   font-size: 12.5px;
 }
 
 .result-summary strong {
-  color: #33443d;
+  color: var(--rh-ink);
+  font-weight: 700;
 }
 
 .searching-label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #4b6a60;
+  color: var(--rh-primary);
   font-weight: 600;
 }
 
@@ -254,19 +472,21 @@
 .pager-inner {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: #eef4f1;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--rh-border);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px -22px rgba(18, 43, 58, 0.35);
 }
 
 .pager-btn {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   color: #5f6b7a;
   cursor: pointer;
@@ -274,13 +494,18 @@
 }
 
 .pager-btn:hover:not(:disabled) {
-  background: #ffffff;
+  background: var(--rh-primary-soft);
   color: var(--rh-primary);
 }
 
+.pager-btn:focus-visible {
+  outline: 2px solid var(--rh-primary);
+  outline-offset: 1px;
+}
+
 .pager-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .pager-btn svg {
@@ -289,20 +514,355 @@
 }
 
 .pager-label {
-  min-width: 84px;
+  min-width: 86px;
   padding: 0 4px;
   color: #4b5a53;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 650;
   text-align: center;
 }
 
-@media (max-width: 560px) {
-  .invoice-grid {
-    grid-template-columns: minmax(0, 1fr);
+/* ---------- Form ghi nhận thanh toán ---------- */
+
+.payment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--rh-border);
+  border-radius: 14px;
+  background: #fbfdfc;
+}
+
+.payment-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.payment-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.payment-field-label {
+  color: var(--rh-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.payment-field input,
+.payment-field select,
+.payment-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--rh-border);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--rh-ink);
+  font: inherit;
+  font-size: 13.5px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.payment-field input:focus,
+.payment-field select:focus,
+.payment-field textarea:focus {
+  outline: none;
+  border-color: var(--rh-primary);
+  box-shadow: 0 0 0 3px var(--rh-primary-soft);
+}
+
+.payment-field input:disabled,
+.payment-field select:disabled,
+.payment-field textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.payment-field textarea {
+  resize: vertical;
+}
+
+.payment-form .invoice-actions {
+  margin-top: 2px;
+}
+
+/* ---------- Lịch sử thanh toán ---------- */
+
+.payment-history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment-history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--rh-border);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.payment-history-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.payment-history-amount {
+  color: var(--rh-primary-dark);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.payment-history-method {
+  color: #42544d;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.payment-history-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e8f7ef;
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.payment-history-status[data-status='PENDING'] {
+  background: #fff7e6;
+  color: #b45309;
+}
+
+.payment-history-status[data-status='FAILED'] {
+  background: #fef1f1;
+  color: #b91c1c;
+}
+
+.payment-history-status[data-status='REFUNDED'] {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.payment-history-meta {
+  margin: 0;
+  color: var(--rh-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* ---------- Thanh toán qua QR ---------- */
+
+.qr-payment {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.qr-image-wrap {
+  width: 190px;
+  height: 190px;
+  padding: 8px;
+  border: 1px solid var(--rh-border);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.06);
+}
+
+.qr-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.qr-details {
+  width: 100%;
+  margin: 0;
+}
+
+.qr-content {
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+  font-size: 13px;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.qr-payment .invoice-note-text {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.qr-payment .invoice-actions {
+  margin-top: 0;
+}
+
+/* QR luôn sạch để quét; trạng thái chờ là hộp nổi bên dưới. */
+.qr-image-wrap {
+  position: relative;
+}
+
+.qr-done .qr-image {
+  opacity: 0.45;
+}
+
+.qr-overlay-success {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(240, 253, 244, 0.94);
+  border-radius: 10px;
+  text-align: center;
+  padding: 8px;
+}
+
+/* Hộp nổi "đang chờ thanh toán" bên dưới QR */
+.qr-waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid var(--rh-border);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.1);
+  font-size: 13px;
+  font-weight: 600;
+  color: #475467;
+}
+
+.qr-waiting-spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid #d8dee9;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: qr-spin 0.8s linear infinite;
+}
+
+@keyframes qr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Dấu tích xanh vẽ nét khi thanh toán thành công */
+.qr-check {
+  width: 64px;
+  height: 64px;
+  stroke: #16a34a;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.qr-check-circle {
+  stroke-dasharray: 151;
+  stroke-dashoffset: 151;
+  animation: qr-draw 0.5s ease-out forwards;
+}
+
+.qr-check-mark {
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+  animation: qr-draw 0.35s ease-out 0.45s forwards;
+}
+
+@keyframes qr-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.qr-overlay-text-success {
+  color: #15803d;
+  animation: qr-pop 0.3s ease-out 0.7s both;
+}
+
+@keyframes qr-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 720px) {
+  .invoice-page {
+    padding: 20px 14px 44px;
   }
 
+  .invoice-card {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+
+  .invoice-title {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 560px) {
   .invoice-head {
     flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .invoice-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .invoice-summary {
+    flex-direction: column;
+  }
+
+  .invoice-summary-block {
+    flex: 1 1 auto;
+  }
+
+  .invoice-actions .btn-primary,
+  .invoice-actions .btn-outline {
+    flex: 1 1 100%;
+  }
+
+  .payment-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pager-btn {
+    transition: none;
   }
 }

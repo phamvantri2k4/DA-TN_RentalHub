@@ -17,7 +17,13 @@
   @if (transfers.length > 0) {
     <div class="transfer-list scroll-area" role="list">
       @for (transfer of transfers; track transfer.id) {
-        <article class="transfer-row" role="listitem">
+        <button
+          type="button"
+          class="transfer-row transfer-row-clickable"
+          role="listitem"
+          (click)="transferClick.emit(transfer.invoiceId)"
+          [ariaLabel]="'Xem chi tiết hóa đơn của ' + transfer.description"
+        >
           <div class="transfer-main">
             <span class="transfer-date">{{ formatDateValue(transfer.occurredAt) }}</span>
             <strong class="transfer-amount">{{ formatAmount(transfer.amount) }}</strong>
@@ -28,7 +34,7 @@
           <span [class]="'transfer-status ' + statusToneClass(transfer)">
             {{ transfer.statusLabel }}
           </span>
-        </article>
+        </button>
       }
     </div>
   } @else {

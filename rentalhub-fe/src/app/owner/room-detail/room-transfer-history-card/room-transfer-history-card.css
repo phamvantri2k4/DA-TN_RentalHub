@@ -87,6 +87,28 @@
   border-top: 1px dashed #e8f0ec;
 }
 
+/* Dòng bấm được: mở chi tiết hóa đơn */
+button.transfer-row-clickable {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+
+button.transfer-row-clickable:hover {
+  background: #f2f9f5;
+}
+
+button.transfer-row-clickable:focus-visible {
+  outline: 2px solid var(--room-primary);
+  outline-offset: -2px;
+}
+
 .transfer-main {
   display: flex;
   flex-direction: column;
