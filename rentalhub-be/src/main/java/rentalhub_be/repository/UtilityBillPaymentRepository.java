@@ -1,0 +1,37 @@
+package rentalhub_be.repository;
+
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import rentalhub_be.entities.UtilityBillPayment;
+
+public interface UtilityBillPaymentRepository
+        extends JpaRepository<UtilityBillPayment, Long> {
+
+    /** Lịch sử thanh toán của một hóa đơn, mới nhất trước. */
+    List<UtilityBillPayment> findByInvoice_IdOrderByPaidAtDescIdDesc(Long invoiceId);
+
+    /** Lịch sử thanh toán của một phòng (mọi kỳ), mới nhất trước. */
+    @Query("SELECT p FROM UtilityBillPayment p JOIN p.invoice i "
+            + "WHERE i.rentalContract.room.id = :roomId "
+            + "ORDER BY p.paidAt DESC, p.id DESC")
+    List<UtilityBillPayment> findByRoom(@Param("roomId") Long roomId);
+
+    /** Khóa idempotency: đã có giao dịch với mã tham chiếu này chưa. */
+    boolean existsByTransactionReference(String transactionReference);
+
+    Optional<UtilityBillPayment> findByTransactionReference(String transactionReference);
+
+    /** Tổng tiền đã nhận thành công của một hóa đơn (thanh toán một phần). */
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
+            + "WHERE p.invoice.id = :invoiceId AND p.status = 'SUCCESS'")
+    java.math.BigDecimal sumSuccessAmountByInvoiceId(@Param("invoiceId") Long invoiceId);
+
+    /** Tổng tiền đã nhận thành công của nhiều hóa đơn, gộp theo hóa đơn. */
+    @Query("SELECT p.invoice.id, COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
+            + "WHERE p.invoice.id IN :invoiceIds AND p.status = 'SUCCESS' "
+            + "GROUP BY p.invoice.id")
+    List<Object[]> sumSuccessAmountByInvoiceIds(@Param("invoiceIds") List<Long> invoiceIds);
+}

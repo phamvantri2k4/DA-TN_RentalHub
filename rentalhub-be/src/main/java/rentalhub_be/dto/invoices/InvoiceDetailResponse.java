@@ -31,6 +31,8 @@ public record InvoiceDetailResponse(
         InvoicePaymentInfo payment,
         InvoiceEmailInfo email,
         LocalDateTime paidAt,
+        BigDecimal paidAmount,
+        BigDecimal remainingAmount,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 }

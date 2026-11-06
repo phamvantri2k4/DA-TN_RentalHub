@@ -28,28 +28,38 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import rentalhub_be.common.constant.InvoiceEmailType;
 import rentalhub_be.common.constant.InvoiceStatus;
+import rentalhub_be.common.constant.PaymentMethod;
+import rentalhub_be.common.constant.PaymentStatus;
 import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.util.InvoiceDueDateCalculator;
+import rentalhub_be.common.util.InvoiceReference;
 import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.invoices.CreateInvoiceRequest;
 import rentalhub_be.dto.invoices.InvoiceContextResponse;
 import rentalhub_be.dto.invoices.InvoiceDebtSummaryResponse;
 import rentalhub_be.dto.invoices.InvoiceDetailResponse;
 import rentalhub_be.dto.invoices.InvoiceEmailInfo;
+import rentalhub_be.dto.invoices.InvoicePaymentHistoryResponse;
 import rentalhub_be.dto.invoices.InvoicePaymentInfo;
+import rentalhub_be.dto.invoices.InvoicePaymentRecordResponse;
 import rentalhub_be.dto.invoices.InvoiceResponse;
+import rentalhub_be.dto.invoices.RecordPaymentRequest;
+import rentalhub_be.dto.invoices.RoomInvoicePaymentHistoryResponse;
+import rentalhub_be.dto.invoices.RoomPaymentHistoryResponse;
 import rentalhub_be.dto.utility.UtilityBillResponse;
 import rentalhub_be.entities.Invoice;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.User;
 import rentalhub_be.entities.UserBankAccount;
+import rentalhub_be.entities.UtilityBillPayment;
 import rentalhub_be.mapper.InvoiceMapper;
 import rentalhub_be.repository.InvoiceRepository;
 import rentalhub_be.repository.PaymentReminderEmailLogRepository;
+import rentalhub_be.repository.UtilityBillPaymentRepository;
 import rentalhub_be.services.InvoiceEmailService;
 import rentalhub_be.services.InvoiceService;
 import rentalhub_be.services.RentalContractService;
@@ -83,6 +93,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
     private final PaymentReminderEmailLogRepository emailLogRepository;
+    private final UtilityBillPaymentRepository paymentRepository;
     private final RoomService roomService;
     private final RentalContractService rentalContractService;
     private final UtilityBillService utilityBillService;
@@ -94,6 +105,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     public InvoiceServiceImpl(
             InvoiceRepository invoiceRepository,
             PaymentReminderEmailLogRepository emailLogRepository,
+            UtilityBillPaymentRepository paymentRepository,
             RoomService roomService,
             RentalContractService rentalContractService,
             UtilityBillService utilityBillService,
@@ -103,6 +115,7 @@ public class InvoiceServiceImpl implements InvoiceService {
             Clock clock) {
         this.invoiceRepository = invoiceRepository;
         this.emailLogRepository = emailLogRepository;
+        this.paymentRepository = paymentRepository;
         this.roomService = roomService;
         this.rentalContractService = rentalContractService;
         this.utilityBillService = utilityBillService;
@@ -281,6 +294,135 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     @Transactional
+    public InvoicePaymentHistoryResponse recordPayment(
+            Long ownerId, Long invoiceId, RecordPaymentRequest request) {
+        Invoice invoice = requireOwnedInvoice(ownerId, invoiceId);
+        validatePaymentMethod(request.paymentMethod());
+        BigDecimal amount = request.amount();
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new AppException(ErrorCode.PAYMENT_INVALID_AMOUNT,
+                    "Số tiền thanh toán phải lớn hơn 0.", HttpStatus.BAD_REQUEST);
+        }
+
+        // Khóa hàng hóa đơn: hai request đồng thời xếp hàng, bản sau đọc lại
+        // số nợ còn lại sau khi bản trước commit — không thể vượt nợ.
+        Invoice lockedInvoice = invoiceRepository.findByIdForUpdate(invoiceId)
+                .orElse(invoice);
+        String status = lockedInvoice.getStatus();
+        if (!InvoiceStatus.UNPAID.equals(status) && !InvoiceStatus.OVERDUE.equals(status)) {
+            throw new AppException(ErrorCode.PAYMENT_STATUS_CONFLICT,
+                    "Chỉ hóa đơn chưa thanh toán hoặc quá hạn mới ghi nhận được thanh toán.",
+                    HttpStatus.CONFLICT);
+        }
+
+        String reference = normalizeTransactionReference(request.transactionReference());
+        if (reference != null && paymentRepository.existsByTransactionReference(reference)) {
+            throw new AppException(ErrorCode.PAYMENT_DUPLICATE,
+                    "Mã tham chiếu giao dịch đã tồn tại.", HttpStatus.CONFLICT);
+        }
+
+        BigDecimal total = lockedInvoice.getTotalAmount() != null
+                ? lockedInvoice.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal paidSoFar = paymentRepository
+                .sumSuccessAmountByInvoiceId(invoiceId);
+        BigDecimal remaining = total.subtract(paidSoFar).max(BigDecimal.ZERO);
+        if (amount.compareTo(remaining) > 0) {
+            throw new AppException(ErrorCode.PAYMENT_INVALID_AMOUNT,
+                    "Số tiền vượt quá số tiền còn nợ của hóa đơn (còn nợ "
+                            + remaining.toPlainString() + ").", HttpStatus.BAD_REQUEST);
+        }
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime transactionAt = request.transactionDate() != null
+                ? request.transactionDate().atStartOfDay() : now;
+        UtilityBillPayment payment = new UtilityBillPayment();
+        payment.setInvoice(lockedInvoice);
+        payment.setPaidBy(lockedInvoice.getRentalContract().getRenter());
+        payment.setAmount(amount);
+        payment.setPaymentMethod(normalizePaymentMethod(request.paymentMethod()));
+        payment.setStatus(PaymentStatus.SUCCESS);
+        payment.setTransactionReference(reference);
+        payment.setPaidAt(transactionAt);
+        payment.setNote(normalizeNote(request.note()));
+
+        try {
+            paymentRepository.saveAndFlush(payment);
+        } catch (DataIntegrityViolationException exception) {
+            // Hai request đồng thời trùng mã tham chiếu: unique key chặn bản ghi sau.
+            throw new AppException(ErrorCode.PAYMENT_DUPLICATE,
+                    "Mã tham chiếu giao dịch đã tồn tại.", HttpStatus.CONFLICT);
+        }
+
+        if (amount.compareTo(remaining) == 0) {
+            // Đủ nợ: chốt hóa đơn thành PAID trong cùng transaction.
+            lockedInvoice.setStatus(InvoiceStatus.PAID);
+            lockedInvoice.setPaidAt(now);
+            lockedInvoice.setUpdatedAt(now);
+            invoiceRepository.save(lockedInvoice);
+        }
+
+        return buildPaymentHistory(lockedInvoice);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InvoicePaymentHistoryResponse getPaymentHistory(Long userId, Long invoiceId) {
+        Invoice invoice = invoiceRepository.findWithContractById(invoiceId)
+                .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND,
+                        "Không tìm thấy hóa đơn.", HttpStatus.NOT_FOUND));
+        RentalContract contract = invoice.getRentalContract();
+        boolean isRenter = contract.getRenter().getId().equals(userId);
+        boolean isOwner = contract.getOwner().getId().equals(userId);
+        if (!isRenter && !isOwner) {
+            throw new AppException(ErrorCode.INVOICE_ACCESS_DENIED,
+                    "Bạn không có quyền xem lịch sử thanh toán của hóa đơn này.",
+                    HttpStatus.FORBIDDEN);
+        }
+        return buildPaymentHistory(invoice);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RoomPaymentHistoryResponse getRoomPaymentHistory(Long userId, Long roomId) {
+        // Màn hình này thuộc chủ trọ: chỉ chủ sở hữu phòng được xem.
+        Room room = roomService.getOwnedRoom(userId, roomId,
+                "Bạn không có quyền xem lịch sử thanh toán của phòng này.");
+        List<UtilityBillPayment> payments = paymentRepository.findByRoom(roomId);
+        // Nhóm theo hóa đơn, giữ thứ tự lần thanh toán mới nhất trước.
+        LinkedHashMap<Long, List<UtilityBillPayment>> byInvoice = new LinkedHashMap<>();
+        for (UtilityBillPayment payment : payments) {
+            byInvoice.computeIfAbsent(payment.getInvoice().getId(),
+                    k -> new ArrayList<>()).add(payment);
+        }
+        List<RoomInvoicePaymentHistoryResponse> invoices = new ArrayList<>();
+        for (Map.Entry<Long, List<UtilityBillPayment>> entry : byInvoice.entrySet()) {
+            Invoice invoice = entry.getValue().get(0).getInvoice();
+            BigDecimal total = invoice.getTotalAmount() != null
+                    ? invoice.getTotalAmount() : BigDecimal.ZERO;
+            List<UtilityBillPayment> list = entry.getValue();
+            BigDecimal paid = list.stream()
+                    .filter(p -> PaymentStatus.SUCCESS.equals(p.getStatus()))
+                    .map(UtilityBillPayment::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (InvoiceStatus.PAID.equals(invoice.getStatus())) {
+                // Hóa đơn có thể được đánh dấu PAID thủ công, không có ledger.
+                paid = total;
+            }
+            invoices.add(new RoomInvoicePaymentHistoryResponse(
+                    invoice.getId(),
+                    invoice.getBillingMonth(),
+                    invoice.getBillingYear(),
+                    invoice.getStatus(),
+                    total,
+                    paid,
+                    total.subtract(paid).max(BigDecimal.ZERO),
+                    list.stream().map(invoiceMapper::toPaymentRecord).toList()));
+        }
+        return new RoomPaymentHistoryResponse(roomId, room.getName(), invoices);
+    }
+
+    @Override
+    @Transactional
     public InvoiceDetailResponse cancelInvoice(Long ownerId, Long invoiceId) {
         Invoice invoice = requireOwnedInvoice(ownerId, invoiceId);
         String status = invoice.getStatus();
@@ -304,6 +446,16 @@ public class InvoiceServiceImpl implements InvoiceService {
         List<Invoice> overdueInvoices = invoiceRepository
                 .findByRentalContract_Owner_IdAndStatus(ownerId, InvoiceStatus.OVERDUE);
         LocalDate today = LocalDate.now(clock);
+        // Số đã nhận thành công của từng hóa đơn (thanh toán một phần nhiều lần).
+        Map<Long, BigDecimal> paidByInvoice = new LinkedHashMap<>();
+        if (!overdueInvoices.isEmpty()) {
+            List<Long> invoiceIds = overdueInvoices.stream()
+                    .map(Invoice::getId)
+                    .toList();
+            for (Object[] row : paymentRepository.sumSuccessAmountByInvoiceIds(invoiceIds)) {
+                paidByInvoice.put((Long) row[0], (BigDecimal) row[1]);
+            }
+        }
         Map<Long, List<Invoice>> byContract = overdueInvoices.stream()
                 .collect(Collectors.groupingBy(
                         invoice -> invoice.getRentalContract().getId(),
@@ -314,8 +466,13 @@ public class InvoiceServiceImpl implements InvoiceService {
             RentalContract contract = group.get(0).getRentalContract();
             Room room = contract.getRoom();
             BigDecimal totalDue = group.stream()
-                    .map(Invoice::getTotalAmount)
-                    .filter(Objects::nonNull)
+                    .map(invoice -> {
+                        BigDecimal total = invoice.getTotalAmount() != null
+                                ? invoice.getTotalAmount() : BigDecimal.ZERO;
+                        BigDecimal paid = paidByInvoice
+                                .getOrDefault(invoice.getId(), BigDecimal.ZERO);
+                        return total.subtract(paid).max(BigDecimal.ZERO);
+                    })
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             LocalDate oldestDueDate = group.stream()
                     .map(invoice -> invoice.getDueDate().toLocalDate())
@@ -359,7 +516,73 @@ public class InvoiceServiceImpl implements InvoiceService {
     private InvoiceDetailResponse mapDetail(Invoice invoice) {
         InvoicePaymentInfo payment = buildPaymentInfo(invoice);
         InvoiceEmailInfo email = buildEmailInfo(invoice);
-        return invoiceMapper.toDetail(invoice, payment, email);
+        return invoiceMapper.toDetail(invoice, payment, email,
+                paidAmountOf(invoice), remainingAmountOf(invoice));
+    }
+
+    /** Tổng các payment SUCCESS của hóa đơn; mặc định 0 khi chưa có. */
+    @Override
+    public BigDecimal paidAmountOf(Invoice invoice) {
+        if (invoice.getId() == null) {
+            return BigDecimal.ZERO;
+        }
+        return paymentRepository.sumSuccessAmountByInvoiceId(invoice.getId());
+    }
+
+    /** Số tiền còn nợ = tổng hóa đơn − đã trả, không âm. */
+    private BigDecimal remainingAmountOf(Invoice invoice) {
+        BigDecimal total = invoice.getTotalAmount() != null
+                ? invoice.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal paid = InvoiceStatus.PAID.equals(invoice.getStatus())
+                ? total : paidAmountOf(invoice);
+        return total.subtract(paid).max(BigDecimal.ZERO);
+    }
+
+    /** Lịch sử thanh toán + tổng đã nhận/còn nợ của hóa đơn. */
+    private InvoicePaymentHistoryResponse buildPaymentHistory(Invoice invoice) {
+        BigDecimal total = invoice.getTotalAmount() != null
+                ? invoice.getTotalAmount() : BigDecimal.ZERO;
+        List<UtilityBillPayment> payments =
+                paymentRepository.findByInvoice_IdOrderByPaidAtDescIdDesc(invoice.getId());
+        BigDecimal paid = payments.stream()
+                .filter(payment -> PaymentStatus.SUCCESS.equals(payment.getStatus()))
+                .map(UtilityBillPayment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (InvoiceStatus.PAID.equals(invoice.getStatus())) {
+            // Hóa đơn có thể được đánh dấu PAID thủ công, không có ledger.
+            paid = total;
+        }
+        BigDecimal remaining = total.subtract(paid).max(BigDecimal.ZERO);
+        List<InvoicePaymentRecordResponse> records = payments.stream()
+                .map(invoiceMapper::toPaymentRecord)
+                .toList();
+        return new InvoicePaymentHistoryResponse(
+                invoice.getId(), total, paid, remaining, records);
+    }
+
+    /** Kiểm tra phương thức thanh toán theo PaymentMethod.ALL. */
+    private void validatePaymentMethod(String paymentMethod) {
+        String normalized = normalizePaymentMethod(paymentMethod);
+        if (!PaymentMethod.ALL.contains(normalized)) {
+            throw new AppException(ErrorCode.PAYMENT_INVALID_METHOD,
+                    "Phương thức thanh toán không hợp lệ.", HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private String normalizePaymentMethod(String paymentMethod) {
+        return paymentMethod == null ? "" : paymentMethod.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String normalizeTransactionReference(String reference) {
+        if (reference == null || reference.isBlank()) {
+            return null;
+        }
+        return reference.trim();
+    }
+
+    @Override
+    public boolean transactionReferenceExists(String transactionReference) {
+        return paymentRepository.existsByTransactionReference(transactionReference);
     }
 
     @Override
@@ -411,7 +634,7 @@ public class InvoiceServiceImpl implements InvoiceService {
             reason = "PAYMENT_METHOD_NOT_CONFIGURED";
         }
 
-        String reference = InvoiceEmailServiceImpl.paymentReference(invoice.getId());
+        String reference = InvoiceReference.paymentReference(invoice.getId());
         if (!hasBank) {
             return new InvoicePaymentInfo(false, false, reason, null, null, null,
                     reference, null);

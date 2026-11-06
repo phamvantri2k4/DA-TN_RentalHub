@@ -19,6 +19,7 @@ import rentalhub_be.common.constant.InvoiceEmailStatus;
 import rentalhub_be.common.constant.InvoiceEmailType;
 import rentalhub_be.common.constant.InvoiceStatus;
 import rentalhub_be.common.util.InvoiceDueDateCalculator;
+import rentalhub_be.common.util.InvoiceReference;
 import rentalhub_be.entities.Invoice;
 import rentalhub_be.entities.PaymentReminderEmailLog;
 import rentalhub_be.entities.RentalContract;
@@ -469,10 +470,13 @@ public class InvoiceAutomationServiceImpl implements InvoiceAutomationService {
         LocalDateTime now = LocalDateTime.now(clock);
         BigDecimal total = invoice.getTotalAmount() != null
                 ? invoice.getTotalAmount() : BigDecimal.ZERO;
-        // Chưa hỗ trợ thanh toán một phần: OVERDUE coi như chưa trả đồng nào.
-        BigDecimal paid = InvoiceStatus.PAID.equals(invoice.getStatus())
-                ? total : BigDecimal.ZERO;
-        BigDecimal remaining = total.subtract(paid);
+        // Đã nhận = tổng các payment SUCCESS của hóa đơn (thanh toán một phần
+        // nhiều lần); remaining = total - paid, không âm.
+        BigDecimal paid = invoiceService.paidAmountOf(invoice);
+        if (InvoiceStatus.PAID.equals(invoice.getStatus())) {
+            paid = total;
+        }
+        BigDecimal remaining = total.subtract(paid).max(BigDecimal.ZERO);
         try {
             emailService.sendOwnerOverdueInvoiceAlertEmail(ownerEmail,
                     new EmailService.OwnerOverdueInvoiceAlertPayload(
@@ -480,7 +484,7 @@ public class InvoiceAutomationServiceImpl implements InvoiceAutomationService {
                             contract.getRenter().getFullName(),
                             contract.getRoom().getHostel().getName(),
                             contract.getRoom().getName(),
-                            InvoiceEmailServiceImpl.paymentReference(invoice.getId()),
+                            InvoiceReference.paymentReference(invoice.getId()),
                             invoice.getBillingMonth(),
                             invoice.getBillingYear(),
                             total,

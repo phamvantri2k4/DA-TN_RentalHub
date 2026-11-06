@@ -87,6 +87,13 @@ public final class ErrorCode {
     public static final String INVOICE_CONTRACT_CONFLICT = "INVOICE_CONTRACT_CONFLICT";
     public static final String INVOICE_PENDING_UTILITY = "INVOICE_PENDING_UTILITY";
     public static final String INVOICE_STATUS_UPDATE_CONFLICT = "INVOICE_STATUS_UPDATE_CONFLICT";
+    public static final String PAYMENT_NOT_FOUND = "PAYMENT_NOT_FOUND";
+    public static final String PAYMENT_INVALID_AMOUNT = "PAYMENT_INVALID_AMOUNT";
+    public static final String PAYMENT_STATUS_CONFLICT = "PAYMENT_STATUS_CONFLICT";
+    public static final String PAYMENT_DUPLICATE = "PAYMENT_DUPLICATE";
+    public static final String PAYMENT_INVALID_METHOD = "PAYMENT_INVALID_METHOD";
     public static final String UTILITY_BILL_NO_CHARGE_CONFIRMATION_REQUIRED =
             "UTILITY_BILL_NO_CHARGE_CONFIRMATION_REQUIRED";
+    public static final String BANK_ACCOUNT_NOT_FOUND = "BANK_ACCOUNT_NOT_FOUND";
+    public static final String BANK_ACCOUNT_INVALID = "BANK_ACCOUNT_INVALID";
 }

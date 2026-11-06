@@ -1,12 +1,17 @@
 package rentalhub_be.services;
 
+import java.math.BigDecimal;
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.invoices.CreateInvoiceRequest;
 import rentalhub_be.dto.invoices.InvoiceContextResponse;
 import rentalhub_be.dto.invoices.InvoiceDebtSummaryResponse;
 import rentalhub_be.dto.invoices.InvoiceDetailResponse;
+import rentalhub_be.dto.invoices.InvoicePaymentHistoryResponse;
 import rentalhub_be.dto.invoices.InvoiceResponse;
+import rentalhub_be.dto.invoices.RecordPaymentRequest;
+import rentalhub_be.dto.invoices.RoomPaymentHistoryResponse;
 import rentalhub_be.entities.Invoice;
 import rentalhub_be.entities.RentalContract;
 
@@ -49,8 +54,30 @@ public interface InvoiceService {
      * Tổng nợ của chủ trọ theo hợp đồng/phòng: chỉ gồm hóa đơn OVERDUE, gộp
      * theo phòng và xếp nợ lâu nhất trước.
      */
-    java.util.List<InvoiceDebtSummaryResponse> getOwnerDebtSummary(Long ownerId);
+    List<InvoiceDebtSummaryResponse> getOwnerDebtSummary(Long ownerId);
+
+    /**
+     * Chủ trọ ghi nhận một khoản thanh toán cho hóa đơn (ledger SUCCESS +
+     * cập nhật trạng thái hóa đơn trong cùng transaction). Validate số tiền
+     * so với nợ còn lại, chặn trùng mã tham chiếu, an toàn khi gọi đồng thời.
+     */
+    InvoicePaymentHistoryResponse recordPayment(
+            Long ownerId, Long invoiceId, RecordPaymentRequest request);
+
+    /** Lịch sử thanh toán của hóa đơn; chủ trọ sở hữu hoặc người thuê hợp đồng. */
+    InvoicePaymentHistoryResponse getPaymentHistory(Long userId, Long invoiceId);
+
+    /**
+     * Lịch sử thanh toán tiền phòng của một phòng (mọi kỳ); chỉ chủ trọ sở hữu phòng.
+     */
+    RoomPaymentHistoryResponse getRoomPaymentHistory(Long userId, Long roomId);
 
     /** Đăng ký gửi email hóa đơn ngay sau khi transaction commit. */
     void dispatchInvoiceEmailAfterCommit(Invoice invoice);
+
+    /** Tổng tiền đã nhận thành công (payment SUCCESS) của một hóa đơn. */
+    BigDecimal paidAmountOf(Invoice invoice);
+
+    /** Đã có bản ghi thanh toán với mã tham chiếu này chưa (idempotency SePay). */
+    boolean transactionReferenceExists(String transactionReference);
 }

@@ -32,7 +32,6 @@ public class InvoiceEmailServiceImpl implements InvoiceEmailService {
 
     private static final Logger logger = LoggerFactory.getLogger(InvoiceEmailServiceImpl.class);
     static final int MAX_ATTEMPTS = 5;
-    private static final String REFERENCE_PREFIX = "INV";
 
     private final PaymentReminderEmailLogRepository emailLogRepository;
     private final InvoiceRepository invoiceRepository;
@@ -179,10 +178,5 @@ public class InvoiceEmailServiceImpl implements InvoiceEmailService {
             return null;
         }
         return message.length() <= 500 ? message : message.substring(0, 500);
-    }
-
-    /** Mã tham chiếu chuyển khoản hiển thị trên hóa đơn và email. */
-    public static String paymentReference(Long invoiceId) {
-        return REFERENCE_PREFIX + invoiceId;
     }
 }
