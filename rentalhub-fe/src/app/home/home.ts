@@ -358,6 +358,20 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  /** Mở hội thoại chat cho tin đăng của phòng trong dialog chi tiết (chỉ người thuê). */
+  openChat(room: RoomSearchResult): void {
+    if (!this.isRenter) return;
+    const feedItem = this.feedByRoomId.get(room.id);
+    if (!feedItem) return;
+    this.detailRoom = null;
+    this.router.navigate(['/chat'], { queryParams: { postId: feedItem.id } });
+  }
+
+  /** Phòng có tin đăng active (đã tải về trong feed) thì mới cho nhắn tin. */
+  hasPostForRoom(room: RoomSearchResult): boolean {
+    return this.feedByRoomId.has(room.id);
+  }
+
   openRequestDialog(room: RoomSearchResult): void {
     if (!this.isRenter || !this.isAvailable(room)) return;
 

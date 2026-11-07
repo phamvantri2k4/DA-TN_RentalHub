@@ -30,6 +30,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @EntityGraph(attributePaths = {"room", "room.hostel"})
     Page<Post> findByRoom_Hostel_Owner_Id(Long ownerId, Pageable pageable);
 
+    /** Post + đầy đủ quan hệ (room, hostel, owner) cho kiểm tra quyền chat. */
+    @EntityGraph(attributePaths = {"room", "room.hostel", "room.hostel.owner"})
+    Optional<Post> findWithRelationsById(Long id);
+
     @EntityGraph(attributePaths = {"room", "room.hostel"})
     @Query("""
             SELECT p FROM Post p

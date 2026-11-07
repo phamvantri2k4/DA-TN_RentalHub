@@ -36,4 +36,9 @@ public final class PageRequestUtils {
                 .replace("%", "!%")
                 .replace("_", "!_");
     }
+
+    /** Sort giảm dần theo một trường, kèm id giảm dần để thứ tự ổn định giữa các trang. */
+    public static Sort desc(String field) {
+        return Sort.by(Sort.Direction.DESC, field).and(Sort.by(Sort.Direction.DESC, "id"));
+    }
 }

@@ -103,4 +103,7 @@ public final class ErrorCode {
     public static final String REVIEW_NOT_ELIGIBLE = "REVIEW_NOT_ELIGIBLE";
     public static final String REVIEW_ALREADY_EXISTS = "REVIEW_ALREADY_EXISTS";
     public static final String REVIEW_VALIDATION_FAILED = "REVIEW_VALIDATION_FAILED";
+    public static final String CHAT_CONVERSATION_NOT_FOUND = "CHAT_CONVERSATION_NOT_FOUND";
+    public static final String CHAT_FORBIDDEN = "CHAT_FORBIDDEN";
+    public static final String CHAT_MESSAGE_NOT_FOUND = "CHAT_MESSAGE_NOT_FOUND";
 }

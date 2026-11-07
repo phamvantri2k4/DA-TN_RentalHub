@@ -192,6 +192,11 @@ export const routes: Routes = [
         canActivate: [invoiceAccessGuard],
         loadComponent: () => import('./invoices/invoice-detail/invoice-detail').then((m) => m.InvoiceDetailComponent),
         title: 'RentalHub — Chi tiết hóa đơn'
+      },
+      {
+        path: 'chat',
+        loadComponent: () => import('./chat/chat').then((m) => m.ChatComponent),
+        title: 'RentalHub — Tin nhắn'
       }
     ]
   },

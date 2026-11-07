@@ -36,4 +36,3 @@ public interface ReviewService {
     /** Admin kiểm duyệt: chỉ đổi trạng thái VISIBLE/HIDDEN, không xóa dữ liệu gốc. */
     ReviewResponse moderate(Long reviewId, String status);
 }
- 

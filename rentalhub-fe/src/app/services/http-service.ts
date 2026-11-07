@@ -23,6 +23,7 @@ import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalReques
 import { ContractReviewEligibility, CreateReviewPayload, OwnerReviewSummary, Review, UpdateReviewPayload } from '../models/review.model';
 import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
+import { ChatMessage, Conversation, CreateConversationPayload, SendMessagePayload } from '../models/chat.model';
 import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery, InvoicePaymentHistory, PaymentQr, RecordPaymentRequest, RoomPaymentHistory } from '../models/invoice.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
@@ -987,6 +988,51 @@ export class HttpService {
   activeContracts(): Observable<ApiSuccess<RentalContract[]>> {
     return this.http
       .get<ApiSuccess<RentalContract[]>>(`${this.API_BASE}/contracts/active`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Mở (hoặc mở lại) hội thoại chat cho một tin đăng — chỉ người thuê. */
+  createConversation(payload: CreateConversationPayload): Observable<ApiSuccess<Conversation>> {
+    return this.http
+      .post<ApiSuccess<Conversation>>(`${this.API_BASE}/chat/conversations`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Danh sách hội thoại của người dùng hiện tại (mới hoạt động trước). */
+  conversations(page: number, size: number): Observable<ApiSuccess<PageData<Conversation>>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http
+      .get<ApiSuccess<PageData<Conversation>>>(`${this.API_BASE}/chat/conversations`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Lịch sử tin nhắn của một hội thoại (mới nhất trước). */
+  chatMessages(conversationId: number, page: number, size: number): Observable<ApiSuccess<PageData<ChatMessage>>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http
+      .get<ApiSuccess<PageData<ChatMessage>>>(`${this.API_BASE}/chat/conversations/${conversationId}/messages`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Gửi một tin nhắn vào hội thoại. */
+  sendChatMessage(conversationId: number, payload: SendMessagePayload): Observable<ApiSuccess<ChatMessage>> {
+    return this.http
+      .post<ApiSuccess<ChatMessage>>(
+        `${this.API_BASE}/chat/conversations/${conversationId}/messages`,
+        payload,
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Đánh dấu hội thoại đã đọc cho phía hiện tại. */
+  markConversationRead(conversationId: number): Observable<ApiSuccess<Conversation>> {
+    return this.http
+      .patch<ApiSuccess<Conversation>>(
+        `${this.API_BASE}/chat/conversations/${conversationId}/read`,
+        {},
+        this.jsonOptions
+      )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }
