@@ -436,4 +436,15 @@ public class RentalContractServiceImpl implements RentalContractService {
         return rentalContractRepository
                 .findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(roomId, statuses);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<rentalhub_be.dto.contracts.RentalContractResponse> getActiveContractsForRenter(
+            Long renterId) {
+        return rentalContractRepository
+                .findByRenter_IdAndStatus(renterId, RentalContractStatus.ACTIVE)
+                .stream()
+                .map(rentalContractMapper::toResponse)
+                .toList();
+    }
 }

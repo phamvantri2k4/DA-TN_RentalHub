@@ -205,6 +205,7 @@ class FavoriteRoomServiceImplTest {
                 "1 Lê Lợi",
                 "Phường Bến Nghé",
                 "TP. Hồ Chí Minh",
+                7L,
                 "Phòng 101",
                 "Phòng thoáng mát",
                 new BigDecimal("2000000"),

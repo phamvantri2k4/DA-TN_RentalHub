@@ -13,7 +13,8 @@ public record CreateRentalRequest(
         Long roomId,
 
         @NotBlank(message = "Loại yêu cầu không được để trống")
-        @Pattern(regexp = "^(RENT|VIEWING)$", message = "Loại yêu cầu chỉ nhận giá trị RENT hoặc VIEWING")
+        @Pattern(regexp = "^(RENT|VIEWING|MOVE_OUT)$",
+                message = "Loại yêu cầu chỉ nhận giá trị RENT, VIEWING hoặc MOVE_OUT")
         String requestType,
 
         @Size(max = 1000, message = "Ghi chú tối đa 1000 ký tự")

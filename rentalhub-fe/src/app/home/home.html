@@ -144,6 +144,44 @@
           </button>
         </header>
 
+    @if (isRenter && (reviewables.length > 0 || reviewablesLoading)) {
+    <section class="review-banner" aria-label="Đánh giá trải nghiệm thuê phòng">
+      <header class="review-banner-head">
+        <h2 class="review-banner-title">Đánh giá trải nghiệm thuê</h2>
+        <p class="review-banner-sub">Chỉ hiển thị kỳ thuê đã xác minh qua hợp đồng (tối thiểu 3 tháng).</p>
+      </header>
+
+      @if (reviewablesLoading) {
+      <p class="review-banner-loading">Đang tải...</p>
+      }
+
+      @for (item of reviewables; track item.contractId) {
+      <div class="review-banner-item">
+        <div class="review-banner-info">
+          <strong>{{ item.roomName }}</strong>
+          <span>{{ item.hostelName }} · Đã ở {{ item.monthsRented }} tháng · Chủ trọ: {{ item.ownerName }}</span>
+        </div>
+        <button type="button" class="review-cta" (click)="openReviewForm(item)">
+          {{ item.alreadyReviewed ? 'Sửa đánh giá' : 'Đánh giá' }}
+        </button>
+      </div>
+      }
+
+      @if (myReviews.length > 0) {
+      <div class="my-reviews">
+        <h3 class="my-reviews-title">Đánh giá bạn đã gửi</h3>
+        @for (review of myReviews; track review.id) {
+        <div class="my-review-item">
+          <span class="my-review-stars">{{ starsText(review.rating) }}</span>
+          <span class="my-review-text">{{ review.comment }}</span>
+          <button type="button" class="my-review-edit" (click)="startEditReview(review)">Sửa</button>
+        </div>
+        }
+      </div>
+      }
+    </section>
+    }
+
     <section class="results-card" aria-label="Khu vực danh sách phòng">
       @if (errorMessage) {
       <div class="results-scroll results-state-scroll">
@@ -278,6 +316,16 @@
             </span>
           </div>
 
+          @if (ownerSummaryOf(room); as summary) {
+          <p class="owner-rating" title="Uy tín chủ trọ — đánh giá đã xác minh qua hợp đồng thuê">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
+              <path d="M12 2l2.9 6.26 6.87.72-5.09 4.63 1.43 6.76L12 16.9l-6.11 3.47 1.43-6.76L2.23 8.98l6.87-.72L12 2z" />
+            </svg>
+            <strong>{{ summary.averageRating }}</strong>
+            <span>· {{ summary.totalReviews }} đánh giá chủ trọ</span>
+          </p>
+          }
+
           <footer class="room-footer">
             <button type="button" class="detail-btn" (click)="openDetail(room)" [attr.aria-label]="'Xem chi tiết ' + titleFor(room)">
               Xem chi tiết
@@ -387,6 +435,50 @@
           </div>
         </div>
 
+        <div class="owner-reputation">
+          <div class="owner-reputation-head">
+            <div class="owner-reputation-score-wrap">
+              <p class="dialog-kicker">Uy tín chủ trọ</p>
+              @if (ownerSummaryOf(detailRoom); as summary) {
+              <p class="owner-reputation-score">
+                {{ summary.averageRating }}
+                <span class="owner-reputation-stars">{{ starsText(filledStars(summary.averageRating)) }}</span>
+                <small>({{ summary.totalReviews }} đánh giá đã xác minh)</small>
+              </p>
+              }
+            </div>
+            <button type="button" class="owner-reviews-toggle" (click)="detailOwnerReviewsOpen ? closeOwnerReviews() : loadOwnerReviews(false)">
+              {{ detailOwnerReviewsOpen ? 'Ẩn đánh giá' : 'Xem tất cả đánh giá' }}
+            </button>
+          </div>
+
+          @if (detailOwnerReviewsOpen) {
+          <div class="owner-reviews-list">
+            @if (detailOwnerReviewsLoading) {
+            <p class="owner-reviews-loading">Đang tải đánh giá...</p>
+            }
+            @for (review of detailOwnerReviews; track review.id) {
+            <div class="owner-review-item">
+              <div class="owner-review-head">
+                <strong>{{ review.tenantName }}</strong>
+                <span class="owner-review-stars">{{ starsText(review.rating) }}</span>
+              </div>
+              <p class="owner-review-comment">{{ review.comment }}</p>
+              <small class="owner-review-meta">Kỳ thuê đã xác minh · {{ review.roomName }} · {{ formatDate(review.createdAt) }}</small>
+            </div>
+            }
+            @if (!detailOwnerReviewsLoading && detailOwnerReviews.length === 0) {
+            <p class="owner-reviews-empty">Chưa có đánh giá nào cho chủ trọ này.</p>
+            }
+            @if (detailOwnerReviewsPage + 1 < detailOwnerReviewsTotalPages) {
+            <button type="button" class="owner-reviews-more" (click)="loadOwnerReviews(true)">
+              {{ detailOwnerReviewsLoading ? 'Đang tải...' : 'Xem thêm đánh giá' }}
+            </button>
+            }
+          </div>
+          }
+        </div>
+
         <p class="detail-desc">{{ descriptionFor(detailRoom) }}</p>
       </div>
 
@@ -492,6 +584,68 @@
           </button>
           <button type="submit" class="btn-primary-local" [disabled]="requestSubmitting">
             {{ requestSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+  }
+
+  @if (reviewTarget) {
+  <div class="overlay" (click)="closeReviewForm()">
+    <section class="dialog review-dialog" role="dialog" aria-modal="true" aria-labelledby="review-title" (click)="$event.stopPropagation()">
+      <header class="dialog-head">
+        <div>
+          <p class="dialog-kicker">Đánh giá uy tín chủ trọ</p>
+          <h2 id="review-title" class="dialog-title">Đánh giá kỳ thuê {{ reviewTarget.roomName }}</h2>
+          <p class="dialog-subtitle">{{ reviewTarget.hostelName }} · Đã ở {{ reviewTarget.monthsRented }} tháng · Chủ trọ: {{ reviewTarget.ownerName }}</p>
+        </div>
+        <button type="button" class="dialog-close" (click)="closeReviewForm()" [disabled]="reviewSaving" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <form class="dialog-body review-form" (ngSubmit)="submitReview()">
+        <div class="review-stars" role="radiogroup" aria-label="Chọn số sao đánh giá">
+          @for (star of [1, 2, 3, 4, 5]; track star) {
+          <button
+            type="button"
+            class="star-btn"
+            [class.filled]="star <= reviewRating"
+            (click)="reviewRating = star"
+            [attr.aria-pressed]="star <= reviewRating"
+            [attr.aria-label]="star + ' sao'"
+          >
+            ★
+          </button>
+          }
+        </div>
+
+        <label class="field">
+          <span class="field-label">Nội dung đánh giá</span>
+          <textarea
+            name="reviewComment"
+            rows="4"
+            maxlength="2000"
+            [(ngModel)]="reviewComment"
+            [disabled]="reviewSaving"
+            placeholder="Chia sẻ trải nghiệm thực tế của bạn về phòng và chủ trọ..."
+          ></textarea>
+        </label>
+
+        @if (reviewError) {
+        <p class="form-error" role="alert">{{ reviewError }}</p>
+        }
+
+        <div class="dialog-foot">
+          <button type="button" class="btn-secondary" (click)="closeReviewForm()" [disabled]="reviewSaving">
+            Huỷ
+          </button>
+          <button type="submit" class="btn-primary-local" [disabled]="reviewSaving">
+            {{ reviewSaving ? 'Đang gửi...' : (reviewEditingId ? 'Cập nhật đánh giá' : 'Gửi đánh giá') }}
           </button>
         </div>
       </form>

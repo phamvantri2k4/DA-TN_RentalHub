@@ -40,6 +40,7 @@ class RentalRequestMapperTest {
         assertEquals(ROOM_ID, result.roomId());
         assertEquals("Phòng 101", result.roomName());
         assertEquals("Nhà trọ An", result.hostelName());
+        assertEquals(5L, result.hostelId());
         assertEquals(RENTER_ID, result.renterId());
         assertEquals("Nguyễn Văn An", result.renterName());
         assertEquals(RentalRequestType.RENT, result.requestType());

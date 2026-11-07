@@ -32,4 +32,17 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
     @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
     Page<RentalRequest> findByRoom_Hostel_Owner_IdAndStatus(
             Long ownerId, String status, Pageable pageable);
+
+    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
+    Page<RentalRequest> findByRoom_Id(Long roomId, Pageable pageable);
+
+    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
+    Page<RentalRequest> findByRoom_IdAndStatus(Long roomId, String status, Pageable pageable);
+
+    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
+    Page<RentalRequest> findByRenter_IdAndRoom_Id(Long renterId, Long roomId, Pageable pageable);
+
+    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
+    Page<RentalRequest> findByRenter_IdAndRoom_IdAndStatus(
+            Long renterId, Long roomId, String status, Pageable pageable);
 }

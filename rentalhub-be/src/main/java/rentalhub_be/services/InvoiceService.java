@@ -42,7 +42,7 @@ public interface InvoiceService {
      * hữu, RENTER xem hóa đơn của hợp đồng mình thuê; lọc theo trạng thái nếu có.
      */
     PageResponse<InvoiceResponse> getInvoices(
-            Long userId, String role, String status, Pageable pageable);
+            Long userId, String role, String status, Long roomId, Pageable pageable);
 
     /** Chủ trọ đánh dấu hóa đơn UNPAID/OVERDUE là đã thanh toán. */
     InvoiceDetailResponse markInvoicePaid(Long ownerId, Long invoiceId);

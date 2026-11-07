@@ -66,6 +66,10 @@ public class RentalContract {
     @Column(name = "Status", nullable = false, length = 25)
     private String status;
 
+    /** Thời điểm kết thúc kỳ thuê thực tế (V21) — dùng xác minh đánh giá sau khi ở. */
+    @Column(name = "EndedAt")
+    private LocalDateTime endedAt;
+
     @Generated(event = EventType.INSERT)
     @Column(name = "CreatedAt", nullable = false, insertable = false, updatable = false)
     private LocalDateTime createdAt;

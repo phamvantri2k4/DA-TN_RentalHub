@@ -11,7 +11,7 @@ public interface RentalRequestService {
     RentalRequestResponse createRentalRequest(Long renterId, CreateRentalRequest request);
 
     PageResponse<RentalRequestResponse> getRentalRequests(
-            Long userId, String role, String status, Pageable pageable);
+            Long userId, String role, String status, Long roomId, Pageable pageable);
 
     RentalRequestResponse updateRentalRequestStatus(
             Long ownerId, Long requestId, UpdateRentalRequestStatusRequest request);

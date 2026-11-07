@@ -55,6 +55,34 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     Page<Invoice> findByRentalContract_Renter_IdAndStatus(
             Long renterId, String status, Pageable pageable);
 
+    /** Hóa đơn của một phòng theo vai trò — luôn AND với owner/renter id. */
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    Page<Invoice> findByRentalContract_Room_Id(Long roomId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    Page<Invoice> findByRentalContract_Room_IdAndStatus(
+            Long roomId, String status, Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    Page<Invoice> findByRentalContract_Renter_IdAndRentalContract_Room_Id(
+            Long renterId, Long roomId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    Page<Invoice> findByRentalContract_Renter_IdAndRentalContract_Room_IdAndStatus(
+            Long renterId, Long roomId, String status, Pageable pageable);
+
     /**
      * Hóa đơn chờ điện nước của một phòng/kỳ (phòng qua hợp đồng). Dùng khi
      * lưu điện nước/xác nhận không phát sinh để tìm hóa đơn cần phát hành.

@@ -35,12 +35,23 @@ public interface RentalContractRepository extends JpaRepository<RentalContract, 
 
     Optional<RentalContract> findByRoom_IdAndStatus(Long roomId, String status);
 
+    /** Toàn bộ hợp đồng của một người thuê (mọi trạng thái) — dùng cho đánh giá uy tín. */
+    List<RentalContract> findByRenter_IdOrderByCreatedAtDescIdDesc(Long renterId);
+
     boolean existsByRenter_IdAndRoom_IdAndStatusIn(
             Long renterId, Long roomId, Collection<String> statuses);
 
     @EntityGraph(attributePaths = { "renter", "rentalRequest" })
     List<RentalContract> findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(
             Long roomId, Collection<String> statuses);
+
+    /** Hợp đồng ACTIVE của người thuê (phòng đang ở). */
+    @EntityGraph(attributePaths = { "room.hostel", "owner", "renter", "rentalRequest" })
+    List<RentalContract> findByRenter_IdAndStatus(Long renterId, String status);
+
+    /** Hợp đồng ACTIVE của người thuê trên một phòng cụ thể. */
+    Optional<RentalContract> findByRenter_IdAndRoom_IdAndStatus(
+            Long renterId, Long roomId, String status);
 
     /** Toàn bộ hợp đồng theo trạng thái (dùng bởi job tự động hóa hóa đơn). */
     List<RentalContract> findByStatus(String status);

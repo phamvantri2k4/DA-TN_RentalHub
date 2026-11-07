@@ -41,6 +41,7 @@ describe('HomeComponent', () => {
     hostelAddress: '1 Lê Lợi',
     hostelWard: 'Phường Bến Nghé',
     hostelProvince: 'TP. Hồ Chí Minh',
+    ownerId: 7,
     name: 'Phòng 101',
     description: 'Phòng thoáng mát, gần trung tâm',
     price: 2000000,
@@ -75,6 +76,7 @@ describe('HomeComponent', () => {
     roomId: 9,
     roomName: 'Phòng 101',
     hostelName: 'Nhà trọ An',
+    hostelId: 5,
     renterId: 1,
     renterName: 'Nguyễn Văn An',
     requestType: 'RENT',
@@ -112,6 +114,9 @@ describe('HomeComponent', () => {
   let myProfile: ReturnType<typeof vi.fn>;
   let getSession: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
+  let ownerReviewSummary: ReturnType<typeof vi.fn>;
+  let reviewableContracts: ReturnType<typeof vi.fn>;
+  let myReviews: ReturnType<typeof vi.fn>;
 
   function ok<T>(data: T): ApiSuccess<T> {
     return { status: 200, code: 'SUCCESS', message: 'OK', data };
@@ -157,6 +162,18 @@ describe('HomeComponent', () => {
     myProfile = vi.fn(() => of(ok(renterProfile)));
     getSession = vi.fn(() => session);
     toastShow = vi.fn();
+    ownerReviewSummary = vi.fn(() => of(ok({
+      ownerId: 7,
+      totalReviews: 12,
+      averageRating: 4.5,
+      fiveStars: 8,
+      fourStars: 3,
+      threeStars: 1,
+      twoStars: 0,
+      oneStars: 0
+    })));
+    reviewableContracts = vi.fn(() => of(ok([])));
+    myReviews = vi.fn(() => of(page([])));
 
     TestBed.configureTestingModule({
       imports: [HomeComponent],
@@ -169,6 +186,9 @@ describe('HomeComponent', () => {
             searchRooms,
             postFeed,
             favoriteRoomIds,
+            ownerReviewSummary,
+            reviewableContracts,
+            myReviews,
             addFavoriteRoom,
             removeFavoriteRoom,
             createRentalRequest,
@@ -229,6 +249,37 @@ describe('HomeComponent', () => {
     expect(scrollArea.contains(query<HTMLElement>(fixture, '.room-grid'))).toBe(true);
     expect(filterPanel.querySelector('.sort-control')).toBeTruthy();
     expect(listingHead.querySelector('.sort-control')).toBeFalsy();
+  });
+
+  it('shows the verified-rental review banner for eligible contracts', async () => {
+    reviewableContracts.mockReturnValueOnce(of(ok([{
+      contractId: 21,
+      eligible: true,
+      roomName: 'Phòng 101',
+      hostelName: 'Nhà trọ Test',
+      ownerId: 7,
+      ownerName: 'Chủ trọ Test',
+      startDate: '2026-07-01T00:00:00',
+      endDate: '2026-12-31T00:00:00',
+      endedAt: null,
+      monthsRented: 4,
+      minMonthsRequired: 3,
+      alreadyReviewed: false,
+      existingReviewId: null,
+      reasons: []
+    }])));
+
+
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Đánh giá trải nghiệm thuê');
+    expect(text).toContain('Phòng 101');
+    expect(text).toContain('Đã ở 4 tháng');
+    expect(text).toContain('Đánh giá');
   });
 
   it('toggles the mobile filter panel and closes it after applying filters', () => {

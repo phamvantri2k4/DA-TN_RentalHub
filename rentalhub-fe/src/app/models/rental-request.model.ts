@@ -1,6 +1,6 @@
 import { RoomStatus } from './room.model';
 
-export type RentalRequestType = 'RENT' | 'VIEWING';
+export type RentalRequestType = 'RENT' | 'VIEWING' | 'MOVE_OUT';
 
 export type RentalRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'WITHDRAWN';
 
@@ -17,6 +17,7 @@ export interface RentalRequest {
   roomId: number;
   roomName: string;
   hostelName: string;
+  hostelId: number;
   renterId: number;
   renterName: string;
   requestType: RentalRequestType;

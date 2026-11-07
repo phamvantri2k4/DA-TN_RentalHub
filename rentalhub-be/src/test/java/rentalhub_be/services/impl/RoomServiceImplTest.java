@@ -1323,6 +1323,7 @@ class RoomServiceImplTest {
                 "1 Lê Lợi",
                 "Phường Bến Nghé",
                 "TP. Hồ Chí Minh",
+                OWNER_ID,
                 "Phòng 101",
                 "Phòng thoáng mát",
                 new BigDecimal("2000000"),

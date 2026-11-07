@@ -247,22 +247,37 @@ public class InvoiceServiceImpl implements InvoiceService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<InvoiceResponse> getInvoices(
-            Long userId, String role, String status, Pageable pageable) {
+            Long userId, String role, String status, Long roomId, Pageable pageable) {
         Pageable pageRequest = PageRequestUtils.sanitize(
                 pageable, DEFAULT_PAGE_SIZE, INVOICE_LIST_SORT);
         String normalizedStatus = normalizeStatusFilter(status);
 
         Page<Invoice> invoices;
         if ("OWNER".equals(role)) {
-            invoices = normalizedStatus == null
-                    ? invoiceRepository.findByRentalContract_Owner_Id(userId, pageRequest)
-                    : invoiceRepository.findByRentalContract_Owner_IdAndStatus(
-                            userId, normalizedStatus, pageRequest);
+            if (roomId != null) {
+                invoices = normalizedStatus == null
+                        ? invoiceRepository.findByRentalContract_Room_Id(roomId, pageRequest)
+                        : invoiceRepository.findByRentalContract_Room_IdAndStatus(
+                                roomId, normalizedStatus, pageRequest);
+            } else {
+                invoices = normalizedStatus == null
+                        ? invoiceRepository.findByRentalContract_Owner_Id(userId, pageRequest)
+                        : invoiceRepository.findByRentalContract_Owner_IdAndStatus(
+                                userId, normalizedStatus, pageRequest);
+            }
         } else if ("RENTER".equals(role)) {
-            invoices = normalizedStatus == null
-                    ? invoiceRepository.findByRentalContract_Renter_Id(userId, pageRequest)
-                    : invoiceRepository.findByRentalContract_Renter_IdAndStatus(
-                            userId, normalizedStatus, pageRequest);
+            if (roomId != null) {
+                invoices = normalizedStatus == null
+                        ? invoiceRepository.findByRentalContract_Renter_IdAndRentalContract_Room_Id(
+                                userId, roomId, pageRequest)
+                        : invoiceRepository.findByRentalContract_Renter_IdAndRentalContract_Room_IdAndStatus(
+                                userId, roomId, normalizedStatus, pageRequest);
+            } else {
+                invoices = normalizedStatus == null
+                        ? invoiceRepository.findByRentalContract_Renter_Id(userId, pageRequest)
+                        : invoiceRepository.findByRentalContract_Renter_IdAndStatus(
+                                userId, normalizedStatus, pageRequest);
+            }
         } else {
             throw new AppException(ErrorCode.AUTH_FORBIDDEN,
                     "Bạn không có quyền xem danh sách hóa đơn.", HttpStatus.FORBIDDEN);

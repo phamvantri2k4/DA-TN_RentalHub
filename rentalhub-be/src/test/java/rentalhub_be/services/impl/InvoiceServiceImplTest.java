@@ -469,7 +469,7 @@ class InvoiceServiceImplTest {
                 .thenReturn(new PageImpl<>(List.of(invoice)));
 
         PageResponse<InvoiceResponse> result = invoiceService.getInvoices(
-                OWNER_ID, "OWNER", null, PageRequest.of(0, 12));
+                OWNER_ID, "OWNER", null, null, PageRequest.of(0, 12));
 
         assertEquals(1, result.content().size());
         assertEquals(500L, result.content().get(0).id());
@@ -484,7 +484,7 @@ class InvoiceServiceImplTest {
                 .thenReturn(new PageImpl<>(List.of(invoice)));
 
         PageResponse<InvoiceResponse> result = invoiceService.getInvoices(
-                RENTER_ID, "RENTER", "paid", PageRequest.of(0, 12));
+                RENTER_ID, "RENTER", "paid", null, PageRequest.of(0, 12));
 
         assertEquals(501L, result.content().get(0).id());
     }
@@ -493,10 +493,38 @@ class InvoiceServiceImplTest {
     void getInvoices_invalidStatus_badRequest() {
         AppException exception = assertThrows(AppException.class,
                 () -> invoiceService.getInvoices(
-                        OWNER_ID, "OWNER", "NOPE", PageRequest.of(0, 12)));
+                        OWNER_ID, "OWNER", "NOPE", null, PageRequest.of(0, 12)));
 
         assertEquals(ErrorCode.VALIDATION_FAILED, exception.getErrorCode());
         assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+    }
+
+    @Test
+    void getInvoices_ownerRoleWithRoomId_filtersByRoom() {
+        Invoice invoice = sampleInvoice(502L, contract(), InvoiceStatus.UNPAID);
+        when(invoiceRepository.findByRentalContract_Room_Id(eq(ROOM_ID), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(invoice)));
+
+        PageResponse<InvoiceResponse> result = invoiceService.getInvoices(
+                OWNER_ID, "OWNER", null, ROOM_ID, PageRequest.of(0, 12));
+
+        assertEquals(502L, result.content().get(0).id());
+        verify(invoiceRepository).findByRentalContract_Room_Id(eq(ROOM_ID), any(Pageable.class));
+    }
+
+    @Test
+    void getInvoices_renterRoleWithRoomId_filtersByRenterAndRoom() {
+        Invoice invoice = sampleInvoice(503L, contract(), InvoiceStatus.PAID);
+        when(invoiceRepository.findByRentalContract_Renter_IdAndRentalContract_Room_Id(
+                eq(RENTER_ID), eq(ROOM_ID), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(invoice)));
+
+        PageResponse<InvoiceResponse> result = invoiceService.getInvoices(
+                RENTER_ID, "RENTER", null, ROOM_ID, PageRequest.of(0, 12));
+
+        assertEquals(503L, result.content().get(0).id());
+        verify(invoiceRepository).findByRentalContract_Renter_IdAndRentalContract_Room_Id(
+                eq(RENTER_ID), eq(ROOM_ID), any(Pageable.class));
     }
 
     @Test

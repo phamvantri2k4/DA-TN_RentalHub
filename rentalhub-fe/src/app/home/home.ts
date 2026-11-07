@@ -8,12 +8,14 @@ import { DropdownComponent, DropdownOption } from '../components/dropdown/dropdo
 import { ApiSuccess, UserProfile } from '../models/auth.model';
 import { PostFeedItem } from '../models/listing.model';
 import { PageData } from '../models/paging.model';
+import { ContractReviewEligibility, OwnerReviewSummary, Review } from '../models/review.model';
 import { RentalRequestType } from '../models/rental-request.model';
 import { RoomSearchQuery, RoomSearchResult, RoomSearchSort, RoomStatus } from '../models/room.model';
 import { UserProfileDetail } from '../models/user.model';
 import { AuthService } from '../services/auth.service';
 import { HttpService } from '../services/http-service';
 import { ToastService } from '../services/toast.service';
+import { formatDate } from '../utils/display/date-format';
 import {
   ROOM_SEARCH_SORT_OPTIONS,
   formatRoomArea,
@@ -59,6 +61,23 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   feedByRoomId = new Map<number, PostFeedItem>();
 
+  ownerSummaries = new Map<number, OwnerReviewSummary>();
+  reviewables: ContractReviewEligibility[] = [];
+  reviewablesLoading = false;
+  myReviews: Review[] = [];
+  myReviewsLoading = false;
+  reviewTarget: ContractReviewEligibility | null = null;
+  reviewRating = 5;
+  reviewComment = '';
+  reviewEditingId: number | null = null;
+  reviewSaving = false;
+  reviewError = '';
+  detailOwnerReviews: Review[] = [];
+  detailOwnerReviewsPage = 0;
+  detailOwnerReviewsTotalPages = 0;
+  detailOwnerReviewsLoading = false;
+  detailOwnerReviewsOpen = false;
+
   detailRoom: RoomSearchResult | null = null;
   detailImageFailed = false;
   requestRoom: RoomSearchResult | null = null;
@@ -83,6 +102,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   readonly formatPrice = formatRoomPrice;
   readonly formatArea = formatRoomArea;
+  readonly formatDate = formatDate;
 
   private requestSeq = 0;
   private renterProfileSeq = 0;
@@ -108,6 +128,10 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.loadRooms();
     this.loadFavoriteRoomIds();
     this.loadFeed();
+    if (this.isRenter) {
+      this.loadReviewables();
+      this.loadMyReviews();
+    }
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const keyword = (params.get('keyword') ?? '').trim();
@@ -325,6 +349,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   openDetail(room: RoomSearchResult): void {
     this.detailRoom = room;
     this.detailImageFailed = false;
+    this.closeOwnerReviews();
     this.cdr.markForCheck();
   }
 
@@ -431,6 +456,14 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.reviewTarget) {
+      this.closeReviewForm();
+      return;
+    }
+    if (this.detailOwnerReviewsOpen) {
+      this.closeOwnerReviews();
+      return;
+    }
     if (this.requestRoom) {
       this.closeRequestDialog();
       return;
@@ -527,6 +560,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.totalElements = res.data?.totalElements ?? 0;
         this.totalPages = res.data?.totalPages ?? 0;
         this.page = res.data?.page ?? this.page;
+        this.loadOwnerSummaries();
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -541,4 +575,204 @@ export class HomeComponent implements OnInit, OnDestroy {
       }
     });
   }
+  /* ================= Đánh giá uy tín chủ trọ ================= */
+
+  ownerSummaryOf(room: RoomSearchResult): OwnerReviewSummary | null {
+    return this.ownerSummaries.get(room.ownerId) ?? null;
+  }
+
+  filledStars(averageRating: number): number {
+    return Math.max(1, Math.min(5, Math.round(averageRating)));
+  }
+
+  starsText(rating: number): string {
+    return '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  }
+
+  private loadOwnerSummaries(): void {
+    const ownerIds = [...new Set(this.rooms.map((room) => room.ownerId))]
+      .filter((ownerId) => !this.ownerSummaries.has(ownerId));
+
+    ownerIds.forEach((ownerId) => {
+      this.http.ownerReviewSummary(ownerId).subscribe({
+        next: (res) => {
+          if (res.data) {
+            this.ownerSummaries.set(ownerId, res.data);
+          }
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.cdr.markForCheck();
+        }
+      });
+    });
+  }
+
+  private loadReviewables(): void {
+    this.reviewablesLoading = true;
+    this.cdr.markForCheck();
+
+    this.http.reviewableContracts().subscribe({
+      next: (res) => {
+        this.reviewablesLoading = false;
+        this.reviewables = res.data ?? [];
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.reviewablesLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private loadMyReviews(): void {
+    this.myReviewsLoading = true;
+    this.cdr.markForCheck();
+
+    this.http.myReviews(0, 20).subscribe({
+      next: (res) => {
+        this.myReviewsLoading = false;
+        this.myReviews = res.data?.content ?? [];
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.myReviewsLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  submitReview(): void {
+    if (!this.reviewTarget || this.reviewSaving) return;
+
+    if (this.reviewRating < 1) {
+      this.reviewError = 'Vui lòng chọn số sao đánh giá.';
+      this.cdr.markForCheck();
+      return;
+    }
+    if (!this.reviewComment.trim()) {
+      this.reviewError = 'Vui lòng nhập nội dung đánh giá.';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.reviewSaving = true;
+    this.reviewError = '';
+    this.cdr.markForCheck();
+
+    const editingId = this.reviewEditingId;
+    const request = editingId
+      ? this.http.updateReview(editingId, {
+          rating: this.reviewRating,
+          comment: this.reviewComment.trim()
+        })
+      : this.http.createReview({
+          rentalContractId: this.reviewTarget.contractId,
+          rating: this.reviewRating,
+          comment: this.reviewComment.trim()
+        });
+
+    request.subscribe({
+      next: () => {
+        this.reviewSaving = false;
+        this.toast.show(editingId
+          ? 'Đã cập nhật đánh giá của bạn.'
+          : 'Cảm ơn bạn đã đánh giá trải nghiệm thuê phòng!');
+        this.reviewTarget = null;
+        this.reviewEditingId = null;
+        this.reviewComment = '';
+        this.ownerSummaries.clear();
+        this.loadOwnerSummaries();
+        this.loadReviewables();
+        this.loadMyReviews();
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.reviewSaving = false;
+        this.reviewError = describeLoadError(err, 'Không thể gửi đánh giá. Vui lòng thử lại.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  loadOwnerReviews(next: boolean): void {
+    const ownerId = this.detailRoom?.ownerId;
+    if (!ownerId || this.detailOwnerReviewsLoading) return;
+
+    const page = next ? this.detailOwnerReviewsPage + 1 : 0;
+    this.detailOwnerReviewsLoading = true;
+    this.detailOwnerReviewsOpen = true;
+    this.cdr.markForCheck();
+
+    this.http.ownerReviews(ownerId, page, 5).subscribe({
+      next: (res) => {
+        this.detailOwnerReviewsLoading = false;
+        const content = res.data?.content ?? [];
+        this.detailOwnerReviews = next
+          ? [...this.detailOwnerReviews, ...content]
+          : content;
+        this.detailOwnerReviewsPage = res.data?.page ?? page;
+        this.detailOwnerReviewsTotalPages = res.data?.totalPages ?? 0;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.detailOwnerReviewsLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  closeOwnerReviews(): void {
+    this.detailOwnerReviewsOpen = false;
+    this.detailOwnerReviews = [];
+    this.detailOwnerReviewsPage = 0;
+    this.detailOwnerReviewsTotalPages = 0;
+    this.cdr.markForCheck();
+  }
+
+  openReviewForm(target: ContractReviewEligibility): void {
+    const existing = this.myReviews.find(
+      (review) => review.rentalContractId === target.contractId
+    );
+
+    this.reviewTarget = target;
+    this.reviewEditingId = existing?.id ?? target.existingReviewId;
+    this.reviewRating = existing?.rating ?? 5;
+    this.reviewComment = existing?.comment ?? '';
+    this.reviewError = '';
+    this.cdr.markForCheck();
+  }
+
+  startEditReview(review: Review): void {
+    this.reviewTarget = {
+      contractId: review.rentalContractId,
+      eligible: true,
+      roomName: review.roomName ?? 'Phòng đã thuê',
+      hostelName: '',
+      ownerId: review.ownerId,
+      ownerName: '',
+      startDate: '',
+      endDate: null,
+      endedAt: null,
+      monthsRented: 0,
+      minMonthsRequired: 3,
+      alreadyReviewed: true,
+      existingReviewId: review.id,
+      reasons: []
+    };
+    this.reviewEditingId = review.id;
+    this.reviewRating = review.rating;
+    this.reviewComment = review.comment;
+    this.reviewError = '';
+    this.cdr.markForCheck();
+  }
+
+  closeReviewForm(): void {
+    if (this.reviewSaving) return;
+    this.reviewTarget = null;
+    this.reviewEditingId = null;
+    this.reviewError = '';
+    this.cdr.markForCheck();
+  }
+
 }

@@ -8,6 +8,7 @@ public record RentalRequestResponse(
         Long roomId,
         String roomName,
         String hostelName,
+        Long hostelId,
         Long renterId,
         String renterName,
         String requestType,

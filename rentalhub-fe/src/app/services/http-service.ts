@@ -20,6 +20,7 @@ import {
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
 import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
 import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
+import { ContractReviewEligibility, CreateReviewPayload, OwnerReviewSummary, Review, UpdateReviewPayload } from '../models/review.model';
 import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
 import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery, InvoicePaymentHistory, PaymentQr, RecordPaymentRequest, RoomPaymentHistory } from '../models/invoice.model';
@@ -485,6 +486,9 @@ export class HttpService {
     if (query.status) {
       params = params.set('status', query.status);
     }
+    if (query.roomId) {
+      params = params.set('roomId', query.roomId);
+    }
     return this.http
       .get<ApiSuccess<PageData<Invoice>>>(`${this.API_BASE}/invoices`, { params })
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
@@ -803,11 +807,15 @@ export class HttpService {
   rentalRequests(
     page: number,
     size: number,
-    status?: RentalRequestStatus | ''
+    status?: RentalRequestStatus | '',
+    roomId?: number | null
   ): Observable<ApiSuccess<PageData<RentalRequest>>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (status) {
       params = params.set('status', status);
+    }
+    if (roomId) {
+      params = params.set('roomId', roomId);
     }
 
     return this.http
@@ -913,6 +921,72 @@ export class HttpService {
     }
     return this.http
       .get<ApiSuccess<PageData<RentalContract>>>(`${this.API_BASE}/contracts/history`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /* ================= Đánh giá uy tín chủ trọ ================= */
+
+  createReview(payload: CreateReviewPayload): Observable<ApiSuccess<Review>> {
+    return this.http
+      .post<ApiSuccess<Review>>(`${this.API_BASE}/reviews`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  updateReview(
+    reviewId: number,
+    payload: UpdateReviewPayload
+  ): Observable<ApiSuccess<Review>> {
+    return this.http
+      .patch<ApiSuccess<Review>>(`${this.API_BASE}/reviews/${reviewId}`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  myReviews(page: number, size: number): Observable<ApiSuccess<PageData<Review>>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http
+      .get<ApiSuccess<PageData<Review>>>(`${this.API_BASE}/reviews/mine`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  ownerReviews(
+    ownerId: number,
+    page: number,
+    size: number
+  ): Observable<ApiSuccess<PageData<Review>>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http
+      .get<ApiSuccess<PageData<Review>>>(`${this.API_BASE}/owners/${ownerId}/reviews`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  ownerReviewSummary(ownerId: number): Observable<ApiSuccess<OwnerReviewSummary>> {
+    return this.http
+      .get<ApiSuccess<OwnerReviewSummary>>(
+        `${this.API_BASE}/owners/${ownerId}/reviews/summary`
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  contractReviewEligibility(
+    contractId: number
+  ): Observable<ApiSuccess<ContractReviewEligibility>> {
+    return this.http
+      .get<ApiSuccess<ContractReviewEligibility>>(
+        `${this.API_BASE}/contracts/${contractId}/review-eligibility`
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  reviewableContracts(): Observable<ApiSuccess<ContractReviewEligibility[]>> {
+    return this.http
+      .get<ApiSuccess<ContractReviewEligibility[]>>(`${this.API_BASE}/contracts/reviewable`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Hợp đồng ACTIVE của người thuê hiện tại — các phòng đang ở. */
+  activeContracts(): Observable<ApiSuccess<RentalContract[]>> {
+    return this.http
+      .get<ApiSuccess<RentalContract[]>>(`${this.API_BASE}/contracts/active`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

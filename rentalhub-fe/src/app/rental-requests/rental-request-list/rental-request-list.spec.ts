@@ -20,6 +20,7 @@ describe('RentalRequestListComponent', () => {
     roomId: 9,
     roomName: 'Phòng 101',
     hostelName: 'Nhà trọ An',
+    hostelId: 5,
     renterId: 3,
     renterName: 'Nguyễn Văn An',
     requestType: 'RENT',
@@ -33,9 +34,12 @@ describe('RentalRequestListComponent', () => {
   };
 
   let rentalRequests: ReturnType<typeof vi.fn>;
+  let hostelList: ReturnType<typeof vi.fn>;
+  let hostelRooms: ReturnType<typeof vi.fn>;
   let updateRentalRequestStatus: ReturnType<typeof vi.fn>;
   let confirmRentalRequest: ReturnType<typeof vi.fn>;
   let cancelRentalRequest: ReturnType<typeof vi.fn>;
+  let activeContracts: ReturnType<typeof vi.fn>;
   let contractByRentalRequest: ReturnType<typeof vi.fn>;
   let updateContract: ReturnType<typeof vi.fn>;
   let updateContractStatus: ReturnType<typeof vi.fn>;
@@ -76,11 +80,83 @@ describe('RentalRequestListComponent', () => {
   function createComponent(): ComponentFixture<RentalRequestListComponent> {
     const fixture = TestBed.createComponent(RentalRequestListComponent);
     fixture.detectChanges();
+    // Owner view: điều hướng trọ → phòng. Test đưa thẳng tới cấp yêu cầu
+    // của phòng 9 để kiểm tra hành vi xử lý yêu cầu như trước.
+    if (fixture.componentInstance.isOwnerView) {
+      enterOwnerRequestsLevel(fixture);
+    } else {
+      // Renter view: mặc định là cấp phòng; test yêu cầu xem danh sách phẳng.
+      fixture.componentInstance.openAllRenterRequests();
+      fixture.detectChanges();
+    }
     return fixture;
+  }
+
+  function enterOwnerRequestsLevel(
+    fixture: ComponentFixture<RentalRequestListComponent>
+  ): void {
+    const component = fixture.componentInstance;
+    // Mock trả of() nên các subscription chạy đồng bộ — có thể điều hướng trực tiếp.
+    component.openHostel(component.hostels[0]);
+    fixture.detectChanges();
+    component.openRoomRequests(component.rooms[0]);
+    fixture.detectChanges();
   }
 
   beforeEach(() => {
     rentalRequests = vi.fn(() => of(page([rentalRequest])));
+    hostelList = vi.fn(() =>
+      of({
+        status: 200,
+        code: 'SUCCESS',
+        message: 'OK',
+        data: {
+          content: [
+            {
+              id: 5,
+              ownerId: 7,
+              name: 'Nhà trọ An',
+              address: '123 Đường Cầu Giấy',
+              ward: null,
+              province: 'Hà Nội',
+              latitude: null,
+              longitude: null,
+              description: null,
+              status: 'ACTIVE',
+              createdAt: '2026-10-01T00:00:00',
+              updatedAt: null,
+              roomCount: 1
+            }
+          ],
+          page: 0,
+          size: 100,
+          totalElements: 1,
+          totalPages: 1
+        }
+      })
+    );
+    hostelRooms = vi.fn(() =>
+      of({
+        status: 200,
+        code: 'SUCCESS',
+        message: 'OK',
+        data: [
+          {
+            id: 9,
+            hostelId: 5,
+            hostelName: 'Nhà trọ An',
+            name: 'Phòng 101',
+            description: null,
+            price: 3500000,
+            deposit: 7000000,
+            area: 20,
+            status: 'AVAILABLE',
+            createdAt: '2026-10-01T00:00:00',
+            updatedAt: null
+          }
+        ]
+      })
+    );
     updateRentalRequestStatus = vi.fn(() =>
       of(success({ ...rentalRequest, status: 'ACCEPTED' }, 'Đã xác nhận thuê phòng và tạm ẩn tin đăng'))
     );
@@ -107,6 +183,7 @@ describe('RentalRequestListComponent', () => {
     );
     authGetSession = vi.fn(() => ({ user: { role: 'RENTER' } }));
     toastShow = vi.fn();
+    activeContracts = vi.fn(() => of({ status: 200, code: 'OK', message: 'OK', data: [] }));
     contractByRentalRequest = vi.fn(() =>
       of(
         successContract(
@@ -212,9 +289,12 @@ describe('RentalRequestListComponent', () => {
           provide: HttpService,
           useValue: {
             rentalRequests,
+            hostelList,
+            hostelRooms,
             updateRentalRequestStatus,
             confirmRentalRequest,
             cancelRentalRequest,
+            activeContracts,
             contractByRentalRequest,
             updateContract,
             updateContractStatus
@@ -233,7 +313,7 @@ describe('RentalRequestListComponent', () => {
   it('loads the renter requests and renders their room, type, status and note', () => {
     const fixture = createComponent();
 
-    expect(rentalRequests).toHaveBeenCalledWith(0, 9, '');
+    expect(rentalRequests).toHaveBeenCalledWith(0, 9, '', null);
     expect(fixture.nativeElement.textContent).toContain('Yêu cầu thuê của tôi');
     expect(fixture.nativeElement.textContent).toContain('Phòng 101');
     expect(fixture.nativeElement.textContent).toContain('Nhà trọ An');
@@ -262,7 +342,7 @@ describe('RentalRequestListComponent', () => {
     fixture.detectChanges();
 
     expect(component.statusFilter).toBe('PENDING');
-    expect(rentalRequests).toHaveBeenLastCalledWith(0, 9, 'PENDING');
+    expect(rentalRequests).toHaveBeenLastCalledWith(0, 9, 'PENDING', null);
   });
 
   it('requests the next page with the active filter', () => {
@@ -273,7 +353,7 @@ describe('RentalRequestListComponent', () => {
     component.nextPage();
     fixture.detectChanges();
 
-    expect(rentalRequests).toHaveBeenLastCalledWith(1, 9, '');
+    expect(rentalRequests).toHaveBeenLastCalledWith(1, 9, '', null);
   });
 
   it('renders the renter empty state with a link to room search', () => {
@@ -350,7 +430,8 @@ describe('RentalRequestListComponent', () => {
 
     expect(cancelRentalRequest).toHaveBeenCalledWith(11);
     expect(toastShow).toHaveBeenCalledWith('Đã huỷ yêu cầu thuê phòng');
-    expect(rentalRequests).toHaveBeenCalledTimes(2);
+    // 1 lần mở danh sách phẳng + 1 lần refresh sau khi huỷ.
+    expect(rentalRequests).toHaveBeenCalledTimes(3);
   });
 
   it('hides the cancel action when the request is no longer pending', () => {
@@ -384,7 +465,8 @@ describe('RentalRequestListComponent', () => {
       'Chỉ có thể huỷ yêu cầu đang chờ xử lý.'
     );
     expect(toastShow).not.toHaveBeenCalled();
-    expect(rentalRequests).toHaveBeenCalledTimes(1);
+    // 1 lần mở danh sách phẳng; lỗi huỷ không refresh.
+    expect(rentalRequests).toHaveBeenCalledTimes(2);
   });
 
   it('approves a pending request and refreshes the list', () => {
@@ -400,7 +482,8 @@ describe('RentalRequestListComponent', () => {
 
     expect(updateRentalRequestStatus).toHaveBeenCalledWith(11, 'ACCEPTED');
     expect(toastShow).toHaveBeenCalledWith('Đã xác nhận thuê phòng và tạm ẩn tin đăng');
-    expect(rentalRequests).toHaveBeenCalledTimes(2);
+    // 1 lần khi mở phòng + 1 lần refresh sau khi duyệt.
+    expect(rentalRequests).toHaveBeenCalledTimes(3);
   });
 
   it('auto-opens the contract document after accepting a rent request', () => {
@@ -460,7 +543,8 @@ describe('RentalRequestListComponent', () => {
       'Phòng không còn trống nên không thể xác nhận thuê.'
     );
     expect(toastShow).not.toHaveBeenCalled();
-    expect(rentalRequests).toHaveBeenCalledTimes(1);
+    // Chỉ 1 lần khi mở phòng; lỗi quyết định không refresh.
+    expect(rentalRequests).toHaveBeenCalledTimes(2);
   });
 
   it('hides decision actions for requests that are no longer pending', () => {
@@ -516,7 +600,8 @@ describe('RentalRequestListComponent', () => {
 
     expect(confirmRentalRequest).toHaveBeenCalledWith(11);
     expect(toastShow).toHaveBeenCalledWith('Đã xác nhận thuê phòng và ẩn tin đăng');
-    expect(rentalRequests).toHaveBeenCalledTimes(2);
+    // 1 lần khi mở phòng + 1 lần refresh sau khi xác nhận.
+    expect(rentalRequests).toHaveBeenCalledTimes(3);
   });
 
   it('auto-opens the contract document after confirming a viewing rental', () => {
@@ -584,7 +669,8 @@ describe('RentalRequestListComponent', () => {
       'Phòng không còn trống nên không thể xác nhận thuê.'
     );
     expect(toastShow).not.toHaveBeenCalled();
-    expect(rentalRequests).toHaveBeenCalledTimes(1);
+    // Chỉ 1 lần khi mở phòng; lỗi xác nhận không refresh.
+    expect(rentalRequests).toHaveBeenCalledTimes(2);
   });
 
   it('offers a contract action for accepted rent requests with a rented room', () => {

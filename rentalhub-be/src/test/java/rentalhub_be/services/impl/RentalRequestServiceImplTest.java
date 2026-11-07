@@ -44,10 +44,12 @@ import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
+import rentalhub_be.entities.RoomTenantAssignment;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RentalRequestMapper;
 import rentalhub_be.repository.RentalContractRepository;
 import rentalhub_be.repository.RentalRequestRepository;
+import rentalhub_be.repository.RoomTenantAssignmentRepository;
 import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.RoomService;
 
@@ -61,6 +63,8 @@ class RentalRequestServiceImplTest {
     private RoomService roomService;
     private RentalRequestMapper rentalRequestMapper;
     private RentalContractRepository rentalContractRepository;
+    private RoomTenantAssignmentRepository roomTenantAssignmentRepository;
+    private User owner;
     private RentalRequestServiceImpl rentalRequestService;
     private User renter;
     private Room room;
@@ -72,15 +76,16 @@ class RentalRequestServiceImplTest {
         roomService = mock(RoomService.class);
         rentalRequestMapper = mock(RentalRequestMapper.class);
         rentalContractRepository = mock(RentalContractRepository.class);
+        roomTenantAssignmentRepository = mock(RoomTenantAssignmentRepository.class);
         rentalRequestService = new RentalRequestServiceImpl(
                 rentalRequestRepository, userRepository, roomService, rentalRequestMapper,
-                rentalContractRepository);
+                rentalContractRepository, roomTenantAssignmentRepository);
 
         renter = new User();
         renter.setId(RENTER_ID);
         renter.setFullName("Nguyễn Văn An");
 
-        User owner = new User();
+        owner = new User();
         owner.setId(OWNER_ID);
         owner.setFullName("Chủ trọ Bình");
 
@@ -240,7 +245,7 @@ class RentalRequestServiceImplTest {
         when(rentalRequestMapper.toResponse(rentalRequest)).thenReturn(expected);
 
         PageResponse<RentalRequestResponse> result = rentalRequestService.getRentalRequests(
-                RENTER_ID, "RENTER", null, PageRequest.of(0, 9));
+                RENTER_ID, "RENTER", null, null, PageRequest.of(0, 9));
 
         assertEquals(1, result.totalElements());
         assertEquals(1, result.content().size());
@@ -262,10 +267,25 @@ class RentalRequestServiceImplTest {
                 .thenReturn(requestPage(rentalRequest));
 
         rentalRequestService.getRentalRequests(
-                RENTER_ID, "RENTER", " accepted ", PageRequest.of(0, 9));
+                RENTER_ID, "RENTER", " accepted ", null, PageRequest.of(0, 9));
 
         verify(rentalRequestRepository).findByRenter_IdAndStatus(
                 eq(RENTER_ID), eq(RentalRequestStatus.ACCEPTED), any(Pageable.class));
+    }
+
+    @Test
+    void getRentalRequests_filtersRenterRequestsByRoom() {
+        RentalRequest rentalRequest = new RentalRequest();
+
+        when(rentalRequestRepository.findByRenter_IdAndRoom_Id(
+                eq(RENTER_ID), eq(ROOM_ID), any(Pageable.class)))
+                .thenReturn(requestPage(rentalRequest));
+
+        rentalRequestService.getRentalRequests(
+                RENTER_ID, "RENTER", null, ROOM_ID, PageRequest.of(0, 9));
+
+        verify(rentalRequestRepository).findByRenter_IdAndRoom_Id(
+                eq(RENTER_ID), eq(ROOM_ID), any(Pageable.class));
     }
 
     @Test
@@ -276,7 +296,7 @@ class RentalRequestServiceImplTest {
                 .thenReturn(requestPage(rentalRequest));
 
         rentalRequestService.getRentalRequests(
-                OWNER_ID, "OWNER", null, PageRequest.of(0, 9));
+                OWNER_ID, "OWNER", null, null, PageRequest.of(0, 9));
 
         verify(rentalRequestRepository).findByRoom_Hostel_Owner_Id(
                 eq(OWNER_ID), any(Pageable.class));
@@ -292,16 +312,45 @@ class RentalRequestServiceImplTest {
                 .thenReturn(requestPage(rentalRequest));
 
         rentalRequestService.getRentalRequests(
-                OWNER_ID, "OWNER", "PENDING", PageRequest.of(0, 9));
+                OWNER_ID, "OWNER", "PENDING", null, PageRequest.of(0, 9));
 
         verify(rentalRequestRepository).findByRoom_Hostel_Owner_IdAndStatus(
                 eq(OWNER_ID), eq(RentalRequestStatus.PENDING), any(Pageable.class));
     }
 
     @Test
+    void getRentalRequests_filtersOwnerRequestsByRoom() {
+        RentalRequest rentalRequest = new RentalRequest();
+
+        when(rentalRequestRepository.findByRoom_Id(eq(ROOM_ID), any(Pageable.class)))
+                .thenReturn(requestPage(rentalRequest));
+
+        rentalRequestService.getRentalRequests(
+                OWNER_ID, "OWNER", null, ROOM_ID, PageRequest.of(0, 9));
+
+        verify(rentalRequestRepository).findByRoom_Id(eq(ROOM_ID), any(Pageable.class));
+        verify(rentalRequestRepository, never()).findByRoom_Hostel_Owner_Id(any(), any());
+    }
+
+    @Test
+    void getRentalRequests_filtersOwnerRequestsByRoomAndStatus() {
+        RentalRequest rentalRequest = new RentalRequest();
+
+        when(rentalRequestRepository.findByRoom_IdAndStatus(
+                eq(ROOM_ID), eq(RentalRequestStatus.PENDING), any(Pageable.class)))
+                .thenReturn(requestPage(rentalRequest));
+
+        rentalRequestService.getRentalRequests(
+                OWNER_ID, "OWNER", "PENDING", ROOM_ID, PageRequest.of(0, 9));
+
+        verify(rentalRequestRepository).findByRoom_IdAndStatus(
+                eq(ROOM_ID), eq(RentalRequestStatus.PENDING), any(Pageable.class));
+    }
+
+    @Test
     void getRentalRequests_rejectsUnknownStatus() {
         AppException exception = assertThrows(AppException.class, () -> rentalRequestService
-                .getRentalRequests(RENTER_ID, "RENTER", "UNKNOWN", PageRequest.of(0, 9)));
+                .getRentalRequests(RENTER_ID, "RENTER", "UNKNOWN", null, PageRequest.of(0, 9)));
 
         assertEquals(ErrorCode.VALIDATION_FAILED, exception.getErrorCode());
         assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
@@ -748,6 +797,7 @@ class RentalRequestServiceImplTest {
                 ROOM_ID,
                 "Phòng 101",
                 "Nhà trọ An",
+                5L,
                 RENTER_ID,
                 "Nguyễn Văn An",
                 requestType,
@@ -758,5 +808,121 @@ class RentalRequestServiceImplTest {
                 note,
                 LocalDateTime.of(2026, 10, 31, 9, 0),
                 null);
+    }
+
+    /* ================= Yêu cầu trả phòng (MOVE_OUT) ================= */
+
+    private RentalContract activeContract;
+
+    private void givenActiveContract() {
+        activeContract = new RentalContract();
+        activeContract.setId(41L);
+        activeContract.setRoom(room);
+        activeContract.setRenter(renter);
+        activeContract.setOwner(owner);
+        activeContract.setStartDate(LocalDateTime.now().minusMonths(4));
+        activeContract.setStatus(RentalContractStatus.ACTIVE);
+        when(rentalContractRepository.findByRenter_IdAndRoom_IdAndStatus(
+                RENTER_ID, ROOM_ID, RentalContractStatus.ACTIVE))
+                .thenReturn(Optional.of(activeContract));
+    }
+
+    @Test
+    void createMoveOutRequest_savesPendingRequestForActiveTenant() {
+        givenActiveContract();
+        CreateRentalRequest request = new CreateRentalRequest(ROOM_ID, "move_out",
+                "Xin trả phòng cuối tháng.");
+        RentalRequestResponse expected = response(RentalRequestType.MOVE_OUT, "Xin trả phòng cuối tháng.");
+
+        when(userRepository.findById(RENTER_ID)).thenReturn(Optional.of(renter));
+        when(rentalRequestRepository.saveAndFlush(any(RentalRequest.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalRequestMapper.toResponse(any(RentalRequest.class))).thenReturn(expected);
+
+        RentalRequestResponse result = rentalRequestService.createRentalRequest(RENTER_ID, request);
+
+        assertSame(expected, result);
+        ArgumentCaptor<RentalRequest> captor = ArgumentCaptor.forClass(RentalRequest.class);
+        verify(rentalRequestRepository).saveAndFlush(captor.capture());
+        assertEquals(RentalRequestType.MOVE_OUT, captor.getValue().getRequestType());
+        assertEquals(RentalRequestStatus.PENDING, captor.getValue().getStatus());
+    }
+
+    @Test
+    void createMoveOutRequest_rejectsWhenNoActiveContract() {
+        when(rentalContractRepository.findByRenter_IdAndRoom_IdAndStatus(
+                RENTER_ID, ROOM_ID, RentalContractStatus.ACTIVE)).thenReturn(Optional.empty());
+        when(userRepository.findById(RENTER_ID)).thenReturn(Optional.of(renter));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalRequestService.createRentalRequest(RENTER_ID,
+                        new CreateRentalRequest(ROOM_ID, "move_out", null)));
+
+        assertEquals(ErrorCode.RENTAL_REQUEST_ROOM_NOT_AVAILABLE, exception.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+    }
+
+    @Test
+    void approvingMoveOutRequest_terminatesActiveContractAndReleasesRoom() {
+        RentalRequest moveOutRequest = new RentalRequest();
+        moveOutRequest.setId(55L);
+        moveOutRequest.setRoom(room);
+        moveOutRequest.setRenter(renter);
+        moveOutRequest.setRequestType(RentalRequestType.MOVE_OUT);
+        moveOutRequest.setStatus(RentalRequestStatus.PENDING);
+
+        when(rentalRequestRepository.findById(55L)).thenReturn(Optional.of(moveOutRequest));
+        when(roomService.getOwnedRoom(OWNER_ID, ROOM_ID,
+                "Bạn không có quyền xử lý yêu cầu thuê này.")).thenReturn(room);
+        when(rentalRequestRepository.saveAndFlush(any(RentalRequest.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(rentalRequestMapper.toResponse(any(RentalRequest.class)))
+                .thenReturn(response(RentalRequestType.MOVE_OUT, "Xin trả phòng cuối tháng."));
+        givenActiveContract();
+        when(rentalContractRepository.findByRoom_IdAndStatus(ROOM_ID,
+                RentalContractStatus.ACTIVE)).thenReturn(Optional.of(activeContract));
+
+        RoomTenantAssignment assignment = new RoomTenantAssignment();
+        assignment.setId(77L);
+        assignment.setRoom(room);
+        assignment.setStatus("ACTIVE");
+        when(roomTenantAssignmentRepository
+                .findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(ROOM_ID, "ACTIVE"))
+                .thenReturn(List.of(assignment));
+        when(roomTenantAssignmentRepository.save(any(RoomTenantAssignment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        rentalRequestService.updateRentalRequestStatus(OWNER_ID, 55L,
+                new UpdateRentalRequestStatusRequest(RentalRequestStatus.ACCEPTED));
+
+        ArgumentCaptor<RentalContract> contractCaptor = ArgumentCaptor.forClass(RentalContract.class);
+        verify(rentalContractRepository).saveAndFlush(contractCaptor.capture());
+        assertEquals(RentalContractStatus.TERMINATED, contractCaptor.getValue().getStatus());
+        assertNotNull(contractCaptor.getValue().getEndedAt());
+        verify(roomService).releaseRoomAfterContractCancelled(ROOM_ID);
+        assertEquals("ENDED", assignment.getStatus());
+        assertNotNull(assignment.getEndedAt());
+    }
+
+    @Test
+    void approvingMoveOutRequest_failsWhenNoActiveContract() {
+        RentalRequest moveOutRequest = new RentalRequest();
+        moveOutRequest.setId(55L);
+        moveOutRequest.setRoom(room);
+        moveOutRequest.setRenter(renter);
+        moveOutRequest.setRequestType(RentalRequestType.MOVE_OUT);
+        moveOutRequest.setStatus(RentalRequestStatus.PENDING);
+        when(rentalRequestRepository.findById(55L)).thenReturn(Optional.of(moveOutRequest));
+        when(roomService.getOwnedRoom(OWNER_ID, ROOM_ID,
+                "Bạn không có quyền xử lý yêu cầu thuê này.")).thenReturn(room);
+        when(rentalContractRepository.findByRoom_IdAndStatus(ROOM_ID,
+                RentalContractStatus.ACTIVE)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> rentalRequestService.updateRentalRequestStatus(OWNER_ID, 55L,
+                        new UpdateRentalRequestStatusRequest(RentalRequestStatus.ACCEPTED)));
+
+        assertEquals(ErrorCode.RENTAL_CONTRACT_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
     }
 }

@@ -819,3 +819,459 @@
     font-size: 13.5px;
   }
 }
+
+/* ============================================================
+   PHÒNG ĐANG THUÊ — panel yêu cầu trả phòng (renter)
+   ============================================================ */
+
+.active-rooms-panel {
+  background: #ffffff;
+  border: 1px solid #eef3f0;
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 14px 34px -30px rgba(13, 63, 49, 0.3);
+}
+
+.active-rooms-title {
+  margin: 0 0 10px;
+  color: #16302a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.active-room-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 11px 13px;
+  border: 1px solid #eef3f0;
+  border-radius: 12px;
+  background: #f8fbfa;
+}
+
+.active-room-item + .active-room-item {
+  margin-top: 8px;
+}
+
+.active-room-info strong {
+  display: block;
+  color: #0c2333;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.active-room-info span {
+  display: block;
+  margin-top: 1px;
+  color: #6b7a74;
+  font-size: 12px;
+}
+
+.move-out-btn {
+  flex: none;
+  height: 36px;
+  padding: 0 15px;
+  border: 1px solid #fecaca;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.move-out-btn:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.move-out-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   OWNER: điều hướng trọ → phòng → yêu cầu/hóa đơn
+   ============================================================ */
+
+.crumb-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.crumb-link {
+  border: none;
+  background: none;
+  padding: 2px 4px;
+  color: var(--rh-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.crumb-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.crumb-link:disabled {
+  color: #1c2e28;
+  cursor: default;
+}
+
+.crumb-sep {
+  color: #b8c4bf;
+}
+
+.crumb-current {
+  color: #1c2e28;
+  font-weight: 650;
+}
+
+.hostel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.hostel-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e5ece9;
+  border-radius: 16px;
+  background: #ffffff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -20px rgba(13, 63, 49, 0.35);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.hostel-card:hover {
+  border-color: #bfe0d5;
+  box-shadow: 0 14px 30px -18px rgba(13, 63, 49, 0.45);
+  transform: translateY(-1px);
+}
+
+.hostel-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #eef7f4;
+  color: #0f766e;
+}
+
+.hostel-card-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.hostel-card-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.hostel-card-name {
+  display: block;
+  overflow: hidden;
+  color: #1c2e28;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hostel-card-addr {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: #6b7a74;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hostel-card-meta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: #5c6d67;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hostel-card-meta svg {
+  width: 14px;
+  height: 14px;
+}
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.room-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px 16px;
+  border: 1px solid #e5ece9;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px -20px rgba(13, 63, 49, 0.35);
+}
+
+.room-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-tile-name {
+  margin: 0;
+  overflow: hidden;
+  color: #1c2e28;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-tile-status {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.room-tile-price {
+  margin: 0;
+  color: #42544d;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.room-tile-hostel {
+  margin: 0;
+  overflow: hidden;
+  color: #6b7a74;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-tile-moveout {
+  align-self: center;
+  height: 30px;
+  margin-top: 2px;
+  padding: 0 12px;
+}
+
+.renter-all-link-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.renter-all-link {
+  border: none;
+  background: none;
+  padding: 6px 10px;
+  color: var(--rh-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.renter-all-link:hover {
+  text-decoration: underline;
+}
+
+.pending-badge {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fff7e6;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.room-tile-head .room-tile-status + .pending-badge,
+.room-tile .pending-badge {
+  top: 40px;
+}
+
+.room-tile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.room-tile-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.room-tile-btn-requests {
+  border: 1px solid transparent;
+  background: var(--rh-primary);
+  color: #ffffff;
+}
+
+.room-tile-btn-requests:hover {
+  background: var(--rh-primary-dark);
+}
+
+.room-tile-btn-invoices {
+  border: 1px solid #d8e2de;
+  background: #ffffff;
+  color: #52625b;
+}
+
+.room-tile-btn-invoices:hover {
+  border-color: #bfe0d5;
+  background: #f4faf8;
+}
+
+.invoice-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.invoice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e5ece9;
+  border-radius: 12px;
+  background: #ffffff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.invoice-row:hover {
+  border-color: #bfe0d5;
+  background: #f6fbf9;
+}
+
+.invoice-row-period {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #1c2e28;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invoice-row-amounts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #1c2e28;
+  font-size: 13px;
+}
+
+.invoice-row-remaining {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fef1f1;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.invoice-row-status {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.invoice-row-status-paid {
+  background: #e8f7ef;
+  color: #15803d;
+}
+
+.invoice-row-status-unpaid {
+  background: #fff7e6;
+  color: #b45309;
+}
+
+.invoice-row-status-overdue {
+  background: #fef1f1;
+  color: #b91c1c;
+}
+
+.invoice-row-status-pending_utility {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.invoice-row-status-cancelled {
+  background: #f1f4f3;
+  color: #6b7a74;
+}
+
+.invoice-row-chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: #8a9792;
+}
+
+@media (max-width: 560px) {
+  .room-grid,
+  .hostel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .invoice-row {
+    flex-wrap: wrap;
+  }
+}
