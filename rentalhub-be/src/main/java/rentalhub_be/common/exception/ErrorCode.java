@@ -96,4 +96,11 @@ public final class ErrorCode {
             "UTILITY_BILL_NO_CHARGE_CONFIRMATION_REQUIRED";
     public static final String BANK_ACCOUNT_NOT_FOUND = "BANK_ACCOUNT_NOT_FOUND";
     public static final String BANK_ACCOUNT_INVALID = "BANK_ACCOUNT_INVALID";
+    public static final String REVIEW_CONTRACT_NOT_FOUND = "REVIEW_CONTRACT_NOT_FOUND";
+    public static final String REVIEW_NOT_FOUND = "REVIEW_NOT_FOUND";
+    public static final String REVIEW_FORBIDDEN = "REVIEW_FORBIDDEN";
+    public static final String REVIEW_TENANCY_TOO_SHORT = "REVIEW_TENANCY_TOO_SHORT";
+    public static final String REVIEW_NOT_ELIGIBLE = "REVIEW_NOT_ELIGIBLE";
+    public static final String REVIEW_ALREADY_EXISTS = "REVIEW_ALREADY_EXISTS";
+    public static final String REVIEW_VALIDATION_FAILED = "REVIEW_VALIDATION_FAILED";
 }

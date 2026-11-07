@@ -10,11 +10,13 @@ import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.dto.rooms.RoomSearchResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Room;
+import rentalhub_be.entities.User;
 
 class RoomMapperTest {
 
     private static final Long ROOM_ID = 9L;
     private static final Long HOSTEL_ID = 5L;
+    private static final Long OWNER_ID = 7L;
 
     private final RoomMapper roomMapper = new RoomMapper();
 
@@ -30,6 +32,7 @@ class RoomMapperTest {
         assertEquals("1 Lê Lợi", result.hostelAddress());
         assertEquals("Phường Bến Nghé", result.hostelWard());
         assertEquals("TP. Hồ Chí Minh", result.hostelProvince());
+        assertEquals(OWNER_ID, result.ownerId());
         assertEquals("Phòng 101", result.name());
         assertEquals("Phòng thoáng mát", result.description());
         assertEquals(new BigDecimal("2000000"), result.price());
@@ -41,12 +44,17 @@ class RoomMapperTest {
     }
 
     private Room room() {
+        User owner = new User();
+        owner.setId(OWNER_ID);
+        owner.setFullName("Chủ trọ An");
+
         Hostel hostel = new Hostel();
         hostel.setId(HOSTEL_ID);
         hostel.setName("Nhà trọ An");
         hostel.setAddress("1 Lê Lợi");
         hostel.setWard("Phường Bến Nghé");
         hostel.setProvince("TP. Hồ Chí Minh");
+        hostel.setOwner(owner);
         hostel.setStatus(HostelStatus.ACTIVE);
 
         Room room = new Room();

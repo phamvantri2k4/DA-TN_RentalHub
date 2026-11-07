@@ -25,16 +25,21 @@ import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
 import rentalhub_be.dto.contracts.UpdateContractRequest;
 import rentalhub_be.dto.contracts.UpdateContractStatusRequest;
+import rentalhub_be.dto.reviews.ContractReviewEligibilityResponse;
 import rentalhub_be.services.RentalContractService;
+import rentalhub_be.services.ReviewService;
 
 @RestController
 @RequestMapping("/api/contracts")
 public class RentalContractController {
 
     private final RentalContractService rentalContractService;
+    private final ReviewService reviewService;
 
-    public RentalContractController(RentalContractService rentalContractService) {
+    public RentalContractController(RentalContractService rentalContractService,
+            ReviewService reviewService) {
         this.rentalContractService = rentalContractService;
+        this.reviewService = reviewService;
     }
 
     @PostMapping
@@ -109,5 +114,43 @@ public class RentalContractController {
                 fromDate, toDate, roomId, pageable);
         return ResponseEntity.ok(
                 SuccessResponse.ok("Lấy lịch sử thuê phòng thành công", result));
+    }
+
+    /**
+     * Kiểm tra quyền đánh giá một hợp đồng: người thuê chỉ được đánh giá hợp đồng
+     * của chính mình và phải có thời gian thuê thực tế tối thiểu 3 tháng.
+     */
+    @GetMapping("/{contractId}/review-eligibility")
+    @PreAuthorize("hasRole('RENTER')")
+    public ResponseEntity<SuccessResponse<ContractReviewEligibilityResponse>> getReviewEligibility(
+            Authentication authentication,
+            @PathVariable Long contractId) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        ContractReviewEligibilityResponse result = reviewService.getEligibility(
+                principal, contractId);
+        return ResponseEntity.ok(SuccessResponse.ok("Kiểm tra quyền đánh giá thành công", result));
+    }
+
+    /** Các hợp đồng của người thuê hiện tại đang đủ điều kiện đánh giá. */
+    @GetMapping("/reviewable")
+    @PreAuthorize("hasRole('RENTER')")
+    public ResponseEntity<SuccessResponse<List<ContractReviewEligibilityResponse>>> listReviewable(
+            Authentication authentication) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        List<ContractReviewEligibilityResponse> result = reviewService.listEligible(principal);
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Lấy danh sách hợp đồng đủ điều kiện đánh giá thành công", result));
+    }
+
+    /** Hợp đồng ACTIVE của người thuê hiện tại — các phòng đang ở. */
+    @GetMapping("/active")
+    @PreAuthorize("hasRole('RENTER')")
+    public ResponseEntity<SuccessResponse<List<RentalContractResponse>>> listActiveContracts(
+            Authentication authentication) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        List<RentalContractResponse> result = rentalContractService
+                .getActiveContractsForRenter(principal.userId());
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Lấy danh sách phòng đang thuê thành công", result));
     }
 }

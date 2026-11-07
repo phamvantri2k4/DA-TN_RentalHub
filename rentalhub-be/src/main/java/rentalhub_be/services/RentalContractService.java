@@ -41,4 +41,7 @@ public interface RentalContractService {
     /** Hợp đồng của một phòng theo các trạng thái (mới nhất trước). */
     java.util.List<rentalhub_be.entities.RentalContract> findByRoom_IdAndStatusIn(
             Long roomId, java.util.Collection<String> statuses);
+
+    /** Hợp đồng ACTIVE của người thuê hiện tại — các phòng đang ở. */
+    java.util.List<RentalContractResponse> getActiveContractsForRenter(Long renterId);
 }

@@ -4,6 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { ApiSuccess, UserProfile } from '../../models/auth.model';
+import { Hostel } from '../../models/hostel.model';
+import {
+  InvoiceStatus,
+  RoomInvoicePaymentHistory
+} from '../../models/invoice.model';
 import { PageData } from '../../models/paging.model';
 import { RentalContract, RentalContractStatus } from '../../models/rental-contract.model';
 import {
@@ -11,11 +16,14 @@ import {
   RentalRequestDecision,
   RentalRequestStatus
 } from '../../models/rental-request.model';
+import { Room, RoomStatus } from '../../models/room.model';
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { contractStatusClass, contractStatusLabel } from '../../utils/display/contract-display';
 import { formatDateText, formatDateTimeText } from '../../utils/display/date-format';
+import { invoiceStatusLabel } from '../../utils/display/invoice-display';
+import { roomStatusClass, roomStatusLabel } from '../../utils/display/room-display';
 import {
   RENTAL_REQUEST_STATUS_FILTER_OPTIONS,
   rentalRequestStatusClass,
@@ -43,6 +51,28 @@ export class RentalRequestListComponent implements OnInit {
   errorMessage = '';
   statusFilter: RentalRequestStatus | '' = '';
   role: UserProfile['role'] = 'RENTER';
+
+  /* ---------- Điều hướng 3 cấp của chủ trọ: trọ → phòng → yêu cầu/hóa đơn ---------- */
+  /** Cấp hiện tại: danh sách trọ, phòng của một trọ, hoặc dữ liệu của một phòng. */
+  ownerLevel: 'hostels' | 'rooms' | 'requests' | 'invoices' = 'hostels';
+  /** Cấp hiện tại của người thuê: phòng đang thuê hoặc dữ liệu của một phòng. */
+  renterLevel: 'rooms' | 'requests' | 'invoices' = 'rooms';
+  hostels: Hostel[] = [];
+  hostelsLoading = false;
+  hostelsError = '';
+  selectedHostel: Hostel | null = null;
+  rooms: Room[] = [];
+  roomsLoading = false;
+  roomsError = '';
+  /** Phòng đang mở yêu cầu thuê; null khi đang xem hóa đơn. */
+  selectedRoom: Room | null = null;
+  /** Đếm yêu cầu PENDING theo roomId để hiện badge ở danh sách phòng. */
+  pendingByRoom = new Map<number, number>();
+  /* ---------- Hóa đơn của một phòng ---------- */
+  roomInvoices: RoomInvoicePaymentHistory[] = [];
+  invoicesLoading = false;
+  invoicesError = '';
+
   updatingRequestId: number | null = null;
   updatingDecision: RentalRequestDecision | null = null;
   confirmingRequestId: number | null = null;
@@ -56,6 +86,11 @@ export class RentalRequestListComponent implements OnInit {
   contractDocumentError = '';
   /** Request vừa được xác nhận thuê — tự mở tài liệu hợp đồng sau khi tải xong danh sách. */
   autoOpenContractRequestId: number | null = null;
+
+  /* ---------- Yêu cầu trả phòng (renter) ---------- */
+  activeContracts: RentalContract[] = [];
+  activeContractsLoading = false;
+  moveOutRequestingId: number | null = null;
 
   showEditContractDialog = false;
   savingContract = false;
@@ -100,11 +135,257 @@ export class RentalRequestListComponent implements OnInit {
 
   ngOnInit(): void {
     this.role = this.auth.getSession()?.user.role ?? 'RENTER';
-    this.loadRequests();
+    if (this.isOwnerView) {
+      this.loadHostels();
+    } else {
+      this.renterLevel = 'rooms';
+      this.loadActiveContracts();
+      this.loadRenterRoomSummaries();
+    }
   }
 
   get isOwnerView(): boolean {
     return this.role === 'OWNER';
+  }
+
+  /* ---------- Điều hướng 2 cấp (renter): phòng đang thuê → yêu cầu/hóa đơn ---------- */
+
+  openRenterRoomRequests(contract: RentalContract): void {
+    this.selectedRoom = this.roomFromContract(contract);
+    this.renterLevel = 'requests';
+    this.statusFilter = '';
+    this.page = 0;
+    this.loadRequests();
+  }
+
+  openRenterRoomInvoices(contract: RentalContract): void {
+    this.openRoomInvoices(this.roomFromContract(contract));
+  }
+
+  /** Xem toàn bộ yêu cầu đã gửi (danh sách phẳng, không lọc theo phòng). */
+  openAllRenterRequests(): void {
+    this.selectedRoom = null;
+    this.renterLevel = 'requests';
+    this.statusFilter = '';
+    this.page = 0;
+    this.loadRequests();
+  }
+
+  backToRenterRooms(): void {
+    this.renterLevel = 'rooms';
+    this.selectedRoom = null;
+    this.statusFilter = '';
+    this.cdr.markForCheck();
+    this.loadRenterRoomSummaries();
+  }
+
+  private roomFromContract(contract: RentalContract): Room {
+    return {
+      id: contract.roomId,
+      hostelId: 0,
+      hostelName: contract.hostelName,
+      name: contract.roomName,
+      description: null,
+      price: contract.monthlyPrice,
+      deposit: contract.deposit,
+      area: null,
+      status: 'RENTED',
+      createdAt: contract.createdAt,
+      updatedAt: contract.updatedAt
+    };
+  }
+
+  /** Danh sách yêu cầu flat của renter: badge chờ theo phòng + trạng thái trả phòng. */
+  private loadRenterRoomSummaries(): void {
+    this.http.rentalRequests(0, 100, '', null).subscribe({
+      next: (res) => {
+        this.requests = res.data?.content ?? [];
+        const counts = new Map<number, number>();
+        for (const request of this.requests) {
+          if (request.status === 'PENDING') {
+            counts.set(request.roomId, (counts.get(request.roomId) ?? 0) + 1);
+          }
+        }
+        this.pendingByRoom = counts;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        // Badge và trạng thái trả phòng là phụ; không chặn giao diện chính.
+      }
+    });
+  }
+
+  loadRenterInvoices(): void {
+    const room = this.selectedRoom;
+    if (!room) return;
+
+    this.invoicesLoading = true;
+    this.invoicesError = '';
+    this.cdr.markForCheck();
+
+    this.http.invoiceList({ page: 0, size: 50, status: null, roomId: room.id }).subscribe({
+      next: (res) => {
+        this.roomInvoices = (res.data?.content ?? []).map((invoice) => ({
+          invoiceId: invoice.id,
+          totalAmount: invoice.totalAmount ?? 0,
+          paidAmount: 0,
+          remainingAmount: 0,
+          payments: [],
+          periodMonth: invoice.periodMonth,
+          periodYear: invoice.periodYear,
+          status: invoice.status
+        }));
+        this.invoicesLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.invoicesLoading = false;
+        this.invoicesError = describeLoadError(err, 'Không thể tải hóa đơn của phòng.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /* ---------- Điều hướng 3 cấp (owner) ---------- */
+
+  loadHostels(): void {
+    this.hostelsLoading = true;
+    this.hostelsError = '';
+    this.cdr.markForCheck();
+
+    this.http.hostelList({ page: 0, size: 100 }).subscribe({
+      next: (res) => {
+        this.hostelsLoading = false;
+        this.hostels = res.data?.content ?? [];
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.hostelsLoading = false;
+        this.hostelsError = describeLoadError(err, 'Không thể tải danh sách nhà trọ.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Mở một trọ: tải phòng + đếm yêu cầu đang chờ của cả trọ để tô badge. */
+  openHostel(hostel: Hostel): void {
+    this.selectedHostel = hostel;
+    this.ownerLevel = 'rooms';
+    this.pendingByRoom = new Map<number, number>();
+    this.roomsLoading = true;
+    this.roomsError = '';
+    this.cdr.markForCheck();
+
+    this.http.hostelRooms(hostel.id).subscribe({
+      next: (res) => {
+        this.rooms = res.data ?? [];
+        this.roomsLoading = false;
+        this.cdr.markForCheck();
+        this.loadPendingCounts(hostel.id);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.roomsLoading = false;
+        this.roomsError = describeLoadError(err, 'Không thể tải danh sách phòng.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Đếm yêu cầu PENDING từng phòng trong trọ (dựa trên trang mới nhất trước). */
+  private loadPendingCounts(hostelId: number): void {
+    this.http.rentalRequests(0, 100, 'PENDING', null).subscribe({
+      next: (res) => {
+        if (this.selectedHostel?.id !== hostelId) return;
+        const counts = new Map<number, number>();
+        for (const request of res.data?.content ?? []) {
+          counts.set(request.roomId, (counts.get(request.roomId) ?? 0) + 1);
+        }
+        this.pendingByRoom = counts;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        // Không quan trọng: chỉ là badge số lượng, không chặn thao tác chính.
+      }
+    });
+  }
+
+  backToHostels(): void {
+    this.ownerLevel = 'hostels';
+    this.selectedHostel = null;
+    this.selectedRoom = null;
+    this.rooms = [];
+    this.pendingByRoom = new Map<number, number>();
+    this.cdr.markForCheck();
+  }
+
+  backToRooms(): void {
+    this.ownerLevel = 'rooms';
+    this.selectedRoom = null;
+    this.statusFilter = '';
+    this.cdr.markForCheck();
+    // Tải lại badge số yêu cầu chờ sau khi owner vừa xử lý xong.
+    if (this.selectedHostel) {
+      this.loadPendingCounts(this.selectedHostel.id);
+    }
+  }
+
+  /** Mở danh sách yêu cầu thuê của một phòng. */
+  openRoomRequests(room: Room): void {
+    this.selectedRoom = room;
+    this.ownerLevel = 'requests';
+    this.statusFilter = '';
+    this.page = 0;
+    this.loadRequests();
+  }
+
+  /** Mở danh sách hóa đơn của một phòng (owner dùng payment-history, renter dùng invoiceList). */
+  openRoomInvoices(room: Room): void {
+    this.selectedRoom = room;
+    if (this.isOwnerView) {
+      this.ownerLevel = 'invoices';
+      this.loadRoomPaymentHistory();
+    } else {
+      this.renterLevel = 'invoices';
+      this.loadRenterInvoices();
+    }
+  }
+
+  private loadRoomPaymentHistory(): void {
+    const room = this.selectedRoom;
+    if (!room) return;
+
+    this.invoicesLoading = true;
+    this.invoicesError = '';
+    this.cdr.markForCheck();
+
+    this.http.roomPaymentHistory(room.id).subscribe({
+      next: (res) => {
+        this.roomInvoices = res.data?.invoices ?? [];
+        this.invoicesLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.invoicesLoading = false;
+        this.invoicesError = describeLoadError(err, 'Không thể tải hóa đơn của phòng.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Bấm một dòng hóa đơn → mở trang chi tiết hóa đơn (giống card lịch sử chuyển tiền). */
+  openInvoiceDetail(invoiceId: number): void {
+    window.location.href = `/invoices/${invoiceId}`;
+  }
+
+  readonly invoiceStatusLabelFn = invoiceStatusLabel;
+
+  /** Ngăn trùng lặp: yêu cầu hiển thị phòng dưới dạng thẻ phòng khi đã lọc theo phòng. */
+  get roomStatusLabelFn(): (status: RoomStatus | string) => string {
+    return roomStatusLabel;
+  }
+
+  get roomStatusClassFn(): (status: RoomStatus | string) => string {
+    return roomStatusClass;
   }
 
   get pageLabel(): string {
@@ -143,17 +424,76 @@ export class RentalRequestListComponent implements OnInit {
     this.loadRequests();
   }
 
+  /* ---------- Yêu cầu trả phòng (renter) ---------- */
+
+  private loadActiveContracts(): void {
+    this.activeContractsLoading = true;
+    this.cdr.markForCheck();
+
+    this.http.activeContracts().subscribe({
+      next: (res) => {
+        this.activeContractsLoading = false;
+        this.activeContracts = res.data ?? [];
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.activeContractsLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  hasPendingMoveOut(roomId: number): boolean {
+    return this.requests.some(
+      (request) =>
+        request.roomId === roomId &&
+        request.requestType === 'MOVE_OUT' &&
+        request.status === 'PENDING'
+    );
+  }
+
+  requestMoveOut(contract: RentalContract): void {
+    if (this.moveOutRequestingId !== null) return;
+
+    this.moveOutRequestingId = contract.id;
+    this.cdr.markForCheck();
+
+    this.http
+      .createRentalRequest({
+        roomId: contract.roomId,
+        requestType: 'MOVE_OUT',
+        note: null
+      })
+      .subscribe({
+        next: () => {
+          this.moveOutRequestingId = null;
+          this.toast.show('Đã gửi yêu cầu trả phòng. Chủ trọ sẽ xem xét và xác nhận.');
+          this.loadRequests();
+          this.loadActiveContracts();
+          this.cdr.markForCheck();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.moveOutRequestingId = null;
+          this.toast.show(describeLoadError(err, 'Không thể gửi yêu cầu trả phòng. Vui lòng thử lại.'));
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
   private replaceInList(updated: RentalRequest): void {
     this.requests = this.requests.map((item) => (item.id === updated.id ? updated : item));
   }
 
-  private loadRequests(): void {
+  loadRequests(): void {
     const requestSeq = ++this.requestSeq;
     this.loading = true;
     this.errorMessage = '';
     this.cdr.markForCheck();
 
-    this.http.rentalRequests(this.page, PAGE_SIZE, this.statusFilter).subscribe({
+    // Owner đang mở một phòng cụ thể: chỉ tải yêu cầu của phòng đó.
+    const roomId = this.ownerLevel === 'requests' ? (this.selectedRoom?.id ?? null) : null;
+
+    this.http.rentalRequests(this.page, PAGE_SIZE, this.statusFilter, roomId).subscribe({
       next: (res: ApiSuccess<PageData<RentalRequest>>) => {
         if (requestSeq !== this.requestSeq) return;
 

@@ -13,6 +13,7 @@ import rentalhub_be.common.constant.RentalContractStatus;
 import rentalhub_be.common.constant.RentalRequestStatus;
 import rentalhub_be.common.constant.RentalRequestType;
 import rentalhub_be.common.constant.RoomStatus;
+import rentalhub_be.common.constant.RoomTenantAssignmentStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
@@ -25,10 +26,12 @@ import rentalhub_be.dto.rooms.UpdateRoomStatusRequest;
 import rentalhub_be.entities.RentalContract;
 import rentalhub_be.entities.RentalRequest;
 import rentalhub_be.entities.Room;
+import rentalhub_be.entities.RoomTenantAssignment;
 import rentalhub_be.entities.User;
 import rentalhub_be.mapper.RentalRequestMapper;
 import rentalhub_be.repository.RentalContractRepository;
 import rentalhub_be.repository.RentalRequestRepository;
+import rentalhub_be.repository.RoomTenantAssignmentRepository;
 import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.RentalRequestService;
 import rentalhub_be.services.RoomService;
@@ -53,21 +56,29 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     private final RoomService roomService;
     private final RentalRequestMapper rentalRequestMapper;
     private final RentalContractRepository rentalContractRepository;
+    private final RoomTenantAssignmentRepository roomTenantAssignmentRepository;
 
     public RentalRequestServiceImpl(RentalRequestRepository rentalRequestRepository,
             UserRepository userRepository, RoomService roomService,
             RentalRequestMapper rentalRequestMapper,
-            RentalContractRepository rentalContractRepository) {
+            RentalContractRepository rentalContractRepository,
+            RoomTenantAssignmentRepository roomTenantAssignmentRepository) {
         this.rentalRequestRepository = rentalRequestRepository;
         this.userRepository = userRepository;
         this.roomService = roomService;
         this.rentalRequestMapper = rentalRequestMapper;
         this.rentalContractRepository = rentalContractRepository;
+        this.roomTenantAssignmentRepository = roomTenantAssignmentRepository;
     }
 
     @Override
     @Transactional
     public RentalRequestResponse createRentalRequest(Long renterId, CreateRentalRequest request) {
+        // Yêu cầu trả phòng: luồng riêng — cần hợp đồng ACTIVE trên phòng, không dùng phòng public.
+        if (RentalRequestType.MOVE_OUT.equals(request.requestType())) {
+            return createMoveOutRequest(renterId, request);
+        }
+
         if (hasBlockingRequest(renterId, request)) {
             throw new AppException(ErrorCode.RENTAL_REQUEST_ALREADY_EXISTS,
                     "Bạn đã có yêu cầu đang được xử lý cho phòng này.",
@@ -89,24 +100,76 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
     }
 
+    /**
+     * Người thuê gửi yêu cầu trả phòng: phải đang là người thuê chính của phòng
+     * qua hợp đồng ACTIVE, và chưa có yêu cầu trả phòng nào đang chờ xử lý.
+     */
+    private RentalRequestResponse createMoveOutRequest(Long renterId, CreateRentalRequest request) {
+        if (rentalRequestRepository.existsByRenter_IdAndRoom_IdAndRequestTypeAndStatusIn(
+                renterId, request.roomId(), RentalRequestType.MOVE_OUT,
+                PENDING_REQUEST_STATUSES)) {
+            throw new AppException(ErrorCode.RENTAL_REQUEST_ALREADY_EXISTS,
+                    "Bạn đã có yêu cầu trả phòng đang chờ xử lý.",
+                    HttpStatus.CONFLICT);
+        }
+
+        User renter = userRepository.findById(renterId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND,
+                        "Không tìm thấy người dùng.", HttpStatus.NOT_FOUND));
+
+        RentalContract activeContract = rentalContractRepository
+                .findByRenter_IdAndRoom_IdAndStatus(renterId, request.roomId(),
+                        RentalContractStatus.ACTIVE)
+                .orElseThrow(() -> new AppException(ErrorCode.RENTAL_REQUEST_ROOM_NOT_AVAILABLE,
+                        "Bạn chỉ có thể yêu cầu trả phòng đang thuê với hợp đồng còn hiệu lực.",
+                        HttpStatus.BAD_REQUEST));
+
+        Room room = activeContract.getRoom();
+
+        RentalRequest rentalRequest = new RentalRequest();
+        rentalRequest.setRenter(renter);
+        rentalRequest.setRoom(room);
+        rentalRequest.setRequestType(RentalRequestType.MOVE_OUT);
+        rentalRequest.setStatus(RentalRequestStatus.PENDING);
+        rentalRequest.setNote(request.note());
+
+        return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
+    }
+
     @Override
     @Transactional(readOnly = true)
     public PageResponse<RentalRequestResponse> getRentalRequests(
-            Long userId, String role, String status, Pageable pageable) {
+            Long userId, String role, String status, Long roomId, Pageable pageable) {
         Pageable pageRequest = PageRequestUtils.sanitize(pageable, DEFAULT_PAGE_SIZE, SENT_AT_SORT);
         String normalizedStatus = normalizeStatus(status);
 
+        // Lọc theo phòng áp dụng cho cả chủ trọ và người thuê (renter vẫn chỉ
+        // thấy yêu cầu của chính mình nhờ điều kiện renter_id).
         Page<RentalRequest> requests;
         if ("OWNER".equals(role)) {
-            requests = normalizedStatus == null
-                    ? rentalRequestRepository.findByRoom_Hostel_Owner_Id(userId, pageRequest)
-                    : rentalRequestRepository.findByRoom_Hostel_Owner_IdAndStatus(
-                            userId, normalizedStatus, pageRequest);
+            if (roomId != null) {
+                requests = normalizedStatus == null
+                        ? rentalRequestRepository.findByRoom_Id(roomId, pageRequest)
+                        : rentalRequestRepository.findByRoom_IdAndStatus(
+                                roomId, normalizedStatus, pageRequest);
+            } else {
+                requests = normalizedStatus == null
+                        ? rentalRequestRepository.findByRoom_Hostel_Owner_Id(userId, pageRequest)
+                        : rentalRequestRepository.findByRoom_Hostel_Owner_IdAndStatus(
+                                userId, normalizedStatus, pageRequest);
+            }
         } else {
-            requests = normalizedStatus == null
-                    ? rentalRequestRepository.findByRenter_Id(userId, pageRequest)
-                    : rentalRequestRepository.findByRenter_IdAndStatus(
-                            userId, normalizedStatus, pageRequest);
+            if (roomId != null) {
+                requests = normalizedStatus == null
+                        ? rentalRequestRepository.findByRenter_IdAndRoom_Id(userId, roomId, pageRequest)
+                        : rentalRequestRepository.findByRenter_IdAndRoom_IdAndStatus(
+                                userId, roomId, normalizedStatus, pageRequest);
+            } else {
+                requests = normalizedStatus == null
+                        ? rentalRequestRepository.findByRenter_Id(userId, pageRequest)
+                        : rentalRequestRepository.findByRenter_IdAndStatus(
+                                userId, normalizedStatus, pageRequest);
+            }
         }
 
         return PageResponse.of(requests.map(rentalRequestMapper::toResponse));
@@ -179,7 +242,53 @@ public class RentalRequestServiceImpl implements RentalRequestService {
             createActiveContractForRequest(rentalRequest, room);
         }
 
+        // Duyệt yêu cầu trả phòng: kết thúc hợp đồng ACTIVE (TERMINATED + EndedAt),
+        // trả phòng về AVAILABLE và kết thúc các người ở chung liên quan.
+        if (RentalRequestStatus.ACCEPTED.equals(status)
+                && RentalRequestType.MOVE_OUT.equals(rentalRequest.getRequestType())) {
+            completeMoveOutRequest(ownerId, rentalRequest);
+        }
+
         return response;
+    }
+
+    /**
+     * Chủ trọ duyệt yêu cầu trả phòng: chấm dứt hợp đồng ACTIVE của người thuê
+     * trên phòng (TERMINATED + EndedAt = thời điểm duyệt), trả phòng về AVAILABLE
+     * (phát hành lại tin đăng) và kết thúc các người ở chung còn ACTIVE.
+     */
+    private void completeMoveOutRequest(Long ownerId, RentalRequest rentalRequest) {
+        Room room = rentalRequest.getRoom();
+
+        RentalContract activeContract = rentalContractRepository
+                .findByRoom_IdAndStatus(room.getId(), RentalContractStatus.ACTIVE)
+                .orElseThrow(() -> new AppException(ErrorCode.RENTAL_CONTRACT_NOT_FOUND,
+                        "Phòng không còn hợp đồng đang hiệu lực.", HttpStatus.CONFLICT));
+
+        if (!rentalRequest.getRenter().getId().equals(activeContract.getRenter().getId())) {
+            throw new AppException(ErrorCode.REVIEW_FORBIDDEN,
+                    "Yêu cầu trả phòng không thuộc hợp đồng đang hiệu lực của phòng này.",
+                    HttpStatus.FORBIDDEN);
+        }
+
+        LocalDateTime moveOutDate = LocalDateTime.now();
+        activeContract.setStatus(RentalContractStatus.TERMINATED);
+        activeContract.setEndedAt(moveOutDate);
+        activeContract.setUpdatedAt(moveOutDate);
+        rentalContractRepository.saveAndFlush(activeContract);
+
+        // Trả phòng: phòng về AVAILABLE và phát hành lại tin đăng (như luồng huỷ hợp đồng).
+        roomService.releaseRoomAfterContractCancelled(room.getId());
+
+        // Kết thúc người ở chung (nhập tay) còn ACTIVE trong kỳ trả phòng.
+        roomTenantAssignmentRepository
+                .findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(room.getId(),
+                        RoomTenantAssignmentStatus.ACTIVE)
+                .forEach(assignment -> {
+                    assignment.setStatus(RoomTenantAssignmentStatus.ENDED);
+                    assignment.setEndedAt(moveOutDate);
+                    roomTenantAssignmentRepository.save(assignment);
+                });
     }
 
     @Override

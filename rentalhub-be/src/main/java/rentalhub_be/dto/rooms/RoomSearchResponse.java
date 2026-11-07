@@ -10,6 +10,7 @@ public record RoomSearchResponse(
         String hostelAddress,
         String hostelWard,
         String hostelProvince,
+        Long ownerId,
         String name,
         String description,
         BigDecimal price,

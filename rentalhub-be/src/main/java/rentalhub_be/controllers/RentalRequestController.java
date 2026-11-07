@@ -55,10 +55,11 @@ public class RentalRequestController {
     public ResponseEntity<SuccessResponse<PageResponse<RentalRequestResponse>>> getRentalRequests(
             Authentication authentication,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long roomId,
             @PageableDefault(size = 9) Pageable pageable) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         PageResponse<RentalRequestResponse> result = rentalRequestService.getRentalRequests(
-                principal.userId(), principal.role(), status, pageable);
+                principal.userId(), principal.role(), status, roomId, pageable);
         return ResponseEntity.ok(
                 SuccessResponse.ok("Lấy danh sách yêu cầu thuê thành công", result));
     }

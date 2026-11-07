@@ -18,11 +18,12 @@ export interface CreateInvoiceRequest {
   note?: string | null;
 }
 
-/** Truy vấn danh sách hóa đơn có phân trang và lọc theo trạng thái. */
+/** Truy vấn danh sách hóa đơn có phân trang, lọc theo trạng thái và phòng. */
 export interface InvoiceListQuery {
   page: number;
   size: number;
   status?: InvoiceStatus | null;
+  roomId?: number | null;
 }
 
 /**

@@ -22,6 +22,7 @@ describe('RoomSearchComponent', () => {
     hostelAddress: '1 Lê Lợi',
     hostelWard: 'Phường Bến Nghé',
     hostelProvince: 'TP. Hồ Chí Minh',
+    ownerId: 7,
     name: 'Phòng 101',
     description: 'Phòng thoáng mát, gần trung tâm',
     price: 2000000,

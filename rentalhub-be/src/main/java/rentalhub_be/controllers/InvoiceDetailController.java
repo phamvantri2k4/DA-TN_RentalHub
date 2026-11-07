@@ -41,16 +41,17 @@ public class InvoiceDetailController {
         this.sePayPaymentService = sePayPaymentService;
     }
 
-    /** Danh sách hóa đơn theo vai trò (OWNER/RENTER), lọc theo trạng thái nếu có. */
+    /** Danh sách hóa đơn theo vai trò (OWNER/RENTER), lọc theo trạng thái/phòng nếu có. */
     @GetMapping
     @PreAuthorize("hasAnyRole('OWNER', 'RENTER')")
     public ResponseEntity<SuccessResponse<PageResponse<InvoiceResponse>>> getInvoices(
             Authentication authentication,
             @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "roomId", required = false) Long roomId,
             @PageableDefault(size = 12) Pageable pageable) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         PageResponse<InvoiceResponse> result = invoiceService.getInvoices(
-                principal.userId(), principal.role(), status, pageable);
+                principal.userId(), principal.role(), status, roomId, pageable);
         return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách hóa đơn thành công", result));
     }
 

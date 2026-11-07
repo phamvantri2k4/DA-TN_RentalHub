@@ -691,3 +691,324 @@
     min-height: 0;
   }
 }
+
+/* ============================================================
+   ĐÁNH GIÁ UY TÍN CHỦ TRỌ — banner, chip, dialog
+   ============================================================ */
+
+/* Banner: các kỳ thuê đủ điều kiện đánh giá */
+.listing-page .review-banner {
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 20px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: 0 24px 60px -12px rgba(0, 16, 24, 0.35);
+}
+
+.listing-page .review-banner-title {
+  color: #0c2333;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.listing-page .review-banner-sub {
+  margin-top: 2px;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.listing-page .review-banner-loading {
+  margin-top: 12px;
+  color: #6b7a74;
+  font-size: 13px;
+}
+
+.listing-page .review-banner-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: rgba(248, 251, 250, 0.7);
+  border: 1px solid rgba(15, 35, 50, 0.07);
+  border-radius: 12px;
+}
+
+.listing-page .review-banner-info strong {
+  display: block;
+  color: #0c2333;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.listing-page .review-banner-info span {
+  display: block;
+  margin-top: 2px;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.listing-page .review-cta {
+  flex: none;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(0, 127, 115, 0.3);
+  border-radius: 999px;
+  background: #dcf5f0;
+  color: #007f73;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.listing-page .review-cta:hover {
+  background: #c9ede6;
+  border-color: rgba(0, 127, 115, 0.5);
+}
+
+.listing-page .my-reviews {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(15, 35, 50, 0.14);
+}
+
+.listing-page .my-reviews-title {
+  color: #0c2333;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.listing-page .my-review-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(15, 35, 50, 0.05);
+}
+
+.listing-page .my-review-item:last-child {
+  border-bottom: none;
+}
+
+.listing-page .my-review-stars {
+  flex: none;
+  color: #f59e0b;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.listing-page .my-review-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #33443d;
+  font-size: 13px;
+}
+
+.listing-page .my-review-edit {
+  flex: none;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rh-primary);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.listing-page .my-review-edit:hover {
+  background: rgba(0, 127, 115, 0.08);
+}
+
+/* Chip uy tín chủ trọ trên room-card */
+.listing-page .owner-rating {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #6b7a74;
+}
+
+.listing-page .owner-rating svg {
+  width: 13px;
+  height: 13px;
+  color: #f59e0b;
+}
+
+.listing-page .owner-rating strong {
+  color: #0c2333;
+  font-weight: 700;
+}
+
+/* Uy tín chủ trọ trong detail dialog */
+.listing-page .owner-reputation {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(9, 60, 62, 0.1);
+  border-radius: 14px;
+  background: rgba(235, 247, 247, 0.55);
+}
+
+.listing-page .owner-reputation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.listing-page .owner-reputation-score {
+  margin-top: 2px;
+  color: #0c2333;
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.listing-page .owner-reputation-stars {
+  color: #f59e0b;
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+
+.listing-page .owner-reputation-score small {
+  color: #8b9992;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.listing-page .owner-reviews-toggle {
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(9, 60, 62, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  color: #33443d;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.listing-page .owner-reviews-toggle:hover {
+  border-color: rgba(0, 127, 115, 0.45);
+  background: #ffffff;
+}
+
+.listing-page .owner-reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.listing-page .owner-review-item {
+  padding: 10px 12px;
+  border: 1px solid rgba(15, 35, 50, 0.06);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.listing-page .owner-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.listing-page .owner-review-head strong {
+  color: #0c2333;
+  font-size: 13px;
+}
+
+.listing-page .owner-review-stars {
+  color: #f59e0b;
+  font-size: 11.5px;
+  letter-spacing: 1px;
+}
+
+.listing-page .owner-review-comment {
+  margin: 4px 0;
+  color: #33443d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.listing-page .owner-review-meta {
+  color: #8b9992;
+  font-size: 11px;
+}
+
+.listing-page .owner-reviews-empty,
+.listing-page .owner-reviews-loading {
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.listing-page .owner-reviews-more {
+  width: auto;
+  margin-top: 2px;
+  padding: 8px 14px;
+  border: 1px solid rgba(9, 60, 62, 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rh-primary);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.listing-page .owner-reviews-more:hover:not(:disabled) {
+  border-color: rgba(0, 127, 115, 0.45);
+  background: rgba(0, 127, 115, 0.06);
+}
+
+/* Dialog đánh giá: chọn sao */
+.listing-page .review-stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.listing-page .star-btn {
+  padding: 2px 5px;
+  border: none;
+  background: transparent;
+  color: #cfe0db;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, transform 0.15s ease-out;
+}
+
+.listing-page .star-btn.filled {
+  color: #f59e0b;
+}
+
+@media (hover: hover) {
+  .listing-page .star-btn:hover {
+    transform: scale(1.12);
+    color: #f59e0b;
+  }
+}
+
+.listing-page .review-form .field-label {
+  color: #556b78;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.listing-page .review-form textarea {
+  resize: vertical;
+}

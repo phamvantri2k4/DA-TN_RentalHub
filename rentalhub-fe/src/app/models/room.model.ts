@@ -58,6 +58,7 @@ export interface RoomSearchResult {
   hostelAddress: string;
   hostelWard: string | null;
   hostelProvince: string;
+  ownerId: number;
   name: string;
   description: string | null;
   price: number;
