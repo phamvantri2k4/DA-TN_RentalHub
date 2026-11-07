@@ -56,7 +56,6 @@ class RentalRequestServiceImplTest {
     private static final Long RENTER_ID = 3L;
     private static final Long OWNER_ID = 7L;
     private static final Long ROOM_ID = 9L;
-
     private RentalRequestRepository rentalRequestRepository;
     private UserRepository userRepository;
     private RoomService roomService;

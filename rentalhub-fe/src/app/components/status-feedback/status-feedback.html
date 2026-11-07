@@ -1,0 +1,53 @@
+@if (feedback.state().visible) {
+<div
+  class="feedback-backdrop"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="feedback.state().title || 'Thông báo trạng thái'"
+>
+  <div
+    class="feedback-card"
+    [class.is-loading]="feedback.state().type === 'loading'"
+    [class.is-success]="feedback.state().type === 'success'"
+    [class.is-error]="feedback.state().type === 'error'"
+  >
+    <!-- Center SVG: Spinning Ring -> Green Checkmark -> Red Cross -->
+    <svg class="feedback-svg" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle class="track-circle" cx="36" cy="36" r="28" stroke="rgba(15, 35, 50, 0.12)" stroke-width="4" />
+      <circle class="animated-circle" cx="36" cy="36" r="28" stroke-width="4" stroke-linecap="round" />
+
+      @if (feedback.state().type === 'success') {
+      <path class="animated-check" d="M23 37l9 9 18-18" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      }
+
+      @if (feedback.state().type === 'error') {
+      <path class="animated-cross" d="M25 25l22 22M47 25L25 47" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      }
+    </svg>
+
+    <!-- Content Area -->
+    <div class="feedback-body">
+      @if (feedback.state().type === 'loading') {
+      <p class="feedback-msg loading-msg">{{ feedback.state().message || 'Đang xử lý thông tin...' }}</p>
+      }
+
+      @if (feedback.state().type === 'success') {
+      <h3 class="feedback-title title-success">{{ feedback.state().title || 'Thành công!' }}</h3>
+      @if (feedback.state().message) {
+      <p class="feedback-msg">{{ feedback.state().message }}</p>
+      }
+      }
+
+      @if (feedback.state().type === 'error') {
+      <h3 class="feedback-title title-error">{{ feedback.state().title || 'Thất bại' }}</h3>
+      <p class="feedback-msg">{{ feedback.state().message || 'Có lỗi xảy ra, vui lòng thử lại.' }}</p>
+
+      <button type="button" class="feedback-action-btn" (click)="feedback.retry()">
+        <span>{{ feedback.state().retryLabel || 'Thử lại' }}</span>
+      </button>
+      }
+    </div>
+  </div>
+</div>
+}
+

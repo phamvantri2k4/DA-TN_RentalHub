@@ -1,9 +1,12 @@
-import { ChangeDetectorRef, Component, OnDestroy, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
+import { PageTransitionDirective } from '../../components/page-transition/page-transition';
+import { PageTransitionService } from '../../services/page-transition.service';
+import { StatusFeedbackService } from '../../services/status-feedback.service';
 import { ApiError, ForgotPasswordRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
 import { ResendCooldown } from '../../utils/form/resend-cooldown';
@@ -13,7 +16,7 @@ type ForgotStep = 'form' | 'otp' | 'reset' | 'success';
 
 @Component({
   selector: 'app-forgot-password',
-  imports: [FormsModule, RouterLink, OtpVerifyComponent],
+  imports: [FormsModule, RouterLink, OtpVerifyComponent, PageTransitionDirective],
   templateUrl: './forgot-password.html',
   styleUrl: './forgot-password.css'
 })
@@ -51,6 +54,8 @@ export class ForgotPasswordComponent implements OnDestroy {
   constructor(
     private auth: AuthService,
     private router: Router,
+    public transition: PageTransitionService,
+    private feedback: StatusFeedbackService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -62,6 +67,34 @@ export class ForgotPasswordComponent implements OnDestroy {
     this.stopResendTimer();
   }
 
+  @HostListener('window:popstate', ['$event'])
+  onPopState(event: PopStateEvent): void {
+    const state = event.state as { step?: ForgotStep } | null;
+    if (state?.step) {
+      if (state.step === 'form') {
+        this.stopResendTimer();
+        this.step = 'form';
+      } else if (state.step === 'otp') {
+        this.step = 'otp';
+      } else if (state.step === 'reset') {
+        this.step = 'reset';
+      } else if (state.step === 'success') {
+        this.step = 'success';
+      }
+      this.cdr.markForCheck();
+    } else {
+      this.stopResendTimer();
+      this.step = 'form';
+      this.cdr.markForCheck();
+    }
+  }
+
+  private pushStepHistory(step: ForgotStep): void {
+    if (typeof window !== 'undefined' && window.history) {
+      window.history.pushState({ step }, '', '/auth/forgot-password');
+    }
+  }
+
   submitForm(): void {
     if (this.loading) return;
     this.errorMessage = '';
@@ -70,18 +103,25 @@ export class ForgotPasswordComponent implements OnDestroy {
     if (!this.validateForm()) return;
 
     this.loading = true;
+    this.feedback.showLoading('Đang gửi mã xác thực...');
     const payload: ForgotPasswordRequest = { email: this.form.email.trim() };
 
     this.auth.forgotPassword(payload).subscribe({
       next: (res) => {
         this.loading = false;
         this.tempToken = res.data?.tempToken ?? '';
-        this.openOtpStep();
+        this.feedback.showSuccess('Đã gửi mã xác thực!', 'Vui lòng kiểm tra email của bạn.', 1000);
         this.cdr.markForCheck();
+
+        setTimeout(() => {
+          this.openOtpStep();
+          this.cdr.markForCheck();
+        }, 1000);
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
         this.handleRequestError(err);
+        this.feedback.showError('Không thể gửi mã', this.errorMessage || this.fieldErrors['email']);
         this.cdr.markForCheck();
       }
     });
@@ -138,6 +178,7 @@ export class ForgotPasswordComponent implements OnDestroy {
     this.otpNotice = '';
     this.sessionDead = false;
     this.startResendCooldown();
+    this.pushStepHistory('otp');
   }
 
   backToForm(): void {
@@ -153,6 +194,7 @@ export class ForgotPasswordComponent implements OnDestroy {
     if (this.loading) return;
 
     this.loading = true;
+    this.feedback.showLoading('Đang kiểm tra mã xác thực...');
     this.otpError = '';
     this.otpNotice = '';
 
@@ -163,12 +205,19 @@ export class ForgotPasswordComponent implements OnDestroy {
         this.stopResendTimer();
         this.errorMessage = '';
         this.fieldErrors = {};
-        this.step = 'reset';
+        this.feedback.showSuccess('Xác thực thành công!', 'Tiến hành thiết lập mật khẩu mới...', 1000);
         this.cdr.markForCheck();
+
+        setTimeout(() => {
+          this.step = 'reset';
+          this.pushStepHistory('reset');
+          this.cdr.markForCheck();
+        }, 1000);
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
         this.handleVerifyError(err);
+        this.feedback.showError('Xác thực thất bại', this.otpError);
         this.cdr.markForCheck();
       }
     });
@@ -220,6 +269,7 @@ export class ForgotPasswordComponent implements OnDestroy {
     if (this.loading || this.resendCooldown > 0 || this.sessionDead) return;
 
     this.loading = true;
+    this.feedback.showLoading('Đang gửi lại mã xác thực...');
     this.otpError = '';
     this.otpNotice = '';
 
@@ -228,6 +278,7 @@ export class ForgotPasswordComponent implements OnDestroy {
         this.loading = false;
         this.tempToken = res.data?.tempToken ?? this.tempToken;
         this.otpNotice = 'Mã xác thực mới đã được gửi đến email của bạn.';
+        this.feedback.showSuccess('Đã gửi lại mã mới!', 'Vui lòng kiểm tra hộp thư đến.', 1000);
         this.startResendCooldown();
         this.otpPanel?.clearInput(true);
         this.cdr.markForCheck();
@@ -235,6 +286,7 @@ export class ForgotPasswordComponent implements OnDestroy {
       error: (err: HttpErrorResponse) => {
         this.loading = false;
         this.handleResendError(err);
+        this.feedback.showError('Gửi lại thất bại', this.otpError);
         this.cdr.markForCheck();
       }
     });
@@ -271,6 +323,7 @@ export class ForgotPasswordComponent implements OnDestroy {
     if (!this.validateResetForm()) return;
 
     this.loading = true;
+    this.feedback.showLoading('Đang cập nhật mật khẩu...');
 
     this.auth
       .resetPassword({
@@ -282,12 +335,22 @@ export class ForgotPasswordComponent implements OnDestroy {
         next: () => {
           this.loading = false;
           this.prepareSuccessInfo();
-          this.step = 'success';
+          this.feedback.showSuccess('Đặt lại mật khẩu thành công!', 'Mật khẩu đã được cập nhật.', 1200);
           this.cdr.markForCheck();
+
+          setTimeout(() => {
+            this.step = 'success';
+            this.pushStepHistory('success');
+            this.cdr.markForCheck();
+          }, 1200);
         },
         error: (err: HttpErrorResponse) => {
           this.loading = false;
           this.handleResetError(err);
+          this.feedback.showError(
+            'Đặt lại mật khẩu thất bại',
+            this.errorMessage || this.fieldErrors['password'] || this.fieldErrors['confirmPassword']
+          );
           this.cdr.markForCheck();
         }
       });
@@ -363,6 +426,6 @@ export class ForgotPasswordComponent implements OnDestroy {
   }
 
   goLogin(): void {
-    this.router.navigate(['/auth/login']);
+    void this.transition.navigateWithTransition('/auth/login');
   }
 }

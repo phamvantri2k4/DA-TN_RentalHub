@@ -1,0 +1,116 @@
+:host {
+  display: block;
+}
+
+/* ==========================================================================
+   GLASS PILL CONTAINER — kính mờ xanh xám nổi trên nền
+   ========================================================================== */
+.pill-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(7, 36, 44, 0.5);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 10px 30px -12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Item: icon phía trên, nhãn phía dưới */
+.pill-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 78px;
+  padding: 7px 14px 6px;
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  color: #9ab4c2;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+.pill-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #dceef2;
+}
+
+.pill-item.active {
+  background: rgba(0, 168, 150, 0.22);
+  color: #5eead4;
+}
+
+.pill-item:focus-visible {
+  outline: 2px solid rgba(94, 234, 212, 0.55);
+  outline-offset: 2px;
+}
+
+.pill-icon {
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+
+.pill-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.pill-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.pill-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Bottom-bar variant: fit-content căn giữa trên desktop */
+:host(.bottom-pill) .pill-nav {
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  /* Mobile: các mục dàn đều full chiều rộng */
+  :host(.bottom-pill) .pill-nav {
+    width: 100%;
+  }
+
+  :host(.bottom-pill) .pill-item {
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    padding: 8px 4px 7px;
+  }
+
+  :host(.bottom-pill) .pill-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  :host(.bottom-pill) .pill-label {
+    font-size: 10.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill-item {
+    transition: none;
+  }
+}

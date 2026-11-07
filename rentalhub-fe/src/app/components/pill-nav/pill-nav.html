@@ -1,0 +1,65 @@
+<nav class="pill-nav" [attr.aria-label]="ariaLabel">
+  @for (item of items; track item.id) {
+  <button
+    type="button"
+    class="pill-item"
+    [class.active]="item.id === activeId"
+    [attr.aria-current]="item.id === activeId ? 'page' : null"
+    (click)="select(item.id)"
+  >
+    @if (item.avatarUrl) {
+    <img class="pill-avatar" [src]="item.avatarUrl" alt="" aria-hidden="true" />
+    } @else {
+    <span class="pill-icon" aria-hidden="true">
+      @if (item.paths) {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        @for (p of item.paths; track $index) {
+        <path [attr.d]="p" />
+        }
+        @for (c of item.circles ?? []; track $index) {
+        <circle [attr.cx]="c.cx" [attr.cy]="c.cy" [attr.r]="c.r" [attr.fill]="c.filled ? 'currentColor' : 'none'" />
+        }
+      </svg>
+      } @else {
+      @switch (item.icon) {
+      @case ('home') {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+      </svg>
+      }
+      @case ('grid') {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+      </svg>
+      }
+      @case ('route') {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="19" r="2.6" />
+        <circle cx="18" cy="5" r="2.6" />
+        <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+      </svg>
+      }
+      @case ('check') {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m8.5 12.5 2.5 2.5 5-5" />
+      </svg>
+      }
+      @case ('mail') {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+        <path d="m3.5 7.5 8.5 5.6 8.5-5.6" />
+      </svg>
+      }
+      }
+      }
+    </span>
+    }
+    <span class="pill-label">{{ item.label }}</span>
+  </button>
+  }
+</nav>

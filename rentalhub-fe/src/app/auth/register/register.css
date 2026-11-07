@@ -1,40 +1,202 @@
+@import '../auth-inputs.css';
+
 :host {
+  display: block;
+  width: 100%;
+}
+
+/* ==========================================================================
+   VIEWPORT BACKGROUND: Deep Night Oceanic Teal with Illuminated Windows
+   ========================================================================== */
+.auth-page {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: #07242c;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+}
+
+/* Backdrop Architectural Illustration */
+.bg-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.bg-svg {
+  width: 100%;
+  height: 100%;
   display: block;
 }
 
-.auth-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  min-height: 100vh;
-  background: var(--rh-page);
-}
-
-.brand-panel {
+/* ==========================================================================
+   PAGE LAYOUT: Left Marketing Hero + Right Register Card
+   ========================================================================== */
+.auth-layout {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 40px 48px 28px;
-  color: #eafff6;
-  background:
-    radial-gradient(120% 90% at 12% 0%, #12503d 0%, #0b3b2e 48%, #082b21 100%);
-  overflow: hidden;
-}
-
-.brand-logo {
+  z-index: 2;
+  width: 100%;
+  max-width: 1120px;
+  margin: auto;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 50px;
+}
+
+/* ==========================================================================
+   LEFT COLUMN: Product Marketing & Value Props
+   ========================================================================== */
+.auth-hero {
+  flex: 1;
+  max-width: 440px;
+  color: #ffffff;
+}
+
+.accent-pill {
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: #00a896;
+  margin-bottom: 22px;
+}
+
+.hero-title {
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  margin: 0 0 16px;
+}
+
+.hero-desc {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #9ab4c2;
+  margin: 0 0 36px;
+  max-width: 380px;
+}
+
+.feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.feature-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  flex: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.feature-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.feature-text {
+  font-size: 14.5px;
+  font-weight: 550;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+/* ==========================================================================
+   RIGHT COLUMN: Modern Register Card (Frosted Glassmorphism)
+   ========================================================================== */
+.register-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 500px;
+  flex: none;
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 26px;
+  padding: 34px 32px 28px;
+  box-shadow:
+    0 24px 60px -12px rgba(0, 16, 24, 0.48),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.85);
+  box-sizing: border-box;
+  animation: cardEnterRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+@keyframes cardEnterRight {
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateX(12px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Optical illusion exit: soft blur dissolve with subtle micro-drift */
+.register-card.is-leaving {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateX(12px) scale(0.995);
+  transition:
+    opacity 0.14s cubic-bezier(0.4, 0, 1, 1),
+    filter 0.14s cubic-bezier(0.4, 0, 1, 1),
+    transform 0.14s cubic-bezier(0.4, 0, 1, 1);
+  pointer-events: none;
+}
+
+/* Brand Header */
+.brand-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 10px;
+  margin-bottom: 14px;
 }
 
 .logo-mark {
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: #0d9488;
+  background: #007f73;
   color: #ffffff;
   display: grid;
   place-items: center;
   flex: none;
+  box-shadow: 0 4px 12px -2px rgba(0, 127, 115, 0.4);
 }
 
 .logo-mark svg {
@@ -43,121 +205,32 @@
 }
 
 .logo-text {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  color: #ffffff;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: #0c2333;
+  line-height: 1;
 }
 
-.brand-body {
-  margin-top: clamp(44px, 8vh, 100px);
-  max-width: 440px;
-}
-
-.brand-title {
-  margin: 0 0 14px;
-  font-size: clamp(30px, 3.1vw, 40px);
-  font-weight: 800;
-  line-height: 1.18;
-  letter-spacing: -0.015em;
-  color: #ffffff;
-}
-
-.brand-desc {
-  max-width: 400px;
-  font-size: 14px;
-  line-height: 1.7;
-  color: rgba(214, 245, 233, 0.78);
-}
-
-.brand-art-wrap {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 160px;
-}
-
-.brand-art {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: min(100%, 460px);
-  opacity: 0.9;
-}
-
-.brand-footer {
-  padding-top: 20px;
-  font-size: 12px;
-  color: rgba(207, 233, 223, 0.55);
-}
-
-.form-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  padding: 18px 48px 12px;
-  background: var(--rh-page);
-}
-
-.mobile-brand {
-  display: none;
-  align-items: center;
-  gap: 10px;
-}
-
-.mobile-brand .logo-text {
-  color: #0b3b2e;
-}
-
-.login-prompt {
-  text-align: center;
-  font-size: 13px;
-  color: #6b7a74;
-}
-
-.login-prompt a {
-  color: var(--rh-primary);
-  font-weight: 600;
-}
-
-.login-prompt a:hover {
-  text-decoration: underline;
-}
-
-.card-wrap {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  justify-content: safe center;
-  gap: 20px;
-  width: 100%;
-  padding: 16px 0;
-}
-
-.card {
-  width: 100%;
-  max-width: 580px;
-  background: #ffffff;
-  border: 1px solid #eef3f0;
-  border-radius: 24px;
-  padding: 26px 34px;
-  box-shadow: 0 20px 50px -36px rgba(13, 63, 49, 0.22);
-}
-
+/* Stepper Pill */
 .stepper {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   list-style: none;
-  margin: 0 0 14px;
+  margin: 0 auto 18px;
+  padding: 4px 14px;
+  width: fit-content;
+  border-radius: 999px;
+  background: rgba(0, 127, 115, 0.08);
+  border: 1px solid rgba(0, 127, 115, 0.16);
 }
 
 .stepper .step {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .stepper .dot {
@@ -168,156 +241,127 @@
   place-items: center;
   font-size: 11px;
   font-weight: 700;
-  color: #7d8b85;
-  border: 1.5px solid #e2ebe6;
+  color: #718894;
+  border: 1.5px solid #cbd8df;
   background: #ffffff;
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .stepper .step.active .dot,
 .stepper .step.done .dot {
-  background: var(--rh-primary);
-  border-color: var(--rh-primary);
+  background: #007f73;
+  border-color: #007f73;
   color: #ffffff;
 }
 
 .stepper .label {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
-  color: #6b7a74;
+  color: #556b78;
 }
 
 .stepper .step.active .label,
 .stepper .step.done .label {
-  color: #22352d;
-  font-weight: 600;
+  color: #0c2333;
+  font-weight: 650;
 }
 
 .stepper .connector {
-  width: 32px;
+  width: 24px;
   height: 2px;
   border-radius: 2px;
-  background: #edf2ef;
+  background: rgba(0, 127, 115, 0.2);
 }
 
 .stepper .connector.done {
-  background: var(--rh-primary);
+  background: #007f73;
 }
 
-.step-title {
+/* Card Intro */
+.card-intro {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.card-title {
   font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: #1c2e28;
-  margin-bottom: 16px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: #0c2333;
+  margin: 0 0 5px;
+}
+
+.card-desc {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #556b78;
+  margin: 0 auto;
+  max-width: 360px;
+}
+
+/* ==========================================================================
+   FORM CONTROLS & INPUT LAYOUT
+   ========================================================================== */
+.step-body {
+  width: 100%;
 }
 
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: 14px;
-  row-gap: 0;
+  margin-bottom: 2px;
 }
 
 .field {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
-.role-field {
-  margin-top: 24px;
-  margin-bottom: 24px;
-}
-
-.field label {
+.field-label {
   display: block;
-  font-size: 14px;
-  font-weight: 600;
-  color: #3d4d47;
-  margin-bottom: 6px;
-}
-
-.field input {
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px solid #e4ece8;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.25;
-  color: #1f2d28;
-  background: #fcfefd;
-  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
-}
-
-.field input:hover:not(:focus) {
-  border-color: #cfdfd8;
-}
-
-.field input::placeholder {
   font-size: 13px;
-  font-weight: 400;
-  color: #66756f;
-  opacity: 1;
+  font-weight: 650;
+  color: #1e323e;
+  margin-bottom: 5px;
 }
 
-.field input:focus {
-  outline: none;
-  border-color: var(--rh-primary);
-  background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.09);
+/* Alert Error */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 14px;
 }
 
-.field input.invalid {
-  border-color: var(--rh-danger);
+.alert svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
 }
 
-.field input.invalid:focus {
-  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.08);
+.alert-error {
+  background: rgba(254, 242, 242, 0.95);
+  border: 1px solid #fecaca;
+  color: #b91c1c;
 }
 
-.field-error {
-  margin-top: 5px;
-  font-size: 12px;
-  color: var(--rh-danger);
-}
-
-.input-wrap {
-  position: relative;
-}
-
-.input-wrap input {
-  padding-right: 46px;
-}
-
-.eye {
-  position: absolute;
-  right: 5px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  padding: 9px;
-  border: none;
-  background: none;
-  color: #9aa8a2;
-  cursor: pointer;
-  border-radius: 8px;
-  transition: color 0.18s;
-}
-
-.eye:hover {
-  color: var(--rh-primary);
-}
-
-.eye svg {
-  width: 18px;
-  height: 18px;
+/* ==========================================================================
+   ROLE SELECTOR CARDS
+   ========================================================================== */
+.role-field {
+  margin-top: 4px;
+  margin-bottom: 18px;
 }
 
 .role-options {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 12px;
 }
 
 .role-card {
@@ -325,40 +369,42 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 13px 14px;
+  padding: 10px 14px;
+  min-height: 50px;
   text-align: left;
-  border: 1px solid #e4ece8;
-  border-radius: 14px;
-  background: #ffffff;
+  border: 1px solid rgba(15, 35, 50, 0.16);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.85);
   cursor: pointer;
-  transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+  box-sizing: border-box;
+  transition: border-color 0.18s, background-color 0.18s, box-shadow 0.18s;
 }
 
 .role-card:hover {
-  border-color: #c8ddd5;
-  background: #fbfdfc;
+  border-color: rgba(0, 127, 115, 0.35);
+  background: #ffffff;
 }
 
 .role-card.selected {
-  border-color: var(--rh-primary);
+  border-color: #007f73;
   background: #f2fbf8;
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.07);
+  box-shadow: 0 0 0 3px rgba(0, 127, 115, 0.16);
 }
 
 .role-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--rh-primary-soft);
-  color: var(--rh-primary);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(0, 127, 115, 0.12);
+  color: #007f73;
   display: grid;
   place-items: center;
   flex: none;
 }
 
 .role-icon svg {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
 }
 
 .role-text {
@@ -369,23 +415,23 @@
 }
 
 .role-text strong {
-  font-size: 14px;
-  color: #122019;
+  font-size: 13.5px;
+  color: #0c2333;
 }
 
 .role-text small {
-  font-size: 12px;
-  color: #6b7a74;
+  font-size: 11.5px;
+  color: #556b78;
 }
 
 .role-check {
   position: absolute;
-  top: -7px;
-  right: -7px;
+  top: -6px;
+  right: -6px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--rh-primary);
+  background: #007f73;
   color: #ffffff;
   border: 2px solid #ffffff;
   display: grid;
@@ -393,18 +439,87 @@
 }
 
 .role-check svg {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
+}
+
+/* ==========================================================================
+   SUBMIT BUTTON & HELPER NOTE
+   ========================================================================== */
+.submit-btn {
+  width: 100%;
+  height: 50px;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 11px;
+  background: #007f73;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 4px 14px -2px rgba(0, 127, 115, 0.38);
+  transition: background-color 0.16s ease, box-shadow 0.16s ease, transform 0.15s ease-out;
+}
+
+@media (hover: hover) {
+  .submit-btn:hover:not(:disabled) {
+    background: #00665c;
+    box-shadow: 0 6px 16px -2px rgba(0, 127, 115, 0.45);
+    transform: translateY(-1px);
+  }
+}
+
+.submit-btn:enabled:active {
+  transform: scale(0.98);
+  box-shadow: 0 2px 6px -1px rgba(0, 127, 115, 0.3);
+}
+
+.submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.submit-btn svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.16s ease;
+}
+
+@media (hover: hover) {
+  .submit-btn:hover:not(:disabled) svg {
+    transform: translateX(3px);
+  }
+}
+
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: reg-spin 0.65s linear infinite;
+}
+
+@keyframes reg-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .card-note {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  margin-top: 16px;
+  gap: 6px;
+  margin-top: 14px;
+  margin-bottom: 0;
   font-size: 12px;
-  color: #6b7a74;
+  color: #556b78;
 }
 
 .card-note svg {
@@ -413,42 +528,130 @@
   flex: none;
 }
 
-@media (max-width: 1280px) {
-  .brand-panel {
-    padding: 32px 36px 24px;
-  }
-
-  .form-panel {
-    padding: 18px 36px 12px;
-  }
+/* ==========================================================================
+   OTP CONTAINER OVERRIDES (For Step 2)
+   ========================================================================== */
+.otp-container {
+  padding: 4px 0 10px;
 }
 
-@media (max-width: 1080px) {
+/* ==========================================================================
+   FOOTER (Login Navigation Link)
+   ========================================================================== */
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 20px;
+  font-size: 13px;
+  color: #556b78;
+}
+
+.signup-link {
+  font-weight: 650;
+  color: #007f73;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.signup-link:hover {
+  color: #00594c;
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   RESPONSIVE DESIGN (Laptop, Tablet, Mobile)
+   ========================================================================== */
+@media (max-width: 1024px) {
   .auth-page {
-    grid-template-columns: 1fr;
+    padding: 32px 20px;
   }
 
-  .brand-panel {
+  .auth-layout {
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+  }
+
+  .auth-hero {
+    text-align: center;
+    max-width: 500px;
+  }
+
+  .accent-pill {
+    margin: 0 auto 18px;
+  }
+
+  .feature-list {
     display: none;
   }
 
-  .form-panel {
-    padding: 16px 20px 12px;
-  }
-
-  .mobile-brand {
-    display: flex;
-  }
-
-  .card {
-    padding: 24px 20px 20px;
-    border-radius: 18px;
+  .register-card {
+    max-width: 500px;
   }
 }
 
-@media (max-width: 520px) {
-  .role-options,
-  .field-row {
+@media (max-width: 600px) {
+  .auth-page {
+    padding: max(16px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+  }
+
+  .auth-layout {
+    margin: auto 0;
+    gap: 0;
+  }
+
+  .auth-hero {
+    display: none;
+  }
+
+  .register-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 26px 18px 22px;
+    border-radius: 22px;
+  }
+
+  .field-row,
+  .role-options {
     grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .role-options {
+    gap: 10px;
+  }
+
+  .input-control {
+    font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+    height: 50px;
+  }
+
+  .submit-btn {
+    height: 50px;
+    font-size: 15px;
+  }
+
+  .eye-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .card-title {
+    font-size: 21px;
+  }
+
+  .card-desc {
+    font-size: 13px;
+  }
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .submit-btn,
+  .btn-spinner {
+    transition: none;
+    animation: none;
   }
 }

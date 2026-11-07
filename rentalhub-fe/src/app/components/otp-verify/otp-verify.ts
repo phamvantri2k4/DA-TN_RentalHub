@@ -10,7 +10,7 @@ import { FormsModule } from '@angular/forms';
 export class OtpVerifyComponent implements OnInit {
   @Input() length = 6;
   @Input() email = '';
-  @Input() title = 'Kiểm tra email của bạn';
+  @Input() title = 'Xác thực tài khoản';
   @Input() submitLabel = 'Xác thực email';
   @Input() loading = false;
   @Input() error = '';

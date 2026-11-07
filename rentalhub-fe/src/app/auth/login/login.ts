@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -8,9 +8,13 @@ import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { roleLandingRoute } from '../../utils/navigation/role-landing';
 
+import { PageTransitionDirective } from '../../components/page-transition/page-transition';
+import { PageTransitionService } from '../../services/page-transition.service';
+import { StatusFeedbackService } from '../../services/status-feedback.service';
+
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PageTransitionDirective],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
@@ -31,6 +35,8 @@ export class LoginComponent {
     private auth: AuthService,
     private router: Router,
     private toast: ToastService,
+    private feedback: StatusFeedbackService,
+    public transition: PageTransitionService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -42,6 +48,8 @@ export class LoginComponent {
     if (!this.validateForm()) return;
 
     this.loading = true;
+    this.feedback.showLoading('Đang xác thực thông tin...');
+
     const payload: LoginRequest = {
       identifier: this.form.identifier.trim(),
       password: this.form.password
@@ -49,19 +57,29 @@ export class LoginComponent {
 
     this.auth.login(payload).subscribe({
       next: (res) => {
-        this.loading = false;
-        if (!res.data) {
+        const authData = res.data;
+        if (!authData) {
+          this.loading = false;
           this.errorMessage = res.message || 'Không nhận được phản hồi.';
+          this.feedback.showError('Đăng nhập thất bại', this.errorMessage);
           this.cdr.markForCheck();
           return;
         }
 
-        this.toast.show('Đăng nhập thành công.');
-        void this.router.navigateByUrl(roleLandingRoute(res.data.user.role));
+        this.loading = false;
+        this.feedback.showSuccess('Đăng nhập thành công!', 'Đang chuyển hướng vào hệ thống...', 1100);
+        this.cdr.markForCheck();
+
+        const landingUrl = roleLandingRoute(authData.user.role);
+        setTimeout(() => {
+          this.toast.show('Đăng nhập thành công.');
+          void this.router.navigateByUrl(landingUrl);
+        }, 1100);
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
         this.handleLoginError(err);
+        this.feedback.showError('Đăng nhập thất bại', this.errorMessage);
         this.cdr.markForCheck();
       }
     });
