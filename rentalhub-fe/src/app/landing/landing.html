@@ -1,0 +1,791 @@
+<div class="landing-page">
+  <!-- Atmospheric Night Housing Background (synced with Login) -->
+  <div class="landing-bg" aria-hidden="true">
+    <svg class="bg-night-svg" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <!-- Night sky deep oceanic gradient -->
+        <linearGradient id="lpSkyGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stop-color="#0a323d" />
+          <stop offset="45%" stop-color="#07242c" />
+          <stop offset="85%" stop-color="#04181e" />
+          <stop offset="100%" stop-color="#020f14" />
+        </linearGradient>
+
+        <!-- Ambient teal glow -->
+        <radialGradient id="lpTealGlow" cx="50%" cy="30%" r="65%">
+          <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.16" />
+          <stop offset="50%" stop-color="#0f766e" stop-opacity="0.06" />
+          <stop offset="100%" stop-color="#07242c" stop-opacity="0" />
+        </radialGradient>
+
+        <!-- Building silhouettes gradient -->
+        <linearGradient id="lpBldgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#0c3540" />
+          <stop offset="100%" stop-color="#051a21" />
+        </linearGradient>
+
+        <!-- Warm window glow filter -->
+        <filter id="lpGlowLight" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feComposite in="SourceGraphic" in2="blur" operator="over" />
+        </filter>
+      </defs>
+
+      <!-- Base Sky -->
+      <rect width="1440" height="900" fill="url(#lpSkyGrad)" />
+      <rect width="1440" height="900" fill="url(#lpTealGlow)" />
+
+      <!-- Top-left foliage / tree branch silhouettes -->
+      <g fill="#03161c" opacity="0.75">
+        <path d="M-40 -40 C60 20, 140 80, 200 120 C180 135, 145 140, 110 125 C75 110, 25 80, -40 60 Z" />
+        <path d="M-20 40 C70 90, 120 150, 160 210 C140 220, 110 215, 85 190 C60 165, 10 120, -20 90 Z" />
+        <ellipse cx="60" cy="40" rx="35" ry="18" transform="rotate(25 60 40)" />
+        <ellipse cx="110" cy="75" rx="30" ry="15" transform="rotate(35 110 75)" />
+        <ellipse cx="165" cy="120" rx="28" ry="14" transform="rotate(40 165 120)" />
+        <ellipse cx="70" cy="110" rx="32" ry="16" transform="rotate(30 70 110)" />
+        <ellipse cx="120" cy="160" rx="26" ry="13" transform="rotate(45 120 160)" />
+      </g>
+
+      <!-- Distant background neighborhood houses (Bottom Left) -->
+      <g opacity="0.85">
+        <polygon points="120,770 180,720 240,770" fill="#041a22" />
+        <rect x="135" y="770" width="90" height="130" fill="#03151b" />
+        <rect x="165" y="780" width="28" height="34" rx="2" fill="#fed7aa" opacity="0.95" filter="url(#lpGlowLight)" />
+        <line x1="179" y1="780" x2="179" y2="814" stroke="#041a22" stroke-width="1.5" />
+        <line x1="165" y1="797" x2="193" y2="797" stroke="#041a22" stroke-width="1.5" />
+
+        <polygon points="230,780 290,735 350,780" fill="#051d26" />
+        <rect x="245" y="780" width="90" height="120" fill="#04171e" />
+        <rect x="275" y="790" width="30" height="32" rx="2" fill="#fde047" opacity="0.9" filter="url(#lpGlowLight)" />
+        <line x1="290" y1="790" x2="290" y2="822" stroke="#041a22" stroke-width="1.5" />
+
+        <polygon points="360,790 410,750 460,790" fill="#04171e" />
+        <rect x="375" y="790" width="70" height="110" fill="#031319" />
+        <rect x="395" y="805" width="22" height="26" rx="2" fill="#fcd34d" opacity="0.85" filter="url(#lpGlowLight)" />
+      </g>
+
+      <!-- Right Modern Multi-story Apartment Building -->
+      <g id="lp-apartment-building">
+        <rect x="980" y="140" width="520" height="760" fill="url(#lpBldgGrad)" />
+
+        <rect x="940" y="140" width="560" height="24" rx="3" fill="#0f3c47" />
+        <rect x="960" y="164" width="540" height="10" fill="#07252d" />
+
+        <!-- Floor 4 (Top Floor) -->
+        <rect x="960" y="320" width="540" height="18" fill="#0d3842" />
+        <path d="M970 300 h350 M970 320 h350" stroke="#0e3f4b" stroke-width="2.5" />
+        <path d="M990 300v20 M1020 300v20 M1050 300v20 M1080 300v20 M1110 300v20 M1140 300v20 M1170 300v20 M1200 300v20 M1230 300v20 M1260 300v20 M1290 300v20 M1320 300v20" stroke="#0e3f4b" stroke-width="2" />
+        <rect x="1140" y="210" width="54" height="85" rx="3" fill="#fef08a" opacity="0.95" filter="url(#lpGlowLight)" />
+        <rect x="1155" y="220" width="30" height="40" fill="#fde047" opacity="0.7" />
+        <line x1="1167" y1="210" x2="1167" y2="295" stroke="#07252d" stroke-width="2" />
+
+        <!-- Floor 3 (Middle Upper) -->
+        <rect x="960" y="490" width="540" height="18" fill="#0c3540" />
+        <path d="M970 470 h350 M970 490 h350" stroke="#0d3a45" stroke-width="2.5" />
+        <path d="M990 470v20 M1020 470v20 M1050 470v20 M1080 470v20 M1110 470v20 M1140 470v20 M1170 470v20 M1200 470v20 M1230 470v20 M1260 470v20 M1290 470v20 M1320 470v20" stroke="#0d3a45" stroke-width="2" />
+        <rect x="1140" y="370" width="60" height="95" rx="3" fill="#fef08a" opacity="0.92" filter="url(#lpGlowLight)" />
+        <line x1="1170" y1="370" x2="1170" y2="465" stroke="#07252d" stroke-width="2" />
+
+        <!-- Floor 2 (Middle Lower) -->
+        <rect x="960" y="660" width="540" height="18" fill="#092a33" />
+        <path d="M970 640 h350 M970 660 h350" stroke="#0c3742" stroke-width="2.5" />
+        <path d="M990 640v20 M1020 640v20 M1050 640v20 M1080 640v20 M1110 640v20 M1140 640v20 M1170 640v20 M1200 640v20 M1230 640v20 M1260 640v20 M1290 640v20 M1320 640v20" stroke="#0c3742" stroke-width="2" />
+        <rect x="1005" y="555" width="34" height="65" rx="3" fill="#fed7aa" opacity="0.95" filter="url(#lpGlowLight)" />
+        <line x1="1022" y1="555" x2="1022" y2="620" stroke="#051f26" stroke-width="1.8" />
+        <rect x="1140" y="540" width="60" height="95" rx="3" fill="#fde047" opacity="0.95" filter="url(#lpGlowLight)" />
+        <line x1="1170" y1="540" x2="1170" y2="635" stroke="#051f26" stroke-width="2" />
+
+        <!-- Floor 1 (Ground) -->
+        <rect x="1005" y="730" width="34" height="70" rx="3" fill="#fde047" opacity="0.95" filter="url(#lpGlowLight)" />
+        <line x1="1022" y1="730" x2="1022" y2="800" stroke="#04181e" stroke-width="1.8" />
+        <rect x="1140" y="715" width="60" height="95" rx="3" fill="#fef08a" opacity="0.9" filter="url(#lpGlowLight)" />
+
+        <!-- Tree silhouettes in front of building -->
+        <g fill="#020f13" opacity="0.9">
+          <ellipse cx="940" cy="760" rx="70" ry="90" />
+          <ellipse cx="980" cy="740" rx="55" ry="75" />
+          <ellipse cx="910" cy="790" rx="60" ry="70" />
+          <path d="M940 760 L935 880 L945 880 Z" />
+        </g>
+      </g>
+    </svg>
+    <div class="bg-gradient-mesh"></div>
+    <div class="bg-radial-glow glow-1"></div>
+    <div class="bg-radial-glow glow-2"></div>
+    <div class="bg-radial-glow glow-3"></div>
+  </div>
+
+  <!-- FLOATING GLASS PILL HEADER (fixed, luôn hiển thị) -->
+  <header class="landing-header">
+    <div class="header-container">
+      <!-- Khối thương hiệu (bên trái) -->
+      <div class="header-side brand-side">
+      <!-- Brand Logo -->
+      <a routerLink="/" class="header-logo" (click)="scrollTo('hero', $event)">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V21h14V9.5" />
+            <path d="M10 21v-6h4v6" />
+          </svg>
+        </span>
+        <span class="logo-text">RentalHub</span>
+      </a>
+      </div>
+
+      <!-- Khối tác vụ (bên phải) -->
+      <div class="header-side actions-side">
+      <!-- Header Action Buttons -->
+      <div class="header-actions">
+        @if (!currentUser) {
+        <a routerLink="/auth/login" class="btn-ghost">Đăng nhập</a>
+        <a routerLink="/auth/register" class="btn-primary-pill">
+          <span>Đăng ký ngay</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+        } @else {
+        <button type="button" class="btn-primary-pill" (click)="goToDashboard()">
+          <span>Vào trang quản lý</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </button>
+        }
+
+        <!-- Mobile Menu Toggle Button -->
+        <button
+          type="button"
+          class="mobile-toggle"
+          (click)="toggleMobileMenu()"
+          [attr.aria-expanded]="mobileMenuOpen()"
+          aria-label="Mở menu điều hướng"
+        >
+          @if (!mobileMenuOpen()) {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+          }
+        </button>
+      </div>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer Menu (chỉ còn các tác vụ đăng nhập/đăng ký) -->
+    @if (mobileMenuOpen()) {
+    <div class="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu di động">
+      <div class="mobile-auth-actions">
+        @if (!currentUser) {
+        <a routerLink="/auth/login" class="mobile-btn-ghost" (click)="closeMobileMenu()">Đăng nhập</a>
+        <a routerLink="/auth/register" class="mobile-btn-primary" (click)="closeMobileMenu()">Đăng ký ngay</a>
+        } @else {
+        <button type="button" class="mobile-btn-primary" (click)="goToDashboard()">Vào trang quản lý</button>
+        }
+      </div>
+    </div>
+    }
+  </header>
+
+  <!-- Floating Glass Pill Navigation — khối độc lập, fixed đáy giữa màn hình -->
+  <div class="bottom-nav">
+    <app-pill-nav
+      class="bottom-pill"
+      [items]="navItems"
+      [activeId]="activeSection()"
+      ariaLabel="Điều hướng chính"
+      (itemSelect)="scrollTo($event)"
+    />
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="landing-main">
+    <!-- SECTION 1: HERO -->
+    <section id="hero" class="section hero-section" aria-labelledby="hero-title">
+      <div class="section-container hero-container">
+        <!-- Hero Left Column: Copy & CTAs -->
+        <div class="hero-content">
+          <!-- Small Smart Badge -->
+          <div class="hero-badge">
+            <span class="badge-dot" aria-hidden="true"></span>
+            <span>Nền tảng quản lý nhà trọ thông minh</span>
+          </div>
+
+          <!-- Hero Heading -->
+          <h1 id="hero-title" class="hero-heading">
+            Quản lý nhà trọ<br />
+            <span class="gradient-text">dễ dàng hơn.</span>
+          </h1>
+
+          <!-- Hero Subtitle -->
+          <p class="hero-subtext">
+            Phòng trọ, hợp đồng, hóa đơn — tất cả trong một nền tảng.
+          </p>
+
+          <!-- Hero CTAs -->
+          <div class="hero-cta-group">
+            <a routerLink="/auth/register" class="cta-primary-btn">
+              <span>Bắt đầu ngay</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </a>
+            <button type="button" class="cta-secondary-btn" (click)="scrollTo('features')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m10 8 6 4-6 4V8Z" />
+              </svg>
+              <span>Khám phá tính năng</span>
+            </button>
+          </div>
+
+          <!-- Trust Badges -->
+          <div class="hero-trust">
+            <div class="trust-item">
+              <span class="trust-value">Miễn phí</span>
+              <span class="trust-label">Đăng ký tài khoản</span>
+            </div>
+            <span class="trust-divider" aria-hidden="true"></span>
+            <div class="trust-item">
+              <span class="trust-value">Hàng tháng</span>
+              <span class="trust-label">Hóa đơn tiền phòng</span>
+            </div>
+            <span class="trust-divider" aria-hidden="true"></span>
+            <div class="trust-item">
+              <span class="trust-value">VietQR</span>
+              <span class="trust-label">Thu tiền qua mã QR</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Right Column: Realistic Dashboard Preview Glass Card -->
+        <div class="hero-visual" aria-hidden="true">
+          <div class="dashboard-preview-card">
+            <!-- Mock App Header -->
+            <div class="preview-header">
+              <div class="preview-window-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <div class="preview-title-bar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 10.5 12 3l9 7.5" />
+                  <path d="M5 9.5V21h14V9.5" />
+                </svg>
+                <span>RentalHub · Dữ liệu mẫu</span>
+              </div>
+              <div class="preview-live-badge">
+                <span class="live-dot"></span>
+                <span>Xem thử</span>
+              </div>
+            </div>
+
+            <!-- Preview Body: 4 Key Metrics -->
+            <div class="preview-metrics">
+              <div class="metric-card">
+                <div class="metric-top">
+                  <span class="metric-title">Tổng số phòng</span>
+                  <span class="metric-icon teal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <path d="M3 9h18M9 21V9" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="metric-value">24</div>
+                <div class="metric-trend positive">Đầy đủ hồ sơ</div>
+              </div>
+
+              <div class="metric-card">
+                <div class="metric-top">
+                  <span class="metric-title">Đang cho thuê</span>
+                  <span class="metric-icon emerald">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                      <path d="m9 11 3 3L22 4" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="metric-value">22 <small>/ 24</small></div>
+                <div class="metric-trend positive">91.6% tỷ lệ lấp đầy</div>
+              </div>
+
+              <div class="metric-card">
+                <div class="metric-top">
+                  <span class="metric-title">Doanh thu tháng</span>
+                  <span class="metric-icon mint">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="metric-value">58.5<small>tr</small></div>
+                <div class="metric-trend positive">+8.4% so với tháng trước</div>
+              </div>
+
+              <div class="metric-card">
+                <div class="metric-top">
+                  <span class="metric-title">Hóa đơn chờ thu</span>
+                  <span class="metric-icon amber">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 6v6l4 2" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="metric-value">02 <small>phòng</small></div>
+                <div class="metric-trend neutral">5.200.000 đ cần thu</div>
+              </div>
+            </div>
+
+            <!-- Preview Lower Row: Mini Activity & Room Status Strip -->
+            <div class="preview-activity">
+              <div class="activity-header">
+                <strong>Trạng thái phòng tháng này</strong>
+                <span class="legend">
+                  <span class="legend-chip filled"><i class="sq teal"></i> 22 Đã thuê</span>
+                  <span class="legend-chip pending"><i class="sq amber"></i> 1 Đặt cọc</span>
+                  <span class="legend-chip empty"><i class="sq mint"></i> 1 Trống</span>
+                </span>
+              </div>
+              <div class="progress-bar">
+                <span class="bar-fill teal" style="width: 91.6%"></span>
+                <span class="bar-fill amber" style="width: 4.2%"></span>
+                <span class="bar-fill mint" style="width: 4.2%"></span>
+              </div>
+
+              <!-- Live Transaction Row -->
+              <div class="preview-tx-row">
+                <div class="tx-badge success">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </div>
+                <div class="tx-info">
+                  <strong>Phòng 203 · Nguyễn Văn An</strong>
+                  <small>Thanh toán hóa đơn qua VietQR</small>
+                </div>
+                <div class="tx-amount">+3.250.000 đ</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: FEATURES -->
+    <section id="features" class="section features-section" aria-labelledby="features-title">
+      <div class="section-container">
+        <!-- Section Header -->
+        <div class="section-header">
+          <span class="section-pill">TÍNH NĂNG NỔI BẬT</span>
+          <h2 id="features-title" class="section-heading">
+            Quản lý mọi thứ trong một nền tảng
+          </h2>
+          <p class="section-subtext">
+            Tất cả công cụ bạn cần, trên một hệ thống.
+          </p>
+        </div>
+
+        <!-- 6 Feature Cards Grid -->
+        <div class="features-grid">
+          <!-- Card 1: Quản lý phòng trọ -->
+          <article class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 4v16" />
+                <path d="M2 8h18a2 2 0 0 1 2 2v10" />
+                <path d="M2 17h20" />
+                <path d="M6 8v9" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Quản lý phòng trọ</h3>
+            <ul class="feature-bullets" role="list">
+              <li>Danh sách phòng theo từng khu nhà.</li>
+              <li>Trạng thái: trống · đặt cọc · đã thuê.</li>
+              <li>Diện tích, giá thuê, tiện nghi.</li>
+            </ul>
+          </article>
+
+          <!-- Card 2: Quản lý hợp đồng -->
+          <article class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6" />
+                <path d="m9 15 2 2 4-4" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Quản lý hợp đồng</h3>
+            <ul class="feature-bullets" role="list">
+              <li>Tạo hợp đồng từ yêu cầu thuê.</li>
+              <li>Ngày thuê, tiền cọc, hạn thanh toán.</li>
+              <li>Gia hạn, cập nhật, kết thúc.</li>
+            </ul>
+          </article>
+
+          <!-- Card 3: Quản lý hóa đơn -->
+          <article class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+                <line x1="6" y1="15" x2="10" y2="15" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Quản lý hóa đơn</h3>
+            <ul class="feature-bullets" role="list">
+              <li>Hóa đơn tiền phòng hàng tháng.</li>
+              <li>Tính điện, nước theo chỉ số.</li>
+              <li>Cảnh báo hóa đơn quá hạn.</li>
+            </ul>
+          </article>
+
+          <!-- Card 4: Thanh toán trực tuyến -->
+          <article class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="5" height="5" x="3" y="3" rx="1" />
+                <rect width="5" height="5" x="16" y="3" rx="1" />
+                <rect width="5" height="5" x="3" y="16" rx="1" />
+                <path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M12 12v9" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Thanh toán trực tuyến</h3>
+            <ul class="feature-bullets" role="list">
+              <li>Mã VietQR cho từng hóa đơn.</li>
+              <li>Ghi nhận thanh toán ngay.</li>
+              <li>Lịch sử giao dịch rõ ràng.</li>
+            </ul>
+          </article>
+
+          <!-- Card 5: Quản lý người thuê -->
+          <article class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Quản lý người thuê</h3>
+            <ul class="feature-bullets" role="list">
+              <li>Hồ sơ và thông tin liên lạc.</li>
+              <li>Lịch sử thuê phòng.</li>
+              <li>Người thuê gắn với từng phòng.</li>
+            </ul>
+          </article>
+
+          <!-- Card 6: Thông báo và trao đổi -->
+          <article class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Thông báo & trao đổi</h3>
+            <ul class="feature-bullets" role="list">
+              <li>Nhắc nhở thanh toán đúng hạn.</li>
+              <li>Gửi thông báo hóa đơn.</li>
+              <li>Tiếp nhận yêu cầu thuê.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: HOW IT WORKS -->
+    <section id="how-it-works" class="section steps-section" aria-labelledby="steps-title">
+      <div class="section-container">
+        <!-- Section Header -->
+        <div class="section-header">
+          <span class="section-pill">QUY TRÌNH ĐƠN GIẢN</span>
+          <h2 id="steps-title" class="section-heading">
+            Bắt đầu quản lý nhà trọ chỉ với vài bước
+          </h2>
+          <p class="section-subtext">
+            Bốn bước đơn giản để bắt đầu.
+          </p>
+        </div>
+
+        <!-- 4 Step Cards Timeline -->
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-num-badge">01</div>
+            <h3 class="step-title">Đăng ký tài khoản</h3>
+            <p class="step-desc">
+              Tạo tài khoản chủ nhà hoặc người thuê, xác thực qua email.
+            </p>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num-badge">02</div>
+            <h3 class="step-title">Thêm thông tin nhà trọ & phòng</h3>
+            <p class="step-desc">
+              Nhập địa chỉ, danh sách phòng, giá thuê, đơn giá điện nước.
+            </p>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num-badge">03</div>
+            <h3 class="step-title">Quản lý người thuê & hợp đồng</h3>
+            <p class="step-desc">
+              Gán khách thuê vào phòng, tạo hợp đồng điện tử.
+            </p>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num-badge">04</div>
+            <h3 class="step-title">Theo dõi hóa đơn & thanh toán</h3>
+            <p class="step-desc">
+              Hóa đơn tự động hàng tháng, thu tiền qua VietQR.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: BENEFITS -->
+    <section id="benefits" class="section benefits-section" aria-labelledby="benefits-title">
+      <div class="section-container">
+        <div class="benefits-layout">
+          <!-- Benefits Left Column: Text & Bullets -->
+          <div class="benefits-content">
+            <span class="section-pill">GIÁ TRỊ THỰC TẾ</span>
+            <h2 id="benefits-title" class="section-heading">
+              Tối ưu công việc quản lý mỗi ngày
+            </h2>
+            <p class="section-subtext">
+              Bớt sổ sách, bớt sai sót cho cả chủ trọ và người thuê.
+            </p>
+
+            <ul class="benefits-list" role="list">
+              <li class="benefit-item">
+                <span class="benefit-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                <div class="benefit-copy">
+                  <strong>Quản lý tập trung</strong>
+                  <p>Phòng, khách thuê, hợp đồng, hóa đơn — một nơi duy nhất.</p>
+                </div>
+              </li>
+
+              <li class="benefit-item">
+                <span class="benefit-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                <div class="benefit-copy">
+                  <strong>Tiết kiệm thời gian</strong>
+                  <p>Nhập chỉ số, hệ thống tự tính tiền điện, nước.</p>
+                </div>
+              </li>
+
+              <li class="benefit-item">
+                <span class="benefit-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                <div class="benefit-copy">
+                  <strong>Hạn chế sai sót khi tính hóa đơn</strong>
+                  <p>Không phải tự cộng trừ từng số điện, số nước.</p>
+                </div>
+              </li>
+
+              <li class="benefit-item">
+                <span class="benefit-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                <div class="benefit-copy">
+                  <strong>Theo dõi công nợ dễ dàng</strong>
+                  <p>Thấy ngay phòng nào đã đóng, phòng nào còn nợ.</p>
+                </div>
+              </li>
+
+              <li class="benefit-item">
+                <span class="benefit-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                <div class="benefit-copy">
+                  <strong>Minh bạch lịch sử thanh toán</strong>
+                  <p>Lịch sử thu chi rõ ràng cho cả hai bên.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Benefits Right Column: Comparison Card -->
+          <div class="benefits-visual" aria-hidden="true">
+            <div class="comparison-card">
+              <header class="comp-header">
+                <h3>Trước và sau khi dùng RentalHub</h3>
+                <span class="comp-badge">So sánh</span>
+              </header>
+
+              <div class="comp-grid">
+                <!-- Column Old -->
+                <div class="comp-col old">
+                  <div class="col-head">
+                    <span class="col-icon">✕</span>
+                    <strong>Cách quản lý truyền thống</strong>
+                  </div>
+                  <ul>
+                    <li>Sổ tay dễ thất lạc.</li>
+                    <li>Mất giờ chốt số điện nước.</li>
+                    <li>Dễ tranh cãi về hóa đơn.</li>
+                    <li>Khó nắm công nợ.</li>
+                  </ul>
+                </div>
+
+                <!-- Column New -->
+                <div class="comp-col modern">
+                  <div class="col-head">
+                    <span class="col-icon">✓</span>
+                    <strong>Với nền tảng RentalHub</strong>
+                  </div>
+                  <ul>
+                    <li>Dữ liệu luôn sẵn sàng tra cứu.</li>
+                    <li>Hóa đơn tự động, chuẩn xác.</li>
+                    <li>Hợp đồng điện tử minh bạch.</li>
+                    <li>Cảnh báo công nợ, thu qua VietQR.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: CALL TO ACTION -->
+    <section class="section cta-section" aria-labelledby="cta-heading">
+      <div class="section-container">
+        <div class="cta-card">
+          <div class="cta-inner">
+            <span class="section-pill cta-pill">BẮT ĐẦU MIỄN PHÍ</span>
+            <h2 id="cta-heading" class="cta-title">
+              Sẵn sàng quản lý nhà trọ hiệu quả hơn?
+            </h2>
+            <p class="cta-desc">
+              Tạo tài khoản miễn phí và bắt đầu quản lý ngay hôm nay.
+            </p>
+            <div class="cta-actions">
+              <a routerLink="/auth/register" class="cta-main-btn">
+                <span>Đăng ký miễn phí</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </a>
+              <a routerLink="/auth/login" class="cta-outline-btn">
+                <span>Đăng nhập</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer id="contact" class="landing-footer" role="contentinfo">
+    <div class="footer-container">
+      <div class="footer-grid">
+        <!-- Col 1: Brand Info -->
+        <div class="footer-col brand-col">
+          <a routerLink="/" class="footer-logo" (click)="scrollTo('hero', $event)">
+            <span class="logo-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10.5 12 3l9 7.5" />
+                <path d="M5 9.5V21h14V9.5" />
+                <path d="M10 21v-6h4v6" />
+              </svg>
+            </span>
+            <span class="logo-text">RentalHub</span>
+          </a>
+          <p class="footer-desc">
+            Nền tảng quản lý nhà trọ cho chủ nhà và người thuê.
+          </p>
+        </div>
+
+        <!-- Col 2: Features Links -->
+        <div class="footer-col">
+          <h4 class="footer-col-title">Chức năng</h4>
+          <ul class="footer-links" role="list">
+            <li><a href="#features" (click)="scrollTo('features', $event)">Quản lý phòng trọ</a></li>
+            <li><a href="#features" (click)="scrollTo('features', $event)">Quản lý hợp đồng</a></li>
+            <li><a href="#features" (click)="scrollTo('features', $event)">Quản lý hóa đơn</a></li>
+            <li><a href="#features" (click)="scrollTo('features', $event)">Thanh toán trực tuyến</a></li>
+            <li><a href="#features" (click)="scrollTo('features', $event)">Quản lý người thuê</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Navigation Links -->
+        <div class="footer-col">
+          <h4 class="footer-col-title">Điều hướng</h4>
+          <ul class="footer-links" role="list">
+            <li><a href="#hero" (click)="scrollTo('hero', $event)">Trang chủ</a></li>
+            <li><a href="#features" (click)="scrollTo('features', $event)">Tính năng</a></li>
+            <li><a href="#how-it-works" (click)="scrollTo('how-it-works', $event)">Quy trình</a></li>
+            <li><a href="#benefits" (click)="scrollTo('benefits', $event)">Lợi ích</a></li>
+            <li><a routerLink="/auth/login">Đăng nhập</a></li>
+            <li><a routerLink="/auth/register">Đăng ký tài khoản</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Support & Contact -->
+        <div class="footer-col">
+          <h4 class="footer-col-title">Hỗ trợ & Liên hệ</h4>
+          <p class="footer-contact-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="20" height="16" x="2" y="4" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+            <span>Hỗ trợ kỹ thuật trực tuyến</span>
+          </p>
+          <p class="footer-contact-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+            </svg>
+            <span>Bảo mật dữ liệu đám mây</span>
+          </p>
+          <p class="footer-contact-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 6v6l4 2" />
+            </svg>
+            <span>Hóa đơn cập nhật hàng tháng</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Footer Bottom Copyright -->
+      <div class="footer-bottom">
+        <p class="copyright-text">© 2026 RentalHub. Nền tảng quản lý nhà trọ thông minh.</p>
+        <div class="footer-legal">
+          <span>Quyền riêng tư</span>
+          <span>·</span>
+          <span>Điều khoản dịch vụ</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+</div>

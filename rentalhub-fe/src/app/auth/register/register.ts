@@ -7,15 +7,19 @@ import { OtpVerifyComponent } from '../../components/otp-verify/otp-verify';
 import { ApiError, RegisterRequest } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
+import { StatusFeedbackService } from '../../services/status-feedback.service';
 import { ResendCooldown } from '../../utils/form/resend-cooldown';
 import { isValidEmail, isValidPhone } from '../../utils/form/validators';
+
+import { PageTransitionDirective } from '../../components/page-transition/page-transition';
+import { PageTransitionService } from '../../services/page-transition.service';
 
 type RegisterStep = 'form' | 'otp';
 type RoleChoice = 'RENTER' | 'OWNER';
 
 @Component({
   selector: 'app-register',
-  imports: [FormsModule, RouterLink, OtpVerifyComponent],
+  imports: [FormsModule, RouterLink, OtpVerifyComponent, PageTransitionDirective],
   templateUrl: './register.html',
   styleUrl: './register.css'
 })
@@ -55,6 +59,8 @@ export class RegisterComponent implements OnDestroy {
     private auth: AuthService,
     private router: Router,
     private toast: ToastService,
+    private feedback: StatusFeedbackService,
+    public transition: PageTransitionService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -74,6 +80,8 @@ export class RegisterComponent implements OnDestroy {
     if (!this.validateForm()) return;
 
     this.loading = true;
+    this.feedback.showLoading('Đang xử lý thông tin...');
+
     const payload: RegisterRequest = {
       username: this.form.username.trim(),
       password: this.form.password,
@@ -87,12 +95,18 @@ export class RegisterComponent implements OnDestroy {
       next: (res) => {
         this.loading = false;
         this.tempToken = res.data?.tempToken ?? '';
-        this.openOtpStep();
+        this.feedback.showSuccess('Đã gửi mã xác thực!', 'Vui lòng kiểm tra email của bạn.', 1000);
         this.cdr.markForCheck();
+
+        setTimeout(() => {
+          this.openOtpStep();
+          this.cdr.markForCheck();
+        }, 1000);
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
         this.handleRegisterError(err);
+        this.feedback.showError('Đăng ký không thành công', this.errorMessage);
         this.cdr.markForCheck();
       }
     });
@@ -193,6 +207,7 @@ export class RegisterComponent implements OnDestroy {
     if (this.loading) return;
 
     this.loading = true;
+    this.feedback.showLoading('Đang kiểm tra mã OTP...');
     this.otpError = '';
     this.otpNotice = '';
 
@@ -200,12 +215,18 @@ export class RegisterComponent implements OnDestroy {
       next: () => {
         this.loading = false;
         this.stopResendTimer();
-        this.toast.show('Đăng ký thành công.');
-        void this.router.navigate(['/auth/login']);
+        this.feedback.showSuccess('Đăng ký tài khoản thành công!', 'Đang chuyển đến trang đăng nhập...', 1200);
+        this.cdr.markForCheck();
+
+        setTimeout(() => {
+          this.toast.show('Đăng ký thành công.');
+          void this.transition.navigateWithTransition('/auth/login');
+        }, 1200);
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
         this.handleVerifyError(err);
+        this.feedback.showError('Xác thực thất bại', this.otpError);
         this.cdr.markForCheck();
       }
     });

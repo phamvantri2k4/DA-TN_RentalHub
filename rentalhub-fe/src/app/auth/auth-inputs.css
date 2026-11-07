@@ -1,0 +1,144 @@
+/* ==========================================================================
+   SHARED AUTH INPUT SYSTEM — Glassmorphism-synced
+   Được @import bởi: login.css, register.css, forgot-password.css.
+   Nguyên tắc: input hòa vào card kính mờ (nền xanh xám trong nhẹ, viền
+   teal hairline), KHÔNG dùng nền trắng tinh, KHÔNG glow quá mức.
+   ========================================================================== */
+
+/* Input container with leading icon */
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.input-icon {
+  position: absolute;
+  left: 15px;
+  display: grid;
+  place-items: center;
+  color: #8499a6;
+  pointer-events: none;
+  transition: color 0.16s ease;
+}
+
+.input-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Standard control: 50px height, 12px radius, translucent blue-gray fill */
+.input-control {
+  width: 100%;
+  height: 50px;
+  padding: 0 14px 0 44px;
+  border: 1px solid rgba(9, 60, 62, 0.14);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #0c2333;
+  background: rgba(235, 247, 247, 0.48);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.input-control::placeholder {
+  color: #7e95a1;
+  font-size: 13.5px;
+}
+
+/* Hover: viền sáng nhẹ */
+.input-control:hover:not(:focus) {
+  border-color: rgba(9, 60, 62, 0.26);
+}
+
+/* Focus: điểm nhấn xanh ngọc chủ đạo, shadow nhẹ */
+.input-control:focus {
+  border-color: #007f73;
+  background: rgba(240, 250, 250, 0.66);
+  box-shadow: 0 0 0 3px rgba(0, 127, 115, 0.14);
+}
+
+.input-wrap:focus-within .input-icon {
+  color: #007f73;
+}
+
+/* Right-side action (password eye toggle) */
+.input-control.has-action {
+  padding-right: 48px;
+}
+
+/* Disabled: giảm độ sáng và opacity */
+.input-control:disabled {
+  opacity: 0.55;
+  background: rgba(235, 247, 247, 0.3);
+  cursor: not-allowed;
+}
+
+/* Textarea & select variants (áp dụng khi form mở rộng) */
+textarea.input-control {
+  height: auto;
+  min-height: 96px;
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+select.input-control {
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Error state: viền đỏ nhạt, không vỡ layout */
+.input-wrap.has-error .input-control {
+  border-color: rgba(220, 38, 38, 0.65);
+  background: rgba(254, 241, 241, 0.5);
+}
+
+.input-wrap.has-error .input-control:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+}
+
+.input-wrap.has-error .input-icon {
+  color: #dc2626;
+}
+
+/* Validation message (đồng bộ typography chung) */
+.field-error {
+  margin: 5px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #dc2626;
+}
+
+/* Password eye toggle */
+.eye-btn {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #8499a6;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.eye-btn:hover {
+  color: #0c2333;
+  background: rgba(9, 60, 62, 0.08);
+}
+
+.eye-btn svg {
+  width: 18px;
+  height: 18px;
+}

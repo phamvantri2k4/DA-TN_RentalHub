@@ -1,5 +1,7 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
+import { AuthService } from './services/auth.service';
 import { adminGuard } from './services/admin.guard';
 import { authGuard } from './services/auth.guard';
 import { invoiceAccessGuard } from './services/invoice-access.guard';
@@ -8,6 +10,31 @@ import { rentalRequestGuard } from './services/rental-request.guard';
 import { renterGuard } from './services/renter.guard';
 
 export const routes: Routes = [
+  {
+    path: 'login',
+    redirectTo: 'auth/login',
+    pathMatch: 'full'
+  },
+  {
+    path: 'register',
+    redirectTo: 'auth/register',
+    pathMatch: 'full'
+  },
+  {
+    path: 'forgot-password',
+    redirectTo: 'auth/forgot-password',
+    pathMatch: 'full'
+  },
+  {
+    path: 'auth/reset-password',
+    redirectTo: 'auth/forgot-password',
+    pathMatch: 'full'
+  },
+  {
+    path: 'reset-password',
+    redirectTo: 'auth/forgot-password',
+    pathMatch: 'full'
+  },
   {
     path: 'auth/login',
     loadComponent: () => import('./auth/login/login').then((m) => m.LoginComponent),
@@ -22,6 +49,12 @@ export const routes: Routes = [
     path: 'auth/forgot-password',
     loadComponent: () => import('./auth/forgot-password/forgot-password').then((m) => m.ForgotPasswordComponent),
     title: 'RentalHub — Quên mật khẩu'
+  },
+  {
+    path: '',
+    canMatch: [() => inject(AuthService).getSession() === null],
+    loadComponent: () => import('./landing/landing').then((m) => m.LandingPageComponent),
+    title: 'RentalHub — Quản lý nhà trọ thông minh'
   },
   {
     path: '',
