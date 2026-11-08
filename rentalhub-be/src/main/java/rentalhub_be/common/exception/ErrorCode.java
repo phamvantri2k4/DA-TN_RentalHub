@@ -112,4 +112,6 @@ public final class ErrorCode {
     public static final String REPORT_STATUS_INVALID = "REPORT_STATUS_INVALID";
     public static final String REPORT_STATUS_UPDATE_CONFLICT = "REPORT_STATUS_UPDATE_CONFLICT";
     public static final String REPORT_DESCRIPTION_REQUIRED = "REPORT_DESCRIPTION_REQUIRED";
+    public static final String NOTIFICATION_NOT_FOUND = "NOTIFICATION_NOT_FOUND";
+    public static final String NOTIFICATION_FORBIDDEN = "NOTIFICATION_FORBIDDEN";
 }

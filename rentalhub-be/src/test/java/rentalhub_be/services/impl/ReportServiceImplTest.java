@@ -32,6 +32,8 @@ import rentalhub_be.mapper.ReportMapper;
 import rentalhub_be.repository.PostReportRepository;
 import rentalhub_be.repository.PostRepository;
 import rentalhub_be.repository.UserRepository;
+import rentalhub_be.services.NotificationEmailService;
+import rentalhub_be.services.NotificationService;
 
 class ReportServiceImplTest {
 
@@ -44,6 +46,8 @@ class ReportServiceImplTest {
     private PostReportRepository postReportRepository;
     private PostRepository postRepository;
     private UserRepository userRepository;
+    private NotificationService notificationService;
+    private NotificationEmailService notificationEmailService;
     private ReportServiceImpl reportService;
 
     private User owner;
@@ -58,17 +62,22 @@ class ReportServiceImplTest {
         postReportRepository = mock(PostReportRepository.class);
         postRepository = mock(PostRepository.class);
         userRepository = mock(UserRepository.class);
+        notificationService = mock(NotificationService.class);
+        notificationEmailService = mock(NotificationEmailService.class);
         reportService = new ReportServiceImpl(
                 postReportRepository, postRepository, userRepository,
-                new ReportMapper(), new PostMapper());
+                new ReportMapper(), new PostMapper(),
+                notificationService, notificationEmailService);
 
         owner = mock(User.class);
         when(owner.getId()).thenReturn(OWNER_ID);
         when(owner.getFullName()).thenReturn("Chủ trọ Test");
+        when(owner.getEmail()).thenReturn("owner@test.vn");
 
         renter = mock(User.class);
         when(renter.getId()).thenReturn(RENTER_ID);
         when(renter.getFullName()).thenReturn("Người thuê Test");
+        when(renter.getEmail()).thenReturn("renter@test.vn");
 
         Hostel hostel = mock(Hostel.class);
         when(hostel.getName()).thenReturn("Nhà trọ Test");
@@ -215,6 +224,27 @@ class ReportServiceImplTest {
 
         verify(report).setStatus("ACCEPTED");
         verify(report).setReviewedAt(any(java.time.LocalDateTime.class));
+        // Người gửi báo cáo nhận thông báo + email; chủ trọ nhận cảnh báo tin bị ẩn.
+        verify(notificationService).notify(
+                eq(RENTER_ID), eq("REPORT_ACCEPTED"), any(), eq("POST"), eq(POST_ID));
+        verify(notificationService).notify(
+                eq(OWNER_ID), eq("POST_HIDDEN"), any(), eq("POST"), eq(POST_ID));
+        verify(notificationEmailService).sendNotificationEmail(eq("renter@test.vn"), any(), any());
+        verify(notificationEmailService).sendNotificationEmail(eq("owner@test.vn"), any(), any());
+    }
+
+    @Test
+    void resolveReport_rejectedNotifiesReporterOnly() {
+        when(postReportRepository.findWithRelationsById(REPORT_ID)).thenReturn(Optional.of(report));
+        when(userRepository.findById(ADMIN_ID)).thenReturn(Optional.of(mock(User.class)));
+        when(postReportRepository.save(any(PostReport.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        reportService.resolveReport(ADMIN_ID, REPORT_ID, false, new ReviewReportRequest(null));
+
+        verify(notificationService).notify(
+                eq(RENTER_ID), eq("REPORT_REJECTED"), any(), eq("POST"), eq(POST_ID));
+        verify(notificationService, never()).notify(
+                eq(OWNER_ID), eq("POST_HIDDEN"), any(), any(), any());
     }
 
     @Test

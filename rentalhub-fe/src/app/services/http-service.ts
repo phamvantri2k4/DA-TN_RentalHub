@@ -25,6 +25,7 @@ import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHist
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
 import { ChatMessage, Conversation, CreateConversationPayload, SendMessagePayload } from '../models/chat.model';
 import { CreateReportPayload, Report, ReviewReportPayload } from '../models/report.model';
+import { Notification } from '../models/notification.model';
 import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery, InvoicePaymentHistory, PaymentQr, RecordPaymentRequest, RoomPaymentHistory } from '../models/invoice.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
@@ -1093,6 +1094,39 @@ export class HttpService {
   moderateListing(postId: number, status: 'PUBLISHED' | 'HIDDEN'): Observable<ApiSuccess<Listing>> {
     return this.http
       .post<ApiSuccess<Listing>>(`${this.API_BASE}/reports/posts/${postId}/moderate`, { status }, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Danh sách thông báo của người dùng hiện tại, mới trước. */
+  notifications(page: number, size: number): Observable<ApiSuccess<PageData<Notification>>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http
+      .get<ApiSuccess<PageData<Notification>>>(`${this.API_BASE}/notifications`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Số thông báo chưa đọc — polling định kỳ để cập nhật badge không cần reload. */
+  notificationUnreadCount(): Observable<ApiSuccess<number>> {
+    return this.http
+      .get<ApiSuccess<number>>(`${this.API_BASE}/notifications/unread-count`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Đánh dấu một thông báo đã đọc. */
+  markNotificationRead(notificationId: number): Observable<ApiSuccess<Notification>> {
+    return this.http
+      .patch<ApiSuccess<Notification>>(
+        `${this.API_BASE}/notifications/${notificationId}/read`,
+        {},
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Đánh dấu tất cả thông báo đã đọc. */
+  markAllNotificationsRead(): Observable<ApiSuccess<number>> {
+    return this.http
+      .patch<ApiSuccess<number>>(`${this.API_BASE}/notifications/read-all`, {}, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

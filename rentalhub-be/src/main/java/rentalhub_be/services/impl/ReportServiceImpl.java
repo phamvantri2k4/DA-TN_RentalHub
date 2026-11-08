@@ -24,6 +24,8 @@ import rentalhub_be.mapper.ReportMapper;
 import rentalhub_be.repository.PostReportRepository;
 import rentalhub_be.repository.PostRepository;
 import rentalhub_be.repository.UserRepository;
+import rentalhub_be.services.NotificationEmailService;
+import rentalhub_be.services.NotificationService;
 import rentalhub_be.services.ReportService;
 
 @Service
@@ -36,15 +38,21 @@ public class ReportServiceImpl implements ReportService {
     private final UserRepository userRepository;
     private final ReportMapper reportMapper;
     private final PostMapper postMapper;
+    private final NotificationService notificationService;
+    private final NotificationEmailService notificationEmailService;
 
     public ReportServiceImpl(PostReportRepository postReportRepository,
             PostRepository postRepository, UserRepository userRepository,
-            ReportMapper reportMapper, PostMapper postMapper) {
+            ReportMapper reportMapper, PostMapper postMapper,
+            NotificationService notificationService,
+            NotificationEmailService notificationEmailService) {
         this.postReportRepository = postReportRepository;
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.reportMapper = reportMapper;
         this.postMapper = postMapper;
+        this.notificationService = notificationService;
+        this.notificationEmailService = notificationEmailService;
     }
 
     @Override
@@ -151,7 +159,9 @@ public class ReportServiceImpl implements ReportService {
         report.setReviewNote(request.reviewNote() != null ? request.reviewNote().trim() : null);
         report.setReviewedAt(LocalDateTime.now());
 
-        return reportMapper.toResponse(postReportRepository.save(report));
+        PostReport saved = postReportRepository.save(report);
+        notifyReportResolved(saved, accepted);
+        return reportMapper.toResponse(saved);
     }
 
     @Override
@@ -185,6 +195,45 @@ public class ReportServiceImpl implements ReportService {
         return postReportRepository.findWithRelationsById(reportId)
                 .orElseThrow(() -> new AppException(ErrorCode.REPORT_NOT_FOUND,
                         "Không tìm thấy báo cáo.", HttpStatus.NOT_FOUND));
+    }
+
+    /**
+     * Thông báo kết quả xử lý cho người gửi báo cáo; khi chấp nhận (tin vi phạm)
+     * còn thông báo cho chủ trọ kèm email — thông báo hiện badge không cần reload.
+     */
+    private void notifyReportResolved(PostReport report, boolean accepted) {
+        String title = report.getPost().getTitle();
+        String resolution = accepted ? "đã được chấp nhận" : "đã bị loại bỏ";
+
+        notificationService.notify(
+                report.getReporter().getId(),
+                accepted ? "REPORT_ACCEPTED" : "REPORT_REJECTED",
+                "Báo cáo tin đăng \"" + title + "\" " + resolution + ".",
+                "POST",
+                report.getPost().getId());
+        sendReportEmail(report.getReporter().getEmail(),
+                "Báo cáo tin đăng đã được xử lý",
+                "Báo cáo của bạn cho tin đăng \"" + title + "\" " + resolution + ".");
+
+        if (accepted) {
+            var owner = report.getPost().getRoom().getHostel().getOwner();
+            if (owner != null) {
+                notificationService.notify(
+                        owner.getId(),
+                        "POST_HIDDEN",
+                        "Tin đăng \"" + title + "\" đã bị ẩn do vi phạm sau khi xử lý báo cáo.",
+                        "POST",
+                        report.getPost().getId());
+                sendReportEmail(owner.getEmail(),
+                        "Tin đăng đã bị ẩn",
+                        "Tin đăng \"" + title + "\" của bạn đã bị ẩn do vi phạm chính sách.");
+            }
+        }
+    }
+
+    private void sendReportEmail(String toEmail, String subject, String body) {
+        if (toEmail == null || toEmail.isBlank()) return;
+        notificationEmailService.sendNotificationEmail(toEmail, subject, body);
     }
 
     private User referencedUser(Long userId) {

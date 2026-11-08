@@ -288,6 +288,64 @@
   height: 14px;
 }
 
+/* ---------- Thông báo ứng dụng (Feature 17) ---------- */
+.notif-app-section {
+  border-top: 1px solid #f0f5f3;
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
+.notif-app-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px 2px;
+}
+
+.notif-app-head small {
+  color: #718096;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.notif-mark-all {
+  border: none;
+  background: transparent;
+  color: #007f73;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.notif-mark-all:hover {
+  text-decoration: underline;
+}
+
+.notif-app-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.notif-app-item.is-unread {
+  background: #f4fbf9;
+}
+
+.notif-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #007f73;
+  flex-shrink: 0;
+}
+
 .topbar-divider {
   width: 1px;
   height: 24px;
