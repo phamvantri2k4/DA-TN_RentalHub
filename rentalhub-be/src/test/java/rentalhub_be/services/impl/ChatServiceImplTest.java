@@ -283,6 +283,14 @@ class ChatServiceImplTest {
         assertEquals(CONVERSATION_ID, response.id());
     }
 
+    @Test
+    void getUnreadCount_returnsTotalAcrossConversations() {
+        when(chatMessageRepository.countUnreadForUser(RENTER_ID)).thenReturn(5L);
+
+        assertEquals(5L, chatService.getUnreadCount(renterPrincipal));
+        verify(chatMessageRepository).countUnreadForUser(RENTER_ID);
+    }
+
     private ChatMessage messageFrom(User sender, LocalDateTime sentAt) {
         ChatMessage message = new ChatMessage();
         message.setConversation(conversation);

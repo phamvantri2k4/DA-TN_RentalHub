@@ -31,4 +31,10 @@ public interface ChatService {
      * tương ứng) — dùng khi mở hội thoại.
      */
     ConversationResponse markConversationRead(AuthPrincipal principal, Long conversationId);
+
+    /**
+     * Tổng số tin nhắn chưa đọc của người gọi trên mọi hội thoại — dùng cho
+     * badge trên mục "Tin nhắn" của menu.
+     */
+    long getUnreadCount(AuthPrincipal principal);
 }

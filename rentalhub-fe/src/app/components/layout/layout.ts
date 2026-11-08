@@ -7,6 +7,7 @@ import { SidebarComponent } from '../sidebar/sidebar';
 import { TopbarComponent } from '../topbar/topbar';
 import { UserProfile } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
+import { ChatBadgeService } from '../../services/chat-badge.service';
 
 @Component({
   selector: 'app-layout',
@@ -20,7 +21,8 @@ export class LayoutComponent {
 
   constructor(
     private auth: AuthService,
-    private router: Router
+    private router: Router,
+    private chatBadge: ChatBadgeService
   ) {
     this.user = this.auth.getSession()?.user ?? null;
 
@@ -29,6 +31,12 @@ export class LayoutComponent {
         this.user = user;
       }
     });
+
+    // Badge "Tin nhắn" trên sidebar: polling dùng chung, chạy mọi trang.
+    if (this.user) {
+      this.chatBadge.startPolling();
+      this.chatBadge.refresh();
+    }
 
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed())

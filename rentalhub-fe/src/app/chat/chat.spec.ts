@@ -138,7 +138,7 @@ describe('ChatComponent', () => {
     expect(conversation.unreadCount).toBe(0);
   });
 
-  it('sends a message and prepends it to the thread', () => {
+  it('sends a message and appends it to the end of the thread', () => {
     const sent: ChatMessage = {
       ...message,
       id: 56,
@@ -172,9 +172,39 @@ describe('ChatComponent', () => {
     component.sendMessage();
 
     expect(sendChatMessageFn).toHaveBeenCalledWith(33, { content: 'Cho mình xem phòng' });
-    expect(component.messages[0].id).toBe(56);
+    // Chat thực tế: tin mới nằm ở cuối khung tin nhắn.
+    expect(component.messages[component.messages.length - 1].id).toBe(56);
     expect(component.draft).toBe('');
     expect(conversation.lastMessage?.content).toBe('Cho mình xem phòng');
+  });
+
+  it('displays messages oldest first (BE returns newest first)', () => {
+    const newer: ChatMessage = { ...message, id: 56, content: 'Tin mới hơn' };
+    chatMessagesFn = vi.fn(() => of(page([newer, message])));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [ChatComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: HttpService, useValue: {
+          conversations: conversationsFn,
+          chatMessages: chatMessagesFn,
+          sendChatMessage: sendChatMessageFn,
+          markConversationRead: markConversationReadFn,
+          createConversation: vi.fn()
+        } },
+        { provide: AuthService, useValue: { getSession: () => session } }
+      ]
+    });
+
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.openConversation(conversation);
+
+    // BE trả [mới, cũ] → FE đảo thành [cũ, mới]: cũ trên, mới dưới.
+    expect(component.messages[0].id).toBe(55);
+    expect(component.messages[component.messages.length - 1].id).toBe(56);
   });
 
   it('shows error state when conversations fail to load', () => {

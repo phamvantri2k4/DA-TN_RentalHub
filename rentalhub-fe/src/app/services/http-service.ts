@@ -1038,6 +1038,13 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  /** Tổng số tin nhắn chưa đọc trên mọi hội thoại — badge mục "Tin nhắn" của menu. */
+  chatUnreadCount(): Observable<ApiSuccess<number>> {
+    return this.http
+      .get<ApiSuccess<number>>(`${this.API_BASE}/chat/unread-count`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   /** Người thuê báo cáo vi phạm một tin đăng. */
   createReport(postId: number, payload: CreateReportPayload): Observable<ApiSuccess<Report>> {
     return this.http

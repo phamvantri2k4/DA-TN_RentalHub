@@ -24,4 +24,31 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
 
     /** Đếm mọi tin gửi bởi đối tác — dùng khi phía xem chưa từng đọc gì (LastReadAt null). */
     long countByConversation_IdAndSender_IdNot(Long conversationId, Long senderId);
+
+    /**
+     * Đếm tổng tin chưa đọc của một người trên mọi hội thoại họ tham gia:
+     * tin do đối tác gửi và sau mốc đã đọc của phía đó (LastReadAt null coi như mốc 0).
+     */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT COUNT(m) FROM ChatMessage m
+            JOIN m.conversation c
+            JOIN c.post p
+            JOIN p.room r
+            JOIN r.hostel h
+            WHERE (h.owner.id = :userId OR c.renter.id = :userId)
+              AND m.sender.id <> :userId
+              AND (
+                    CASE WHEN h.owner.id = :userId
+                         THEN c.ownerLastReadAt
+                         ELSE c.renterLastReadAt
+                    END IS NULL
+                    OR m.sentAt > (
+                        CASE WHEN h.owner.id = :userId
+                             THEN c.ownerLastReadAt
+                             ELSE c.renterLastReadAt
+                        END
+                    )
+                  )
+            """)
+    long countUnreadForUser(@org.springframework.data.repository.query.Param("userId") Long userId);
 }

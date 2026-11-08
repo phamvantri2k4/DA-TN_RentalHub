@@ -150,6 +150,12 @@ public class ChatServiceImpl implements ChatService {
                 principal.userId());
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public long getUnreadCount(AuthPrincipal principal) {
+        return chatMessageRepository.countUnreadForUser(principal.userId());
+    }
+
     /** Hội thoại mà người gọi phải là renter hoặc owner của tin đăng — 404/403. */
     private Conversation requireParticipant(Long conversationId, Long userId) {
         Conversation conversation = conversationRepository.findWithRelationsById(conversationId)

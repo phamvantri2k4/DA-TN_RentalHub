@@ -4,6 +4,7 @@ import { Subject, takeUntil } from 'rxjs';
 
 import { UserRole } from '../../models/user.model';
 import { roleLandingRoute } from '../../utils/navigation/role-landing';
+import { ChatBadgeService } from '../../services/chat-badge.service';
 import { NotificationBadgeService } from '../../services/notification-badge.service';
 
 interface MenuCircle {
@@ -123,19 +124,28 @@ export class SidebarComponent implements OnChanges, OnDestroy {
 
   /** Số thông báo chưa đọc — cùng nguồn với chuông topbar (service dùng chung). */
   notificationBadge = 0;
+  /** Tổng tin nhắn chưa đọc — badge mục "Tin nhắn". */
+  chatBadge = 0;
 
   private destroy$ = new Subject<void>();
 
-  constructor(private badge: NotificationBadgeService) {
+  constructor(
+    private badge: NotificationBadgeService,
+    private chatBadgeService: ChatBadgeService
+  ) {
     // Badge realtime: subscribe stream dùng chung — cập nhật không cần reload.
     this.badge.count$
       .pipe(takeUntil(this.destroy$))
       .subscribe((count) => (this.notificationBadge = count));
+    this.chatBadgeService.count$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((count) => (this.chatBadge = count));
   }
 
   ngOnChanges(_changes: SimpleChanges): void {
     // User đổi role → kéo số mới nhất ngay.
     this.badge.refresh();
+    this.chatBadgeService.refresh();
   }
 
   get items(): MenuItem[] {

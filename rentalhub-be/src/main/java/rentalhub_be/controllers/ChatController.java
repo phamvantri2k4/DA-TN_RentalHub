@@ -92,4 +92,14 @@ public class ChatController {
         ConversationResponse result = chatService.markConversationRead(principal, id);
         return ResponseEntity.ok(SuccessResponse.ok("Đánh dấu đã đọc thành công", result));
     }
+
+    /** Tổng số tin nhắn chưa đọc của người gọi trên mọi hội thoại — badge menu. */
+    @GetMapping("/unread-count")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<SuccessResponse<Long>> getUnreadCount(
+            Authentication authentication) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        long result = chatService.getUnreadCount(principal);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy số tin nhắn chưa đọc thành công", result));
+    }
 }

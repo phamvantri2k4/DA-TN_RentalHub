@@ -1,13 +1,22 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  AfterViewChecked
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, interval, takeUntil } from 'rxjs';
 
 import { ApiSuccess, UserProfile } from '../models/auth.model';
 import { ChatMessage, Conversation } from '../models/chat.model';
 import { PageData } from '../models/paging.model';
 import { AuthService } from '../services/auth.service';
+import { ChatBadgeService } from '../services/chat-badge.service';
 import { HttpService } from '../services/http-service';
 import { formatDateTimeText } from '../utils/display/date-format';
 import { formatRoomPrice } from '../utils/display/room-display';
@@ -15,8 +24,8 @@ import { describeLoadError } from '../utils/http/api-error';
 
 /** Kích thước trang khi tải hội thoại và tin nhắn. */
 const PAGE_SIZE = 20;
-/** Chu kỳ polling danh sách hội thoại — badge unread cập nhật không cần reload. */
-const POLL_INTERVAL_MS = 6000;
+/** Chu kỳ polling danh sách hội thoại — tin mới tự hiện không cần reload. */
+const POLL_INTERVAL_MS = 3000;
 
 @Component({
   selector: 'app-chat',
@@ -24,7 +33,7 @@ const POLL_INTERVAL_MS = 6000;
   templateUrl: './chat.html',
   styleUrls: ['./chat.css']
 })
-export class ChatComponent implements OnInit, OnDestroy {
+export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   role: UserProfile['role'] = 'RENTER';
 
   conversations: Conversation[] = [];
@@ -40,6 +49,10 @@ export class ChatComponent implements OnInit, OnDestroy {
   sending = false;
   sendError = '';
 
+  /** Cuộn xuống đáy khung tin nhắn khi có tin mới (chat thực tế: cũ trên, mới dưới). */
+  @ViewChild('threadMessagesEl') private threadMessagesEl?: ElementRef<HTMLElement>;
+  private shouldScrollToBottom = false;
+
   private destroy$ = new Subject<void>();
   private pollSeq = 0;
 
@@ -48,6 +61,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     private auth: AuthService,
     private route: ActivatedRoute,
     private router: Router,
+    private chatBadge: ChatBadgeService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -72,6 +86,15 @@ export class ChatComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** Sau mỗi lần render: cuộn xuống đáy nếu có tin mới (chat thực tế). */
+  ngAfterViewChecked(): void {
+    if (this.shouldScrollToBottom && this.threadMessagesEl) {
+      this.shouldScrollToBottom = false;
+      const el = this.threadMessagesEl.nativeElement;
+      el.scrollTop = el.scrollHeight;
+    }
   }
 
   openConversation(conversation: Conversation): void {
@@ -105,7 +128,8 @@ export class ChatComponent implements OnInit, OnDestroy {
         this.sending = false;
         this.draft = '';
         if (res.data) {
-          this.messages = [res.data, ...this.messages];
+          // Chat thực tế: tin mới nằm ở cuối khung chat.
+          this.messages = [...this.messages, res.data];
           conversation.lastMessage = {
             id: res.data.id,
             senderId: res.data.senderId,
@@ -114,6 +138,7 @@ export class ChatComponent implements OnInit, OnDestroy {
             sentAt: res.data.sentAt
           };
           conversation.updatedAt = res.data.sentAt;
+          this.shouldScrollToBottom = true;
         }
         this.cdr.markForCheck();
       },
@@ -211,7 +236,16 @@ export class ChatComponent implements OnInit, OnDestroy {
         next: (res: ApiSuccess<PageData<ChatMessage>>) => {
           if (seq !== this.pollSeq) return;
           if (this.selectedConversation?.id === conversationId) {
-            this.messages = res.data?.content ?? [];
+            const previousLastId = this.messages.length
+              ? this.messages[this.messages.length - 1].id
+              : 0;
+            // BE trả mới nhất trước → đảo lại: cũ trên, mới dưới như chat thực tế.
+            this.messages = (res.data?.content ?? []).slice().reverse();
+            // Có tin mới hơn tin đang hiển thị cuối → cuộn xuống đáy.
+            const newLast = this.messages[this.messages.length - 1];
+            if (newLast && newLast.id !== previousLastId) {
+              this.shouldScrollToBottom = true;
+            }
             this.cdr.markForCheck();
           }
         },
@@ -232,8 +266,10 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.http.chatMessages(conversation.id, 0, PAGE_SIZE).subscribe({
       next: (res: ApiSuccess<PageData<ChatMessage>>) => {
         if (this.selectedConversation?.id !== conversation.id) return;
-        this.messages = res.data?.content ?? [];
+        // BE trả mới nhất trước → đảo lại: cũ trên, mới dưới như chat thực tế.
+        this.messages = (res.data?.content ?? []).slice().reverse();
         this.messagesLoading = false;
+        this.shouldScrollToBottom = true;
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -249,6 +285,8 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.http.markConversationRead(conversation.id).subscribe({
       next: () => {
         conversation.unreadCount = 0;
+        // Đồng bộ badge mục "Tin nhắn" trên menu ngay.
+        this.chatBadge.refresh();
         this.cdr.markForCheck();
       },
       error: () => {

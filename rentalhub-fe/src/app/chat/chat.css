@@ -62,11 +62,22 @@
 }
 
 .conversation-post {
-  font-size: 0.82rem;
-  color: var(--text-muted, #64748b);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary, #007f73);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.conversation-post svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
 }
 
 .conversation-preview {
@@ -143,6 +154,30 @@
 .thread-info span {
   font-size: 0.82rem;
   color: var(--text-muted, #64748b);
+}
+
+.thread-post-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.thread-post-context svg {
+  width: 13px;
+  height: 13px;
+  color: var(--primary, #007f73);
+  flex-shrink: 0;
+}
+
+.thread-post-title {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--primary, #007f73);
+}
+
+.thread-post-hostel {
+  font-weight: 400;
 }
 
 .thread-messages {
