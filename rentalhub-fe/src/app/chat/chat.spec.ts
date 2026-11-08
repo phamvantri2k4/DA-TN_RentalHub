@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +8,7 @@ import { ApiSuccess, LoginData } from '../models/auth.model';
 import { ChatMessage, Conversation } from '../models/chat.model';
 import { PageData } from '../models/paging.model';
 import { AuthService } from '../services/auth.service';
+import { ChatStateService } from '../services/chat-state.service';
 import { HttpService } from '../services/http-service';
 import { ChatComponent } from './chat';
 
@@ -90,16 +91,13 @@ describe('ChatComponent', () => {
     return fixture;
   }
 
-  beforeEach(() => {
-    conversationsFn = vi.fn(() => of(page([conversation])));
-    chatMessagesFn = vi.fn(() => of(page([message])));
-    sendChatMessageFn = vi.fn();
-    markConversationReadFn = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: { ...conversation, unreadCount: 0 } }));
+  function configure(): void {
     TestBed.configureTestingModule({
       imports: [ChatComponent],
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null }, paramMap: { get: () => null } } } },
         { provide: HttpService, useValue: {
           conversations: conversationsFn,
           chatMessages: chatMessagesFn,
@@ -110,6 +108,14 @@ describe('ChatComponent', () => {
         { provide: AuthService, useValue: { getSession: () => session } }
       ]
     });
+  }
+
+  beforeEach(() => {
+    conversationsFn = vi.fn(() => of(page([conversation])));
+    chatMessagesFn = vi.fn(() => of(page([message])));
+    sendChatMessageFn = vi.fn();
+    markConversationReadFn = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: { ...conversation, unreadCount: 0 } }));
+    configure();
   });
 
   afterEach(() => {
@@ -119,21 +125,22 @@ describe('ChatComponent', () => {
 
   it('loads conversation list with unread badge', () => {
     const fixture = createComponent();
-    const component = fixture.componentInstance;
+    const state = TestBed.inject(ChatStateService);
 
-    expect(component.conversations.length).toBe(1);
-    expect(component.conversations[0].unreadCount).toBe(2);
-    expect(component.conversations[0].partnerName).toBe('Chủ trọ Test');
+    expect(state.conversations().length).toBe(1);
+    expect(state.conversations()[0].unreadCount).toBe(2);
+    expect(state.conversations()[0].partnerName).toBe('Chủ trọ Test');
   });
 
   it('opens a conversation, loads messages and marks it read', () => {
     const fixture = createComponent();
     const component = fixture.componentInstance;
+    const state = TestBed.inject(ChatStateService);
 
     component.openConversation(conversation);
 
-    expect(component.selectedConversation?.id).toBe(33);
-    expect(component.messages.length).toBe(1);
+    expect(state.selectedConversation()?.id).toBe(33);
+    expect(state.messages().length).toBe(1);
     expect(markConversationReadFn).toHaveBeenCalledWith(33);
     expect(conversation.unreadCount).toBe(0);
   });
@@ -148,76 +155,57 @@ describe('ChatComponent', () => {
     };
     sendChatMessageFn = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: sent }));
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      imports: [ChatComponent],
-      providers: [
-        provideZonelessChangeDetection(),
-        provideRouter([]),
-        { provide: HttpService, useValue: {
-          conversations: conversationsFn,
-          chatMessages: chatMessagesFn,
-          sendChatMessage: sendChatMessageFn,
-          markConversationRead: markConversationReadFn,
-          createConversation: vi.fn()
-        } },
-        { provide: AuthService, useValue: { getSession: () => session } }
-      ]
-    });
+    configure();
 
     const fixture = createComponent();
     const component = fixture.componentInstance;
+    const state = TestBed.inject(ChatStateService);
     component.openConversation(conversation);
 
-    component.draft = '  Cho mình xem phòng  ';
+    state.draft.set('  Cho mình xem phòng  ');
     component.sendMessage();
 
     expect(sendChatMessageFn).toHaveBeenCalledWith(33, { content: 'Cho mình xem phòng' });
     // Chat thực tế: tin mới nằm ở cuối khung tin nhắn.
-    expect(component.messages[component.messages.length - 1].id).toBe(56);
-    expect(component.draft).toBe('');
-    expect(conversation.lastMessage?.content).toBe('Cho mình xem phòng');
+    expect(state.messages()[state.messages().length - 1].id).toBe(56);
+    expect(state.draft()).toBe('');
+    expect(state.conversations()[0].lastMessage?.content).toBe('Cho mình xem phòng');
   });
 
   it('displays messages oldest first (BE returns newest first)', () => {
     const newer: ChatMessage = { ...message, id: 56, content: 'Tin mới hơn' };
     chatMessagesFn = vi.fn(() => of(page([newer, message])));
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      imports: [ChatComponent],
-      providers: [
-        provideZonelessChangeDetection(),
-        provideRouter([]),
-        { provide: HttpService, useValue: {
-          conversations: conversationsFn,
-          chatMessages: chatMessagesFn,
-          sendChatMessage: sendChatMessageFn,
-          markConversationRead: markConversationReadFn,
-          createConversation: vi.fn()
-        } },
-        { provide: AuthService, useValue: { getSession: () => session } }
-      ]
-    });
+    configure();
 
     const fixture = createComponent();
     const component = fixture.componentInstance;
+    const state = TestBed.inject(ChatStateService);
     component.openConversation(conversation);
 
     // BE trả [mới, cũ] → FE đảo thành [cũ, mới]: cũ trên, mới dưới.
-    expect(component.messages[0].id).toBe(55);
-    expect(component.messages[component.messages.length - 1].id).toBe(56);
+    expect(state.messages()[0].id).toBe(55);
+    expect(state.messages()[state.messages().length - 1].id).toBe(56);
   });
 
   it('shows error state when conversations fail to load', () => {
     conversationsFn = vi.fn(() => throwError(() => new Error('boom')));
-    TestBed.overrideProvider(HttpService, { useValue: {
-      conversations: conversationsFn,
-      chatMessages: chatMessagesFn,
-      sendChatMessage: sendChatMessageFn,
-      markConversationRead: markConversationReadFn,
-      createConversation: vi.fn()
-    } });
+    TestBed.resetTestingModule();
+    configure();
 
     const fixture = createComponent();
-    expect(fixture.componentInstance.conversationsError).toBeTruthy();
+    const state = TestBed.inject(ChatStateService);
+    expect(state.conversationsError()).toBeTruthy();
+  });
+
+  it('navigates to the post page when clicking the listing context bar', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.openListing(conversation);
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/posts', 11]);
   });
 });

@@ -92,6 +92,16 @@ public class PostController {
                 SuccessResponse.ok("Lấy bảng tin bài đăng thành công", result));
     }
 
+    /** Xem chi tiết một tin đăng đã xuất bản — điều hướng từ khung chat, bảng tin… */
+    @GetMapping("/{postId}/view")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<SuccessResponse<PostFeedResponse>> getPublishedPostDetail(
+            @PathVariable Long postId) {
+        PostFeedResponse result = postService.getPublishedPostDetail(postId);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Lấy chi tiết bài đăng thành công", result));
+    }
+
     @GetMapping("/{postId}")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<SuccessResponse<PostDetailResponse>> getMyPost(

@@ -1,0 +1,190 @@
+.chat-widget {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* ===== Nút nổi ===== */
+.widget-fab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--rh-primary, #007f73);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -8px rgba(0, 127, 115, 0.55);
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.widget-fab:hover {
+  background: var(--rh-primary-dark, #00665c);
+  transform: translateY(-2px);
+}
+
+.widget-fab:active {
+  transform: translateY(0);
+}
+
+.widget-fab svg {
+  width: 24px;
+  height: 24px;
+}
+
+.widget-fab-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: var(--rh-danger, #dc2626);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* ===== Cửa sổ chat nổi — glassmorphism nhẹ đồng bộ trang chat ===== */
+.widget-panel {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  height: 540px;
+  max-height: calc(100vh - 110px);
+  overflow: hidden;
+  border: 1px solid rgba(18, 43, 58, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 24px 60px -24px rgba(9, 32, 26, 0.45);
+  animation: widget-pop 0.16s ease;
+}
+
+.widget-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(18, 43, 58, 0.07);
+  background: var(--rh-primary, #007f73);
+  color: #fff;
+}
+
+.widget-head-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.widget-head-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.widget-head-title {
+  flex: 1;
+  font-size: 0.95rem;
+}
+
+.widget-open-page,
+.widget-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.widget-open-page:hover,
+.widget-close:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.widget-open-page svg,
+.widget-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.widget-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* app-chat compact lấp đầy panel */
+.widget-body app-chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.widget-body .chat-page.is-compact {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Trang /chat đã có giao diện đầy đủ → widget tự ẩn qua template (onChatRoute). */
+
+@keyframes widget-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-panel {
+    animation: none;
+  }
+
+  .widget-fab {
+    transition: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .chat-widget {
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .widget-panel {
+    width: calc(100vw - 28px);
+    height: calc(100vh - 120px);
+    max-height: none;
+  }
+}

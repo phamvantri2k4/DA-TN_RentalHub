@@ -2,7 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  min-height: 60vh;
+  /* Gọn trong viewport: trang chat không cao hơn vùng nội dung. */
+  height: 100%;
+  min-height: 0;
 }
 
 .chat-header h1 {
@@ -12,42 +14,205 @@
 
 .chat-subtitle {
   margin: 4px 0 0;
-  color: var(--text-muted, #64748b);
+  color: var(--rh-muted, #718096);
   font-size: 0.95rem;
 }
 
+/* ===== Bố cục hai card ===== */
 .chat-layout {
   display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 16px;
-  align-items: start;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+  /* Chiếm phần còn lại của trang, không để card tràn theo nội dung. */
   flex: 1;
+  min-height: 0;
 }
 
-.conversation-list {
+/* ===== Glassmorphism nhẹ, đồng bộ design system RentalHub ===== */
+.glass-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(18, 43, 58, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px -22px rgba(18, 43, 58, 0.35);
+}
+
+/* ===== Card danh sách hội thoại ===== */
+.card-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid rgba(18, 43, 58, 0.06);
+}
+
+.card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.new-chat-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--rh-primary-soft, #ddf8f1);
+  color: var(--rh-primary, #007f73);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.new-chat-btn:hover {
+  background: #c9f0e6;
+}
+
+.new-chat-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.head-count {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--rh-primary-soft, #ddf8f1);
+  color: var(--rh-primary, #007f73);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-box svg {
+  position: absolute;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  color: #8aa097;
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 8px 12px 8px 32px;
+  border: 1px solid var(--rh-border, #e5eeeb);
+  border-radius: 10px;
+  background: rgba(251, 253, 252, 0.9);
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-box input:focus {
+  border-color: var(--rh-primary, #007f73);
+  box-shadow: 0 0 0 3px rgba(0, 127, 115, 0.1);
+}
+
+.conversation-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  scrollbar-gutter: stable;
+}
+
+.conversation-scroll::-webkit-scrollbar,
+.thread-messages::-webkit-scrollbar {
+  width: 8px;
+}
+
+.conversation-scroll::-webkit-scrollbar-track,
+.thread-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.conversation-scroll::-webkit-scrollbar-thumb,
+.thread-messages::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #d5e7e1;
+  background-clip: padding-box;
 }
 
 .conversation-item {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 10px;
   width: 100%;
-  padding: 12px 14px;
+  padding: 10px 12px;
   text-align: left;
-  background: var(--surface, #fff);
-  border: 1px solid var(--border, #e2e8f0);
+  border: 1px solid transparent;
   border-radius: 12px;
+  background: transparent;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.conversation-item:hover,
+.conversation-item:hover {
+  background: rgba(0, 127, 115, 0.06);
+}
+
 .conversation-item.is-active {
-  border-color: var(--primary, #2563eb);
-  box-shadow: 0 1px 4px rgb(37 99 235 / 0.15);
+  border-color: rgba(0, 127, 115, 0.25);
+  background: var(--rh-primary-soft, #ddf8f1);
+}
+
+.partner-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--rh-primary, #007f73);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.partner-avatar-wrap {
+  position: relative;
+  flex: none;
+  align-self: center;
+}
+
+.online-dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--rh-success, #059669);
+}
+
+.partner-avatar-lg {
+  width: 44px;
+  height: 44px;
 }
 
 .conversation-main {
@@ -55,80 +220,109 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
+}
+
+.conversation-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .conversation-partner {
-  font-weight: 600;
-}
-
-.conversation-post {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--primary, #007f73);
+  font-weight: 650;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.conversation-post svg {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-}
-
-.conversation-preview {
-  font-size: 0.9rem;
-  color: var(--text-secondary, #475569);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.conversation-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  flex-shrink: 0;
 }
 
 .conversation-time {
-  font-size: 0.75rem;
-  color: var(--text-muted, #94a3b8);
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--rh-muted, #718096);
+}
+
+.conversation-post {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--rh-primary, #007f73);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-preview {
+  font-size: 0.85rem;
+  color: var(--rh-muted, #718096);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .unread-badge {
-  min-width: 22px;
+  min-width: 21px;
   padding: 2px 7px;
+  align-self: center;
   border-radius: 999px;
-  background: var(--danger, #dc2626);
+  background: var(--rh-danger, #dc2626);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-align: center;
 }
 
-.message-thread {
+/* ===== Trạng thái rỗng / lỗi / đang tải ===== */
+.state-block {
   display: flex;
   flex-direction: column;
-  min-height: 420px;
-  max-height: 70vh;
-  background: var(--surface, #fff);
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: 12px;
-  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--rh-muted, #718096);
+  font-size: 0.9rem;
 }
 
+.state-block.is-error {
+  color: var(--rh-danger, #dc2626);
+}
+
+.state-block .state-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--rh-primary-soft, #ddf8f1);
+  color: var(--rh-primary, #007f73);
+}
+
+.state-block .state-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.chat-back-btn {
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--rh-primary, #007f73);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--rh-primary, #007f73);
+  cursor: pointer;
+}
+
+/* ===== Card khung hội thoại ===== */
 .thread-header {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--border, #e2e8f0);
+  border-bottom: 1px solid rgba(18, 43, 58, 0.06);
 }
 
 .thread-back {
@@ -138,6 +332,7 @@
   cursor: pointer;
   padding: 4px;
   border-radius: 8px;
+  color: var(--rh-ink, #122b3a);
 }
 
 .thread-back svg {
@@ -149,53 +344,158 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
-.thread-info span {
-  font-size: 0.82rem;
-  color: var(--text-muted, #64748b);
+.thread-info strong {
+  font-size: 0.98rem;
+}
+
+.thread-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  color: var(--rh-muted, #718096);
+}
+
+.thread-status .online-dot {
+  position: static;
+  width: 7px;
+  height: 7px;
+  border: none;
+}
+
+/* Thanh ngữ cảnh tin đăng — bấm mở trang bài đăng. */
+.thread-post-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 14px 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(0, 127, 115, 0.14);
+  border-radius: 12px;
+  background: var(--rh-primary-soft, #ddf8f1);
+  color: var(--rh-primary, #007f73);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.thread-post-bar:hover {
+  background: #c9f0e6;
+}
+
+.thread-post-bar > svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.thread-post-bar-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-post-bar-text strong {
+  font-weight: 700;
+}
+
+.thread-post-hostel {
+  font-weight: 400;
+  color: var(--rh-muted, #718096);
+}
+
+.thread-post-arrow {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  opacity: 0.7;
 }
 
 .thread-post-context {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--rh-muted, #718096);
+  text-align: left;
+  cursor: pointer;
+}
+
+.thread-post-context:hover .thread-post-title {
+  text-decoration: underline;
 }
 
 .thread-post-context svg {
   width: 13px;
   height: 13px;
-  color: var(--primary, #007f73);
+  color: var(--rh-primary, #007f73);
   flex-shrink: 0;
 }
 
 .thread-post-title {
   font-style: normal;
-  font-weight: 600;
-  color: var(--primary, #007f73);
+  font-weight: 650;
+  color: var(--rh-primary, #007f73);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .thread-post-hostel {
   font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* ===== Ngăn cách theo ngày ===== */
+.date-separator {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 2px;
+}
+
+.date-separator span {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(18, 43, 58, 0.06);
+  color: var(--rh-muted, #718096);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Message body: khu vực cuộn duy nhất của card hội thoại. */
 .thread-messages {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  /* Nền xanh ngọc nhạt — tương phản với bubble trắng/xanh. */
+  background: linear-gradient(180deg, rgba(221, 248, 241, 0.35), rgba(245, 250, 248, 0.2));
 }
 
 .thread-state {
   margin: auto;
-  color: var(--text-muted, #64748b);
+  color: var(--rh-muted, #718096);
 }
 
 .thread-state.is-error {
-  color: var(--danger, #dc2626);
+  color: var(--rh-danger, #dc2626);
 }
 
 .message-row {
@@ -207,36 +507,73 @@
   justify-content: flex-end;
 }
 
+/* Bubble kiểu Telegram: bo góc khác nhau theo phía gửi. */
 .message-bubble {
-  max-width: 70%;
+  max-width: 72%;
   padding: 8px 12px;
-  border-radius: 14px;
-  background: var(--surface-alt, #f1f5f9);
+  border-radius: 14px 14px 14px 4px;
+  background: #ffffff;
+  border: 1px solid rgba(18, 43, 58, 0.06);
+  box-shadow: 0 1px 2px rgba(18, 43, 58, 0.05);
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .message-row.is-mine .message-bubble {
-  background: var(--primary, #2563eb);
+  border-radius: 14px 14px 4px 14px;
+  background: var(--rh-primary, #007f73);
+  border-color: transparent;
   color: #fff;
+}
+
+/* Avatar nhỏ cạnh bubble đối phương. */
+.bubble-avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  align-self: flex-end;
+  border-radius: 50%;
+  background: var(--rh-primary, #007f73);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.message-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  align-self: flex-end;
+}
+
+.message-clock {
+  font-size: 0.66rem;
+  opacity: 0.65;
+}
+
+.message-ticks {
+  width: 13px;
+  height: 8px;
+  opacity: 0.85;
 }
 
 .message-content {
   margin: 0;
   word-break: break-word;
   white-space: pre-wrap;
+  font-size: 0.92rem;
 }
 
-.message-time {
-  font-size: 0.7rem;
-  opacity: 0.75;
-  align-self: flex-end;
-}
-
+/* ===== Composer ===== */
 .thread-composer {
+  flex: none;
   padding: 12px 16px;
-  border-top: 1px solid var(--border, #e2e8f0);
+  border-top: 1px solid rgba(18, 43, 58, 0.06);
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .composer-row {
@@ -246,25 +583,39 @@
 
 .composer-row input {
   flex: 1;
+  min-width: 0;
   padding: 10px 14px;
-  border: 1px solid var(--border, #cbd5e1);
-  border-radius: 10px;
-  font-size: 0.95rem;
+  border: 1px solid var(--rh-border, #e5eeeb);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .composer-row input:focus {
-  outline: 2px solid var(--primary, #2563eb);
-  outline-offset: -1px;
+  border-color: var(--rh-primary, #007f73);
+  box-shadow: 0 0 0 3px rgba(0, 127, 115, 0.1);
 }
 
 .send-btn {
-  padding: 10px 18px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  padding: 0;
   border: none;
-  border-radius: 10px;
-  background: var(--primary, #2563eb);
+  border-radius: 50%;
+  background: var(--rh-primary, #007f73);
   color: #fff;
-  font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 6px 16px -8px rgba(0, 127, 115, 0.45);
+  transition: background 0.15s ease;
+}
+
+.send-btn:hover:not(:disabled) {
+  background: var(--rh-primary-dark, #00665c);
 }
 
 .send-btn:disabled {
@@ -272,9 +623,23 @@
   cursor: not-allowed;
 }
 
+.send-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.send-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  animation: rh-spin 0.7s linear infinite;
+}
+
 .send-error {
   margin: 0 0 8px;
-  color: var(--danger, #dc2626);
+  color: var(--rh-danger, #dc2626);
   font-size: 0.85rem;
 }
 
@@ -282,31 +647,67 @@
   margin: auto;
 }
 
-.chat-back-btn {
-  margin-top: 10px;
-  padding: 8px 16px;
-  border: 1px solid var(--primary, #2563eb);
-  border-radius: 10px;
+/* ===== Chế độ compact: nhúng trong cửa sổ widget nổi ===== */
+.chat-page.is-compact {
+  height: 100%;
+  gap: 0;
+}
+
+.chat-page.is-compact .chat-layout {
+  flex: 1;
+  gap: 0;
   background: transparent;
-  color: var(--primary, #2563eb);
-  cursor: pointer;
+}
+
+.chat-page.is-compact .glass-card {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.chat-page.is-compact .conversation-card {
+  width: 100%;
+}
+
+.chat-page.is-compact .thread-messages {
+  background: transparent;
+}
+
+.chat-page.is-compact .thread-post-bar {
+  margin: 8px 10px 0;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 1024px) {
+  .chat-layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 14px;
+  }
 }
 
 @media (max-width: 768px) {
+  .chat-page {
+    min-height: calc(100vh - 140px);
+  }
+
   .chat-layout {
     grid-template-columns: 1fr;
+    flex: none;
   }
 
-  .conversation-list.is-hidden {
+  .conversation-card.is-hidden {
     display: none;
   }
 
-  .message-thread {
+  .thread-card {
     display: none;
-    min-height: 60vh;
+    min-height: calc(100vh - 200px);
   }
 
-  .message-thread.is-visible {
+  .thread-card.is-visible {
     display: flex;
   }
 

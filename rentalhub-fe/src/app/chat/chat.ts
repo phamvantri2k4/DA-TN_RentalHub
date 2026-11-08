@@ -1,153 +1,134 @@
 import {
-  ChangeDetectorRef,
+  AfterViewChecked,
+  ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Input,
   OnDestroy,
   OnInit,
   ViewChild,
-  AfterViewChecked
+  effect,
+  inject
 } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Subject, interval, takeUntil } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
 
-import { ApiSuccess, UserProfile } from '../models/auth.model';
-import { ChatMessage, Conversation } from '../models/chat.model';
-import { PageData } from '../models/paging.model';
+import { UserProfile } from '../models/auth.model';
+import { Conversation } from '../models/chat.model';
 import { AuthService } from '../services/auth.service';
-import { ChatBadgeService } from '../services/chat-badge.service';
-import { HttpService } from '../services/http-service';
-import { formatDateTimeText } from '../utils/display/date-format';
-import { formatRoomPrice } from '../utils/display/room-display';
-import { describeLoadError } from '../utils/http/api-error';
+import { ChatStateService } from '../services/chat-state.service';
+import { formatDate, formatDateTimeText } from '../utils/display/date-format';
 
-/** Kích thước trang khi tải hội thoại và tin nhắn. */
-const PAGE_SIZE = 20;
-/** Chu kỳ polling danh sách hội thoại — tin mới tự hiện không cần reload. */
-const POLL_INTERVAL_MS = 3000;
-
+/**
+ * Trang chat đầy đủ: hai card glassmorphism (danh sách hội thoại + khung chat)
+ * dùng chung toàn bộ dữ liệu với Floating Chat Widget qua ChatStateService.
+ * Khi `compact = true` (widget nhúng), ẩn header trang và co giãn theo panel.
+ */
 @Component({
   selector: 'app-chat',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule],
   templateUrl: './chat.html',
   styleUrls: ['./chat.css']
 })
 export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
+  readonly state = inject(ChatStateService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Nhúng trong cửa sổ widget nổi: ẩn header trang, co giãn theo panel. */
+  @Input() compact = false;
+
   role: UserProfile['role'] = 'RENTER';
 
-  conversations: Conversation[] = [];
-  conversationsLoading = true;
-  conversationsError = '';
+  /** Ô tìm kiếm hội thoại (lọc client-side trên danh sách đã tải). */
+  search = '';
 
-  selectedConversation: Conversation | null = null;
-  messages: ChatMessage[] = [];
-  messagesLoading = false;
-  messagesError = '';
-
-  draft = '';
-  sending = false;
-  sendError = '';
-
-  /** Cuộn xuống đáy khung tin nhắn khi có tin mới (chat thực tế: cũ trên, mới dưới). */
+  /** Cuộn xuống đáy khung tin nhắn khi có tin mới. */
   @ViewChild('threadMessagesEl') private threadMessagesEl?: ElementRef<HTMLElement>;
   private shouldScrollToBottom = false;
 
-  private destroy$ = new Subject<void>();
-  private pollSeq = 0;
+  constructor() {
+    // Polling dùng chung chạy một nơi (service) — trang này chỉ đảm bảo nó chạy.
+    this.state.ensurePolling();
 
-  constructor(
-    private http: HttpService,
-    private auth: AuthService,
-    private route: ActivatedRoute,
-    private router: Router,
-    private chatBadge: ChatBadgeService,
-    private cdr: ChangeDetectorRef
-  ) {}
+    // Có tin mới vừa về → cuộn xuống đáy (effect: signal zoneless tự theo dõi).
+    effect(() => {
+      if (this.state.hasNewMessages()) {
+        this.shouldScrollToBottom = true;
+      }
+    });
+  }
 
   ngOnInit(): void {
-    const session = this.auth.getSession();
-    this.role = session?.user?.role ?? 'RENTER';
+    this.role = this.auth.getSession()?.user?.role ?? 'RENTER';
 
-    // Vào từ nút "Nhắn tin" trên tin đăng: tự mở hội thoại của postId đó.
-    const postId = Number(this.route.snapshot.queryParamMap.get('postId'));
-    if (Number.isInteger(postId) && postId > 0 && this.role === 'RENTER') {
-      this.openByPostId(postId);
+    if (this.state.conversations().length === 0) {
+      this.state.loadConversations();
     }
 
-    this.loadConversations();
-
-    // Polling nhẹ: tin nhắn mới và badge chưa đọc tự cập nhật không cần reload page.
-    interval(POLL_INTERVAL_MS)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.refreshQuietly());
+    // Vào từ nút "Nhắn tin" trên tin đăng: tự mở hội thoại của postId đó.
+    // Chỉ trang /chat xử lý — bản compact trong widget không đọc query URL.
+    if (!this.compact && this.role === 'RENTER') {
+      const postId = Number(this.route.snapshot.queryParamMap.get('postId'));
+      if (Number.isInteger(postId) && postId > 0) {
+        this.state.openByPostId(postId);
+      }
+    }
   }
 
   ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+    // Không dừng polling: widget và các trang khác vẫn cần dữ liệu đồng bộ.
   }
 
-  /** Sau mỗi lần render: cuộn xuống đáy nếu có tin mới (chat thực tế). */
+  /** Sau mỗi lần render: cuộn xuống đáy nếu có tin mới. */
   ngAfterViewChecked(): void {
     if (this.shouldScrollToBottom && this.threadMessagesEl) {
       this.shouldScrollToBottom = false;
+      this.state.acknowledgeNewMessages();
       const el = this.threadMessagesEl.nativeElement;
       el.scrollTop = el.scrollHeight;
     }
   }
 
-  openConversation(conversation: Conversation): void {
-    if (this.selectedConversation?.id === conversation.id) return;
+  get filteredConversations(): Conversation[] {
+    const keyword = this.search.trim().toLowerCase();
+    const conversations = this.state.conversations();
+    if (!keyword) return conversations;
+    return conversations.filter(
+      (c) =>
+        c.partnerName.toLowerCase().includes(keyword) ||
+        c.postTitle.toLowerCase().includes(keyword) ||
+        c.hostelName.toLowerCase().includes(keyword)
+    );
+  }
 
-    this.selectedConversation = conversation;
-    this.messages = [];
-    this.messagesError = '';
-    this.sendError = '';
-    this.loadMessages();
-    this.markRead(conversation);
+  openConversation(conversation: Conversation): void {
+    this.state.openConversation(conversation);
   }
 
   backToList(): void {
-    this.selectedConversation = null;
-    this.messages = [];
-    this.cdr.markForCheck();
+    this.state.closeConversation();
   }
 
   sendMessage(): void {
-    const conversation = this.selectedConversation;
-    const content = this.draft.trim();
-    if (!conversation || !content || this.sending) return;
+    this.state.sendMessage();
+  }
 
-    this.sending = true;
-    this.sendError = '';
-    this.cdr.markForCheck();
+  /** Nhấn Enter trong ô nhập để gửi (Shift+Enter vẫn xuống dòng nếu cần). */
+  onComposerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.sendMessage();
+    }
+  }
 
-    this.http.sendChatMessage(conversation.id, { content }).subscribe({
-      next: (res: ApiSuccess<ChatMessage>) => {
-        this.sending = false;
-        this.draft = '';
-        if (res.data) {
-          // Chat thực tế: tin mới nằm ở cuối khung chat.
-          this.messages = [...this.messages, res.data];
-          conversation.lastMessage = {
-            id: res.data.id,
-            senderId: res.data.senderId,
-            senderName: res.data.senderName,
-            content: res.data.content,
-            sentAt: res.data.sentAt
-          };
-          conversation.updatedAt = res.data.sentAt;
-          this.shouldScrollToBottom = true;
-        }
-        this.cdr.markForCheck();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.sending = false;
-        this.sendError = describeLoadError(err, 'Không thể gửi tin nhắn.');
-        this.cdr.markForCheck();
-      }
-    });
+  /** Click bài đăng trong hội thoại → mở trang bài đăng riêng. */
+  openListing(conversation: Conversation): void {
+    if (!conversation.postId) return;
+    this.router.navigate(['/posts', conversation.postId]);
   }
 
   lastMessageText(conversation: Conversation): string {
@@ -158,12 +139,61 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     return conversation.lastMessage ? formatDateTimeText(conversation.lastMessage.sentAt) : '';
   }
 
-  messageTime(message: ChatMessage): string {
+  messageTime(message: { sentAt: string }): string {
     return formatDateTimeText(message.sentAt);
   }
 
-  isMine(message: ChatMessage): boolean {
-    return message.senderId === this.auth.getSession()?.user?.userId;
+  /** Giờ ngắn trong bubble: "14:05". */
+  messageClock(message: { sentAt: string }): string {
+    const date = message.sentAt ? new Date(message.sentAt) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    return `${date.getHours().toString().padStart(2, '0')}:${date
+      .getMinutes()
+      .toString()
+      .padStart(2, '0')}`;
+  }
+
+  /**
+   * Nhãn ngăn cách theo ngày — hiện khi khác ngày với tin phía trước:
+   * "Hôm nay, 08/11/2026", "Hôm qua, 07/11/2026", "05/11/2026".
+   */
+  dateSeparator(index: number, message: { sentAt: string }): string {
+    const date = message.sentAt ? new Date(message.sentAt) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+
+    if (index > 0) {
+      const prev = this.state.messages()[index - 1];
+      const prevDate = prev?.sentAt ? new Date(prev.sentAt) : null;
+      if (prevDate && !Number.isNaN(prevDate.getTime()) && this.dayKey(prevDate) === this.dayKey(date)) {
+        return '';
+      }
+    }
+
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+
+    if (this.dayKey(date) === this.dayKey(today)) return `Hôm nay, ${formatDate(message.sentAt)}`;
+    if (this.dayKey(date) === this.dayKey(yesterday)) return `Hôm qua, ${formatDate(message.sentAt)}`;
+    return formatDate(message.sentAt);
+  }
+
+  private dayKey(date: Date): string {
+    return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  }
+
+  isMine(message: { senderId: number }): boolean {
+    return message.senderId === this.state.currentUserId();
+  }
+
+  /** Chữ cái đầu tên đối phương — làm avatar khi không có ảnh. */
+  partnerInitial(conversation: Conversation): string {
+    return conversation.partnerName?.trim().charAt(0).toUpperCase() || '?';
+  }
+
+  /** Ảnh avatar đối phương: owner xem → avatar người thuê; renter xem → model không có avatar chủ trọ, fallback chữ cái. */
+  partnerAvatarUrl(conversation: Conversation): string | null {
+    return this.role === 'OWNER' ? (conversation.renterAvatarUrl ?? null) : null;
   }
 
   goHome(): void {
@@ -174,124 +204,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     return conversation.id;
   }
 
-  trackMessage(_index: number, message: ChatMessage): number {
+  trackMessage(_index: number, message: { id: number }): number {
     return message.id;
-  }
-
-  /** Tạo/nhận hội thoại cho một tin đăng rồi mở ngay khung tin nhắn. */
-  private openByPostId(postId: number): void {
-    this.http.createConversation({ postId }).subscribe({
-      next: (res: ApiSuccess<Conversation>) => {
-        if (res.data) this.openConversation(res.data);
-      },
-      error: (err: HttpErrorResponse) => {
-        // Không chặn trang: vẫn hiển thị danh sách hội thoại kèm toast-style lỗi.
-        this.conversationsError = describeLoadError(err, 'Không thể mở hội thoại cho tin đăng này.');
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  private loadConversations(): void {
-    this.conversationsLoading = true;
-    this.conversationsError = '';
-    this.cdr.markForCheck();
-
-    this.http.conversations(0, PAGE_SIZE).subscribe({
-      next: (res: ApiSuccess<PageData<Conversation>>) => {
-        this.conversations = res.data?.content ?? [];
-        this.conversationsLoading = false;
-        this.cdr.markForCheck();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.conversationsLoading = false;
-        this.conversationsError = describeLoadError(err, 'Không thể tải danh sách hội thoại.');
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  /** Polling: làm mới danh sách + hội thoại đang mở mà không làm gián đoạn UI. */
-  private refreshQuietly(): void {
-    const seq = ++this.pollSeq;
-    this.http.conversations(0, PAGE_SIZE).subscribe({
-      next: (res: ApiSuccess<PageData<Conversation>>) => {
-        if (seq !== this.pollSeq) return;
-        const fresh = res.data?.content ?? [];
-        this.conversations = fresh;
-        if (this.selectedConversation) {
-          const updated = fresh.find((c) => c.id === this.selectedConversation!.id);
-          if (updated) this.selectedConversation = updated;
-        }
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        // Polling lỗi tạm thời bỏ qua — lần sau sẽ thử lại.
-      }
-    });
-
-    if (this.selectedConversation) {
-      const conversationId = this.selectedConversation.id;
-      this.http.chatMessages(conversationId, 0, PAGE_SIZE).subscribe({
-        next: (res: ApiSuccess<PageData<ChatMessage>>) => {
-          if (seq !== this.pollSeq) return;
-          if (this.selectedConversation?.id === conversationId) {
-            const previousLastId = this.messages.length
-              ? this.messages[this.messages.length - 1].id
-              : 0;
-            // BE trả mới nhất trước → đảo lại: cũ trên, mới dưới như chat thực tế.
-            this.messages = (res.data?.content ?? []).slice().reverse();
-            // Có tin mới hơn tin đang hiển thị cuối → cuộn xuống đáy.
-            const newLast = this.messages[this.messages.length - 1];
-            if (newLast && newLast.id !== previousLastId) {
-              this.shouldScrollToBottom = true;
-            }
-            this.cdr.markForCheck();
-          }
-        },
-        error: () => {
-          // Bỏ qua lỗi polling — giữ nguyên tin nhắn hiện tại.
-        }
-      });
-    }
-  }
-
-  private loadMessages(): void {
-    const conversation = this.selectedConversation;
-    if (!conversation) return;
-
-    this.messagesLoading = true;
-    this.cdr.markForCheck();
-
-    this.http.chatMessages(conversation.id, 0, PAGE_SIZE).subscribe({
-      next: (res: ApiSuccess<PageData<ChatMessage>>) => {
-        if (this.selectedConversation?.id !== conversation.id) return;
-        // BE trả mới nhất trước → đảo lại: cũ trên, mới dưới như chat thực tế.
-        this.messages = (res.data?.content ?? []).slice().reverse();
-        this.messagesLoading = false;
-        this.shouldScrollToBottom = true;
-        this.cdr.markForCheck();
-      },
-      error: (err: HttpErrorResponse) => {
-        if (this.selectedConversation?.id !== conversation.id) return;
-        this.messagesLoading = false;
-        this.messagesError = describeLoadError(err, 'Không thể tải lịch sử tin nhắn.');
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  private markRead(conversation: Conversation): void {
-    this.http.markConversationRead(conversation.id).subscribe({
-      next: () => {
-        conversation.unreadCount = 0;
-        // Đồng bộ badge mục "Tin nhắn" trên menu ngay.
-        this.chatBadge.refresh();
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        // Đánh dấu đã đọc lỗi thì giữ nguyên badge — lần polling sau thử lại.
-      }
-    });
   }
 }

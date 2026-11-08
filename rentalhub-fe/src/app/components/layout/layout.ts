@@ -5,13 +5,14 @@ import { filter } from 'rxjs';
 
 import { SidebarComponent } from '../sidebar/sidebar';
 import { TopbarComponent } from '../topbar/topbar';
+import { ChatWidgetComponent } from '../chat-widget/chat-widget';
 import { UserProfile } from '../../models/auth.model';
 import { AuthService } from '../../services/auth.service';
 import { ChatBadgeService } from '../../services/chat-badge.service';
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent],
+  imports: [RouterOutlet, SidebarComponent, TopbarComponent, ChatWidgetComponent],
   templateUrl: './layout.html',
   styleUrl: './layout.css'
 })

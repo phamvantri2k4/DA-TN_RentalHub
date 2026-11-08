@@ -200,6 +200,11 @@ export const routes: Routes = [
         title: 'RentalHub — Chi tiết hóa đơn'
       },
       {
+        path: 'posts/:postId',
+        loadComponent: () => import('./posts/post-view/post-view').then((m) => m.PostViewComponent),
+        title: 'RentalHub — Bài đăng'
+      },
+      {
         path: 'chat',
         loadComponent: () => import('./chat/chat').then((m) => m.ChatComponent),
         title: 'RentalHub — Tin nhắn'

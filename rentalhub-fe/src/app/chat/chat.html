@@ -1,37 +1,77 @@
-<div class="chat-page">
+<div class="chat-page" [class.is-compact]="compact">
+  @if (!compact) {
   <header class="chat-header">
     <h1>Tin nhắn</h1>
-    <p class="chat-subtitle">{{ role === 'RENTER' ? 'Trao đổi trực tiếp với chủ trọ quanh tin đăng.' : 'Trao đổi trực tiếp với người thuê quanh tin đăng.' }}</p>
+    <p class="chat-subtitle">
+      {{ role === 'RENTER' ? 'Trao đổi trực tiếp với chủ trọ quanh tin đăng.' : 'Trao đổi trực tiếp với người thuê quanh tin đăng.' }}
+    </p>
   </header>
+  }
 
   <div class="chat-layout">
-    <!-- Cột danh sách hội thoại -->
-    <aside class="conversation-list" [class.is-hidden]="selectedConversation">
-      @if (conversationsLoading) {
-        <div class="state-card" aria-live="polite">
-          <p>Đang tải hội thoại…</p>
-        </div>
-      } @else if (conversationsError) {
-        <section class="state-card" role="alert">
-          <p>{{ conversationsError }}</p>
-        </section>
-      } @else if (conversations.length === 0) {
-        <div class="state-card" aria-live="polite">
-          <p>Chưa có hội thoại nào.</p>
+    <!-- Card trái: danh sách hội thoại -->
+    <aside class="glass-card conversation-card" [class.is-hidden]="state.selectedConversation()">
+      <header class="card-head">
+        <div class="card-head-row">
+          <h2>Cuộc trò chuyện</h2>
           @if (role === 'RENTER') {
-            <button type="button" class="chat-back-btn" (click)="goHome()">Tìm phòng để nhắn tin</button>
+          <button type="button" class="new-chat-btn" (click)="goHome()" title="Nhắn tin từ một tin đăng" aria-label="Bắt đầu hội thoại mới">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
           }
         </div>
-      } @else {
-        @for (conversation of conversations; track trackConversation($index, conversation)) {
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            [(ngModel)]="search"
+            placeholder="Tìm kiếm cuộc trò chuyện..."
+            aria-label="Tìm kiếm hội thoại"
+          />
+        </div>
+      </header>
+
+      <div class="conversation-scroll" role="list">
+        @if (state.conversationsLoading()) {
+          <div class="state-block" aria-live="polite"><p>Đang tải hội thoại…</p></div>
+        } @else if (state.conversationsError()) {
+          <div class="state-block is-error" role="alert"><p>{{ state.conversationsError() }}</p></div>
+        } @else if (state.conversations().length === 0) {
+          <div class="state-block" aria-live="polite">
+            <p>Chưa có hội thoại nào.</p>
+            @if (role === 'RENTER') {
+            <button type="button" class="chat-back-btn" (click)="goHome()">Tìm phòng để nhắn tin</button>
+            }
+          </div>
+        } @else if (filteredConversations.length === 0) {
+          <div class="state-block" aria-live="polite"><p>Không tìm thấy hội thoại phù hợp.</p></div>
+        } @else {
+          @for (conversation of filteredConversations; track trackConversation($index, conversation)) {
           <button
             type="button"
+            role="listitem"
             class="conversation-item"
-            [class.is-active]="selectedConversation?.id === conversation.id"
+            [class.is-active]="state.selectedConversation()?.id === conversation.id"
             (click)="openConversation(conversation)"
           >
-            <div class="conversation-main">
-              <span class="conversation-partner">{{ conversation.partnerName }}</span>
+            <span class="partner-avatar-wrap">
+              @if (partnerAvatarUrl(conversation)) {
+              <img class="partner-avatar" [src]="partnerAvatarUrl(conversation)" alt="" />
+              } @else {
+              <span class="partner-avatar" aria-hidden="true">{{ partnerInitial(conversation) }}</span>
+              }
+              <span class="online-dot" aria-hidden="true"></span>
+            </span>
+            <span class="conversation-main">
+              <span class="conversation-top">
+                <span class="conversation-partner">{{ conversation.partnerName }}</span>
+                <span class="conversation-time">{{ lastMessageTime(conversation) }}</span>
+              </span>
               <span class="conversation-post" title="{{ conversation.postTitle }} · {{ conversation.hostelName }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3 10.5 12 3l9 7.5" />
@@ -41,24 +81,27 @@
                 {{ conversation.postTitle }}
               </span>
               <span class="conversation-preview">{{ lastMessageText(conversation) }}</span>
-            </div>
-            <div class="conversation-side">
-              <span class="conversation-time">{{ lastMessageTime(conversation) }}</span>
-              @if (conversation.unreadCount > 0) {
-                <span class="unread-badge" aria-label="{{ conversation.unreadCount }} tin nhắn chưa đọc">
-                  {{ conversation.unreadCount > 99 ? '99+' : conversation.unreadCount }}
-                </span>
-              }
-            </div>
+            </span>
+            @if (conversation.unreadCount > 0) {
+            <span class="unread-badge" aria-label="{{ conversation.unreadCount }} tin nhắn chưa đọc">
+              {{ conversation.unreadCount > 99 ? '99+' : conversation.unreadCount }}
+            </span>
+            }
           </button>
+          }
         }
-      }
+      </div>
     </aside>
 
-    <!-- Cột tin nhắn -->
-    <section class="message-thread" [class.is-visible]="selectedConversation" aria-label="Khung tin nhắn">
-      @if (!selectedConversation) {
-        <div class="state-card thread-empty">
+    <!-- Card phải: khung hội thoại -->
+    <section class="glass-card thread-card" [class.is-visible]="state.selectedConversation()" aria-label="Khung tin nhắn">
+      @if (!state.selectedConversation()) {
+        <div class="state-block thread-empty">
+          <span class="state-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+            </svg>
+          </span>
           <p>Chọn một hội thoại để xem tin nhắn.</p>
         </div>
       } @else {
@@ -68,34 +111,64 @@
               <path d="m15 18-6-6 6-6" />
             </svg>
           </button>
+          @if (partnerAvatarUrl(state.selectedConversation()!)) {
+          <img class="partner-avatar partner-avatar-lg" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" />
+          } @else {
+          <span class="partner-avatar partner-avatar-lg" aria-hidden="true">{{ partnerInitial(state.selectedConversation()!) }}</span>
+          }
           <div class="thread-info">
-            <strong>{{ selectedConversation.partnerName }}</strong>
-            <span class="thread-post-context">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 10.5 12 3l9 7.5" />
-                <path d="M5 9.5V21h14V9.5" />
-                <path d="M10 21v-6h4v6" />
-              </svg>
-              Thảo luận về tin đăng:
-              <em class="thread-post-title">{{ selectedConversation.postTitle }}</em>
-              <span class="thread-post-hostel">· {{ selectedConversation.hostelName }}{{ selectedConversation.roomName ? ' · ' + selectedConversation.roomName : '' }}</span>
-            </span>
+            <strong>{{ state.selectedConversation()!.partnerName }}</strong>
+            <span class="thread-status"><span class="online-dot" aria-hidden="true"></span>Đang hoạt động</span>
           </div>
         </header>
 
+        <!-- Thanh ngữ cảnh tin đăng: bấm để mở trang bài đăng -->
+        <button type="button" class="thread-post-bar" (click)="openListing(state.selectedConversation()!)" title="Mở trang bài đăng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V21h14V9.5" />
+            <path d="M10 21v-6h4v6" />
+          </svg>
+          <span class="thread-post-bar-text">
+            Thảo luận về tin đăng: <strong>{{ state.selectedConversation()!.postTitle }}</strong>
+            <span class="thread-post-hostel">· {{ state.selectedConversation()!.hostelName }}{{ state.selectedConversation()!.roomName ? ' · ' + state.selectedConversation()!.roomName : '' }}</span>
+          </span>
+          <svg class="thread-post-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
+
         <div class="thread-messages" #threadMessagesEl aria-live="polite">
-          @if (messagesLoading) {
+          @if (state.messagesLoading()) {
             <p class="thread-state">Đang tải tin nhắn…</p>
-          } @else if (messagesError) {
-            <p class="thread-state is-error" role="alert">{{ messagesError }}</p>
-          } @else if (messages.length === 0) {
+          } @else if (state.messagesError()) {
+            <p class="thread-state is-error" role="alert">{{ state.messagesError() }}</p>
+          } @else if (state.messages().length === 0) {
             <p class="thread-state">Chưa có tin nhắn nào — hãy bắt đầu trò chuyện.</p>
           } @else {
-            @for (message of messages; track trackMessage($index, message)) {
+            @for (message of state.messages(); track trackMessage($index, message)) {
+              @if (dateSeparator($index, message); as separator) {
+                <div class="date-separator"><span>{{ separator }}</span></div>
+              }
               <div class="message-row" [class.is-mine]="isMine(message)">
+                @if (!isMine(message)) {
+                  @if (partnerAvatarUrl(state.selectedConversation()!)) {
+                  <img class="bubble-avatar" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" />
+                  } @else {
+                  <span class="bubble-avatar" aria-hidden="true">{{ partnerInitial(state.selectedConversation()!) }}</span>
+                  }
+                }
                 <div class="message-bubble">
                   <p class="message-content">{{ message.content }}</p>
-                  <span class="message-time">{{ messageTime(message) }}</span>
+                  <span class="message-meta">
+                    <span class="message-clock">{{ messageClock(message) }}</span>
+                    @if (isMine(message)) {
+                    <svg class="message-ticks" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m1 6.5 3.2 3.2L11 3" />
+                      <path d="m8 6.5 3.2 3.2L18 3" />
+                    </svg>
+                    }
+                  </span>
                 </div>
               </div>
             }
@@ -103,21 +176,30 @@
         </div>
 
         <form class="thread-composer" (ngSubmit)="sendMessage()">
-          @if (sendError) {
-            <p class="send-error" role="alert">{{ sendError }}</p>
+          @if (state.sendError()) {
+            <p class="send-error" role="alert">{{ state.sendError() }}</p>
           }
           <div class="composer-row">
             <input
               type="text"
               name="draft"
-              [(ngModel)]="draft"
-              placeholder="Nhập tin nhắn…"
+              [ngModel]="state.draft()"
+              (ngModelChange)="state.draft.set($event)"
+              (keydown)="onComposerKeydown($event)"
+              placeholder="Nhập tin nhắn..."
               maxlength="1000"
               autocomplete="off"
               aria-label="Nội dung tin nhắn"
             />
-            <button type="submit" class="send-btn" [disabled]="sending || !draft.trim()">
-              {{ sending ? 'Đang gửi…' : 'Gửi' }}
+            <button type="submit" class="send-btn" [disabled]="state.sending() || !state.draft().trim()" aria-label="Gửi tin nhắn">
+              @if (state.sending()) {
+              <span class="send-spinner" aria-hidden="true"></span>
+              } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+              }
             </button>
           </div>
         </form>

@@ -26,6 +26,12 @@ public interface PostService {
 
     PageResponse<PostFeedResponse> getPublishedFeed(Pageable pageable);
 
+    /**
+     * Xem chi tiết một tin đăng đã xuất bản — mọi người dùng đã đăng nhập
+     * (dùng cho trang bài đăng riêng, ví dụ điều hướng từ khung chat).
+     */
+    PostFeedResponse getPublishedPostDetail(Long postId);
+
     void deletePost(Long ownerId, Long postId);
 
     PostResponse updatePostStatus(Long ownerId, Long postId, UpdatePostStatusRequest request);

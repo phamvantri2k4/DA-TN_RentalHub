@@ -184,6 +184,23 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PostFeedResponse getPublishedPostDetail(Long postId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND,
+                        "Không tìm thấy tin đăng.", HttpStatus.NOT_FOUND));
+
+        if (!PostStatus.PUBLISHED.equals(post.getStatus())) {
+            throw new AppException(ErrorCode.POST_NOT_FOUND,
+                    "Tin đăng này hiện không hiển thị.", HttpStatus.NOT_FOUND);
+        }
+
+        String coverImage = coverImagesByRoomId(List.of(post))
+                .getOrDefault(post.getRoom().getId(), null);
+        return postMapper.toFeedResponse(post, coverImage);
+    }
+
+    @Override
     @Transactional
     public void deletePost(Long ownerId, Long postId) {
         Post post = postRepository.findById(postId)

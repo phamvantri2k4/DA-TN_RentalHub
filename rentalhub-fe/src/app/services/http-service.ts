@@ -673,6 +673,13 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  /** Xem chi tiết một bài đăng đã xuất bản (mọi người dùng đã đăng nhập). */
+  postView(postId: number): Observable<ApiSuccess<PostFeedItem>> {
+    return this.http
+      .get<ApiSuccess<PostFeedItem>>(`${this.API_BASE}/posts/${postId}/view`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   private pageParams(query: PageListQuery): HttpParams {
     let params = new HttpParams().set('page', query.page).set('size', query.size);
     const keyword = query.keyword?.trim();

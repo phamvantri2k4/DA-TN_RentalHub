@@ -370,6 +370,47 @@ class PostServiceImplTest {
     }
 
     @Test
+    void getPublishedPostDetail_returnsFeedDetailForPublishedPost() {
+        Post post = post();
+        PostFeedResponse expected = feedResponse("https://example.com/1.jpg");
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(roomImageRepository.findCoverCandidatesByRoomIds(List.of(ROOM_ID)))
+                .thenReturn(List.of(roomImage(1L, "https://example.com/1.jpg", 0)));
+        when(postMapper.toFeedResponse(post, "https://example.com/1.jpg")).thenReturn(expected);
+
+        PostFeedResponse result = postService.getPublishedPostDetail(POST_ID);
+
+        assertSame(expected, result);
+        verify(postMapper).toFeedResponse(post, "https://example.com/1.jpg");
+    }
+
+    @Test
+    void getPublishedPostDetail_rejectsUnknownPost() {
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.empty());
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.getPublishedPostDetail(POST_ID));
+
+        assertEquals(ErrorCode.POST_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(roomImageRepository, postMapper);
+    }
+
+    @Test
+    void getPublishedPostDetail_rejectsNonPublishedPost() {
+        Post post = post();
+        post.setStatus(PostStatus.HIDDEN);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.getPublishedPostDetail(POST_ID));
+
+        assertEquals(ErrorCode.POST_NOT_FOUND, exception.getErrorCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        verifyNoInteractions(roomImageRepository, postMapper);
+    }
+
+    @Test
     void getMyPosts_returnsOwnerPosts() {
         Post post = post();
         Page<Post> page = new PageImpl<>(List.of(post), PageRequest.of(0, 9), 1);
