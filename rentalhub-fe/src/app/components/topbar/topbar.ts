@@ -10,7 +10,7 @@ import {
   SimpleChanges
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Subject, interval, takeUntil } from 'rxjs';
+import { Subject } from 'rxjs';
 
 import { AvatarComponent } from '../avatar/avatar';
 import { UserMenuComponent } from '../user-menu/user-menu';
@@ -18,11 +18,10 @@ import { UserProfile } from '../../models/auth.model';
 import { Notification } from '../../models/notification.model';
 import { RentalRequest } from '../../models/rental-request.model';
 import { HttpService } from '../../services/http-service';
+import { NotificationBadgeService } from '../../services/notification-badge.service';
 import { formatRelativeTime } from '../../utils/display/date-format';
 import { roleLabelOf } from '../../utils/display/user-display';
 
-/** Chu kỳ polling số thông báo chưa đọc — badge cập nhật liền không cần reload. */
-const NOTIFICATION_POLL_MS = 6000;
 /** Số thông báo hiển thị trong panel. */
 const NOTIFICATION_PANEL_SIZE = 5;
 
@@ -47,9 +46,13 @@ export class TopbarComponent implements OnChanges, OnDestroy {
 
   /* ---------- Thông báo ứng dụng (Feature 17) ---------- */
   appNotifications: Notification[] = [];
-  appUnreadCount = 0;
   appLoading = false;
   appError = '';
+
+  /** Số chưa đọc lấy từ service dùng chung với sidebar — một nguồn duy nhất. */
+  get appUnreadCount(): number {
+    return this.badge.current;
+  }
 
   readonly relativeTime = formatRelativeTime;
 
@@ -57,13 +60,9 @@ export class TopbarComponent implements OnChanges, OnDestroy {
 
   constructor(
     private http: HttpService,
-    private cdr: ChangeDetectorRef
-  ) {
-    // Polling số thông báo chưa đọc: badge trên bell cập nhật liền, không cần reload page.
-    interval(NOTIFICATION_POLL_MS)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.pollUnreadCount());
-  }
+    private cdr: ChangeDetectorRef,
+    private badge: NotificationBadgeService
+  ) {}
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -96,6 +95,12 @@ export class TopbarComponent implements OnChanges, OnDestroy {
 
     if (this.user) {
       this.loadAppNotifications();
+      // Bắt đầu polling badge qua service dùng chung (cả sidebar cùng đọc).
+      this.badge.startPolling();
+      this.badge.refresh();
+    } else {
+      this.badge.reset();
+      this.badge.stopPolling();
     }
   }
 
@@ -153,25 +158,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
       }
     });
 
-    this.refreshUnreadCount();
-  }
-
-  /** Polling nhẹ: chỉ gọi unread-count — badge cập nhật không reload page. */
-  private pollUnreadCount(): void {
-    if (!this.user) return;
-    this.refreshUnreadCount();
-  }
-
-  private refreshUnreadCount(): void {
-    this.http.notificationUnreadCount().subscribe({
-      next: (res) => {
-        this.appUnreadCount = res.data ?? 0;
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        // Polling lỗi tạm thời bỏ qua — lần sau sẽ thử lại.
-      }
-    });
+    this.badge.refresh();
   }
 
   markAppNotificationRead(notification: Notification): void {
@@ -183,7 +170,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
             n.id === res.data!.id ? res.data! : n
           );
         }
-        this.refreshUnreadCount();
+        this.badge.refresh();
         this.cdr.markForCheck();
       },
       error: () => {
@@ -196,7 +183,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     this.http.markAllNotificationsRead().subscribe({
       next: () => {
         this.appNotifications = this.appNotifications.map((n) => ({ ...n, read: true }));
-        this.appUnreadCount = 0;
+        this.badge.set(0);
         this.cdr.markForCheck();
       },
       error: () => {

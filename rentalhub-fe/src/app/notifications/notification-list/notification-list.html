@@ -1,0 +1,65 @@
+<div class="notifications-page">
+  <header class="page-head">
+    <div>
+      <h1>Thông báo</h1>
+      <p class="page-subtitle">Thông báo hệ thống về báo cáo, tin đăng và các sự kiện khác.</p>
+    </div>
+    <button
+      type="button"
+      class="btn-mark-all"
+      (click)="markAllRead()"
+      [disabled]="markAllBusy || unreadCount === 0"
+    >
+      {{ markAllBusy ? 'Đang xử lý…' : 'Đọc tất cả' }}
+    </button>
+  </header>
+
+  @if (loading) {
+  <div class="state-block" aria-live="polite">
+    <p>Đang tải thông báo…</p>
+  </div>
+  } @else if (errorMessage) {
+  <div class="state-block" role="alert">
+    <p>{{ errorMessage }}</p>
+    <button type="button" class="btn-retry" (click)="loadNotifications()">Thử lại</button>
+  </div>
+  } @else if (notifications.length === 0) {
+  <div class="state-block" aria-live="polite">
+    <p>Chưa có thông báo nào.</p>
+    <a class="btn-retry" routerLink="/">Về trang chủ</a>
+  </div>
+  } @else {
+  <ul class="notification-list">
+    @for (notification of notifications; track trackNotification($index, notification)) {
+    <li
+      class="notification-item"
+      [class.is-unread]="!notification.read"
+      (click)="markRead(notification)"
+      [attr.aria-label]="notification.read ? notification.message : 'Chưa đọc: ' + notification.message"
+    >
+      <span class="notification-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+      </span>
+      <div class="notification-body">
+        <p class="notification-message">{{ notification.message }}</p>
+        <span class="notification-time" [title]="fullTime(notification.createdAt)">
+          {{ relativeTime(notification.createdAt) }}
+        </span>
+      </div>
+      @if (!notification.read) {
+      <span class="notification-unread-dot" aria-label="Chưa đọc"></span>
+      }
+    </li>
+    }
+  </ul>
+
+  <nav class="pagination" aria-label="Phân trang thông báo">
+    <button type="button" class="btn-retry" (click)="prevPage()" [disabled]="page === 0">Trước</button>
+    <span>Trang {{ page + 1 }} / {{ totalPages }}</span>
+    <button type="button" class="btn-retry" (click)="nextPage()" [disabled]="page + 1 >= totalPages">Sau</button>
+  </nav>
+  }
+</div>

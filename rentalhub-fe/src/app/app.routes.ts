@@ -203,6 +203,14 @@ export const routes: Routes = [
         path: 'chat',
         loadComponent: () => import('./chat/chat').then((m) => m.ChatComponent),
         title: 'RentalHub — Tin nhắn'
+      },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./notifications/notification-list/notification-list').then(
+            (m) => m.NotificationListComponent
+          ),
+        title: 'RentalHub — Thông báo'
       }
     ]
   },
