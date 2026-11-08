@@ -11,5 +11,5 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     Page<Notification> findByUser_IdOrderByCreatedAtDescIdDesc(Long userId, Pageable pageable);
 
     /** Đếm thông báo chưa đọc — dùng cho badge trên topbar (polling nhẹ). */
-    long countByUser_IdAndIsReadFalse(Long userId);
+    long countByUser_IdAndReadFalse(Long userId);
 }

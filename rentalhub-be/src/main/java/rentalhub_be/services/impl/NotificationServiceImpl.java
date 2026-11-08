@@ -50,7 +50,7 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     @Transactional(readOnly = true)
     public long getUnreadCount(AuthPrincipal principal) {
-        return notificationRepository.countByUser_IdAndIsReadFalse(principal.userId());
+        return notificationRepository.countByUser_IdAndReadFalse(principal.userId());
     }
 
     @Override

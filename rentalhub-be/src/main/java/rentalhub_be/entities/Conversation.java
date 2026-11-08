@@ -56,7 +56,8 @@ public class Conversation {
     @Column(name = "CreatedAt", nullable = false, insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "UpdatedAt")
+    /** DB tự quản: DEFAULT CURRENT_TIMESTAMP + ON UPDATE CURRENT_TIMESTAMP. */
+    @Column(name = "UpdatedAt", insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
     /** Mốc chủ trọ đã đọc tin nhắn — null là chưa đọc gì. */

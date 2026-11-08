@@ -191,12 +191,16 @@ public class ChatServiceImpl implements ChatService {
 
             LocalDateTime viewerLastRead = viewerLastReadAt(conversation, viewerId);
             boolean lastIsFromPartner = !lastMessage.getSender().getId().equals(viewerId);
-            boolean lastIsUnread = viewerLastRead == null
-                    || lastMessage.getSentAt().isAfter(viewerLastRead);
-            if (lastIsFromPartner && lastIsUnread) {
-                unreadCount = chatMessageRepository
-                        .countByConversation_IdAndSender_IdNotAndSentAtAfter(
-                                conversation.getId(), viewerId, viewerLastRead);
+            if (lastIsFromPartner) {
+                // Chưa từng đọc (LastReadAt null) → đếm mọi tin của đối tác;
+                // đã đọc rồi → chỉ đếm tin sau mốc đã đọc.
+                unreadCount = viewerLastRead == null
+                        ? chatMessageRepository.countByConversation_IdAndSender_IdNot(
+                                conversation.getId(), viewerId)
+                        : (lastMessage.getSentAt().isAfter(viewerLastRead)
+                                ? chatMessageRepository.countByConversation_IdAndSender_IdNotAndSentAtAfter(
+                                        conversation.getId(), viewerId, viewerLastRead)
+                                : 0);
             }
         }
 

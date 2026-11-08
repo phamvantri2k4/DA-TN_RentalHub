@@ -21,4 +21,7 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
     /** Đếm tin chưa đọc của một phía: gửi bởi đối tác và sau mốc đã đọc của phía đó. */
     long countByConversation_IdAndSender_IdNotAndSentAtAfter(
             Long conversationId, Long senderId, java.time.LocalDateTime lastReadAt);
+
+    /** Đếm mọi tin gửi bởi đối tác — dùng khi phía xem chưa từng đọc gì (LastReadAt null). */
+    long countByConversation_IdAndSender_IdNot(Long conversationId, Long senderId);
 }

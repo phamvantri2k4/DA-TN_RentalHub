@@ -74,7 +74,7 @@ class NotificationServiceImplTest {
 
     @Test
     void getUnreadCount_countsUnreadOnly() {
-        when(notificationRepository.countByUser_IdAndIsReadFalse(USER_ID)).thenReturn(4L);
+        when(notificationRepository.countByUser_IdAndReadFalse(USER_ID)).thenReturn(4L);
 
         assertEquals(4L, notificationService.getUnreadCount(principal));
     }
