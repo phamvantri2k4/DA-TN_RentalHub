@@ -1,6 +1,5 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
 
 import { UserRole } from '../../models/user.model';
 import { roleLandingRoute } from '../../utils/navigation/role-landing';
@@ -119,33 +118,19 @@ function menuItemsFor(userRole: UserRole): MenuItem[] {
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css'
 })
-export class SidebarComponent implements OnChanges, OnDestroy {
+export class SidebarComponent implements OnChanges {
   @Input({ required: true }) userRole!: UserRole;
 
-  /** Số thông báo chưa đọc — cùng nguồn với chuông topbar (service dùng chung). */
-  notificationBadge = 0;
-  /** Tổng tin nhắn chưa đọc — badge mục "Tin nhắn". */
-  chatBadge = 0;
-
-  private destroy$ = new Subject<void>();
-
+  /** Badge đọc trực tiếp signal của service — tự render lại khi số đổi (zoneless). */
   constructor(
-    private badge: NotificationBadgeService,
-    private chatBadgeService: ChatBadgeService
-  ) {
-    // Badge realtime: subscribe stream dùng chung — cập nhật không cần reload.
-    this.badge.count$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((count) => (this.notificationBadge = count));
-    this.chatBadgeService.count$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((count) => (this.chatBadge = count));
-  }
+    readonly badge: NotificationBadgeService,
+    readonly chatBadge: ChatBadgeService
+  ) {}
 
   ngOnChanges(_changes: SimpleChanges): void {
     // User đổi role → kéo số mới nhất ngay.
     this.badge.refresh();
-    this.chatBadgeService.refresh();
+    this.chatBadge.refresh();
   }
 
   get items(): MenuItem[] {
@@ -154,10 +139,5 @@ export class SidebarComponent implements OnChanges, OnDestroy {
 
   get homeRoute(): string {
     return roleLandingRoute(this.userRole);
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 }

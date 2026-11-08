@@ -33,10 +33,8 @@ describe('NotificationBadgeService', () => {
 
     expect(unreadCountFn).toHaveBeenCalled();
     expect(service.current).toBe(3);
-    // BehaviorSubject phát giá trị mới cho subscriber.
-    let emitted = -1;
-    service.count$.subscribe((count) => (emitted = count));
-    expect(emitted).toBe(3);
+    // Signal đọc được giá trị mới ngay.
+    expect(service.count()).toBe(3);
   });
 
   it('set() updates the badge immediately', () => {

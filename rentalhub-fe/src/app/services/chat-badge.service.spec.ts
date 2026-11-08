@@ -33,10 +33,8 @@ describe('ChatBadgeService', () => {
 
     expect(chatUnreadCountFn).toHaveBeenCalled();
     expect(service.current).toBe(2);
-    // BehaviorSubject phát giá trị mới cho subscriber.
-    let emitted = -1;
-    service.count$.subscribe((count) => (emitted = count));
-    expect(emitted).toBe(2);
+    // Signal đọc được giá trị mới ngay.
+    expect(service.count()).toBe(2);
   });
 
   it('set() and reset() update the badge immediately', () => {

@@ -1,5 +1,5 @@
-import { Injectable, OnDestroy, inject } from '@angular/core';
-import { BehaviorSubject, Subject, interval, takeUntil } from 'rxjs';
+import { Injectable, OnDestroy, inject, signal } from '@angular/core';
+import { Subject, interval, takeUntil } from 'rxjs';
 
 import { HttpService } from './http-service';
 
@@ -7,23 +7,24 @@ import { HttpService } from './http-service';
  * Tổng số tin nhắn chưa đọc của người dùng hiện tại — dùng chung cho badge
  * mục "Tin nhắn" trên sidebar (và bất kỳ đâu cần số này).
  *
- * Chỉ một nơi gọi polling: service tự polling, mọi component subscribe
- * `count$` nên badge luôn đồng bộ, không gọi API trùng.
+ * Chỉ một nơi gọi polling: service này tự polling 4s, mọi component đọc
+ * signal `count()` nên badge đồng bộ và tự render lại (zoneless).
  */
 @Injectable({ providedIn: 'root' })
 export class ChatBadgeService implements OnDestroy {
   private readonly http = inject(HttpService);
   private readonly destroy$ = new Subject<void>();
 
-  private readonly countSubject = new BehaviorSubject<number>(0);
+  private readonly countSignal = signal(0);
 
-  /** Stream số chưa đọc — component subscribe để badge cập nhật liền. */
-  readonly count$ = this.countSubject.asObservable();
+  /** Số chưa đọc dưới dạng signal — template đọc `count()` sẽ tự cập nhật. */
+  readonly count = this.countSignal.asReadonly();
 
   readonly pollIntervalMs = 4000;
 
+  /** Giữ API cũ cho code đang dùng `badge.current`. */
   get current(): number {
-    return this.countSubject.value;
+    return this.countSignal();
   }
 
   /** Bắt đầu polling khi user đã đăng nhập; gọi lại khi user thay đổi. */
@@ -41,20 +42,20 @@ export class ChatBadgeService implements OnDestroy {
   /** Gọi API unread-count ngay lập tức (không đợi poll kế tiếp). */
   refresh(): void {
     this.http.chatUnreadCount().subscribe({
-      next: (res) => this.countSubject.next(res.data ?? 0),
+      next: (res) => this.countSignal.set(res.data ?? 0),
       error: () => {
         // Polling lỗi tạm thời bỏ qua — lần sau sẽ thử lại.
       }
     });
   }
 
-  /** Đặt số cục bộ (sau khi mark-read/mark-all cục bộ trong trang chat). */
+  /** Đặt số cục bộ (sau khi mark-read cục bộ trong trang chat). */
   set(count: number): void {
-    this.countSubject.next(count);
+    this.countSignal.set(count);
   }
 
   reset(): void {
-    this.countSubject.next(0);
+    this.countSignal.set(0);
   }
 
   ngOnDestroy(): void {

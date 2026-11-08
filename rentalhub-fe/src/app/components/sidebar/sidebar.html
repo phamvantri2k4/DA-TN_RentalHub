@@ -28,14 +28,14 @@
       }
     </svg>
     <span class="nav-label">{{ item.label }}</span>
-    @if (item.route === '/chat' && chatBadge > 0) {
-    <span class="nav-badge" aria-label="{{ chatBadge }} tin nhắn chưa đọc">
-      {{ chatBadge > 9 ? '9+' : chatBadge }}
+    @if (item.route === '/chat' && chatBadge.count() > 0) {
+    <span class="nav-badge" aria-label="{{ chatBadge.count() }} tin nhắn chưa đọc">
+      {{ chatBadge.count() > 9 ? '9+' : chatBadge.count() }}
     </span>
     }
-    @if (item.route === '/notifications' && notificationBadge > 0) {
-    <span class="nav-badge" aria-label="{{ notificationBadge }} thông báo chưa đọc">
-      {{ notificationBadge > 9 ? '9+' : notificationBadge }}
+    @if (item.route === '/notifications' && badge.count() > 0) {
+    <span class="nav-badge" aria-label="{{ badge.count() }} thông báo chưa đọc">
+      {{ badge.count() > 9 ? '9+' : badge.count() }}
     </span>
     }
   </a>

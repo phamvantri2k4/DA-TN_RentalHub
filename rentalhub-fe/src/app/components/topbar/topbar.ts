@@ -51,7 +51,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
 
   /** Số chưa đọc lấy từ service dùng chung với sidebar — một nguồn duy nhất. */
   get appUnreadCount(): number {
-    return this.badge.current;
+    return this.badge.count();
   }
 
   readonly relativeTime = formatRelativeTime;
