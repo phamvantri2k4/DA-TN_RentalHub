@@ -106,4 +106,10 @@ public final class ErrorCode {
     public static final String CHAT_CONVERSATION_NOT_FOUND = "CHAT_CONVERSATION_NOT_FOUND";
     public static final String CHAT_FORBIDDEN = "CHAT_FORBIDDEN";
     public static final String CHAT_MESSAGE_NOT_FOUND = "CHAT_MESSAGE_NOT_FOUND";
+    public static final String REPORT_NOT_FOUND = "REPORT_NOT_FOUND";
+    public static final String REPORT_FORBIDDEN = "REPORT_FORBIDDEN";
+    public static final String REPORT_ALREADY_EXISTS = "REPORT_ALREADY_EXISTS";
+    public static final String REPORT_STATUS_INVALID = "REPORT_STATUS_INVALID";
+    public static final String REPORT_STATUS_UPDATE_CONFLICT = "REPORT_STATUS_UPDATE_CONFLICT";
+    public static final String REPORT_DESCRIPTION_REQUIRED = "REPORT_DESCRIPTION_REQUIRED";
 }

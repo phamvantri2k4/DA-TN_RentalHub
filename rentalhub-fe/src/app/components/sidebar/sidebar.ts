@@ -81,6 +81,13 @@ const MENU_ITEMS: MenuItem[] = [
     circles: [{ cx: 9, cy: 7, r: 4 }]
   },
   {
+    label: 'Báo cáo tin đăng',
+    route: '/admin/reports',
+    roles: ['ADMIN'],
+    paths: ['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3', 'M12 9v4', 'M12 17h.01'],
+    circles: []
+  },
+  {
     label: 'Tin nhắn',
     route: '/chat',
     roles: ['OWNER', 'RENTER'],

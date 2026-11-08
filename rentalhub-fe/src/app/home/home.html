@@ -492,6 +492,16 @@
           </svg>
         </button>
         }
+        @if (isRenter && hasPostForRoom(detailRoom)) {
+        <button type="button" class="btn-secondary detail-report-btn" (click)="openReportDialog(detailRoom)">
+          Báo cáo
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </button>
+        }
         @if (isRenter && isAvailable(detailRoom)) {
         <button type="button" class="btn-primary-local detail-request-btn" (click)="openRequestDialog(detailRoom)">
           Gửi yêu cầu thuê
@@ -592,6 +602,62 @@
           </button>
           <button type="submit" class="btn-primary-local" [disabled]="requestSubmitting">
             {{ requestSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+  }
+
+  @if (reportRoom) {
+  <div class="overlay" (click)="closeReportDialog()">
+    <section class="dialog request-dialog" role="dialog" aria-modal="true" aria-labelledby="report-title" (click)="$event.stopPropagation()">
+      <header class="dialog-head">
+        <div>
+          <p class="dialog-kicker">Báo cáo tin đăng</p>
+          <h2 id="report-title" class="dialog-title">Báo cáo "{{ titleFor(reportRoom) }}"</h2>
+          <p class="dialog-subtitle">{{ reportRoom.hostelName }} · Quản trị viên sẽ xem xét báo cáo của bạn</p>
+        </div>
+        <button type="button" class="dialog-close" (click)="closeReportDialog()" [disabled]="reportSubmitting" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <form class="dialog-body" (ngSubmit)="submitReport()">
+        <label class="report-field">
+          Lý do báo cáo
+          <select name="reportReason" [(ngModel)]="reportReason" [disabled]="reportSubmitting" aria-label="Lý do báo cáo">
+            @for (option of reportReasonOptions; track option) {
+              <option [value]="option">{{ option }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="report-field">
+          Mô tả chi tiết (không bắt buộc)
+          <textarea
+            name="reportDescription"
+            rows="4"
+            maxlength="2000"
+            [(ngModel)]="reportDescription"
+            [disabled]="reportSubmitting"
+            placeholder="Mô tả thêm về vi phạm bạn nhận thấy..."
+          ></textarea>
+        </label>
+
+        @if (reportError) {
+        <p class="form-error" role="alert">{{ reportError }}</p>
+        }
+
+        <div class="dialog-foot">
+          <button type="button" class="btn-secondary" (click)="closeReportDialog()" [disabled]="reportSubmitting">
+            Huỷ
+          </button>
+          <button type="submit" class="btn-primary-local" [disabled]="reportSubmitting">
+            {{ reportSubmitting ? 'Đang gửi...' : 'Gửi báo cáo' }}
           </button>
         </div>
       </form>

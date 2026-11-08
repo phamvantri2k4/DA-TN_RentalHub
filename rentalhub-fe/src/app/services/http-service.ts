@@ -24,6 +24,7 @@ import { ContractReviewEligibility, CreateReviewPayload, OwnerReviewSummary, Rev
 import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
 import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
 import { ChatMessage, Conversation, CreateConversationPayload, SendMessagePayload } from '../models/chat.model';
+import { CreateReportPayload, Report, ReviewReportPayload } from '../models/report.model';
 import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery, InvoicePaymentHistory, PaymentQr, RecordPaymentRequest, RoomPaymentHistory } from '../models/invoice.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
@@ -1033,6 +1034,65 @@ export class HttpService {
         {},
         this.jsonOptions
       )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Người thuê báo cáo vi phạm một tin đăng. */
+  createReport(postId: number, payload: CreateReportPayload): Observable<ApiSuccess<Report>> {
+    return this.http
+      .post<ApiSuccess<Report>>(`${this.API_BASE}/reports/posts/${postId}`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Danh sách báo cáo cho admin (lọc trạng thái tùy chọn). */
+  reports(status: string, page: number, size: number): Observable<ApiSuccess<PageData<Report>>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (status) params = params.set('status', status);
+    return this.http
+      .get<ApiSuccess<PageData<Report>>>(`${this.API_BASE}/reports`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Báo cáo do người thuê hiện tại đã gửi. */
+  myReports(page: number, size: number): Observable<ApiSuccess<PageData<Report>>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http
+      .get<ApiSuccess<PageData<Report>>>(`${this.API_BASE}/reports/mine`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Chi tiết một báo cáo. */
+  report(reportId: number): Observable<ApiSuccess<Report>> {
+    return this.http
+      .get<ApiSuccess<Report>>(`${this.API_BASE}/reports/${reportId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Admin nhận xử lý báo cáo: PENDING → REVIEWING. */
+  startReportReview(reportId: number): Observable<ApiSuccess<Report>> {
+    return this.http
+      .post<ApiSuccess<Report>>(`${this.API_BASE}/reports/${reportId}/review`, {}, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Admin chốt báo cáo là vi phạm (ACCEPTED). */
+  acceptReport(reportId: number, payload: ReviewReportPayload): Observable<ApiSuccess<Report>> {
+    return this.http
+      .post<ApiSuccess<Report>>(`${this.API_BASE}/reports/${reportId}/accept`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Admin chốt báo cáo là không vi phạm (REJECTED). */
+  rejectReport(reportId: number, payload: ReviewReportPayload): Observable<ApiSuccess<Report>> {
+    return this.http
+      .post<ApiSuccess<Report>>(`${this.API_BASE}/reports/${reportId}/reject`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Admin ẩn/hiện tin đăng (Listing Moderation) — trả về trạng thái tin mới. */
+  moderateListing(postId: number, status: 'PUBLISHED' | 'HIDDEN'): Observable<ApiSuccess<Listing>> {
+    return this.http
+      .post<ApiSuccess<Listing>>(`${this.API_BASE}/reports/posts/${postId}/moderate`, { status }, this.jsonOptions)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

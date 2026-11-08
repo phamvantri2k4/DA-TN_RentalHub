@@ -23,6 +23,7 @@ import {
 } from '../utils/display/room-display';
 import { describeLoadError } from '../utils/http/api-error';
 import { createDebouncedSearch } from '../utils/search/live-search';
+import { REPORT_REASON_OPTIONS } from '../admin/report-list/report-list';
 
 const PAGE_SIZE = 9;
 const FEED_IMAGE_PAGE_SIZE = 50;
@@ -88,6 +89,13 @@ export class HomeComponent implements OnInit, OnDestroy {
   renterProfile: UserProfileDetail | null = null;
   renterProfileLoading = false;
   renterProfileError = '';
+
+  /* ---------- Báo cáo tin đăng (renter) ---------- */
+  reportRoom: RoomSearchResult | null = null;
+  reportReason = REPORT_REASON_OPTIONS[0];
+  reportDescription = '';
+  reportError = '';
+  reportSubmitting = false;
 
   readonly priceOptions: DropdownOption[] = [
     { value: '', label: 'Tất cả mức giá' },
@@ -372,6 +380,59 @@ export class HomeComponent implements OnInit, OnDestroy {
     return this.feedByRoomId.has(room.id);
   }
 
+  /* ---------- Báo cáo tin đăng (renter) ---------- */
+
+  readonly reportReasonOptions = REPORT_REASON_OPTIONS;
+
+  openReportDialog(room: RoomSearchResult): void {
+    if (!this.isRenter) return;
+    const feedItem = this.feedByRoomId.get(room.id);
+    if (!feedItem) return;
+
+    this.detailRoom = null;
+    this.reportRoom = room;
+    this.reportReason = REPORT_REASON_OPTIONS[0];
+    this.reportDescription = '';
+    this.reportError = '';
+    this.reportSubmitting = false;
+    this.cdr.markForCheck();
+  }
+
+  closeReportDialog(): void {
+    if (this.reportSubmitting) return;
+    this.reportRoom = null;
+    this.reportError = '';
+    this.cdr.markForCheck();
+  }
+
+  submitReport(): void {
+    const room = this.reportRoom;
+    if (!room || this.reportSubmitting) return;
+    const feedItem = this.feedByRoomId.get(room.id);
+    if (!feedItem) return;
+
+    this.reportSubmitting = true;
+    this.reportError = '';
+    this.cdr.markForCheck();
+
+    this.http.createReport(feedItem.id, {
+      reason: this.reportReason,
+      description: this.reportDescription.trim() || undefined
+    }).subscribe({
+      next: () => {
+        this.reportSubmitting = false;
+        this.reportRoom = null;
+        this.toast.show('Đã gửi báo cáo. Quản trị viên sẽ xem xét sớm nhất.');
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.reportSubmitting = false;
+        this.reportError = describeLoadError(err, 'Không thể gửi báo cáo. Vui lòng thử lại.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
   openRequestDialog(room: RoomSearchResult): void {
     if (!this.isRenter || !this.isAvailable(room)) return;
 
@@ -480,6 +541,10 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
     if (this.requestRoom) {
       this.closeRequestDialog();
+      return;
+    }
+    if (this.reportRoom) {
+      this.closeReportDialog();
       return;
     }
     if (this.detailRoom) {
