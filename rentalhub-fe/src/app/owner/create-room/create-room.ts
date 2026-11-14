@@ -12,24 +12,26 @@ import { Subject, takeUntil } from 'rxjs';
 
 import { ApiError, ApiSuccess } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
-import { CreateRoomRequest, Room, RoomImage } from '../../models/room.model';
+import { AmenityOption, CreateRoomRequest, Room, RoomImage } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import {
   formatRoomArea,
   formatRoomPrice
 } from '../../utils/display/room-display';
 import { emptyRoomForm, RoomFormValue, validateRoomForm } from '../../utils/form/room-form';
+import { describeAmenityLoadError, describeAmenitySaveError } from '../../utils/http/amenity-error';
 import { sessionErrorMessage } from '../../utils/http/api-error';
 import { prepareRoomImagesForUpload } from '../../utils/image/room-image-compress';
 import {
   describeRoomImageError,
   ROOM_IMAGE_MAX_COUNT
 } from '../../utils/http/room-image';
+import { RoomAmenityPickerComponent } from '../shared/room-amenity-picker/room-amenity-picker';
 import { RoomImagePickerComponent } from './room-image-picker/room-image-picker';
 
 @Component({
   selector: 'app-create-room',
-  imports: [FormsModule, RouterLink, RoomImagePickerComponent],
+  imports: [FormsModule, RouterLink, RoomImagePickerComponent, RoomAmenityPickerComponent],
   templateUrl: './create-room.html',
   styleUrl: './create-room.css'
 })
@@ -54,6 +56,13 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
   imageUploadProgress = 0;
   createdRoomImages: RoomImage[] = [];
 
+  amenityOptions: AmenityOption[] = [];
+  selectedAmenities = new Set<string>();
+  amenitiesLoading = false;
+  amenitiesError = '';
+  amenitySaveError = '';
+  savingAmenities = false;
+
   private readonly destroy$ = new Subject<void>();
 
   constructor(
@@ -63,6 +72,8 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.loadAmenities();
+
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       const hostelIdParam = params.get('hostelId');
       if (!hostelIdParam) {
@@ -92,7 +103,7 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
   }
 
   submitAnother(): void {
-    if (this.saving || this.uploadingImages) return;
+    if (this.saving || this.uploadingImages || this.savingAmenities) return;
 
     this.imagePicker?.clear();
     this.selectedFiles = [];
@@ -100,6 +111,8 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
     this.createdRoomImages = [];
     this.imageUploadError = '';
     this.imageUploadProgress = 0;
+    this.amenitySaveError = '';
+    this.selectedAmenities = new Set<string>();
     this.errorMessage = '';
     this.fieldErrors = {};
     this.form = emptyRoomForm();
@@ -114,6 +127,23 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
 
   onSelectedImagesChange(files: File[]): void {
     this.selectedFiles = files;
+  }
+
+  toggleAmenity(code: string): void {
+    if (this.saving) return;
+
+    const next = new Set(this.selectedAmenities);
+    if (next.has(code)) {
+      next.delete(code);
+    } else {
+      next.add(code);
+    }
+    this.selectedAmenities = next;
+  }
+
+  retryAmenities(): void {
+    if (this.amenitiesLoading) return;
+    this.loadAmenities();
   }
 
   retryImageUpload(): void {
@@ -153,8 +183,11 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
 
         if (!room) {
           this.errorMessage = 'Máy chủ không trả về thông tin phòng.';
-        } else if (this.selectedFiles.length > 0) {
-          void this.uploadCreatedRoomImages(room.id);
+        } else {
+          this.saveAmenities(room.id);
+          if (this.selectedFiles.length > 0) {
+            void this.uploadCreatedRoomImages(room.id);
+          }
         }
         this.cdr.markForCheck();
       },
@@ -215,6 +248,50 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         }
       });
+  }
+
+  private loadAmenities(): void {
+    this.amenitiesLoading = true;
+    this.amenitiesError = '';
+
+    this.http.amenities().subscribe({
+      next: (res) => {
+        this.amenitiesLoading = false;
+        if (!res.data) {
+          this.amenitiesError = 'Máy chủ không trả về danh mục tiện ích. Vui lòng thử lại.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.amenityOptions = res.data;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.amenitiesLoading = false;
+        this.amenitiesError = describeAmenityLoadError(err);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private saveAmenities(roomId: number): void {
+    if (this.selectedAmenities.size === 0) return;
+
+    this.savingAmenities = true;
+    this.amenitySaveError = '';
+
+    this.http.updateRoomAmenities(roomId, [...this.selectedAmenities]).subscribe({
+      next: () => {
+        this.savingAmenities = false;
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.savingAmenities = false;
+        this.amenitySaveError =
+          `Phòng đã được tạo nhưng tiện ích chưa lưu được. ${describeAmenitySaveError(err)}`;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   private loadHostel(hostelId: number): void {

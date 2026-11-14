@@ -1,4 +1,4 @@
-<div class="post-view">
+<main class="post-view">
   <button type="button" class="back-link" (click)="goBack()" aria-label="Quay lại">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="m15 18-6-6 6-6" />
@@ -6,56 +6,261 @@
     Quay lại
   </button>
 
-  @if (loading) {
-    <div class="state-card" aria-live="polite"><p>Đang tải bài đăng…</p></div>
-  } @else if (errorMessage) {
-    <div class="state-card is-error" role="alert"><p>{{ errorMessage }}</p></div>
-  } @else if (post) {
+  @if (loading()) {
+    <section class="state-card" aria-live="polite">
+      <span class="loading-mark" aria-hidden="true"></span>
+      <p>Đang tải tin đăng…</p>
+    </section>
+  } @else if (errorMessage()) {
+    <section class="state-card is-error" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <a routerLink="/">Về trang tìm phòng</a>
+    </section>
+  } @else if (post(); as post) {
     <article class="post-card">
-      <div class="post-media">
-        @if (post.coverImageUrl && !imageFailed) {
-          <img [src]="post.coverImageUrl" [alt]="'Ảnh ' + post.roomName" (error)="imageFailed = true" />
-        } @else {
-          <div class="post-media-fallback" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 10.5 12 3l9 7.5" />
-              <path d="M5 9.5V21h14V9.5" />
-              <path d="M10 21v-6h4v6" />
+      <div class="post-media-column">
+        <div class="post-media">
+          @if (activeImage()) {
+            <img [src]="activeImage()" [alt]="'Ảnh ' + post.roomName" (error)="onImageError()" />
+          } @else {
+            <div class="post-media-fallback" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10.5 12 3l9 7.5" />
+                <path d="M5 9.5V21h14V9.5M10 21v-6h4v6" />
+              </svg>
+              <span>Chưa có ảnh phòng</span>
+            </div>
+          }
+          <span class="photo-caption">Không gian phòng</span>
+
+          @if (images().length > 1) {
+            <button type="button" class="media-arrow is-prev" (click)="prevImage()" aria-label="Ảnh trước">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <button type="button" class="media-arrow is-next" (click)="nextImage()" aria-label="Ảnh sau">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+            <span class="media-counter">{{ imageIndex() + 1 }} / {{ images().length }}</span>
+            <div class="media-thumbs">
+              @for (url of images(); track $index) {
+                <button type="button" class="media-thumb" [class.is-active]="$index === imageIndex()"
+                  (click)="selectImage($index)" [attr.aria-label]="'Xem ảnh ' + ($index + 1)"
+                  [attr.aria-current]="$index === imageIndex()">
+                  <img [src]="url" alt="" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <div class="photo-note">
+          <span class="photo-note-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+              <path d="m9 12 2 2 4-4" />
             </svg>
-          </div>
-        }
+          </span>
+          <span>Trao đổi trực tiếp với chủ trọ để xác nhận thông tin và lịch xem phòng.</span>
+        </div>
       </div>
 
       <div class="post-body">
-        <h1 class="post-title">{{ post.title }}</h1>
-        <p class="post-hostel">{{ post.hostelName }} · {{ post.hostelAddress }}{{ post.hostelWard ? ', ' + post.hostelWard : '' }}, {{ post.hostelProvince }}</p>
+        <div class="post-heading">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> Tin đăng cho thuê</span>
+          <h1 class="post-title">{{ post.title }}</h1>
+          <p class="post-hostel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            <span>{{ post.hostelAddress }}{{ post.hostelWard ? ', ' + post.hostelWard : '' }}, {{ post.hostelProvince }}</span>
+          </p>
+        </div>
 
-        <p class="post-price">{{ formatPrice(post.price) }}<small>/tháng</small></p>
+        <div class="price-row">
+          <p class="post-price">{{ formatPrice(post.price) }}<small>/ tháng</small></p>
+          <span class="post-room">Phòng {{ post.roomName }}</span>
+        </div>
 
-        <dl class="post-facts">
-          <div class="post-fact"><dt>Phòng</dt><dd>{{ post.roomName }}</dd></div>
-          <div class="post-fact"><dt>Diện tích</dt><dd>{{ formatArea(post.area) }}</dd></div>
-          <div class="post-fact"><dt>Đặt cọc</dt><dd>{{ post.deposit > 0 ? formatPrice(post.deposit) : 'Không cọc' }}</dd></div>
-          <div class="post-fact"><dt>Ngày đăng</dt><dd>{{ postedDate(post.createdAt) }}</dd></div>
-        </dl>
+        <section class="facts-section" aria-label="Thông tin phòng">
+          <div class="section-heading">
+            <h2>Thông tin phòng</h2>
+            <span>Chi tiết nổi bật</span>
+          </div>
+          <dl class="post-facts">
+            <div class="post-fact">
+              <span class="fact-icon" aria-hidden="true">⌂</span>
+              <dt>Nhà trọ</dt><dd>{{ post.hostelName }}</dd>
+            </div>
+            <div class="post-fact">
+              <span class="fact-icon" aria-hidden="true">↔</span>
+              <dt>Diện tích</dt><dd>{{ formatArea(post.area) }}</dd>
+            </div>
+            <div class="post-fact">
+              <span class="fact-icon" aria-hidden="true">◇</span>
+              <dt>Tiền cọc</dt><dd>{{ post.deposit > 0 ? formatPrice(post.deposit) : 'Không cọc' }}</dd>
+            </div>
+            <div class="post-fact">
+              <span class="fact-icon" aria-hidden="true">◷</span>
+              <dt>Ngày đăng</dt><dd>{{ postedDate(post.createdAt) }}</dd>
+            </div>
+          </dl>
+        </section>
 
         @if (post.description) {
-        <h2 class="post-desc-title">Mô tả</h2>
-        <p class="post-desc">{{ post.description }}</p>
+          <section class="description-section">
+            <h2>Mô tả</h2>
+            <p class="post-desc">{{ post.description }}</p>
+          </section>
         }
 
-        <div class="post-actions">
+        @if (reviewSummaryLoading()) {
+          <section class="review-summary" aria-live="polite"><span class="loading-mark" aria-hidden="true"></span><p>Đang tổng hợp đánh giá…</p></section>
+        } @else if (roomReviewSummary(); as reviewSummary) {
+          <section class="review-summary" aria-labelledby="review-summary-title">
+            <div class="section-heading"><h2 id="review-summary-title">Đánh giá người thuê</h2><span>{{ reviewSummary.totalReviews }} lượt đánh giá</span></div>
+            @if (reviewSummaryDemo()) {
+              <p class="review-summary-state" role="status">Đang xem dữ liệu demo. Dữ liệu này chỉ tồn tại trên giao diện và không được lưu.</p>
+            }
+            <div class="review-summary-actions">
+              <span class="review-summary-verdict">
+                @if (reviewSummary.averageRating !== null) {
+                  {{ reviewSummary.averageRating >= 4 ? 'Được đánh giá tốt' : reviewSummary.averageRating >= 3 ? 'Đánh giá ở mức trung bình' : 'Nên cân nhắc kỹ' }}
+                } @else { Chưa đủ đánh giá }
+              </span>
+              <button type="button" class="review-refresh-button" (click)="refreshRoomReviewSummary()"
+                [disabled]="reviewSummaryRefreshing() || reviewSummaryDemo()" aria-label="Cập nhật tổng hợp đánh giá">
+                {{ reviewSummaryDemo() ? 'Dữ liệu demo' : reviewSummaryRefreshing() ? 'Đang cập nhật…' : 'Làm mới AI' }}
+              </button>
+            </div>
+            @if (reviewSummary.totalReviews === 0) {
+              <p class="review-summary-empty">Chưa có đánh giá cho phòng này.</p>
+            } @else {
+              @if (reviewSummary.sentimentDistribution; as sentiment) {
+                <div class="review-sentiment-overview" aria-label="Phân loại cảm xúc đánh giá">
+                  <span class="sentiment-positive">Tích cực {{ sentiment.positive }}</span>
+                  <span class="sentiment-neutral">Trung lập {{ sentiment.neutral }}</span>
+                  <span class="sentiment-negative">Tiêu cực {{ sentiment.negative }}</span>
+                  @if (sentiment.mixed) { <span class="sentiment-mixed">Trái chiều {{ sentiment.mixed }}</span> }
+                </div>
+              }
+              <div class="review-rating-overview">
+                <strong>{{ reviewSummary.averageRating | number:'1.1-1' }}<small>/5</small></strong>
+                <div class="review-rating-bars" aria-label="Phân bố số sao">
+                  @for (count of starCounts(reviewSummary); track $index) {
+                    <div class="review-rating-row"><span>{{ starLabel($index) }}</span><span>{{ count }}</span></div>
+                  }
+                </div>
+              </div>
+              @if (reviewSummary.summary) { <p class="review-ai-summary">{{ reviewSummary.summary }}</p> }
+              @if (reviewSummary.status === 'DIRTY' || reviewSummary.status === 'FAILED') {
+                <p class="review-summary-state" role="status">Tổng hợp tự động đang được cập nhật; điểm sao lấy trực tiếp từ đánh giá.</p>
+              }
+              @if (reviewSummary.positiveAspects.length) {
+                <div class="review-aspect-list"><h3>Điểm được khen nhiều</h3><ul>@for (aspect of reviewSummary.positiveAspects; track aspect) { <li>{{ aspect }}</li> }</ul></div>
+              }
+              @if (reviewSummary.negativeAspects.length) {
+                <div class="review-aspect-list is-negative"><h3>Điểm cần lưu ý</h3><ul>@for (aspect of reviewSummary.negativeAspects; track aspect) { <li>{{ aspect }}</li> }</ul></div>
+              }
+              @if (reviewSummary.aspectStatistics.length) {
+                <div class="review-aspect-stats">
+                  <h3>Chủ đề được nhắc đến</h3>
+                  <div class="review-aspect-stat-list">
+                    @for (aspect of reviewSummary.aspectStatistics; track aspect.aspect) {
+                      <span>{{ aspectLabel(aspect.aspect) }} <strong>{{ aspect.mentions }}</strong>
+                        <small>({{ aspect.positive }} tốt · {{ aspect.negative }} chưa tốt)</small>
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+              @if (reviewSummary.reviews.length) {
+                <div class="room-review-list">
+                  <h3>Đánh giá chi tiết</h3>
+                  @for (review of reviewSummary.reviews; track review.id) {
+                    <article class="room-review-item">
+                      <div><span aria-label="{{ review.rating }} trên 5 sao">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span><time>{{ review.createdAt | date:'dd/MM/yyyy' }}</time></div>
+                      <p>{{ review.comment }}</p>
+                    </article>
+                  }
+                </div>
+              }
+            }
+          </section>
+        } @else if (reviewSummaryError()) {
+          <section class="review-summary"><h2>Đánh giá người thuê</h2><p class="review-summary-state" role="status">{{ reviewSummaryError() }}</p></section>
+        }
+
+        <section class="contact-card" aria-label="Hành động với tin đăng">
+          <div class="contact-copy">
+            <span class="contact-kicker">Bạn quan tâm phòng này?</span>
+            <p>Gửi yêu cầu ngay, không cần tìm lại tin đăng.</p>
+          </div>
           @if (isRenter) {
-          <button type="button" class="btn-chat" (click)="openChat()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-            </svg>
-            Nhắn tin cho chủ trọ
-          </button>
+            <button type="button" class="btn-request" (click)="openRentalRequest()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
+                <path d="M8 10h8M8 14h5" />
+              </svg>
+              Gửi yêu cầu thuê
+            </button>
+            <button type="button" class="btn-chat" (click)="openChat()">
+              Nhắn tin cho chủ trọ
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          } @else {
+            <p class="renter-only-note">Gửi yêu cầu chỉ dành cho tài khoản người thuê.</p>
           }
-          <a routerLink="/" class="btn-browse">Xem các tin đăng khác</a>
-        </div>
+          <a routerLink="/" class="browse-link">Khám phá thêm phòng trọ</a>
+        </section>
       </div>
     </article>
   }
-</div>
+</main>
+
+@if (requestOpen()) {
+  <div class="dialog-backdrop" (click)="closeRentalRequest()">
+    <section class="request-dialog" role="dialog" aria-modal="true" aria-labelledby="request-title" (click)="$event.stopPropagation()">
+      <header class="dialog-header">
+        <div class="dialog-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16v16H4z" /><path d="M8 9h8M8 13h5" />
+          </svg>
+        </div>
+        <div>
+          <span class="eyebrow">Gửi đến chủ trọ</span>
+          <h2 id="request-title">Gửi yêu cầu phòng {{ post()?.roomName }}</h2>
+          <p>{{ post()?.hostelName }} · {{ post() ? formatPrice(post()!.price) : '' }}/tháng</p>
+        </div>
+        <button type="button" class="dialog-close" aria-label="Đóng" [disabled]="requestSubmitting()" (click)="closeRentalRequest()">×</button>
+      </header>
+
+      <form class="request-form" (ngSubmit)="submitRentalRequest()">
+        <label class="field-label" for="request-type">Bạn muốn</label>
+        <select id="request-type" name="requestType" autofocus [ngModel]="requestType()" (ngModelChange)="requestType.set($event)" [disabled]="requestSubmitting()">
+          <option value="RENT">Gửi yêu cầu thuê phòng</option>
+          <option value="VIEWING">Đặt lịch xem phòng</option>
+        </select>
+
+        <label class="field-label" for="request-note">Lời nhắn <span>(không bắt buộc)</span></label>
+        <textarea id="request-note" name="requestNote" rows="4" maxlength="1000" [(ngModel)]="requestNote" [disabled]="requestSubmitting()" placeholder="Ví dụ: Tôi muốn hỏi phòng còn trống và có thể xem vào cuối tuần không?"></textarea>
+
+        @if (requestError()) {
+          <p class="request-error" role="alert">{{ requestError() }}</p>
+        }
+
+        <div class="dialog-actions">
+          <button type="button" class="btn-cancel" (click)="closeRentalRequest()" [disabled]="requestSubmitting()">Để sau</button>
+          <button type="submit" class="btn-submit" [disabled]="requestSubmitting()">
+            @if (requestSubmitting()) { <span class="button-spinner" aria-hidden="true"></span> Đang gửi… } @else { Gửi yêu cầu }
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

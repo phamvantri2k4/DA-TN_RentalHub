@@ -27,7 +27,11 @@
 >
   <section class="hostel-grid" aria-label="Danh sách nhà trọ của tôi">
     @for (hostel of hostels; track hostel.id) {
-    <app-hostel-card [hostel]="hostel" (deleted)="onHostelDeleted($event)" />
+    <app-hostel-card
+      [hostel]="hostel"
+      [pendingRequestCount]="pendingByHostel.get(hostel.id) ?? 0"
+      (deleted)="onHostelDeleted($event)"
+    />
     }
   </section>
 </app-owner-collection-shell>

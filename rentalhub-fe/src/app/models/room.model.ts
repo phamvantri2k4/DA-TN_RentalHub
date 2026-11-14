@@ -23,6 +23,26 @@ export interface UpdateRoomStatusRequest {
   status: RoomStatus;
 }
 
+/** Một tiện ích trong danh mục thật của hệ thống (bảng Amenities). */
+export interface AmenityOption {
+  id: number;
+  code: string;
+  name: string;
+  category: string | null;
+  selected: boolean;
+}
+
+/** Tiện ích của một phòng: toàn bộ danh mục kèm cờ đã chọn. */
+export interface RoomAmenities {
+  roomId: number;
+  amenities: AmenityOption[];
+}
+
+/** Thay thế tập tiện ích của phòng bằng danh sách mã gửi lên. */
+export interface UpdateRoomAmenitiesRequest {
+  amenities: string[];
+}
+
 export interface RoomImage {
   id: number;
   roomId: number;

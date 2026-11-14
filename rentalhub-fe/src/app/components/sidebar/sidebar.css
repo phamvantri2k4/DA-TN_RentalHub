@@ -1,127 +1,144 @@
 :host {
-  width: 72px;
+  width: 250px;
   flex: none;
   position: sticky;
   top: 0;
-  height: 100vh;
-  padding: 14px 10px;
+  height: 100dvh;
+  padding: 16px 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   background: #ffffff;
-  border-right: 1px solid #e5eeeb;
+  border-right: 1px solid var(--rh-border);
+  box-shadow: 2px 0 10px -2px rgba(15, 36, 32, 0.04);
   z-index: 40;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 11px;
-  padding: 2px 0 6px;
+  gap: 12px;
+  padding: 4px 8px 12px;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .logo-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: #007f73;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--rh-primary);
   color: #ffffff;
   display: grid;
   place-items: center;
   flex: none;
-  box-shadow: 0 8px 18px -10px rgba(0, 127, 115, 0.65);
+  box-shadow: 0 6px 16px -4px rgba(0, 127, 115, 0.45);
+  transition: transform 0.2s ease;
+}
+
+.logo-mark:hover {
+  transform: scale(1.04);
 }
 
 .logo-mark svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 .logo-text {
-  display: none;
-  font-size: 18px;
-  font-weight: 750;
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
   letter-spacing: -0.03em;
-  color: #122b3a;
+  color: var(--rh-primary);
 }
 
 .sidebar-nav {
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding-top: 4px;
+  align-items: stretch;
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
+  gap: 12px;
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
   border: none;
-  border-radius: 12px;
-  background: none;
+  border-radius: 10px;
+  background: transparent;
   font: inherit;
   font-size: 13.5px;
-  font-weight: 500;
-  color: #4a5568;
+  font-weight: 600;
+  color: #475569;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition-property: background-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.nav-item:not(:disabled):active {
+  transform: scale(0.98);
 }
 
 .nav-item:hover {
-  background: #f3faf7;
-  color: #007f73;
+  background: var(--rh-page);
+  color: var(--rh-primary);
 }
 
 .nav-item svg {
   width: 19px;
   height: 19px;
-  color: #8a9a94;
+  color: #94a3b8;
   flex: none;
-  transition: color 0.16s ease;
+  transition-property: color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
 }
 
 .nav-item:hover svg {
-  color: #007f73;
+  color: var(--rh-primary);
 }
 
 .nav-item.active {
-  background: #ddf8f1;
-  color: #007f73;
-  font-weight: 600;
+  background: var(--rh-primary-soft);
+  color: var(--rh-primary);
+  font-weight: 700;
 }
 
 .nav-item.active svg {
-  color: #007f73;
+  color: var(--rh-primary);
 }
 
 .nav-label {
-  display: none;
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
 }
 
 .nav-badge {
-  position: absolute;
-  top: 4px;
-  right: 4px;
+  position: static;
   display: grid;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
   border-radius: 999px;
-  background: #dc2626;
+  background: var(--rh-danger);
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  box-shadow: 0 0 0 2px #ffffff;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -133,9 +150,8 @@
 
 @media (max-width: 900px) {
   :host {
-    width: 250px;
-    padding: 20px 14px;
-    gap: 18px;
+    width: 260px;
+    padding: 20px 16px;
     position: fixed;
     top: 0;
     bottom: 0;
@@ -143,43 +159,11 @@
     height: auto;
     transform: translateX(-100%);
     transition: transform 0.2s ease;
-    box-shadow: 0 24px 60px -30px rgba(18, 43, 58, 0.45);
+    box-shadow: 0 24px 60px -30px rgba(15, 23, 42, 0.25);
   }
 
   :host(.mobile-open) {
     transform: translateX(0);
-  }
-
-  .brand {
-    justify-content: flex-start;
-    padding: 4px 8px 8px;
-  }
-
-  .logo-text {
-    display: block;
-  }
-
-  .sidebar-nav {
-    align-items: stretch;
-    gap: 4px;
-  }
-
-  .nav-item {
-    justify-content: flex-start;
-    gap: 11px;
-    width: 100%;
-    height: auto;
-    padding: 10px 13px;
-    border-radius: 10px;
-  }
-
-  .nav-item svg {
-    width: 17px;
-    height: 17px;
-  }
-
-  .nav-label {
-    display: inline;
   }
 }
 

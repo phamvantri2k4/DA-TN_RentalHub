@@ -5,19 +5,21 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
 import { ApiError } from '../../models/auth.model';
-import { Room, UpdateRoomRequest } from '../../models/room.model';
+import { AmenityOption, Room, RoomAmenities, UpdateRoomRequest } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { roomStatusLabel } from '../../utils/display/room-display';
 import { emptyRoomForm, RoomFormValue, validateRoomForm } from '../../utils/form/room-form';
+import { describeAmenityLoadError, describeAmenitySaveError } from '../../utils/http/amenity-error';
 import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-error';
 import { parsePositiveId } from '../../utils/route/route-id';
+import { RoomAmenityPickerComponent } from '../shared/room-amenity-picker/room-amenity-picker';
 
 @Component({
   selector: 'app-owner-room-edit',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, RoomAmenityPickerComponent],
   templateUrl: './room-edit.html',
-  styleUrls: ['../create-room/create-room.css', './room-edit.css']
+  styleUrls: ['../create-room/create-room.css', './room-edit.css'],
 })
 export class OwnerRoomEditComponent implements OnInit, OnDestroy {
   form: RoomFormValue = emptyRoomForm();
@@ -33,15 +35,22 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
   errorMessage = '';
   saving = false;
 
+  amenityOptions: AmenityOption[] = [];
+  selectedAmenities = new Set<string>();
+  amenitiesLoading = false;
+  amenitiesError = '';
+
+  private savedAmenities = new Set<string>();
   private readonly destroy$ = new Subject<void>();
   private requestSeq = 0;
+  private amenityRequestSeq = 0;
 
   constructor(
     private route: ActivatedRoute,
     private http: HttpService,
     private toast: ToastService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
@@ -57,6 +66,8 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
       this.errorCode = '';
       this.fieldErrors = {};
       this.errorMessage = '';
+      this.saving = false;
+      this.resetAmenities();
 
       if (hostelId === null) {
         this.requestSeq++;
@@ -82,6 +93,7 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.requestSeq++;
+    this.amenityRequestSeq++;
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -110,6 +122,23 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
   retry(): void {
     if (this.hostelId === null || this.roomId === null || this.loading) return;
     this.loadRoom(this.hostelId, this.roomId);
+  }
+
+  toggleAmenity(code: string): void {
+    if (this.saving) return;
+
+    const next = new Set(this.selectedAmenities);
+    if (next.has(code)) {
+      next.delete(code);
+    } else {
+      next.add(code);
+    }
+    this.selectedAmenities = next;
+  }
+
+  retryAmenities(): void {
+    if (this.roomId === null || this.amenitiesLoading) return;
+    this.loadAmenities(this.roomId);
   }
 
   get canRetry(): boolean {
@@ -181,18 +210,24 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
         this.form.deposit === '' || this.form.deposit === null
           ? undefined
           : Number(this.form.deposit),
-      area: this.form.area === '' || this.form.area === null ? null : Number(this.form.area)
+      area: this.form.area === '' || this.form.area === null ? null : Number(this.form.area),
     };
 
     this.http.updateRoom(roomId, payload).subscribe({
       next: (res) => {
-        this.saving = false;
         if (!res.data) {
+          this.saving = false;
           this.errorMessage = 'Máy chủ không trả về thông tin phòng. Vui lòng thử lại.';
           this.cdr.markForCheck();
           return;
         }
 
+        if (this.amenitiesDirty) {
+          this.saveAmenities(roomId, room.hostelId);
+          return;
+        }
+
+        this.saving = false;
         this.toast.show(res.message ?? 'Cập nhật thông tin phòng thành công.');
         void this.router.navigate(['/owner/hostels', room.hostelId, 'rooms', roomId]);
       },
@@ -200,7 +235,7 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
         this.saving = false;
         this.handleSubmitError(err);
         this.cdr.markForCheck();
-      }
+      },
     });
   }
 
@@ -232,6 +267,7 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
 
         this.room = res.data;
         this.populateForm(res.data);
+        this.loadAmenities(roomId);
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -241,7 +277,7 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
         this.room = null;
         this.loadError = this.describeRoomError(err);
         this.cdr.markForCheck();
-      }
+      },
     });
   }
 
@@ -251,8 +287,81 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
       description: room.description ?? '',
       price: room.price,
       deposit: room.deposit,
-      area: room.area ?? ''
+      area: room.area ?? '',
     };
+  }
+
+  private get amenitiesDirty(): boolean {
+    if (this.selectedAmenities.size !== this.savedAmenities.size) return true;
+    for (const code of this.selectedAmenities) {
+      if (!this.savedAmenities.has(code)) return true;
+    }
+    return false;
+  }
+
+  private resetAmenities(): void {
+    this.amenityRequestSeq++;
+    this.amenityOptions = [];
+    this.selectedAmenities = new Set<string>();
+    this.savedAmenities = new Set<string>();
+    this.amenitiesLoading = false;
+    this.amenitiesError = '';
+  }
+
+  private loadAmenities(roomId: number): void {
+    const requestSeq = ++this.amenityRequestSeq;
+    this.amenitiesLoading = true;
+    this.amenitiesError = '';
+
+    this.http.roomAmenities(roomId).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.amenityRequestSeq) return;
+
+        this.amenitiesLoading = false;
+        if (!res.data) {
+          this.amenitiesError = 'Máy chủ không trả về danh mục tiện ích. Vui lòng thử lại.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.applyAmenities(res.data);
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (requestSeq !== this.amenityRequestSeq) return;
+
+        this.amenitiesLoading = false;
+        this.amenitiesError = describeAmenityLoadError(err);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private applyAmenities(data: RoomAmenities): void {
+    const selected = data.amenities.filter((item) => item.selected).map((item) => item.code);
+    this.amenityOptions = data.amenities;
+    this.savedAmenities = new Set(selected);
+    this.selectedAmenities = new Set(selected);
+  }
+
+  private saveAmenities(roomId: number, hostelId: number): void {
+    this.http.updateRoomAmenities(roomId, [...this.selectedAmenities]).subscribe({
+      next: (res) => {
+        this.saving = false;
+        if (res.data) {
+          this.applyAmenities(res.data);
+        } else {
+          this.savedAmenities = new Set(this.selectedAmenities);
+        }
+        this.toast.show('Đã cập nhật thông tin phòng và tiện ích.');
+        void this.router.navigate(['/owner/hostels', hostelId, 'rooms', roomId]);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.saving = false;
+        this.errorMessage = `Thông tin phòng đã được lưu, nhưng tiện ích chưa lưu được. ${describeAmenitySaveError(err)}`;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   private validateForm(): boolean {

@@ -1,14 +1,18 @@
 import { PageData } from './paging.model';
-/** Hội thoại chat giữa người thuê và chủ trọ quanh một tin đăng. */
+/**
+ * Hội thoại chat 1-1 giữa người thuê và chủ trọ. `postId`/`postTitle` là ngữ
+ * cảnh tin đăng gần nhất; ngữ cảnh từng tin nhắn nằm trên ChatMessage.
+ */
 export interface Conversation {
   id: number;
-  postId: number;
-  postTitle: string;
-  roomId: number;
-  roomName: string;
-  hostelName: string;
+  postId: number | null;
+  postTitle: string | null;
+  roomId: number | null;
+  roomName: string | null;
+  hostelName: string | null;
   ownerId: number;
   ownerName: string;
+  ownerAvatarUrl: string | null;
   renterId: number;
   renterName: string;
   renterAvatarUrl: string | null;
@@ -36,6 +40,12 @@ export interface ChatMessage {
   senderId: number;
   senderName: string;
   senderAvatarUrl: string | null;
+  /** Tin đăng mà tin nhắn này trao đổi — có thể null với dữ liệu cũ. */
+  postId: number | null;
+  postTitle: string | null;
+  /** Nơi ở của tin đăng — giúp dải ngữ cảnh dễ nhận ra khi đổi bài. */
+  postHostelName: string | null;
+  postRoomName: string | null;
   content: string;
   sentAt: string;
 }
@@ -46,4 +56,6 @@ export interface CreateConversationPayload {
 
 export interface SendMessagePayload {
   content: string;
+  /** Tin đăng đang mở trong cửa sổ chat; bỏ trống để dùng ngữ cảnh gần nhất. */
+  postId?: number | null;
 }

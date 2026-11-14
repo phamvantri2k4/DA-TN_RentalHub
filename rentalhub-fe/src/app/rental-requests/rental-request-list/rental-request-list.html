@@ -268,7 +268,7 @@
     </section>
     }
 
-    @if (isOwnerView || renterLevel === 'requests') {
+    @if (isRequestListVisible) {
 
     <nav class="status-tabs" aria-label="Lọc yêu cầu theo trạng thái">
       @for (option of statusOptions; track option.value) {

@@ -33,7 +33,7 @@ export abstract class OwnerCollectionListBase<T> implements OnInit {
   private requestSeq = 0;
 
   protected constructor(
-    private readonly cdr: ChangeDetectorRef,
+    protected readonly cdr: ChangeDetectorRef,
     options: OwnerCollectionListOptions
   ) {
     this.pageSize = options.pageSize;
@@ -107,7 +107,7 @@ export abstract class OwnerCollectionListBase<T> implements OnInit {
 
   protected abstract fetchPage(keyword: string): Observable<ApiSuccess<PageData<T>>>;
 
-  private loadItems(): void {
+  protected loadItems(): void {
     const requestSeq = ++this.requestSeq;
     this.loading = true;
     this.errorMessage = '';

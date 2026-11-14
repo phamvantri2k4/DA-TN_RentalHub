@@ -9,7 +9,7 @@ import {
   Output,
   SimpleChanges
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Subject } from 'rxjs';
 
 import { AvatarComponent } from '../avatar/avatar';
@@ -18,16 +18,25 @@ import { UserProfile } from '../../models/auth.model';
 import { Notification } from '../../models/notification.model';
 import { RentalRequest } from '../../models/rental-request.model';
 import { HttpService } from '../../services/http-service';
+import { ChatBadgeService } from '../../services/chat-badge.service';
 import { NotificationBadgeService } from '../../services/notification-badge.service';
+import { RentalRequestBadgeService } from '../../services/rental-request-badge.service';
 import { formatRelativeTime } from '../../utils/display/date-format';
 import { roleLabelOf } from '../../utils/display/user-display';
 
 /** Số thông báo hiển thị trong panel. */
 const NOTIFICATION_PANEL_SIZE = 5;
 
+export interface TopbarNavItem {
+  label: string;
+  route: string;
+  exact?: boolean;
+  badge?: number;
+}
+
 @Component({
   selector: 'app-topbar',
-  imports: [AvatarComponent, RouterLink, UserMenuComponent],
+  imports: [AvatarComponent, RouterLink, RouterLinkActive, UserMenuComponent],
   templateUrl: './topbar.html',
   styleUrl: './topbar.css'
 })
@@ -38,9 +47,9 @@ export class TopbarComponent implements OnChanges, OnDestroy {
 
   userMenuOpen = false;
   notificationOpen = false;
+  mobileNavOpen = false;
 
   pendingRequests: RentalRequest[] = [];
-  pendingCount = 0;
   notificationLoading = false;
   notificationError = '';
 
@@ -54,6 +63,16 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     return this.badge.count();
   }
 
+  /** Số yêu cầu thuê chưa đọc (chủ trọ) — dùng chung với sidebar. */
+  get rentalUnreadCount(): number {
+    return this.rentalBadge.count();
+  }
+
+  /** Số tin nhắn chưa đọc */
+  get chatUnreadCount(): number {
+    return this.chatBadge.count();
+  }
+
   readonly relativeTime = formatRelativeTime;
 
   private destroy$ = new Subject<void>();
@@ -61,7 +80,9 @@ export class TopbarComponent implements OnChanges, OnDestroy {
   constructor(
     private http: HttpService,
     private cdr: ChangeDetectorRef,
-    private badge: NotificationBadgeService
+    readonly badge: NotificationBadgeService,
+    readonly rentalBadge: RentalRequestBadgeService,
+    readonly chatBadge: ChatBadgeService
   ) {}
 
   ngOnDestroy(): void {
@@ -77,16 +98,71 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     return this.user?.role === 'OWNER' ? 'Yêu cầu gửi đến bạn' : 'Yêu cầu bạn đã gửi';
   }
 
-  /** Tổng số mục chưa đọc trên badge: yêu cầu thuê PENDING + thông báo ứng dụng. */
+  /** Tổng số mục chưa đọc trên badge: yêu cầu thuê chưa đọc + thông báo ứng dụng. */
   get totalNotificationCount(): number {
-    return this.pendingCount + this.appUnreadCount;
+    return this.rentalUnreadCount + this.appUnreadCount;
+  }
+
+  get navItems(): TopbarNavItem[] {
+    if (!this.user) {
+      return [
+        { label: 'Trang chủ', route: '/', exact: true },
+        { label: 'Bản đồ', route: '/ai-search' },
+        { label: 'Giới thiệu', route: '/#features' }
+      ];
+    }
+
+    if (this.user.role === 'OWNER') {
+      return [
+        { label: 'Tổng quan', route: '/dashboard', exact: true },
+        { label: 'Nhà trọ của tôi', route: '/owner/hostels' },
+        { label: 'Tin đăng', route: '/owner/listings' },
+        { label: 'Yêu cầu thuê', route: '/rental-requests', badge: this.rentalUnreadCount },
+        { label: 'Hóa đơn', route: '/invoices' }
+      ];
+    }
+
+    if (this.user.role === 'ADMIN') {
+      return [
+        { label: 'Tổng quan', route: '/dashboard', exact: true },
+        { label: 'Quản lý người dùng', route: '/admin/users' },
+        { label: 'Hóa đơn', route: '/invoices' }
+      ];
+    }
+
+    // Default: RENTER
+    return [
+      { label: 'Trang chủ', route: '/', exact: true },
+      { label: 'Tìm phòng AI', route: '/ai-search' },
+      { label: 'Yêu cầu thuê', route: '/rental-requests', badge: this.rentalUnreadCount },
+      { label: 'Hóa đơn', route: '/invoices' },
+      { label: 'Tin đã lưu', route: '/rooms/favorites' }
+    ];
+  }
+
+  get brandRoute(): string {
+    if (this.user?.role === 'ADMIN' || this.user?.role === 'OWNER') {
+      return '/dashboard';
+    }
+    return '/';
+  }
+
+  toggleMobileNav(): void {
+    this.mobileNavOpen = !this.mobileNavOpen;
+    if (this.mobileNavOpen) {
+      this.userMenuOpen = false;
+      this.notificationOpen = false;
+    }
+  }
+
+  closeMobileNav(): void {
+    this.mobileNavOpen = false;
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!changes['user']) return;
 
     this.pendingRequests = [];
-    this.pendingCount = 0;
     this.notificationError = '';
 
     if (this.user && (this.user.role === 'RENTER' || this.user.role === 'OWNER')) {
@@ -95,12 +171,19 @@ export class TopbarComponent implements OnChanges, OnDestroy {
 
     if (this.user) {
       this.loadAppNotifications();
-      // Bắt đầu polling badge qua service dùng chung (cả sidebar cùng đọc).
       this.badge.startPolling();
       this.badge.refresh();
+      this.rentalBadge.startPolling();
+      this.rentalBadge.refresh();
+      this.chatBadge.startPolling();
+      this.chatBadge.refresh();
     } else {
       this.badge.reset();
       this.badge.stopPolling();
+      this.rentalBadge.reset();
+      this.rentalBadge.stopPolling();
+      this.chatBadge.reset();
+      this.chatBadge.stopPolling();
     }
   }
 
@@ -115,7 +198,6 @@ export class TopbarComponent implements OnChanges, OnDestroy {
       next: (res) => {
         this.notificationLoading = false;
         this.pendingRequests = res.data?.content ?? [];
-        this.pendingCount = res.data?.totalElements ?? 0;
         this.cdr.markForCheck();
       },
       error: () => {
@@ -130,8 +212,11 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     this.userMenuOpen = !this.userMenuOpen;
     if (this.userMenuOpen) {
       this.notificationOpen = false;
+      this.mobileNavOpen = false;
     }
-  }  closeUserMenu(): void {
+  }
+
+  closeUserMenu(): void {
     this.userMenuOpen = false;
   }
 
@@ -192,10 +277,16 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     });
   }
 
+  /** Đọc hết yêu cầu thuê — badge về 0; danh sách yêu cầu đang chờ vẫn còn. */
+  markAllRentalRequestsRead(): void {
+    this.rentalBadge.markAllRead();
+  }
+
   toggleNotifications(): void {
     this.notificationOpen = !this.notificationOpen;
     if (this.notificationOpen) {
       this.userMenuOpen = false;
+      this.mobileNavOpen = false;
       this.loadNotifications();
     }
   }
@@ -213,11 +304,15 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     if (!target?.closest('.topbar-notifications')) {
       this.closeNotifications();
     }
+    if (!target?.closest('.topbar-mobile-menu') && !target?.closest('.mobile-nav-toggle')) {
+      this.closeMobileNav();
+    }
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.closeUserMenu();
     this.closeNotifications();
+    this.closeMobileNav();
   }
 }

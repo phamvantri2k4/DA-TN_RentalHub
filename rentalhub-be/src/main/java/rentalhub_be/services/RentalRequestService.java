@@ -19,4 +19,10 @@ public interface RentalRequestService {
     RentalRequestResponse confirmRental(Long ownerId, Long requestId);
 
     RentalRequestResponse cancelRentalRequest(Long renterId, Long requestId);
+
+    /** Số yêu cầu chờ xử lý chưa đọc của người dùng hiện tại (0 với người thuê). */
+    long countUnread(Long userId, String role);
+
+    /** Đánh dấu tất cả yêu cầu chưa đọc của chủ trọ là đã đọc. */
+    void markAllRead(Long userId, String role);
 }

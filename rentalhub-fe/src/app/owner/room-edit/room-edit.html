@@ -208,6 +208,16 @@
               </div>
             </div>
           </section>
+
+          <app-room-amenity-picker
+            [options]="amenityOptions"
+            [selected]="selectedAmenities"
+            [loading]="amenitiesLoading"
+            [error]="amenitiesError"
+            [disabled]="saving"
+            (toggled)="toggleAmenity($event)"
+            (retryRequested)="retryAmenities()"
+          />
         </div>
       </div>
 

@@ -25,6 +25,8 @@ import rentalhub_be.dto.reviews.ReviewModerationRequest;
 import rentalhub_be.dto.reviews.ReviewResponse;
 import rentalhub_be.dto.reviews.UpdateReviewRequest;
 import rentalhub_be.services.ReviewService;
+import rentalhub_be.services.RoomReviewSummaryService;
+import rentalhub_be.dto.reviews.RoomReviewSummaryResponse;
 
 /**
  * Đánh giá uy tín chủ trọ: review gắn với RentalContract + Tenant + Owner,
@@ -35,9 +37,11 @@ import rentalhub_be.services.ReviewService;
 public class ReviewController {
 
     private final ReviewService reviewService;
+    private final RoomReviewSummaryService roomReviewSummaryService;
 
-    public ReviewController(ReviewService reviewService) {
+    public ReviewController(ReviewService reviewService, RoomReviewSummaryService roomReviewSummaryService) {
         this.reviewService = reviewService;
+        this.roomReviewSummaryService = roomReviewSummaryService;
     }
 
     @PostMapping
@@ -87,6 +91,23 @@ public class ReviewController {
             @PathVariable Long ownerId) {
         OwnerReviewSummaryResponse result = reviewService.getSummary(ownerId);
         return ResponseEntity.ok(SuccessResponse.ok("Lấy thống kê đánh giá chủ trọ thành công", result));
+    }
+
+    /** Tổng hợp đánh giá VISIBLE gắn với snapshot RoomId; không phụ thuộc bài đăng hiện tại. */
+    @GetMapping("/rooms/{roomId}/summary")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<SuccessResponse<RoomReviewSummaryResponse>> getRoomSummary(
+            @PathVariable Long roomId) {
+        RoomReviewSummaryResponse result = roomReviewSummaryService.getSummary(roomId);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy tổng quan đánh giá phòng thành công", result));
+    }
+
+    @PostMapping("/rooms/{roomId}/summary/refresh")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<SuccessResponse<RoomReviewSummaryResponse>> refreshRoomSummary(
+            @PathVariable Long roomId) {
+        RoomReviewSummaryResponse result = roomReviewSummaryService.refreshSummary(roomId);
+        return ResponseEntity.ok(SuccessResponse.ok("Đã cập nhật tổng quan đánh giá", result));
     }
 
     /** Admin kiểm duyệt nội dung: chỉ ẩn/hiện, không xóa dữ liệu gốc. */

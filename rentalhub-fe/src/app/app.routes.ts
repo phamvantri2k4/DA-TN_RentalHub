@@ -68,6 +68,11 @@ export const routes: Routes = [
         title: 'RentalHub — Trang chủ'
       },
       {
+        path: 'dashboard',
+        loadComponent: () => import('./dashboard/dashboard').then((m) => m.DashboardComponent),
+        title: 'RentalHub — Tổng quan'
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./profile/view-profile/view-profile').then((m) => m.ViewProfileComponent),
         title: 'RentalHub — Thông tin cá nhân'
@@ -97,6 +102,12 @@ export const routes: Routes = [
         canActivate: [renterGuard],
         loadComponent: () => import('./renter/favorite-rooms/favorite-rooms').then((m) => m.FavoriteRoomsComponent),
         title: 'RentalHub — Phòng yêu thích'
+      },
+      {
+        path: 'ai-search',
+        canActivate: [renterGuard],
+        loadComponent: () => import('./renter/ai-search/ai-search').then((m) => m.AiSearchComponent),
+        title: 'RentalHub — Tìm phòng bằng AI'
       },
       {
         path: 'rental-requests',
@@ -180,12 +191,6 @@ export const routes: Routes = [
         canActivate: [adminGuard],
         loadComponent: () => import('./admin/user-list/user-list').then((m) => m.AdminUserListComponent),
         title: 'RentalHub — Quản lý người dùng'
-      },
-      {
-        path: 'admin/reports',
-        canActivate: [adminGuard],
-        loadComponent: () => import('./admin/report-list/report-list').then((m) => m.AdminReportListComponent),
-        title: 'RentalHub — Báo cáo tin đăng'
       },
       {
         path: 'invoices',

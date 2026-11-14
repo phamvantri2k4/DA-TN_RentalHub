@@ -1,154 +1,103 @@
 <div class="listing-page">
   <main class="page-content">
     @if (user) {
-    <div class="listing-layout" [class.filters-open]="filtersOpen">
-      <aside id="home-filters" class="filter-panel" [class.is-open]="filtersOpen" aria-labelledby="filter-title">
-        <header class="filter-head">
-          <h2 id="filter-title" class="filter-title">Bộ lọc</h2>
-          @if (hasFilters) {
-          <button type="button" class="filter-reset" (click)="resetFilters()">Đặt lại</button>
-          }
-        </header>
-
-        <form class="filter-form" (ngSubmit)="onSubmit()">
-          <label class="filter-field">
-            <span class="filter-label">Từ khoá</span>
-            <span class="filter-control">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
-              <input
-                type="search"
-                name="keyword"
-                [(ngModel)]="keyword"
-                (input)="onFiltersInput()"
-                placeholder="Tên phòng..."
-                autocomplete="off"
-                aria-label="Tìm theo tên phòng"
-              />
-            </span>
-          </label>
-
-          <label class="filter-field">
-            <span class="filter-label">Khu vực</span>
-            <span class="filter-control">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
-              <input
-                type="text"
-                name="province"
-                [(ngModel)]="province"
-                (input)="onFiltersInput()"
-                placeholder="Tỉnh / thành phố"
-                autocomplete="off"
-                aria-label="Lọc theo khu vực"
-              />
-            </span>
-          </label>
-
-          <fieldset class="filter-group">
-            <legend>Khoảng giá</legend>
-            <div class="price-grid">
-              @for (option of priceOptions; track option.value) {
-              <button
-                type="button"
-                class="price-chip"
-                [class.active]="priceRange === option.value"
-                (click)="onPriceChange(option.value)"
-              >
-                {{ option.label }}
-              </button>
-              }
-            </div>
-          </fieldset>
-
-          <fieldset class="filter-group">
-            <legend>Diện tích (m²)</legend>
-            <div class="area-row">
-              <label class="area-field">
-                <span>Từ</span>
-                <input
-                  type="number"
-                  name="minArea"
-                  [(ngModel)]="minArea"
-                  (input)="onFiltersInput()"
-                  min="0"
-                  step="0.5"
-                  placeholder="0"
-                />
-              </label>
-              <span class="area-sep" aria-hidden="true">–</span>
-              <label class="area-field">
-                <span>Đến</span>
-                <input
-                  type="number"
-                  name="maxArea"
-                  [(ngModel)]="maxArea"
-                  (input)="onFiltersInput()"
-                  min="0"
-                  step="0.5"
-                  placeholder="Không giới hạn"
-                />
-              </label>
-            </div>
-          </fieldset>
-
-          <div class="filter-field">
-            <span class="filter-label">Sắp xếp</span>
-            <div class="sort-control">
-              <app-dropdown
-                [options]="sortOptions"
-                [value]="sort"
-                (valueChange)="onSortChange($event)"
-                ariaLabel="Sắp xếp danh sách phòng"
-              ></app-dropdown>
-            </div>
+    <!-- KHU VỰC TÌM KIẾM VÀ BỘ LỌC CHÍNH (HERO SEARCH) -->
+    <section class="search-section" aria-label="Tìm kiếm phòng trọ">
+      <!-- THANH TÌM KIẾM UNIFIED -->
+      <form class="hero-search-bar" (ngSubmit)="onSubmit()" role="search">
+        <!-- Từ khoá / Tên phòng -->
+        <div class="search-bar-item search-bar-keyword">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <div class="bar-input-wrap">
+            <label for="search-keyword" class="bar-label">Từ khoá / Tên phòng</label>
+            <input
+              id="search-keyword"
+              type="search"
+              name="keyword"
+              [(ngModel)]="keyword"
+              (input)="onFiltersInput()"
+              placeholder="Tên phòng, nhà trọ, trường ĐH..."
+              autocomplete="off"
+            />
           </div>
+        </div>
 
-          @if (formError) {
-          <p class="form-error" role="alert">{{ formError }}</p>
-          }
-        </form>
-      </aside>
+        <div class="bar-divider" aria-hidden="true"></div>
 
-      <section class="listing-main" aria-labelledby="listing-title">
-        <header class="listing-head">
-          <div class="listing-title-wrap">
-            <h1 id="listing-title" class="listing-title">Phòng cho thuê</h1>
-            <p class="listing-sub" aria-live="polite">
-              @if (loading && rooms.length > 0) {
-              <span class="results-loading"><span class="mini-spinner" aria-hidden="true"></span> Đang cập nhật kết quả...</span>
-              } @else {
-              {{ resultRangeLabel }}
-              }
-            </p>
+        <!-- Khu vực / Tỉnh thành -->
+        <div class="search-bar-item search-bar-location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <div class="bar-input-wrap">
+            <label for="search-province" class="bar-label">Khu vực / Tỉnh thành</label>
+            <input
+              id="search-province"
+              type="text"
+              name="province"
+              [(ngModel)]="province"
+              (input)="onFiltersInput()"
+              placeholder="Tỉnh, thành phố hoặc quận..."
+              autocomplete="off"
+            />
           </div>
+        </div>
 
-          <button
-            type="button"
-            class="filter-toggle"
-            [class.active]="filtersOpen"
-            (click)="toggleFilters()"
-            [attr.aria-expanded]="filtersOpen"
-            aria-controls="home-filters"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 6h16" />
-              <path d="M7 12h10" />
-              <path d="M10 18h4" />
-            </svg>
-            Bộ lọc
-          </button>
-        </header>
+        <div class="bar-divider" aria-hidden="true"></div>
 
+        <!-- Nút mở bộ lọc nâng cao -->
+        <button
+          type="button"
+          class="hero-search-filter-btn filter-toggle"
+          [class.active]="filtersOpen"
+          [class.has-active]="activeFilterCount > 0"
+          (click)="toggleFilters()"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="filtersOpen"
+          aria-controls="home-filters"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" />
+            <line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
+          </svg>
+          <span>Bộ lọc</span>
+          @if (activeFilterCount > 0) {
+            <span class="filter-count-badge">{{ activeFilterCount }}</span>
+          }
+        </button>
+
+        <!-- Nút Tìm kiếm chính -->
+        <button type="submit" class="hero-search-submit" aria-label="Tìm kiếm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span>Tìm phòng</span>
+        </button>
+      </form>
+
+      @if (formError) {
+        <p class="form-error hero-form-error" role="alert">{{ formError }}</p>
+      }
+    </section>
+
+    <!-- BANNER ĐÁNH GIÁ (RENTER) -->
     @if (isRenter && (reviewables.length > 0 || reviewablesLoading)) {
     <section class="review-banner" aria-label="Đánh giá trải nghiệm thuê phòng">
       <header class="review-banner-head">
-        <h2 class="review-banner-title">Đánh giá trải nghiệm thuê</h2>
-        <p class="review-banner-sub">Chỉ hiển thị kỳ thuê đã xác minh qua hợp đồng (tối thiểu 3 tháng).</p>
+        <h2 class="review-banner-title">Đánh giá phòng sau khi trả trọ</h2>
+        <p class="review-banner-sub">Chỉ người thuê đã xác minh qua hợp đồng và ở thực tế tối thiểu 3 tháng mới có thể đánh giá phòng và trải nghiệm kỳ thuê.</p>
       </header>
 
       @if (reviewablesLoading) {
@@ -162,7 +111,7 @@
           <span>{{ item.hostelName }} · Đã ở {{ item.monthsRented }} tháng · Chủ trọ: {{ item.ownerName }}</span>
         </div>
         <button type="button" class="review-cta" (click)="openReviewForm(item)">
-          {{ item.alreadyReviewed ? 'Sửa đánh giá' : 'Đánh giá' }}
+          {{ item.alreadyReviewed ? 'Sửa đánh giá phòng' : 'Đánh giá phòng' }}
         </button>
       </div>
       }
@@ -182,196 +131,357 @@
     </section>
     }
 
-    <section class="results-card" aria-label="Khu vực danh sách phòng">
-      @if (errorMessage) {
-      <div class="results-scroll results-state-scroll">
-        <section class="state-card" role="alert">
-      <span class="state-icon state-icon-error" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-          <path d="M12 9v4" />
-          <path d="M12 17h.01" />
-        </svg>
-      </span>
-      <h2 class="state-title">Không thể tải danh sách phòng</h2>
-      <p class="state-text">{{ errorMessage }}</p>
-      <button type="button" class="state-btn" (click)="retry()">Thử lại</button>
-        </section>
-      </div>
-      } @else {
-      <div class="results-scroll" [attr.aria-busy]="loading">
-        @if (loading && rooms.length === 0) {
-        <div class="room-grid" aria-live="polite" aria-busy="true">
-      @for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {
-      <article class="room-card skeleton-card" aria-hidden="true">
-        <span class="skeleton skeleton-media"></span>
-        <div class="skeleton-body">
-          <span class="skeleton skeleton-line skeleton-line-title"></span>
-          <span class="skeleton skeleton-line skeleton-line-medium"></span>
-          <span class="skeleton skeleton-line skeleton-line-tiny"></span>
-          <span class="skeleton skeleton-line"></span>
-          <span class="skeleton skeleton-line skeleton-line-short"></span>
-        </div>
-      </article>
+    <!-- KHU VỰC BỐ CỤC CHÍNH (LISTING LAYOUT) -->
+    <div class="listing-layout" [class.filters-open]="filtersOpen">
+      <!-- SIDEBAR BỘ LỌC NÂNG CAO (CHO DESKTOP SIDEBAR & MODAL CẢ HAI ĐỀU THÂN THIỆN) -->
+      @if (filtersOpen) {
+      <button type="button" class="filter-backdrop" aria-label="Đóng bộ lọc" (click)="toggleFilters()"></button>
       }
-    </div>
-    } @else if (rooms.length === 0) {
-    <section class="state-card" aria-live="polite">
-      <span class="state-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-      </span>
-      <h2 class="state-title">Không tìm thấy phòng phù hợp</h2>
-      <p class="state-text">Thử thay đổi từ khoá, khu vực hoặc khoảng giá để mở rộng kết quả tìm kiếm.</p>
-      @if (hasFilters) {
-      <button type="button" class="state-btn" (click)="resetFilters()">Xoá bộ lọc</button>
-      }
-    </section>
-    } @else {
-    <section class="room-grid" [class.is-loading]="loading" aria-label="Danh sách phòng cho thuê" [attr.aria-busy]="loading">
-      @for (room of rooms; track room.id) {
-      <article class="room-card">
-        <div class="room-media">
-          @if (hasCover(room)) {
-          <img
-            [src]="coverFor(room)"
-            [alt]="'Ảnh phòng ' + room.name"
-            loading="lazy"
-            decoding="async"
-            (error)="onImageError(room.id)"
-          />
-          } @else {
-          <div class="room-media-empty" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="m21 15-5-5L5 21" />
+      @if (filtersOpen) {
+      <aside id="home-filters" class="filter-panel is-open" role="dialog" aria-modal="true" aria-labelledby="filter-title">
+        <header class="filter-head">
+          <div class="filter-head-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
             </svg>
-            <span>Chưa có ảnh</span>
+            <h2 id="filter-title" class="filter-title">Bộ lọc nâng cao</h2>
           </div>
-          }
-
-          <button
-            type="button"
-            class="favorite-btn"
-            [class.is-favorite]="isFavorite(room.id)"
-            [disabled]="isFavoritePending(room.id)"
-            [attr.aria-pressed]="isFavorite(room.id)"
-            [attr.aria-label]="isFavorite(room.id)
-              ? 'Bỏ phòng ' + room.name + ' khỏi danh sách yêu thích'
-              : 'Thêm phòng ' + room.name + ' vào danh sách yêu thích'"
-            (click)="toggleFavorite(room)"
-          >
-            <svg viewBox="0 0 24 24" [attr.fill]="isFavorite(room.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
-            </svg>
-          </button>
-        </div>
-
-        <div class="room-body">
-          <div class="room-heading">
-            <div class="room-heading-copy">
-              @if (titleFor(room) !== room.name) {
-              <p class="room-name" [title]="room.name">{{ room.name }}</p>
-              }
-              <h3 class="room-title" [title]="titleFor(room)">{{ titleFor(room) }}</h3>
-            </div>
-            <p class="room-price">{{ formatPrice(room.price) }}<small>/tháng</small></p>
-          </div>
-
-          <p class="room-address" [title]="addressOf(room)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-            <span>{{ addressOf(room) }}</span>
-          </p>
-
-          <div class="room-facts">
-            @if (room.area != null) {
-            <span class="fact">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 3v18h18" />
-                <path d="m7 15 4-4 3 3 5-6" />
-              </svg>
-              {{ formatArea(room.area) }}
-            </span>
+          <div class="filter-head-actions">
+            @if (hasFilters) {
+            <button type="button" class="filter-reset" (click)="resetFilters()">Đặt lại</button>
             }
-            <span class="fact">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="2" y="6" width="20" height="12" rx="2" />
-                <circle cx="12" cy="12" r="2.5" />
-              </svg>
-              {{ depositLabel(room) }}
-            </span>
-            <span class="fact fact-soft">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 21h18" />
-                <path d="M5 21V7l8-4v18" />
-                <path d="M19 21V11l-6-4" />
-              </svg>
-              {{ room.hostelName }}
-            </span>
+            <button type="button" class="filter-close" (click)="toggleFilters()" aria-label="Đóng bộ lọc">×</button>
+          </div>
+        </header>
+
+        <form class="filter-form" (ngSubmit)="onSubmit()">
+          <div class="sort-control filter-field">
+            <label for="filter-sort-select" class="filter-label">Sắp xếp theo</label>
+            <div class="filter-control">
+              <select
+                id="filter-sort-select"
+                name="filterSort"
+                [(ngModel)]="sort"
+                (ngModelChange)="onSortChange($event)"
+              >
+                @for (opt of sortOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
           </div>
 
-          @if (ownerSummaryOf(room); as summary) {
-          <p class="owner-rating" title="Uy tín chủ trọ — đánh giá đã xác minh qua hợp đồng thuê">
-            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
-              <path d="M12 2l2.9 6.26 6.87.72-5.09 4.63 1.43 6.76L12 16.9l-6.11 3.47 1.43-6.76L2.23 8.98l6.87-.72L12 2z" />
-            </svg>
-            <strong>{{ summary.averageRating }}</strong>
-            <span>· {{ summary.totalReviews }} đánh giá chủ trọ</span>
-          </p>
+          <fieldset class="filter-group">
+            <legend>Mức giá</legend>
+            <div class="price-grid">
+              @for (option of priceOptions; track option.value) {
+                <button
+                  type="button"
+                  class="price-chip"
+                  [class.active]="priceRange === option.value"
+                  (click)="onPriceChange(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-group">
+            <legend>Diện tích</legend>
+            <div class="area-chip-grid">
+              <button type="button" class="price-chip" [class.active]="minArea === null && maxArea === null" (click)="clearArea()">Tất cả m²</button>
+              <button type="button" class="price-chip" [class.active]="isQuickAreaActive(0, 20)" (click)="setQuickArea(0, 20)">&lt; 20 m²</button>
+              <button type="button" class="price-chip" [class.active]="isQuickAreaActive(20, 30)" (click)="setQuickArea(20, 30)">20 - 30 m²</button>
+              <button type="button" class="price-chip" [class.active]="isQuickAreaActive(30, 50)" (click)="setQuickArea(30, 50)">30 - 50 m²</button>
+              <button type="button" class="price-chip" [class.active]="isQuickAreaActive(50, null)" (click)="setQuickArea(50, null)">&gt; 50 m²</button>
+            </div>
+          </fieldset>
+
+          @if (formError) {
+            <p class="form-error" role="alert">{{ formError }}</p>
           }
 
-          <footer class="room-footer">
-            <button type="button" class="detail-btn" (click)="openDetail(room)" [attr.aria-label]="'Xem chi tiết ' + titleFor(room)">
-              Xem chi tiết
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            </button>
-          </footer>
-        </div>
-      </article>
+          <div class="filter-panel-actions">
+            <span class="filter-results-hint">{{ totalElements }} phòng phù hợp</span>
+            <button type="submit" class="btn-primary-local filter-apply-btn">Xem kết quả</button>
+          </div>
+        </form>
+      </aside>
       }
-        </section>
-        }
-      </div>
 
-      @if (totalPages > 1) {
-      <nav class="pager results-pager" aria-label="Phân trang danh sách phòng">
-      <button type="button" class="pager-btn" (click)="previousPage()" [disabled]="!canGoPrevious" aria-label="Trang trước">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-      </button>
-      <span class="pager-label">{{ pageLabel }}</span>
-      <button type="button" class="pager-btn" (click)="nextPage()" [disabled]="!canGoNext" aria-label="Trang sau">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m9 18 6-6-6-6" />
-        </svg>
-      </button>
-      </nav>
-      }
-      }
+      <!-- KHU VỰC NỘI DUNG CHÍNH (LISTING MAIN) -->
+      <section class="listing-main results-container" aria-label="Phòng trọ phù hợp">
+
+        <!-- KHU VỰC THẺ KẾT QUẢ CUỘN VÀ DANH SÁCH BÀI ĐĂNG -->
+        <section class="results-card" aria-label="Khu vực danh sách phòng">
+          @if (errorMessage) {
+            <div class="results-scroll results-state-scroll">
+              <section class="state-card state-card-error" role="alert">
+                <span class="state-icon state-icon-error state-icon-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                    <path d="M12 9v4" />
+                    <path d="M12 17h.01" />
+                  </svg>
+                </span>
+                <h3 class="state-title">Không thể tải danh sách phòng</h3>
+                <p class="state-text state-desc">{{ errorMessage }}</p>
+                <button type="button" class="state-btn" (click)="retry()">Thử lại</button>
+              </section>
+            </div>
+          } @else {
+            <div class="results-scroll" [attr.aria-busy]="loading">
+              @if (loading && rooms.length === 0) {
+                <!-- SKELETON CARDS -->
+                <div class="room-grid" aria-live="polite" aria-busy="true">
+                  @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                    <article class="room-card skeleton-card" aria-hidden="true">
+                      <span class="skeleton skeleton-media"></span>
+                      <div class="skeleton-body">
+                        <div class="skeleton-row-price">
+                          <span class="skeleton skeleton-line skeleton-price"></span>
+                          <span class="skeleton skeleton-line skeleton-badge"></span>
+                        </div>
+                        <span class="skeleton skeleton-line skeleton-title"></span>
+                        <span class="skeleton skeleton-line skeleton-title-sub"></span>
+                        <span class="skeleton skeleton-line skeleton-address"></span>
+                        <div class="skeleton-pills-row">
+                          <span class="skeleton skeleton-pill"></span>
+                          <span class="skeleton skeleton-pill"></span>
+                          <span class="skeleton skeleton-pill"></span>
+                        </div>
+                        <span class="skeleton skeleton-btn"></span>
+                      </div>
+                    </article>
+                  }
+                </div>
+              } @else if (rooms.length === 0) {
+                <!-- EMPTY STATE -->
+                <section class="state-card state-card-empty" aria-live="polite">
+                  <span class="state-icon state-icon-circle" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                      <line x1="8" y1="11" x2="14" y2="11" />
+                    </svg>
+                  </span>
+                  <h3 class="state-title">Không tìm thấy phòng phù hợp</h3>
+                  <p class="state-text state-desc">Thử thay đổi từ khoá, khu vực hoặc khoảng giá để mở rộng kết quả tìm kiếm.</p>
+                  @if (hasFilters) {
+                    <button type="button" class="state-btn" (click)="resetFilters()">Xoá bộ lọc</button>
+                  }
+                </section>
+              } @else {
+                <!-- ROOM CARDS GRID -->
+                <section class="room-grid" [class.is-loading]="loading" aria-label="Danh sách bài đăng phòng trọ" [attr.aria-busy]="loading">
+                  @for (room of rooms; track room.id) {
+                    <article class="room-card">
+                      <!-- MEDIA HÌNH ẢNH (16:10) -->
+                      <div class="room-media">
+                        @if (hasCover(room)) {
+                          <img
+                            [src]="coverFor(room)"
+                            [alt]="'Ảnh phòng ' + room.name"
+                            loading="lazy"
+                            decoding="async"
+                            (error)="onImageError(room.id)"
+                          />
+                        } @else {
+                          <div class="room-media-placeholder room-media-empty" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                              <rect x="3" y="3" width="18" height="18" rx="3" />
+                              <circle cx="8.5" cy="8.5" r="1.5" />
+                              <path d="m21 15-5-5L5 21" />
+                            </svg>
+                            <span>Chưa có ảnh</span>
+                          </div>
+                        }
+
+                        <!-- TRẠNG THÁI PHÒNG -->
+                        <div class="room-status-badge-wrap">
+                          @if (isAvailable(room)) {
+                            <span class="room-status-pill status-available">
+                              <span class="status-pulse-dot" aria-hidden="true"></span>
+                              Còn trống
+                            </span>
+                          } @else {
+                            <span class="room-status-pill status-unavailable">
+                              {{ statusText(room.status) }}
+                            </span>
+                          }
+                        </div>
+
+                        <!-- NÚT YÊU THÍCH -->
+                        <button
+                          type="button"
+                          class="room-favorite-btn favorite-btn"
+                          [class.is-favorite]="isFavorite(room.id)"
+                          [disabled]="isFavoritePending(room.id)"
+                          [attr.aria-pressed]="isFavorite(room.id)"
+                          [attr.aria-label]="isFavorite(room.id)
+                            ? 'Bỏ phòng ' + room.name + ' khỏi danh sách yêu thích'
+                            : 'Thêm phòng ' + room.name + ' vào danh sách yêu thích'"
+                          (click)="toggleFavorite(room)"
+                        >
+                          <svg viewBox="0 0 24 24" [attr.fill]="isFavorite(room.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- NỘI DUNG CARD -->
+                      <div class="room-body">
+                        <!-- GIÁ THUÊ NỔI BẬT -->
+                        <div class="room-price-row">
+                          <div class="room-price-wrap">
+                            <span class="room-price-num room-price">{{ formatPrice(room.price) }}<small class="room-price-unit">/tháng</small></span>
+                          </div>
+                          <span class="room-deposit-badge">{{ depositLabel(room) }}</span>
+                        </div>
+
+                        <!-- TÊN PHÒNG & TIÊU ĐỀ -->
+                        <div class="room-heading">
+                          <div class="room-heading-copy">
+                            @if (titleFor(room) !== room.name) {
+                              <p class="room-name" [title]="room.name">{{ room.name }}</p>
+                            }
+                            <h3 class="room-title" [title]="titleFor(room)" (click)="openDetail(room)">
+                              {{ titleFor(room) }}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <!-- ĐỊA CHỈ -->
+                        <p class="room-address" [title]="addressOf(room)">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+                            <circle cx="12" cy="10" r="3" />
+                          </svg>
+                          <span class="address-text">{{ addressOf(room) }}</span>
+                        </p>
+
+                        <!-- TIỆN ÍCH / THÔNG SỐ -->
+                        <div class="room-facts room-features">
+                          @if (room.area != null) {
+                            <span class="fact feature-chip" title="Diện tích">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <path d="M3 9h18" />
+                                <path d="M9 21V9" />
+                              </svg>
+                              {{ formatArea(room.area) }}
+                            </span>
+                          }
+                          <span class="fact fact-soft feature-chip hostel-chip" title="Nhà trọ">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M3 21h18" />
+                              <path d="M5 21V7l8-4v18" />
+                              <path d="M19 21V11l-6-4" />
+                            </svg>
+                            {{ room.hostelName }}
+                          </span>
+                        </div>
+
+                        <!-- ĐÁNH GIÁ UY TÍN CHỦ TRỌ -->
+                        @if (ownerSummaryOf(room); as summary) {
+                          <div class="owner-rating room-owner-rating" title="Uy tín chủ trọ — đánh giá đã xác minh qua hợp đồng thuê">
+                            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
+                              <path d="M12 2l2.9 6.26 6.87.72-5.09 4.63 1.43 6.76L12 16.9l-6.11 3.47 1.43-6.76L2.23 8.98l6.87-.72L12 2z" />
+                            </svg>
+                            <strong class="rating-avg">{{ summary.averageRating }}</strong>
+                            <span class="rating-count">· {{ summary.totalReviews }} đánh giá chủ trọ</span>
+                          </div>
+                        }
+
+                        <!-- HÀNH ĐỘNG CARD -->
+                        <footer class="room-footer room-actions">
+                          <button
+                            type="button"
+                            class="action-view-btn detail-btn"
+                            (click)="openDetail(room)"
+                            [attr.aria-label]="'Xem chi tiết ' + titleFor(room)"
+                          >
+                            <span>Xem chi tiết</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M5 12h14" />
+                              <path d="m12 5 7 7-7 7" />
+                            </svg>
+                          </button>
+                          @if (isRenter && hasPostForRoom(room)) {
+                            <button
+                              type="button"
+                              class="action-chat-btn"
+                              (click)="openChat(room)"
+                              title="Nhắn tin với chủ trọ"
+                              aria-label="Nhắn tin với chủ trọ"
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                              </svg>
+                            </button>
+                          }
+                        </footer>
+                      </div>
+                    </article>
+                  }
+                </section>
+              }
+            </div>
+
+            <!-- PHÂN TRANG -->
+            @if (totalPages > 1) {
+              <nav class="pager results-pager results-pagination" aria-label="Phân trang danh sách phòng">
+                <button
+                  type="button"
+                  class="pagination-btn pager-btn"
+                  (click)="previousPage()"
+                  [disabled]="!canGoPrevious"
+                  aria-label="Trang trước"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                  <span>Trước</span>
+                </button>
+
+                <span class="pager-label pagination-indicator">{{ pageLabel }}</span>
+
+                <button
+                  type="button"
+                  class="pagination-btn pager-btn"
+                  (click)="nextPage()"
+                  [disabled]="!canGoNext"
+                  aria-label="Trang sau"
+                >
+                  <span>Sau</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+              </nav>
+            }
+          }
         </section>
       </section>
     </div>
     }
   </main>
 
+  <!-- ================= DIALOG CHI TIẾT PHÒNG ================= -->
   @if (detailRoom) {
   <div class="overlay" (click)="closeDetail()">
     <section class="dialog detail-dialog" role="dialog" aria-modal="true" aria-labelledby="room-detail-title" (click)="$event.stopPropagation()">
       <div class="detail-media">
-        @if (coverFor(detailRoom) && !detailImageFailed) {
-        <img [src]="coverFor(detailRoom)" [alt]="'Ảnh phòng ' + detailRoom.name" (error)="detailImageFailed = true" />
+        @if (detailImagesLoading) {
+        <div class="detail-media-loading" aria-hidden="true">
+          <span class="loading-mark"></span>
+        </div>
+        } @else if (activeDetailImage()) {
+        <img [src]="activeDetailImage()" [alt]="'Ảnh phòng ' + detailRoom.name"
+          (error)="onDetailImageError()" />
         } @else {
-        <div class="room-media-empty" aria-hidden="true">
+        <div class="detail-media-empty" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="3" />
             <circle cx="8.5" cy="8.5" r="1.5" />
@@ -381,19 +491,45 @@
         </div>
         }
 
-        <span class="detail-status" [class.is-available]="isAvailable(detailRoom)" [class.is-unavailable]="!isAvailable(detailRoom)">
-          <span class="status-dot" aria-hidden="true"></span>
-          {{ statusText(detailRoom.status) }}
-        </span>
+        <div class="detail-media-overlay">
+          <span class="detail-status" [class.is-available]="isAvailable(detailRoom)" [class.is-unavailable]="!isAvailable(detailRoom)">
+            <span class="status-dot" aria-hidden="true"></span>
+            {{ statusText(detailRoom.status) }}
+          </span>
 
-        <button type="button" class="dialog-close detail-close" (click)="closeDetail()" aria-label="Đóng chi tiết phòng">
+          <button type="button" class="dialog-close detail-close" (click)="closeDetail()" aria-label="Đóng chi tiết phòng">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        @if (detailImages.length > 1) {
+        <button type="button" class="detail-media-arrow is-prev" (click)="prevDetailImage()" aria-label="Ảnh trước">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
+            <path d="m15 18-6-6 6-6" />
           </svg>
         </button>
+        <button type="button" class="detail-media-arrow is-next" (click)="nextDetailImage()" aria-label="Ảnh sau">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+        <span class="detail-media-counter">{{ detailImageIndex + 1 }} / {{ detailImages.length }}</span>
+        <div class="detail-thumbs">
+          @for (url of detailImages; track $index) {
+          <button type="button" class="detail-thumb" [class.is-active]="$index === detailImageIndex"
+            (click)="selectDetailImage($index)" [attr.aria-label]="'Xem ảnh ' + ($index + 1)"
+            [attr.aria-current]="$index === detailImageIndex">
+            <img [src]="url" alt="" />
+          </button>
+          }
+        </div>
+        }
       </div>
 
+      <div class="detail-panel">
       <div class="detail-body">
         <header class="detail-heading">
           <div>
@@ -492,16 +628,6 @@
           </svg>
         </button>
         }
-        @if (isRenter && hasPostForRoom(detailRoom)) {
-        <button type="button" class="btn-secondary detail-report-btn" (click)="openReportDialog(detailRoom)">
-          Báo cáo
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-            <path d="M12 9v4" />
-            <path d="M12 17h.01" />
-          </svg>
-        </button>
-        }
         @if (isRenter && isAvailable(detailRoom)) {
         <button type="button" class="btn-primary-local detail-request-btn" (click)="openRequestDialog(detailRoom)">
           Gửi yêu cầu thuê
@@ -512,17 +638,19 @@
         </button>
         }
       </footer>
+      </div>
     </section>
   </div>
   }
 
+  <!-- ================= DIALOG GỬI YÊU CẦU THUÊ PHÒNG ================= -->
   @if (requestRoom) {
   <div class="overlay" (click)="closeRequestDialog()">
     <section class="dialog request-dialog" role="dialog" aria-modal="true" aria-labelledby="rental-request-title" (click)="$event.stopPropagation()">
       <header class="dialog-head">
         <div>
-          <p class="dialog-kicker">Yêu cầu thuê phòng</p>
-          <h2 id="rental-request-title" class="dialog-title">Gửi yêu cầu cho {{ requestRoom.name }}</h2>
+          <p class="dialog-kicker">Gửi yêu cầu thuê phòng</p>
+          <h2 id="rental-request-title" class="dialog-title">{{ titleFor(requestRoom) }}</h2>
           <p class="dialog-subtitle">{{ requestRoom.hostelName }} · {{ formatPrice(requestRoom.price) }}/tháng</p>
         </div>
         <button type="button" class="dialog-close" (click)="closeRequestDialog()" [disabled]="requestSubmitting" aria-label="Đóng">
@@ -609,69 +737,14 @@
   </div>
   }
 
-  @if (reportRoom) {
-  <div class="overlay" (click)="closeReportDialog()">
-    <section class="dialog request-dialog" role="dialog" aria-modal="true" aria-labelledby="report-title" (click)="$event.stopPropagation()">
-      <header class="dialog-head">
-        <div>
-          <p class="dialog-kicker">Báo cáo tin đăng</p>
-          <h2 id="report-title" class="dialog-title">Báo cáo "{{ titleFor(reportRoom) }}"</h2>
-          <p class="dialog-subtitle">{{ reportRoom.hostelName }} · Quản trị viên sẽ xem xét báo cáo của bạn</p>
-        </div>
-        <button type="button" class="dialog-close" (click)="closeReportDialog()" [disabled]="reportSubmitting" aria-label="Đóng">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
-      </header>
-
-      <form class="dialog-body" (ngSubmit)="submitReport()">
-        <label class="report-field">
-          Lý do báo cáo
-          <select name="reportReason" [(ngModel)]="reportReason" [disabled]="reportSubmitting" aria-label="Lý do báo cáo">
-            @for (option of reportReasonOptions; track option) {
-              <option [value]="option">{{ option }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="report-field">
-          Mô tả chi tiết (không bắt buộc)
-          <textarea
-            name="reportDescription"
-            rows="4"
-            maxlength="2000"
-            [(ngModel)]="reportDescription"
-            [disabled]="reportSubmitting"
-            placeholder="Mô tả thêm về vi phạm bạn nhận thấy..."
-          ></textarea>
-        </label>
-
-        @if (reportError) {
-        <p class="form-error" role="alert">{{ reportError }}</p>
-        }
-
-        <div class="dialog-foot">
-          <button type="button" class="btn-secondary" (click)="closeReportDialog()" [disabled]="reportSubmitting">
-            Huỷ
-          </button>
-          <button type="submit" class="btn-primary-local" [disabled]="reportSubmitting">
-            {{ reportSubmitting ? 'Đang gửi...' : 'Gửi báo cáo' }}
-          </button>
-        </div>
-      </form>
-    </section>
-  </div>
-  }
-
+  <!-- ================= DIALOG ĐÁNH GIÁ PHÒNG ================= -->
   @if (reviewTarget) {
   <div class="overlay" (click)="closeReviewForm()">
     <section class="dialog review-dialog" role="dialog" aria-modal="true" aria-labelledby="review-title" (click)="$event.stopPropagation()">
       <header class="dialog-head">
         <div>
-          <p class="dialog-kicker">Đánh giá uy tín chủ trọ</p>
-          <h2 id="review-title" class="dialog-title">Đánh giá kỳ thuê {{ reviewTarget.roomName }}</h2>
+          <p class="dialog-kicker">Đánh giá phòng và kỳ thuê</p>
+          <h2 id="review-title" class="dialog-title">Chia sẻ trải nghiệm tại {{ reviewTarget.roomName }}</h2>
           <p class="dialog-subtitle">{{ reviewTarget.hostelName }} · Đã ở {{ reviewTarget.monthsRented }} tháng · Chủ trọ: {{ reviewTarget.ownerName }}</p>
         </div>
         <button type="button" class="dialog-close" (click)="closeReviewForm()" [disabled]="reviewSaving" aria-label="Đóng">
@@ -706,7 +779,7 @@
             maxlength="2000"
             [(ngModel)]="reviewComment"
             [disabled]="reviewSaving"
-            placeholder="Chia sẻ trải nghiệm thực tế của bạn về phòng và chủ trọ..."
+            placeholder="Chia sẻ trải nghiệm thực tế về phòng, tiện nghi và kỳ thuê của bạn..."
           ></textarea>
         </label>
 

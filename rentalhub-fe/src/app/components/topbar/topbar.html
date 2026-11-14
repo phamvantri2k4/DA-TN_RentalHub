@@ -1,168 +1,313 @@
 <header class="topbar">
   <div class="topbar-inner">
-    @if (user) {
-    <button type="button" class="nav-toggle" (click)="sidebarToggle.emit()" aria-label="Mở menu chức năng">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 6h16" />
-        <path d="M4 12h16" />
-        <path d="M4 18h16" />
-      </svg>
-    </button>
-
-    <div class="topbar-actions">
-      @if (user.role === 'RENTER') {
-      <a
-        class="icon-btn favorites-shortcut"
-        routerLink="/rooms/favorites"
-        aria-label="Phòng yêu thích"
-        title="Phòng yêu thích"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+    <!-- Brand Logo (bên trái) -->
+    <a [routerLink]="brandRoute" class="topbar-brand" aria-label="RentalHub">
+      <span class="brand-logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M10 21v-6h4v6" />
         </svg>
-      </a>
+      </span>
+      <span class="brand-logo-text">RentalHub</span>
+    </a>
+
+    <!-- Navigation links chính trên Header (dựa trên vai trò người dùng) -->
+    <nav class="topbar-nav" aria-label="Điều hướng chính">
+      @for (item of navItems; track item.route) {
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+          class="nav-link"
+        >
+          <span>{{ item.label }}</span>
+          @if (item.badge && item.badge > 0) {
+            <span class="nav-badge">{{ item.badge > 9 ? '9+' : item.badge }}</span>
+          }
+        </a>
+      }
+    </nav>
+
+    <!-- Khu vực tác vụ & người dùng (bên phải) -->
+    <div class="topbar-actions">
+      <!-- Nút Đăng tin cho Chủ trọ -->
+      @if (user?.role === 'OWNER') {
+        <a routerLink="/owner/listings/create" class="btn-create-listing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Đăng tin</span>
+        </a>
       }
 
-      @if (user.role !== 'ADMIN') {
-      <div class="topbar-notifications">
+      @if (user) {
+        <!-- Nút Tin nhắn (Chat) cho Renter & Owner -->
+        @if (user.role !== 'ADMIN') {
+          <a
+            routerLink="/chat"
+            class="icon-btn chat-shortcut"
+            aria-label="Tin nhắn"
+            title="Tin nhắn"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            @if (chatUnreadCount > 0) {
+              <span class="notif-dot chat-dot" aria-hidden="true">{{ chatUnreadCount > 9 ? '9+' : chatUnreadCount }}</span>
+            }
+          </a>
+        }
+
+        <!-- Nút Thông báo -->
+        @if (user.role !== 'ADMIN') {
+          <div class="topbar-notifications">
+            <button
+              type="button"
+              class="icon-btn"
+              (click)="toggleNotifications()"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="notificationOpen"
+              aria-controls="notification-panel"
+              [attr.aria-label]="totalNotificationCount > 0 ? 'Thông báo, ' + totalNotificationCount + ' chưa đọc' : 'Thông báo'"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              @if (totalNotificationCount > 0) {
+                <span class="notif-dot" aria-hidden="true">{{ totalNotificationCount > 9 ? '9+' : totalNotificationCount }}</span>
+              }
+            </button>
+
+            @if (notificationOpen) {
+              <section id="notification-panel" class="notification-panel" role="menu" aria-label="Thông báo">
+                <header class="notif-head">
+                  <div>
+                    <strong>Thông báo</strong>
+                    <small>{{ notificationTitle }}</small>
+                  </div>
+                  @if (totalNotificationCount > 0) {
+                    <span class="notif-count">{{ totalNotificationCount }}</span>
+                  }
+                </header>
+
+                @if (appNotifications.length > 0) {
+                  <div class="notif-app-section">
+                    <div class="notif-app-head">
+                      <small>Thông báo hệ thống</small>
+                      @if (appUnreadCount > 0) {
+                        <button type="button" class="notif-mark-all" (click)="markAllAppNotificationsRead()">
+                          Đọc tất cả
+                        </button>
+                      }
+                    </div>
+                    <div class="notif-list">
+                      @for (item of appNotifications; track item.id) {
+                        <button
+                          type="button"
+                          class="notif-item notif-app-item"
+                          [class.is-unread]="!item.read"
+                          (click)="markAppNotificationRead(item)"
+                          role="menuitem"
+                        >
+                          <span class="notif-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                            </svg>
+                          </span>
+                          <span class="notif-copy">
+                            <strong>{{ item.message }}</strong>
+                            <small>{{ relativeTime(item.createdAt) }}</small>
+                          </span>
+                          @if (!item.read) {
+                            <span class="notif-unread-dot" aria-label="Chưa đọc"></span>
+                          }
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+
+                @if (notificationLoading) {
+                  <p class="notif-state">
+                    <span class="notif-spinner" aria-hidden="true"></span>
+                    Đang tải thông báo...
+                  </p>
+                } @else if (notificationError) {
+                  <div class="notif-state notif-error">
+                    <span>{{ notificationError }}</span>
+                    <button type="button" class="notif-retry" (click)="loadNotifications()">Thử lại</button>
+                  </div>
+                } @else if (pendingRequests.length === 0) {
+                  <p class="notif-state">Không có yêu cầu nào đang chờ xử lý.</p>
+                } @else {
+                  <div class="notif-app-head">
+                    <small>Yêu cầu thuê</small>
+                    @if (rentalUnreadCount > 0) {
+                      <button type="button" class="notif-mark-all" (click)="markAllRentalRequestsRead()">
+                        Đọc tất cả
+                      </button>
+                    }
+                  </div>
+                  <div class="notif-list">
+                    @for (request of pendingRequests; track request.id) {
+                      <a class="notif-item" routerLink="/rental-requests" (click)="markAllRentalRequestsRead(); closeNotifications()" role="menuitem">
+                        <span class="notif-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 3h6l1 2h3v16H5V5h3l1-2Z" />
+                            <path d="M9 12h6" />
+                            <path d="M9 16h6" />
+                          </svg>
+                        </span>
+                        <span class="notif-copy">
+                          <strong>{{ request.roomName }}</strong>
+                          <small>{{ request.hostelName }} · {{ relativeTime(request.sentAt) }}</small>
+                        </span>
+                        <span class="notif-status">Chờ xử lý</span>
+                      </a>
+                    }
+                  </div>
+                  <a class="notif-all" routerLink="/rental-requests" (click)="markAllRentalRequestsRead(); closeNotifications()">
+                    Xem tất cả yêu cầu
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                      <path d="m12 5 7 7-7 7" />
+                    </svg>
+                  </a>
+                }
+              </section>
+            }
+          </div>
+        }
+
+        <span class="topbar-divider" aria-hidden="true"></span>
+
+        <!-- Chip người dùng & menu hồ sơ -->
+        <div class="topbar-user">
+          <button
+            type="button"
+            class="user-chip"
+            [class.open]="userMenuOpen"
+            (click)="toggleUserMenu()"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="userMenuOpen"
+          >
+            <app-avatar [imageUrl]="user.avatarUrl" [name]="user.fullName" [size]="32" />
+            <span class="user-chip-info">
+              <strong>{{ user.fullName }}</strong>
+              <small>{{ roleLabel }}</small>
+            </span>
+            <svg class="chip-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          @if (userMenuOpen) {
+            <app-user-menu (click)="closeUserMenu()" />
+          }
+        </div>
+
+        <!-- Nút mở drawer trên màn hình nhỏ (Mobile/Tablet) -->
         <button
           type="button"
-          class="icon-btn"
-          (click)="toggleNotifications()"
-          aria-haspopup="menu"
-          [attr.aria-expanded]="notificationOpen"
-          aria-controls="notification-panel"
-          [attr.aria-label]="totalNotificationCount > 0 ? 'Thông báo, ' + totalNotificationCount + ' chưa đọc' : 'Thông báo'"
+          class="mobile-nav-toggle nav-toggle"
+          (click)="toggleMobileNav()"
+          aria-label="Mở menu di động"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
           </svg>
-          @if (totalNotificationCount > 0) {
-          <span class="notif-dot" aria-hidden="true">{{ totalNotificationCount > 9 ? '9+' : totalNotificationCount }}</span>
-          }
         </button>
+      } @else {
+        <!-- Chưa đăng nhập: nút Đăng nhập & Đăng ký -->
+        <a routerLink="/auth/login" class="btn-login-nav">Đăng nhập</a>
+        <a routerLink="/auth/register" class="btn-register-nav">Đăng ký</a>
 
-        @if (notificationOpen) {
-        <section id="notification-panel" class="notification-panel" role="menu" aria-label="Thông báo yêu cầu thuê">
-          <header class="notif-head">
-            <div>
-              <strong>Thông báo</strong>
-              <small>{{ notificationTitle }}</small>
-            </div>
-            @if (totalNotificationCount > 0) {
-            <span class="notif-count">{{ totalNotificationCount }}</span>
-            }
-          </header>
-
-          @if (appNotifications.length > 0) {
-          <div class="notif-app-section">
-            <div class="notif-app-head">
-              <small>Thông báo hệ thống</small>
-              @if (appUnreadCount > 0) {
-              <button type="button" class="notif-mark-all" (click)="markAllAppNotificationsRead()">
-                Đọc tất cả
-              </button>
-              }
-            </div>
-            <div class="notif-list">
-              @for (item of appNotifications; track item.id) {
-              <button
-                type="button"
-                class="notif-item notif-app-item"
-                [class.is-unread]="!item.read"
-                (click)="markAppNotificationRead(item)"
-                role="menuitem"
-              >
-                <span class="notif-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                  </svg>
-                </span>
-                <span class="notif-copy">
-                  <strong>{{ item.message }}</strong>
-                  <small>{{ relativeTime(item.createdAt) }}</small>
-                </span>
-                @if (!item.read) {
-                <span class="notif-unread-dot" aria-label="Chưa đọc"></span>
-                }
-              </button>
-              }
-            </div>
-          </div>
-          }
-
-          @if (notificationLoading) {
-          <p class="notif-state">
-            <span class="notif-spinner" aria-hidden="true"></span>
-            Đang tải thông báo...
-          </p>
-          } @else if (notificationError) {
-          <div class="notif-state notif-error">
-            <span>{{ notificationError }}</span>
-            <button type="button" class="notif-retry" (click)="loadNotifications()">Thử lại</button>
-          </div>
-          } @else if (pendingRequests.length === 0) {
-          <p class="notif-state">Không có yêu cầu nào đang chờ xử lý.</p>
-          } @else {
-          <div class="notif-list">
-            @for (request of pendingRequests; track request.id) {
-            <a class="notif-item" routerLink="/rental-requests" (click)="closeNotifications()" role="menuitem">
-              <span class="notif-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M9 3h6l1 2h3v16H5V5h3l1-2Z" />
-                  <path d="M9 12h6" />
-                  <path d="M9 16h6" />
-                </svg>
-              </span>
-              <span class="notif-copy">
-                <strong>{{ request.roomName }}</strong>
-                <small>{{ request.hostelName }} · {{ relativeTime(request.sentAt) }}</small>
-              </span>
-              <span class="notif-status">Chờ xử lý</span>
-            </a>
-            }
-          </div>
-          <a class="notif-all" routerLink="/rental-requests" (click)="closeNotifications()">
-            Xem tất cả yêu cầu
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14" />
-              <path d="m12 5 7 7-7 7" />
-            </svg>
-          </a>
-          }
-        </section>
-        }
-      </div>
-      }
-
-      <span class="topbar-divider" aria-hidden="true"></span>
-
-      <div class="topbar-user">
         <button
           type="button"
-          class="user-chip"
-          [class.open]="userMenuOpen"
-          (click)="toggleUserMenu()"
-          aria-haspopup="menu"
-          [attr.aria-expanded]="userMenuOpen"
+          class="mobile-nav-toggle nav-toggle"
+          (click)="toggleMobileNav()"
+          aria-label="Mở menu di động"
         >
-          <app-avatar [imageUrl]="user.avatarUrl" [name]="user.fullName" [size]="32" />
-          <span class="user-chip-info">
-            <strong>{{ user.fullName }}</strong>
-            <small>{{ roleLabel }}</small>
-          </span>
-          <svg class="chip-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
           </svg>
         </button>
-
-        @if (userMenuOpen) {
-        <app-user-menu (click)="closeUserMenu()" />
-        }
-      </div>
+      }
     </div>
-    }
   </div>
+
+  <!-- DRAWER ĐIỀU HƯỚNG DI ĐỘNG (MOBILE SLIDE-OVER) -->
+  @if (mobileNavOpen) {
+    <div class="mobile-backdrop" (click)="closeMobileNav()" aria-hidden="true"></div>
+    <aside class="topbar-mobile-menu" aria-label="Menu điều hướng di động">
+      <div class="mobile-menu-header">
+        <a [routerLink]="brandRoute" (click)="closeMobileNav()" class="topbar-brand">
+          <span class="brand-logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5 12 3l9 7.5" />
+              <path d="M5 9.5V21h14V9.5" />
+              <path d="M10 21v-6h4v6" />
+            </svg>
+          </span>
+          <span class="brand-logo-text">RentalHub</span>
+        </a>
+        <button type="button" class="mobile-close-btn" (click)="closeMobileNav()" aria-label="Đóng menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="mobile-nav-list">
+        @for (item of navItems; track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            (click)="closeMobileNav()"
+            class="mobile-nav-item"
+          >
+            <span>{{ item.label }}</span>
+            @if (item.badge && item.badge > 0) {
+              <span class="nav-badge">{{ item.badge > 9 ? '9+' : item.badge }}</span>
+            }
+          </a>
+        }
+
+        @if (user?.role === 'OWNER') {
+          <a routerLink="/owner/listings/create" (click)="closeMobileNav()" class="mobile-cta-btn">
+            + Đăng tin mới
+          </a>
+        }
+      </nav>
+
+      @if (user) {
+        <div class="mobile-user-section">
+          <div class="mobile-user-info">
+            <app-avatar [imageUrl]="user.avatarUrl" [name]="user.fullName" [size]="36" />
+            <div>
+              <strong>{{ user.fullName }}</strong>
+              <small>{{ roleLabel }}</small>
+            </div>
+          </div>
+          <a routerLink="/profile" (click)="closeMobileNav()" class="mobile-profile-link">
+            Xem hồ sơ cá nhân
+          </a>
+        </div>
+      } @else {
+        <div class="mobile-auth-actions">
+          <a routerLink="/auth/login" (click)="closeMobileNav()" class="btn-login-nav">Đăng nhập</a>
+          <a routerLink="/auth/register" (click)="closeMobileNav()" class="btn-register-nav">Đăng ký</a>
+        </div>
+      }
+    </aside>
+  }
 </header>

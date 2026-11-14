@@ -42,6 +42,50 @@
   min-height: 160px;
 }
 
+/* ---------- Room images ---------- */
+
+.listing-edit-images {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.listing-edit-images-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid #dcebe4;
+  border-radius: 10px;
+  background: #f7fbf9;
+  color: #4b5f57;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.listing-edit-images-hint svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--rh-primary);
+}
+
+.listing-edit-images-hint strong {
+  color: #1f2d28;
+  font-weight: 650;
+}
+
+/* The gallery mosaic needs a set height inside the auto-sized edit form. */
+.listing-edit-images > app-room-image-gallery {
+  display: block;
+  height: clamp(300px, 40vh, 380px);
+  min-height: 300px;
+}
+
 /* ---------- Footer ---------- */
 
 .footer-actions {

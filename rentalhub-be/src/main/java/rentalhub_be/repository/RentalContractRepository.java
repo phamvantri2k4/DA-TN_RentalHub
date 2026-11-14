@@ -89,4 +89,8 @@ public interface RentalContractRepository extends JpaRepository<RentalContract, 
             @Param("toDate") LocalDateTime toDate,
             @Param("roomId") Long roomId,
             Pageable pageable);
+
+    long countByStatus(String status);
+
+    long countByOwner_IdAndStatus(Long ownerId, String status);
 }

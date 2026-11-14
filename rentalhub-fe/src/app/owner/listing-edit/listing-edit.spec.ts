@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
@@ -7,8 +8,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiSuccess } from '../../models/auth.model';
 import { Listing, ListingDetail } from '../../models/listing.model';
+import { RoomImage } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
+import { RoomImageGalleryComponent } from '../room-detail/room-image-gallery/room-image-gallery';
 import { ListingEditComponent } from './listing-edit';
 
 describe('ListingEditComponent', () => {
@@ -54,15 +57,21 @@ describe('ListingEditComponent', () => {
     listingId?: string;
     detailResponse?: Observable<ApiSuccess<ListingDetail>>;
     updateResponse?: Observable<ApiSuccess<Listing>>;
+    roomImages?: RoomImage[];
   }): {
     fixture: ComponentFixture<ListingEditComponent>;
-    http: { listingDetail: ReturnType<typeof vi.fn>; updateListing: ReturnType<typeof vi.fn> };
+    http: {
+      listingDetail: ReturnType<typeof vi.fn>;
+      updateListing: ReturnType<typeof vi.fn>;
+      roomImages: ReturnType<typeof vi.fn>;
+    };
     toast: { show: ReturnType<typeof vi.fn> };
     router: Router;
   } {
     const http = {
       listingDetail: vi.fn(() => options?.detailResponse ?? of(success(detail))),
-      updateListing: vi.fn(() => options?.updateResponse ?? of(success(updated)))
+      updateListing: vi.fn(() => options?.updateResponse ?? of(success(updated))),
+      roomImages: vi.fn(() => of(success(options?.roomImages ?? [])))
     };
     const toast = { show: vi.fn() };
 
@@ -114,6 +123,25 @@ describe('ListingEditComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Phòng 101');
     expect(fixture.nativeElement.textContent).toContain('Đang hiển thị');
     expect(component.backLink).toBe('/owner/listings/31');
+  });
+
+  it('renders the room image gallery for the listing room', async () => {
+    const images: RoomImage[] = [
+      { id: 1, roomId: 9, imageUrl: 'https://cdn.test/room-9-1.jpg', sortOrder: 0, createdAt: '2026-10-20T10:15:00' },
+      { id: 2, roomId: 9, imageUrl: 'https://cdn.test/room-9-2.jpg', sortOrder: 1, createdAt: '2026-10-20T10:16:00' }
+    ];
+    const { fixture, http } = createComponent({ roomImages: images });
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const gallery = fixture.debugElement.query(By.directive(RoomImageGalleryComponent));
+    expect(gallery).toBeTruthy();
+    expect((gallery.componentInstance as RoomImageGalleryComponent).roomId).toBe(9);
+    expect(http.roomImages).toHaveBeenCalledWith(9);
+    expect(fixture.nativeElement.textContent).toContain('Thư viện ảnh');
+    expect(fixture.nativeElement.textContent).toContain('ảnh bìa của tin đăng');
+    expect(fixture.nativeElement.querySelectorAll('.showcase-tile').length).toBe(2);
   });
 
   it('submits trimmed title and description, then returns to the listing detail', () => {

@@ -109,17 +109,11 @@ class ChatServiceImplTest {
     }
 
     @Test
-    void createOrGetConversation_createsNewConversationForRenter() {
+    void createOrGetConversation_createsConversationForOwnerRenterPair() {
         when(postRepository.findWithRelationsById(POST_ID)).thenReturn(Optional.of(post));
-        when(conversationRepository.findByPost_IdAndRenter_Id(POST_ID, RENTER_ID))
-                .thenReturn(Optional.empty());
         when(userRepository.findById(RENTER_ID)).thenReturn(Optional.of(renter));
-        when(conversationRepository.saveAndFlush(any(Conversation.class)))
-                .thenAnswer(invocation -> {
-                    Conversation saved = invocation.getArgument(0);
-                    saved.setId(CONVERSATION_ID);
-                    return saved;
-                });
+        when(conversationRepository.findByOwner_IdAndRenter_Id(OWNER_ID, RENTER_ID))
+                .thenReturn(Optional.of(conversation));
         when(chatMessageRepository.findFirstByConversation_IdOrderBySentAtDescIdDesc(CONVERSATION_ID))
                 .thenReturn(Optional.empty());
 
@@ -131,22 +125,31 @@ class ChatServiceImplTest {
         assertEquals(0, response.unreadCount());
         assertNotNull(response.partnerName());
         assertEquals("Chủ trọ Test", response.partnerName());
+        verify(conversationRepository).insertIfAbsent(POST_ID, RENTER_ID, OWNER_ID);
+        verify(conversationRepository, never()).updatePostContext(any(), any());
     }
 
     @Test
-    void createOrGetConversation_returnsExistingWhenAlreadyCreated() {
-        when(postRepository.findWithRelationsById(POST_ID)).thenReturn(Optional.of(post));
-        when(conversationRepository.findByPost_IdAndRenter_Id(POST_ID, RENTER_ID))
-                .thenReturn(Optional.of(conversation));
+    void createOrGetConversation_reusesExistingPairConversationForAnotherPost() {
+        Post otherPost = mock(Post.class);
+        when(otherPost.getId()).thenReturn(44L);
+        when(otherPost.getTitle()).thenReturn("Phòng khác cùng chủ trọ");
+        when(otherPost.getRoom()).thenReturn(room);
+
+        when(postRepository.findWithRelationsById(44L)).thenReturn(Optional.of(otherPost));
         when(userRepository.findById(RENTER_ID)).thenReturn(Optional.of(renter));
+        when(conversationRepository.findByOwner_IdAndRenter_Id(OWNER_ID, RENTER_ID))
+                .thenReturn(Optional.of(conversation));
         when(chatMessageRepository.findFirstByConversation_IdOrderBySentAtDescIdDesc(CONVERSATION_ID))
                 .thenReturn(Optional.empty());
 
         ConversationResponse response = chatService.createOrGetConversation(
-                renterPrincipal, new CreateConversationRequest(POST_ID));
+                renterPrincipal, new CreateConversationRequest(44L));
 
         assertEquals(CONVERSATION_ID, response.id());
-        verify(conversationRepository, never()).saveAndFlush(any(Conversation.class));
+        verify(conversationRepository).insertIfAbsent(44L, RENTER_ID, OWNER_ID);
+        verify(conversationRepository).updatePostContext(CONVERSATION_ID, 44L);
+        verify(conversation).setPost(otherPost);
     }
 
     @Test
@@ -173,8 +176,8 @@ class ChatServiceImplTest {
     @Test
     void getConversations_forRenter_mapsUnreadCount() {
         when(userRepository.findById(RENTER_ID)).thenReturn(Optional.of(renter));
-        when(conversationRepository.findByRenter_IdOrderByUpdatedAtDescIdDesc(
-                eq(RENTER_ID), any(Pageable.class)))
+        when(conversationRepository.findByOwner_IdOrRenter_IdOrderByUpdatedAtDescIdDesc(
+                eq(RENTER_ID), eq(RENTER_ID), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(java.util.List.of(conversation)));
         when(conversation.getRenterLastReadAt()).thenReturn(LocalDateTime.now().minusHours(2));
         when(chatMessageRepository.findFirstByConversation_IdOrderBySentAtDescIdDesc(CONVERSATION_ID))
@@ -194,8 +197,8 @@ class ChatServiceImplTest {
     @Test
     void getConversations_forOwner_usesOwnerQueryAndReadMarker() {
         when(userRepository.findById(OWNER_ID)).thenReturn(Optional.of(owner));
-        when(conversationRepository.findByPost_Room_Hostel_Owner_IdOrderByUpdatedAtDescIdDesc(
-                eq(OWNER_ID), any(Pageable.class)))
+        when(conversationRepository.findByOwner_IdOrRenter_IdOrderByUpdatedAtDescIdDesc(
+                eq(OWNER_ID), eq(OWNER_ID), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(java.util.List.of(conversation)));
         when(conversation.getOwnerLastReadAt()).thenReturn(LocalDateTime.now());
         when(chatMessageRepository.findFirstByConversation_IdOrderBySentAtDescIdDesc(CONVERSATION_ID))
@@ -289,6 +292,56 @@ class ChatServiceImplTest {
 
         assertEquals(5L, chatService.getUnreadCount(renterPrincipal));
         verify(chatMessageRepository).countUnreadForUser(RENTER_ID);
+    }
+
+    @Test
+    void sendMessage_keepsThePostContextOfTheMessage() {
+        Post otherPost = mock(Post.class);
+        when(otherPost.getId()).thenReturn(44L);
+        when(otherPost.getTitle()).thenReturn("Phòng khác cùng chủ trọ");
+        when(otherPost.getRoom()).thenReturn(room);
+
+        when(conversationRepository.findWithRelationsById(CONVERSATION_ID))
+                .thenReturn(Optional.of(conversation));
+        when(postRepository.findWithRelationsById(44L)).thenReturn(Optional.of(otherPost));
+        when(userRepository.findById(RENTER_ID)).thenReturn(Optional.of(renter));
+        when(chatMessageRepository.saveAndFlush(any(ChatMessage.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        MessageResponse response = chatService.sendMessage(
+                renterPrincipal, CONVERSATION_ID,
+                new SendMessageRequest("Phòng này còn không?", 44L));
+
+        assertEquals(44L, response.postId());
+        assertEquals("Phòng khác cùng chủ trọ", response.postTitle());
+        assertEquals("Nhà trọ Test", response.postHostelName());
+        assertEquals("Phòng 101", response.postRoomName());
+        verify(conversation).setPost(otherPost);
+    }
+
+    @Test
+    void sendMessage_rejectsPostContextFromAnotherOwner() {
+        User anotherOwner = mock(User.class);
+        when(anotherOwner.getId()).thenReturn(99L);
+        Hostel anotherHostel = mock(Hostel.class);
+        when(anotherHostel.getOwner()).thenReturn(anotherOwner);
+        Room anotherRoom = mock(Room.class);
+        when(anotherRoom.getHostel()).thenReturn(anotherHostel);
+        Post anotherPost = mock(Post.class);
+        when(anotherPost.getId()).thenReturn(88L);
+        when(anotherPost.getRoom()).thenReturn(anotherRoom);
+
+        when(conversationRepository.findWithRelationsById(CONVERSATION_ID))
+                .thenReturn(Optional.of(conversation));
+        when(postRepository.findWithRelationsById(88L)).thenReturn(Optional.of(anotherPost));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> chatService.sendMessage(
+                        renterPrincipal, CONVERSATION_ID,
+                        new SendMessageRequest("Hỏi nhầm chủ trọ", 88L)));
+
+        assertEquals(ErrorCode.CHAT_FORBIDDEN, exception.getErrorCode());
+        verify(chatMessageRepository, never()).saveAndFlush(any(ChatMessage.class));
     }
 
     private ChatMessage messageFrom(User sender, LocalDateTime sentAt) {

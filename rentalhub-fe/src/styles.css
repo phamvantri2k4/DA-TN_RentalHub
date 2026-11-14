@@ -3,11 +3,12 @@
 :root {
   --rh-primary: #007f73;
   --rh-primary-dark: #00665c;
-  --rh-primary-soft: #ddf8f1;
-  --rh-ink: #122b3a;
-  --rh-muted: #718096;
-  --rh-border: #e5eeeb;
-  --rh-page: #f5faf8;
+  --rh-primary-soft: #e6f7f4;
+  --rh-ink: #0f2420;
+  --rh-muted: #5e736b;
+  --rh-border: #e2ece8;
+  --rh-page: #f6faf8;
+  --rh-surface: #ffffff;
   --rh-danger: #dc2626;
   --rh-success: #059669;
 
@@ -397,9 +398,45 @@ a:focus-visible {
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--rh-border);
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 14px 34px -30px rgba(18, 43, 58, 0.3);
+  border-radius: 16px;
+  background: var(--rh-surface);
+  box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.06);
+}
+
+/* The signed-in room search is a viewport-sized workspace: only results scroll. */
+.layout:has(.listing-page) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.layout:has(.listing-page) .layout-main,
+.layout:has(.listing-page) .layout-content {
+  min-height: 0;
+}
+
+.layout:has(.listing-page) .layout-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* The AI assistant uses a viewport-height workspace like the room results page. */
+.layout:has(app-ai-search) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.layout:has(app-ai-search) .layout-main,
+.layout:has(app-ai-search) .layout-content {
+  min-height: 0;
+}
+
+.layout:has(app-ai-search) .layout-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .listing-page .results-scroll {
@@ -446,6 +483,14 @@ a:focus-visible {
   padding: 9px 16px;
   border-top: 1px solid #eef4f1;
   background: #ffffff;
+}
+
+/* Shared glass treatment for content cards inside the authenticated app. */
+.layout-content :is([class~="card"], [class$="-card"], [class*="-card "]):not(.skeleton-card):not([class*="skeleton"]) {
+  background-color: rgba(255, 255, 255, 0.76) !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
 }
 
 .listing-page .results-loading {

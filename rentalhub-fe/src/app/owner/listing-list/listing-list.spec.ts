@@ -6,28 +6,57 @@ import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiSuccess } from '../../models/auth.model';
-import { Listing } from '../../models/listing.model';
+import { RoomListingManagement } from '../../models/listing.model';
 import { PageData } from '../../models/paging.model';
 import { HttpService } from '../../services/http-service';
 import { OwnerListingListComponent } from './listing-list';
 
 describe('OwnerListingListComponent', () => {
-  const listing: Listing = {
-    id: 31,
+  const roomWithListing: RoomListingManagement = {
     roomId: 9,
+    roomName: 'Phòng 101',
+    roomStatus: 'AVAILABLE',
+    price: 2000000,
+    deposit: 1000000,
+    area: 18.5,
     hostelId: 5,
     hostelName: 'Nhà trọ An',
-    roomName: 'Phòng 101',
-    title: 'Phòng 101 giá tốt',
-    description: 'Phòng thoáng mát, gần trung tâm',
-    status: 'PUBLISHED',
-    createdAt: '2026-10-20T10:15:00',
-    updatedAt: null
+    listing: {
+      id: 31,
+      title: 'Phòng 101 giá tốt',
+      status: 'PUBLISHED',
+      coverImageUrl: null,
+      updatedAt: '2026-10-20T10:15:00'
+    }
   };
 
-  let postList: ReturnType<typeof vi.fn>;
+  const roomWithoutListing: RoomListingManagement = {
+    roomId: 10,
+    roomName: 'Phòng 102',
+    roomStatus: 'AVAILABLE',
+    price: 2500000,
+    deposit: 1250000,
+    area: 22,
+    hostelId: 5,
+    hostelName: 'Nhà trọ An',
+    listing: null
+  };
 
-  function page(content: Listing[]): ApiSuccess<PageData<Listing>> {
+  const rentedRoomWithoutListing: RoomListingManagement = {
+    roomId: 11,
+    roomName: 'Phòng 201',
+    roomStatus: 'RENTED',
+    price: 3000000,
+    deposit: 1500000,
+    area: 25,
+    hostelId: 6,
+    hostelName: 'Nhà trọ Bình',
+    listing: null
+  };
+
+  let listingManagement: ReturnType<typeof vi.fn>;
+
+  function page(content: RoomListingManagement[]): ApiSuccess<PageData<RoomListingManagement>> {
     return {
       status: 200,
       code: 'SUCCESS',
@@ -35,7 +64,7 @@ describe('OwnerListingListComponent', () => {
       data: {
         content,
         page: 0,
-        size: 9,
+        size: 10,
         totalElements: content.length,
         totalPages: 1
       }
@@ -49,13 +78,13 @@ describe('OwnerListingListComponent', () => {
   }
 
   beforeEach(() => {
-    postList = vi.fn(() => of(page([listing])));
+    listingManagement = vi.fn(() => of(page([roomWithListing, roomWithoutListing, rentedRoomWithoutListing])));
     TestBed.configureTestingModule({
       imports: [OwnerListingListComponent],
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
-        { provide: HttpService, useValue: { postList } }
+        { provide: HttpService, useValue: { listingManagement } }
       ]
     });
   });
@@ -65,25 +94,57 @@ describe('OwnerListingListComponent', () => {
     TestBed.resetTestingModule();
   });
 
-  it('renders the owner listing cards returned by the API', () => {
+  it('renders rooms grouped by hostel with room and listing statuses', () => {
     const fixture = createComponent();
 
-    expect(postList).toHaveBeenCalledWith({ page: 0, size: 9, keyword: '' });
-    expect(fixture.nativeElement.querySelectorAll('.listing-card').length).toBe(1);
+    expect(listingManagement).toHaveBeenCalledWith({ page: 0, size: 10, keyword: '', status: '' });
+    expect(fixture.nativeElement.querySelectorAll('.listing-group').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('.room-row').length).toBe(3);
+    expect(fixture.nativeElement.textContent).toContain('Nhà trọ An');
+    expect(fixture.nativeElement.textContent).toContain('Nhà trọ Bình');
+    expect(fixture.nativeElement.textContent).toContain('Phòng 101');
     expect(fixture.nativeElement.textContent).toContain('Phòng 101 giá tốt');
     expect(fixture.nativeElement.textContent).toContain('Đang hiển thị');
+    expect(fixture.nativeElement.textContent).toContain('Trống');
   });
 
-  it('renders the empty state when the owner has no listing', () => {
-    postList.mockReturnValue(of(page([])));
+  it('offers a create-listing action only for available rooms without a listing', () => {
+    const fixture = createComponent();
+
+    const rows = fixture.nativeElement.querySelectorAll('.room-row');
+    const createActions = Array.from(
+      fixture.nativeElement.querySelectorAll('.room-action.is-primary') as NodeListOf<HTMLElement>
+    ).filter((action) => action.textContent?.includes('Đăng tin'));
+
+    expect(createActions.length).toBe(1);
+    expect(createActions[0].getAttribute('href')).toBe('/owner/listings/create?hostelId=5&roomId=10');
+    expect(rows[1].textContent).toContain('Chưa đăng tin');
+    expect(rows[1].textContent).toContain('Đăng tin');
+    expect(rows[2].textContent).toContain('Phòng đang thuê');
+  });
+
+  it('renders the empty state when the owner has no rooms', () => {
+    listingManagement.mockReturnValue(of(page([])));
 
     const fixture = createComponent();
 
-    expect(fixture.nativeElement.textContent).toContain('Bạn chưa có tin đăng nào');
+    expect(fixture.nativeElement.textContent).toContain('Bạn chưa có phòng nào');
+    expect(fixture.nativeElement.textContent).toContain('Quản lý nhà trọ');
+  });
+
+  it('reloads from the first page with the selected listing status', () => {
+    const fixture = createComponent();
+    listingManagement.mockReturnValue(of(page([])));
+
+    fixture.componentInstance.onStatusFilterChange('NONE');
+    fixture.detectChanges();
+
+    expect(listingManagement).toHaveBeenLastCalledWith({ page: 0, size: 10, keyword: '', status: 'NONE' });
+    expect(fixture.nativeElement.textContent).toContain('Không có phòng ở trạng thái này');
   });
 
   it('renders a retry state when the list request fails', () => {
-    postList.mockReturnValue(
+    listingManagement.mockReturnValue(
       throwError(
         () =>
           new HttpErrorResponse({
@@ -95,7 +156,7 @@ describe('OwnerListingListComponent', () => {
 
     const fixture = createComponent();
 
-    expect(postList).toHaveBeenCalledTimes(1);
+    expect(listingManagement).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.textContent).toContain('Máy chủ gặp sự cố.');
   });
 
@@ -107,24 +168,24 @@ describe('OwnerListingListComponent', () => {
     vi.advanceTimersByTime(320);
     fixture.detectChanges();
 
-    expect(postList).toHaveBeenLastCalledWith({ page: 0, size: 9, keyword: '101' });
-    expect(postList).toHaveBeenCalledTimes(2);
+    expect(listingManagement).toHaveBeenLastCalledWith({ page: 0, size: 10, keyword: '101', status: '' });
+    expect(listingManagement).toHaveBeenCalledTimes(2);
   });
 
   it('ignores a stale search response that arrives after a newer request', () => {
     vi.useFakeTimers();
-    const first = new Subject<ApiSuccess<PageData<Listing>>>();
-    const second = new Subject<ApiSuccess<PageData<Listing>>>();
-    postList.mockReturnValueOnce(first).mockReturnValueOnce(second);
+    const first = new Subject<ApiSuccess<PageData<RoomListingManagement>>>();
+    const second = new Subject<ApiSuccess<PageData<RoomListingManagement>>>();
+    listingManagement.mockReturnValueOnce(first).mockReturnValueOnce(second);
     const fixture = createComponent();
 
     fixture.componentInstance.onKeywordChange('101');
     vi.advanceTimersByTime(320);
     second.next(page([]));
-    first.next(page([listing]));
+    first.next(page([roomWithListing]));
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.listings.length).toBe(0);
-    expect(fixture.nativeElement.textContent).toContain('Không tìm thấy tin đăng phù hợp');
+    expect(fixture.componentInstance.rooms.length).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('Không tìm thấy phòng phù hợp');
   });
 });

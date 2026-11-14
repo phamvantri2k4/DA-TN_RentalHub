@@ -1,15 +1,19 @@
 package rentalhub_be.services.impl;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.ai.index.AiSearchIndexPublisher;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RoomStatus;
@@ -21,14 +25,17 @@ import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.RoomListingManagementResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.posts.UpdatePostStatusRequest;
+import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.RoomImage;
 import rentalhub_be.mapper.PostMapper;
 import rentalhub_be.repository.PostRepository;
 import rentalhub_be.repository.RoomImageRepository;
+import rentalhub_be.repository.RoomRepository;
 import rentalhub_be.services.PostService;
 import rentalhub_be.services.RoomImageService;
 import rentalhub_be.services.RoomService;
@@ -38,21 +45,31 @@ public class PostServiceImpl implements PostService {
 
     private static final int DEFAULT_PAGE_SIZE = 9;
     private static final int DEFAULT_FEED_PAGE_SIZE = 6;
+    private static final int DEFAULT_MANAGEMENT_PAGE_SIZE = 10;
+    private static final String LISTING_STATUS_NONE = "NONE";
+    private static final List<String> LISTING_STATUSES = List.of(
+            PostStatus.DRAFT, PostStatus.PENDING_REVIEW, PostStatus.PUBLISHED,
+            PostStatus.RENTED, PostStatus.HIDDEN, PostStatus.REJECTED, PostStatus.ARCHIVED);
 
     private final PostRepository postRepository;
     private final RoomService roomService;
     private final RoomImageService roomImageService;
     private final RoomImageRepository roomImageRepository;
+    private final RoomRepository roomRepository;
     private final PostMapper postMapper;
+    private final AiSearchIndexPublisher aiSearchIndexPublisher;
 
     public PostServiceImpl(PostRepository postRepository, RoomService roomService,
             RoomImageService roomImageService, RoomImageRepository roomImageRepository,
-            PostMapper postMapper) {
+            RoomRepository roomRepository, PostMapper postMapper,
+            AiSearchIndexPublisher aiSearchIndexPublisher) {
         this.postRepository = postRepository;
         this.roomService = roomService;
         this.roomImageService = roomImageService;
         this.roomImageRepository = roomImageRepository;
+        this.roomRepository = roomRepository;
         this.postMapper = postMapper;
+        this.aiSearchIndexPublisher = aiSearchIndexPublisher;
     }
 
     @Override
@@ -89,7 +106,9 @@ public class PostServiceImpl implements PostService {
         post.setStatus(PostStatus.PUBLISHED);
 
         try {
-            return postMapper.toResponse(postRepository.saveAndFlush(post));
+            Post saved = postRepository.saveAndFlush(post);
+            aiSearchIndexPublisher.postChanged(saved.getId());
+            return postMapper.toResponse(saved);
         } catch (DataIntegrityViolationException exception) {
             throw new AppException(ErrorCode.POST_ALREADY_EXISTS,
                     "Phòng đã có tin đăng đang hoạt động. Vui lòng quản lý tin đăng hiện có.",
@@ -111,7 +130,9 @@ public class PostServiceImpl implements PostService {
         post.setDescription(request.description());
         post.setUpdatedAt(LocalDateTime.now());
 
-        return postMapper.toResponse(postRepository.saveAndFlush(post));
+        Post saved = postRepository.saveAndFlush(post);
+        aiSearchIndexPublisher.postChanged(saved.getId());
+        return postMapper.toResponse(saved);
     }
 
     @Override
@@ -152,6 +173,63 @@ public class PostServiceImpl implements PostService {
                         PageRequestUtils.escapeLikePattern(normalizedKeyword), pageRequest);
 
         return PageResponse.of(posts.map(postMapper::toResponse));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RoomListingManagementResponse> getListingManagement(
+            Long ownerId, String keyword, String status, Pageable pageable) {
+        Sort sort = Sort.by(Sort.Direction.ASC, "hostel.name")
+                .and(Sort.by(Sort.Direction.ASC, "name"))
+                .and(Sort.by(Sort.Direction.ASC, "id"));
+        Pageable pageRequest = PageRequestUtils.sanitize(pageable,
+                DEFAULT_MANAGEMENT_PAGE_SIZE, sort);
+        String escapedKeyword = PageRequestUtils.escapeLikePattern(
+                PageRequestUtils.normalizeKeyword(keyword));
+        String normalizedStatus = normalizedListingStatus(status);
+
+        Page<Room> rooms = roomRepository.findOwnerRoomsForListingManagement(
+                ownerId, escapedKeyword, normalizedStatus, PostStatus.ACTIVE_STATUSES,
+                pageRequest);
+
+        Map<Long, Post> currentPosts = currentPostsByRoomId(
+                rooms.getContent().stream().map(Room::getId).toList());
+        Map<Long, String> coverImages = coverImagesByRoomId(List.copyOf(currentPosts.values()));
+
+        return PageResponse.of(rooms.map(room -> postMapper.toRoomListingManagement(
+                room, currentPosts.get(room.getId()), coverImages.get(room.getId()))));
+    }
+
+    /** Rỗng = tất cả; {@code NONE} = phòng chưa có tin hoạt động; còn lại là trạng thái tin. */
+    private String normalizedListingStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return "";
+        }
+        String normalized = status.trim().toUpperCase();
+        if (LISTING_STATUS_NONE.equals(normalized) || LISTING_STATUSES.contains(normalized)) {
+            return normalized;
+        }
+        return "";
+    }
+
+    /** Tin đăng "hiện tại" của mỗi phòng: ưu tiên tin đang hoạt động, ngược lại tin mới nhất. */
+    private Map<Long, Post> currentPostsByRoomId(Collection<Long> roomIds) {
+        if (roomIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<Long, Post> result = new LinkedHashMap<>();
+        for (Post post : postRepository.findByRoom_IdInOrderByCreatedAtDescIdDesc(roomIds)) {
+            Long roomId = post.getRoom().getId();
+            Post existing = result.get(roomId);
+            boolean postActive = PostStatus.ACTIVE_STATUSES.contains(post.getStatus());
+            boolean existingActive = existing != null
+                    && PostStatus.ACTIVE_STATUSES.contains(existing.getStatus());
+            if (existing == null || (postActive && !existingActive)) {
+                result.put(roomId, post);
+            }
+        }
+        return result;
     }
 
     @Override
@@ -197,7 +275,19 @@ public class PostServiceImpl implements PostService {
 
         String coverImage = coverImagesByRoomId(List.of(post))
                 .getOrDefault(post.getRoom().getId(), null);
-        return postMapper.toFeedResponse(post, coverImage);
+        return postMapper.toFeedResponse(post, coverImage, roomImages(post.getRoom().getId()));
+    }
+
+    /** Ảnh phòng theo thứ tự hiển thị, dùng cho trang xem chi tiết dành cho người thuê. */
+    private List<RoomImageResponse> roomImages(Long roomId) {
+        return roomImageRepository.findByRoom_IdOrderBySortOrderAscIdAsc(roomId).stream()
+                .map(image -> new RoomImageResponse(
+                        image.getId(),
+                        roomId,
+                        image.getImageUrl(),
+                        image.getSortOrder(),
+                        image.getCreatedAt()))
+                .toList();
     }
 
     @Override
@@ -218,6 +308,8 @@ public class PostServiceImpl implements PostService {
                     "Không thể xoá tin đăng đang có báo cáo hoặc dữ liệu kiểm duyệt liên quan. Hãy xử lý trước khi xoá.",
                     HttpStatus.CONFLICT);
         }
+
+        aiSearchIndexPublisher.postDeleted(postId);
     }
 
     @Override
@@ -272,7 +364,9 @@ public class PostServiceImpl implements PostService {
 
         if (PostStatus.PUBLISHED.equals(status)) {
             try {
-                return postMapper.toResponse(postRepository.saveAndFlush(post));
+                Post saved = postRepository.saveAndFlush(post);
+                aiSearchIndexPublisher.postChanged(saved.getId());
+                return postMapper.toResponse(saved);
             } catch (DataIntegrityViolationException exception) {
                 throw new AppException(ErrorCode.POST_ALREADY_EXISTS,
                         "Phòng đã có tin đăng đang hoạt động. Vui lòng quản lý tin đăng hiện có.",
@@ -280,6 +374,8 @@ public class PostServiceImpl implements PostService {
             }
         }
 
-        return postMapper.toResponse(postRepository.saveAndFlush(post));
+        Post saved = postRepository.saveAndFlush(post);
+        aiSearchIndexPublisher.postChanged(saved.getId());
+        return postMapper.toResponse(saved);
     }
 }

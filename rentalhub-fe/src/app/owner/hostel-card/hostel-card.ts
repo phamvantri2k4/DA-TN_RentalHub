@@ -21,6 +21,8 @@ import {
 })
 export class HostelCardComponent {
   @Input({ required: true }) hostel!: Hostel;
+  /** Số yêu cầu thuê đang chờ của nhà trọ này — hiện badge cho chủ trọ. */
+  @Input() pendingRequestCount = 0;
   @Output() deleted = new EventEmitter<number>();
   showDeleteDialog = false;
   deleting = false;

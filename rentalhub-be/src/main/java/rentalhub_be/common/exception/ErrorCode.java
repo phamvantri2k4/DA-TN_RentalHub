@@ -49,6 +49,7 @@ public final class ErrorCode {
     public static final String ROOM_NOT_FOUND = "ROOM_NOT_FOUND";
     public static final String ROOM_DELETE_CONFLICT = "ROOM_DELETE_CONFLICT";
     public static final String ROOM_STATUS_UPDATE_CONFLICT = "ROOM_STATUS_UPDATE_CONFLICT";
+    public static final String ROOM_AMENITY_NOT_FOUND = "ROOM_AMENITY_NOT_FOUND";
     public static final String POST_ALREADY_EXISTS = "POST_ALREADY_EXISTS";
     public static final String POST_ROOM_NOT_AVAILABLE = "POST_ROOM_NOT_AVAILABLE";
     public static final String ROOM_IMAGE_NOT_FOUND = "ROOM_IMAGE_NOT_FOUND";
@@ -106,12 +107,6 @@ public final class ErrorCode {
     public static final String CHAT_CONVERSATION_NOT_FOUND = "CHAT_CONVERSATION_NOT_FOUND";
     public static final String CHAT_FORBIDDEN = "CHAT_FORBIDDEN";
     public static final String CHAT_MESSAGE_NOT_FOUND = "CHAT_MESSAGE_NOT_FOUND";
-    public static final String REPORT_NOT_FOUND = "REPORT_NOT_FOUND";
-    public static final String REPORT_FORBIDDEN = "REPORT_FORBIDDEN";
-    public static final String REPORT_ALREADY_EXISTS = "REPORT_ALREADY_EXISTS";
-    public static final String REPORT_STATUS_INVALID = "REPORT_STATUS_INVALID";
-    public static final String REPORT_STATUS_UPDATE_CONFLICT = "REPORT_STATUS_UPDATE_CONFLICT";
-    public static final String REPORT_DESCRIPTION_REQUIRED = "REPORT_DESCRIPTION_REQUIRED";
     public static final String NOTIFICATION_NOT_FOUND = "NOTIFICATION_NOT_FOUND";
     public static final String NOTIFICATION_FORBIDDEN = "NOTIFICATION_FORBIDDEN";
 }

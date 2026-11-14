@@ -102,7 +102,8 @@ class RoomServiceImplTest {
         roomTenantAssignmentRepository = mock(RoomTenantAssignmentRepository.class);
         roomService = new RoomServiceImpl(roomRepository, hostelRepository, roomMapper,
                 roomImageRepository, roomImageStorageService, postRepository,
-                rentalContractRepository, roomTenantAssignmentRepository);
+                rentalContractRepository, roomTenantAssignmentRepository,
+                mock(rentalhub_be.ai.index.AiSearchIndexPublisher.class));
     }
 
     @Test

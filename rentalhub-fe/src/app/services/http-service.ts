@@ -18,18 +18,19 @@ import {
   VerifyOtpRequest
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
-import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
+import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, RoomListingManagement, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
 import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
-import { ContractReviewEligibility, CreateReviewPayload, OwnerReviewSummary, Review, UpdateReviewPayload } from '../models/review.model';
+import { ContractReviewEligibility, CreateReviewPayload, OwnerReviewSummary, Review, RoomReviewSummary, UpdateReviewPayload } from '../models/review.model';
 import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
-import { CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
+import { AmenityOption, CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomAmenities, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomAmenitiesRequest, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
 import { ChatMessage, Conversation, CreateConversationPayload, SendMessagePayload } from '../models/chat.model';
-import { CreateReportPayload, Report, ReviewReportPayload } from '../models/report.model';
 import { Notification } from '../models/notification.model';
+import { DashboardStats, OwnerStats } from '../models/stats.model';
 import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery, InvoicePaymentHistory, PaymentQr, RecordPaymentRequest, RoomPaymentHistory } from '../models/invoice.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
 import { BankAccount, PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, SaveBankAccountRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
+import { AiRoomSearchRequest, AiRoomSearchResponse, AiSearchConversationHistory, AiSearchConversationSummary, AiSearchOptions } from '../models/ai-search.model';
 
 @Injectable({
   providedIn: 'root'
@@ -341,6 +342,32 @@ export class HttpService {
   roomDetail(roomId: number): Observable<ApiSuccess<Room>> {
     return this.http
       .get<ApiSuccess<Room>>(`${this.API_BASE}/rooms/${roomId}`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Danh mục tiện ích đang hoạt động, dùng cho biểu mẫu tạo phòng. */
+  amenities(): Observable<ApiSuccess<AmenityOption[]>> {
+    return this.http
+      .get<ApiSuccess<AmenityOption[]>>(`${this.API_BASE}/amenities`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Danh mục tiện ích của phòng (toàn bộ danh mục + cờ đã chọn). */
+  roomAmenities(roomId: number): Observable<ApiSuccess<RoomAmenities>> {
+    return this.http
+      .get<ApiSuccess<RoomAmenities>>(`${this.API_BASE}/rooms/${roomId}/amenities`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Thay thế tập tiện ích của phòng bằng danh sách mã tiện ích. */
+  updateRoomAmenities(roomId: number, codes: string[]): Observable<ApiSuccess<RoomAmenities>> {
+    const payload: UpdateRoomAmenitiesRequest = { amenities: codes };
+    return this.http
+      .put<ApiSuccess<RoomAmenities>>(
+        `${this.API_BASE}/rooms/${roomId}/amenities`,
+        payload,
+        this.jsonOptions
+      )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
@@ -665,6 +692,19 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  /** Quản lý tin đăng theo phòng: mỗi phòng kèm tin hiện tại, lọc theo trạng thái tin. */
+  listingManagement(query: PageListQuery & { status?: string }): Observable<ApiSuccess<PageData<RoomListingManagement>>> {
+    let params = this.pageParams(query);
+    const status = query.status?.trim();
+    if (status) {
+      params = params.set('status', status);
+    }
+
+    return this.http
+      .get<ApiSuccess<PageData<RoomListingManagement>>>(`${this.API_BASE}/posts/management`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   postFeed(query: PageListQuery): Observable<ApiSuccess<PageData<PostFeedItem>>> {
     return this.http
       .get<ApiSuccess<PageData<PostFeedItem>>>(`${this.API_BASE}/posts/feed`, {
@@ -866,6 +906,24 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  /** Số yêu cầu chờ xử lý chưa đọc — polling định kỳ để cập nhật badge thông báo. */
+  rentalRequestUnreadCount(): Observable<ApiSuccess<number>> {
+    return this.http
+      .get<ApiSuccess<number>>(`${this.API_BASE}/rental-requests/unread-count`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Đánh dấu tất cả yêu cầu thuê đã đọc; trả về số chưa đọc còn lại. */
+  markAllRentalRequestsRead(): Observable<ApiSuccess<number>> {
+    return this.http
+      .patch<ApiSuccess<number>>(
+        `${this.API_BASE}/rental-requests/read-all`,
+        {},
+        this.jsonOptions
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   createContract(payload: CreateContractRequest): Observable<ApiSuccess<RentalContract>> {
     return this.http
       .post<ApiSuccess<RentalContract>>(`${this.API_BASE}/contracts`, payload, this.jsonOptions)
@@ -977,6 +1035,20 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  roomReviewSummary(roomId: number): Observable<ApiSuccess<RoomReviewSummary>> {
+    return this.http
+      .get<ApiSuccess<RoomReviewSummary>>(`${this.API_BASE}/reviews/rooms/${roomId}/summary`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  refreshRoomReviewSummary(roomId: number): Observable<ApiSuccess<RoomReviewSummary>> {
+    return this.http
+      .post<ApiSuccess<RoomReviewSummary>>(
+        `${this.API_BASE}/reviews/rooms/${roomId}/summary/refresh`, {}
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   contractReviewEligibility(
     contractId: number
   ): Observable<ApiSuccess<ContractReviewEligibility>> {
@@ -1052,65 +1124,6 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
-  /** Người thuê báo cáo vi phạm một tin đăng. */
-  createReport(postId: number, payload: CreateReportPayload): Observable<ApiSuccess<Report>> {
-    return this.http
-      .post<ApiSuccess<Report>>(`${this.API_BASE}/reports/posts/${postId}`, payload, this.jsonOptions)
-      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
-  }
-
-  /** Danh sách báo cáo cho admin (lọc trạng thái tùy chọn). */
-  reports(status: string, page: number, size: number): Observable<ApiSuccess<PageData<Report>>> {
-    let params = new HttpParams().set('page', page).set('size', size);
-    if (status) params = params.set('status', status);
-    return this.http
-      .get<ApiSuccess<PageData<Report>>>(`${this.API_BASE}/reports`, { params })
-      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
-  }
-
-  /** Báo cáo do người thuê hiện tại đã gửi. */
-  myReports(page: number, size: number): Observable<ApiSuccess<PageData<Report>>> {
-    const params = new HttpParams().set('page', page).set('size', size);
-    return this.http
-      .get<ApiSuccess<PageData<Report>>>(`${this.API_BASE}/reports/mine`, { params })
-      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
-  }
-
-  /** Chi tiết một báo cáo. */
-  report(reportId: number): Observable<ApiSuccess<Report>> {
-    return this.http
-      .get<ApiSuccess<Report>>(`${this.API_BASE}/reports/${reportId}`)
-      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
-  }
-
-  /** Admin nhận xử lý báo cáo: PENDING → REVIEWING. */
-  startReportReview(reportId: number): Observable<ApiSuccess<Report>> {
-    return this.http
-      .post<ApiSuccess<Report>>(`${this.API_BASE}/reports/${reportId}/review`, {}, this.jsonOptions)
-      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
-  }
-
-  /** Admin chốt báo cáo là vi phạm (ACCEPTED). */
-  acceptReport(reportId: number, payload: ReviewReportPayload): Observable<ApiSuccess<Report>> {
-    return this.http
-      .post<ApiSuccess<Report>>(`${this.API_BASE}/reports/${reportId}/accept`, payload, this.jsonOptions)
-      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
-  }
-
-  /** Admin chốt báo cáo là không vi phạm (REJECTED). */
-  rejectReport(reportId: number, payload: ReviewReportPayload): Observable<ApiSuccess<Report>> {
-    return this.http
-      .post<ApiSuccess<Report>>(`${this.API_BASE}/reports/${reportId}/reject`, payload, this.jsonOptions)
-      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
-  }
-
-  /** Admin ẩn/hiện tin đăng (Listing Moderation) — trả về trạng thái tin mới. */
-  moderateListing(postId: number, status: 'PUBLISHED' | 'HIDDEN'): Observable<ApiSuccess<Listing>> {
-    return this.http
-      .post<ApiSuccess<Listing>>(`${this.API_BASE}/reports/posts/${postId}/moderate`, { status }, this.jsonOptions)
-      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
-  }
-
   /** Danh sách thông báo của người dùng hiện tại, mới trước. */
   notifications(page: number, size: number): Observable<ApiSuccess<PageData<Notification>>> {
     const params = new HttpParams().set('page', page).set('size', size);
@@ -1141,6 +1154,58 @@ export class HttpService {
   markAllNotificationsRead(): Observable<ApiSuccess<number>> {
     return this.http
       .patch<ApiSuccess<number>>(`${this.API_BASE}/notifications/read-all`, {}, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Thống kê toàn hệ thống — dashboard admin. */
+  adminStats(): Observable<ApiSuccess<DashboardStats>> {
+    return this.http
+      .get<ApiSuccess<DashboardStats>>(`${this.API_BASE}/stats/admin`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Thống kê của riêng chủ trọ — dashboard owner. */
+  ownerStats(): Observable<ApiSuccess<OwnerStats>> {
+    return this.http
+      .get<ApiSuccess<OwnerStats>>(`${this.API_BASE}/stats/owner`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /**
+   * Tìm phòng bằng ngôn ngữ tự nhiên (chatbot AI riêng, không phải chat chủ trọ–người thuê).
+   * Backend trích xuất tiêu chí, tìm trong DB thật và trả về danh sách phòng kèm phản hồi.
+   */
+  aiRoomSearch(payload: AiRoomSearchRequest): Observable<ApiSuccess<AiRoomSearchResponse>> {
+    return this.http
+      .post<ApiSuccess<AiRoomSearchResponse>>(`${this.API_BASE}/ai/room-search`, payload, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Tuỳ chọn cho giao diện AI Search: tiện ích có thật, cách sắp xếp và câu mẫu. */
+  aiSearchOptions(): Observable<ApiSuccess<AiSearchOptions>> {
+    return this.http
+      .get<ApiSuccess<AiSearchOptions>>(`${this.API_BASE}/ai/room-search/options`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  aiSearchHistory(page: number, size: number): Observable<ApiSuccess<PageData<AiSearchConversationSummary>>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http
+      .get<ApiSuccess<PageData<AiSearchConversationSummary>>>(`${this.API_BASE}/ai/room-search/history`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  aiSearchConversationHistory(conversationId: number): Observable<ApiSuccess<AiSearchConversationHistory>> {
+    return this.http
+      .get<ApiSuccess<AiSearchConversationHistory>>(
+        `${this.API_BASE}/ai/room-search/history/${conversationId}`
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  deleteAiSearchHistory(): Observable<ApiSuccess<void>> {
+    return this.http
+      .delete<ApiSuccess<void>>(`${this.API_BASE}/ai/room-search/history`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 }

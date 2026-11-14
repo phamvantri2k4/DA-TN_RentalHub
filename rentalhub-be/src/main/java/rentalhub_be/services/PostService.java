@@ -7,6 +7,7 @@ import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.RoomListingManagementResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.posts.UpdatePostStatusRequest;
 
@@ -23,6 +24,14 @@ public interface PostService {
     PostResponse getActivePostByRoom(Long ownerId, Long roomId);
 
     PageResponse<PostResponse> getMyPosts(Long ownerId, String keyword, Pageable pageable);
+
+    /**
+     * Màn quản lý tin đăng theo phòng: mỗi phòng thuộc chủ trọ kèm tin đăng hiện
+     * tại (hoặc {@code null} nếu phòng chưa đăng tin), có lọc theo từ khoá và
+     * trạng thái tin đăng.
+     */
+    PageResponse<RoomListingManagementResponse> getListingManagement(
+            Long ownerId, String keyword, String status, Pageable pageable);
 
     PageResponse<PostFeedResponse> getPublishedFeed(Pageable pageable);
 

@@ -19,6 +19,7 @@ import {
 import { Room, RoomStatus } from '../../models/room.model';
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
+import { RentalRequestBadgeService } from '../../services/rental-request-badge.service';
 import { ToastService } from '../../services/toast.service';
 import { contractStatusClass, contractStatusLabel } from '../../utils/display/contract-display';
 import { formatDateText, formatDateTimeText } from '../../utils/display/date-format';
@@ -47,7 +48,7 @@ export class RentalRequestListComponent implements OnInit {
   totalPages = 0;
   page = 0;
 
-  loading = true;
+  loading = false;
   errorMessage = '';
   statusFilter: RentalRequestStatus | '' = '';
   role: UserProfile['role'] = 'RENTER';
@@ -130,13 +131,16 @@ export class RentalRequestListComponent implements OnInit {
     private http: HttpService,
     private auth: AuthService,
     private toast: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private rentalBadge: RentalRequestBadgeService
   ) {}
 
   ngOnInit(): void {
     this.role = this.auth.getSession()?.user.role ?? 'RENTER';
     if (this.isOwnerView) {
       this.loadHostels();
+      // Chủ trọ vào trang yêu cầu thuê coi như đã đọc — badge về 0.
+      this.rentalBadge.markAllRead();
     } else {
       this.renterLevel = 'rooms';
       this.loadActiveContracts();
@@ -146,6 +150,12 @@ export class RentalRequestListComponent implements OnInit {
 
   get isOwnerView(): boolean {
     return this.role === 'OWNER';
+  }
+
+  get isRequestListVisible(): boolean {
+    return this.isOwnerView
+      ? this.ownerLevel === 'requests'
+      : this.renterLevel === 'requests';
   }
 
   /* ---------- Điều hướng 2 cấp (renter): phòng đang thuê → yêu cầu/hóa đơn ---------- */
@@ -490,8 +500,8 @@ export class RentalRequestListComponent implements OnInit {
     this.errorMessage = '';
     this.cdr.markForCheck();
 
-    // Owner đang mở một phòng cụ thể: chỉ tải yêu cầu của phòng đó.
-    const roomId = this.ownerLevel === 'requests' ? (this.selectedRoom?.id ?? null) : null;
+    // Khi đi vào từ một phòng, cả owner và renter chỉ xem yêu cầu của phòng đó.
+    const roomId = this.selectedRoom?.id ?? null;
 
     this.http.rentalRequests(this.page, PAGE_SIZE, this.statusFilter, roomId).subscribe({
       next: (res: ApiSuccess<PageData<RentalRequest>>) => {

@@ -26,6 +26,36 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     List<Review> findByTenant_Id(Long tenantId);
 
+    /** Verified visible reviews are linked to a room through the historical snapshot. */
+    @Query("""
+            SELECT r FROM Review r
+            WHERE r.roomId = :roomId AND r.status = 'VISIBLE'
+            ORDER BY r.createdAt DESC, r.id DESC
+            """)
+    List<Review> findVisibleByRoomId(@Param("roomId") Long roomId);
+
+    @Query("""
+            SELECT COUNT(r) AS totalReviews,
+                   AVG(r.rating) AS averageRating,
+                   COALESCE(SUM(CASE WHEN r.rating = 1 THEN 1 ELSE 0 END), 0) AS oneStars,
+                   COALESCE(SUM(CASE WHEN r.rating = 2 THEN 1 ELSE 0 END), 0) AS twoStars,
+                   COALESCE(SUM(CASE WHEN r.rating = 3 THEN 1 ELSE 0 END), 0) AS threeStars,
+                   COALESCE(SUM(CASE WHEN r.rating = 4 THEN 1 ELSE 0 END), 0) AS fourStars,
+                   COALESCE(SUM(CASE WHEN r.rating = 5 THEN 1 ELSE 0 END), 0) AS fiveStars
+            FROM Review r WHERE r.roomId = :roomId AND r.status = 'VISIBLE'
+            """)
+    RoomReviewStatistics summarizeVisibleByRoomId(@Param("roomId") Long roomId);
+
+    interface RoomReviewStatistics {
+        Long getTotalReviews();
+        Double getAverageRating();
+        Long getOneStars();
+        Long getTwoStars();
+        Long getThreeStars();
+        Long getFourStars();
+        Long getFiveStars();
+    }
+
     /**
      * Thống kê đánh giá uy tín của một chủ trọ: tổng số, điểm trung bình và
      * phân bố số sao 1..5. Chỉ đếm review VISIBLE (review bị ẩn bởi kiểm duyệt

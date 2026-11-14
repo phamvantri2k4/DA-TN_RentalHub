@@ -10,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.ai.index.AiSearchIndexPublisher;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
@@ -38,13 +39,16 @@ public class HostelServiceImpl implements HostelService {
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
     private final HostelMapper hostelMapper;
+    private final AiSearchIndexPublisher aiSearchIndexPublisher;
 
     public HostelServiceImpl(HostelRepository hostelRepository, UserRepository userRepository,
-            RoomRepository roomRepository, HostelMapper hostelMapper) {
+            RoomRepository roomRepository, HostelMapper hostelMapper,
+            AiSearchIndexPublisher aiSearchIndexPublisher) {
         this.hostelRepository = hostelRepository;
         this.userRepository = userRepository;
         this.roomRepository = roomRepository;
         this.hostelMapper = hostelMapper;
+        this.aiSearchIndexPublisher = aiSearchIndexPublisher;
     }
 
     @Override
@@ -85,7 +89,9 @@ public class HostelServiceImpl implements HostelService {
         applyAddressIfPresent(hostel, request);
         hostel.setUpdatedAt(LocalDateTime.now());
 
-        return toResponse(hostelRepository.save(hostel));
+        HostelResponse response = toResponse(hostelRepository.save(hostel));
+        aiSearchIndexPublisher.hostelChanged(hostelId);
+        return response;
     }
 
     /** Địa chỉ đi kèm vị trí đã xác nhận trên bản đồ; null nghĩa là giữ nguyên địa chỉ cũ. */
@@ -169,7 +175,9 @@ public class HostelServiceImpl implements HostelService {
         hostel.setLongitude(request.longitude());
         hostel.setDescription(request.description());
         hostel.setUpdatedAt(LocalDateTime.now());
-        return toResponse(hostelRepository.save(hostel));
+        HostelResponse response = toResponse(hostelRepository.save(hostel));
+        aiSearchIndexPublisher.hostelChanged(hostelId);
+        return response;
     }
 
     @Override
@@ -193,7 +201,9 @@ public class HostelServiceImpl implements HostelService {
         if (!status.equals(hostel.getStatus())) {
             hostel.setStatus(status);
             hostel.setUpdatedAt(LocalDateTime.now());
-            return toResponse(hostelRepository.save(hostel));
+            HostelResponse response = toResponse(hostelRepository.save(hostel));
+            aiSearchIndexPublisher.hostelChanged(hostelId);
+            return response;
         }
 
         return toResponse(hostel);
@@ -218,5 +228,7 @@ public class HostelServiceImpl implements HostelService {
                     "Không thể xoá nhà trọ đang có phòng hoặc dữ liệu liên quan. Hãy xử lý trước khi xoá.",
                     HttpStatus.CONFLICT);
         }
+
+        aiSearchIndexPublisher.hostelDeleted(hostelId);
     }
 }

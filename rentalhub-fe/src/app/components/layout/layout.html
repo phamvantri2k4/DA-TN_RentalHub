@@ -1,10 +1,6 @@
 <div class="layout">
-  @if (user) {
-  <app-sidebar [userRole]="user.role" [class.mobile-open]="sidebarOpen" (click)="closeSidebar()" />
-  }
-
   <div class="layout-main">
-    <app-topbar [user]="user" (sidebarToggle)="toggleSidebar()" />
+    <app-topbar [user]="user" />
 
     <main class="layout-content">
       <router-outlet />
@@ -13,12 +9,4 @@
 
   <!-- Chat nổi góc phải dưới: mọi trang sau đăng nhập -->
   <app-chat-widget />
-
-  <button
-    type="button"
-    class="backdrop"
-    [class.show]="sidebarOpen"
-    (click)="closeSidebar()"
-    aria-label="Đóng menu chức năng"
-  ></button>
 </div>

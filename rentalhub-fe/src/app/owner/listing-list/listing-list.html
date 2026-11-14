@@ -1,72 +1,145 @@
 <app-owner-collection-shell
   pageTitle="Tin đăng"
-  itemNoun="tin đăng"
+  itemNoun="phòng"
   variant="listing"
-  heroSubtitle="Theo dõi toàn bộ tin đăng cho thuê và trạng thái hiển thị của từng tin."
+  heroSubtitle="Quản lý theo từng phòng: trạng thái phòng, tin đang hiển thị và thao tác đăng tin ngay tại đây."
   ctaLink="/owner/listings/create"
-  ctaLabel="Tạo tin"
-  searchPlaceholder="Tìm tiêu đề, phòng hoặc nhà trọ..."
-  searchAriaLabel="Tìm kiếm tin đăng theo tiêu đề, phòng hoặc nhà trọ"
-  emptyMessage="Tạo tin đầu tiên cho phòng đang trống để bắt đầu tiếp cận người thuê."
-  emptyCtaLabel="Tạo tin đầu tiên"
+  ctaLabel="Đăng tin"
+  searchPlaceholder="Tìm phòng, nhà trọ hoặc tiêu đề tin..."
+  searchAriaLabel="Tìm kiếm phòng theo tên phòng, nhà trọ hoặc tiêu đề tin đăng"
+  emptyMessage="Thêm phòng cho nhà trọ trước, sau đó quay lại đây để đăng tin cho từng phòng."
+  emptyCtaLabel="Quản lý nhà trọ"
+  emptyCtaLink="/owner/hostels"
   [totalElements]="totalElements"
   [keyword]="keyword"
   [loading]="loading"
   [errorMessage]="errorMessage"
-  [isEmpty]="listings.length === 0"
-  [itemCount]="listings.length"
+  [isEmpty]="rooms.length === 0"
+  [itemCount]="rooms.length"
   [totalPages]="totalPages"
   [pageLabel]="pageLabel"
   [canGoPrevious]="canGoPrevious"
   [canGoNext]="canGoNext"
+  [filterOptions]="statusFilterOptions"
+  [filterValue]="statusFilter"
+  filterAriaLabel="Lọc phòng theo trạng thái tin đăng"
   (searchChange)="onKeywordChange($event)"
   (searchClear)="clearSearch()"
+  (filterChange)="onStatusFilterChange($event)"
   (retry)="retry()"
   (previous)="previousPage()"
   (next)="nextPage()"
 >
-  <section class="listing-grid" aria-label="Danh sách tin đăng của tôi">
-    @for (listing of listings; track listing.id) {
-    <a class="listing-card" [routerLink]="['/owner/listings', listing.id]">
-      <div class="listing-card-head">
-        <span class="listing-card-icon" aria-hidden="true">
+  <section class="listing-groups" aria-label="Danh sách phòng và tin đăng của tôi">
+    @for (group of groups; track group.hostelId) {
+    <section class="listing-group" [attr.aria-label]="'Nhà trọ ' + group.hostelName">
+      <header class="listing-group-head">
+        <span class="listing-group-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m3 11 18-5v12L3 13v-2Z" />
-            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+            <path d="M3 21h18" />
+            <path d="M5 21V7l8-4v18" />
+            <path d="M19 21V11l-6-4" />
+            <path d="M9 9h.01M9 13h.01M9 17h.01" />
           </svg>
         </span>
-        <div class="listing-card-titles">
-          <h3 [title]="listing.title">{{ listing.title }}</h3>
-          <p class="listing-card-place">
-            <span [title]="listing.hostelName">{{ listing.hostelName || 'Nhà trọ' }}</span>
-            <span class="listing-card-dot" aria-hidden="true">•</span>
-            <span [title]="listing.roomName">{{ listing.roomName }}</span>
-          </p>
+        <div class="listing-group-copy">
+          <h3 [title]="group.hostelName">{{ group.hostelName || 'Nhà trọ' }}</h3>
+          <span>{{ group.rooms.length }} phòng</span>
         </div>
-        <span [class]="'listing-status ' + listingStatusTone(listing.status)">
-          <span class="listing-status-dot" aria-hidden="true"></span>
-          {{ listingStatusText(listing.status) }}
-        </span>
-      </div>
-
-      <p class="listing-card-description">{{ descriptionPreview(listing.description) || 'Tin đăng chưa có mô tả.' }}</p>
-
-      <div class="listing-card-foot">
-        <span class="listing-card-time">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 6v6l4 2" />
-          </svg>
-          {{ createdAtText(listing.createdAt) }}
-        </span>
-        <span class="listing-card-open">
-          Xem chi tiết
+        <a class="listing-group-link" [routerLink]="['/owner/hostels', group.hostelId]">
+          Quản lý nhà trọ
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m9 18 6-6-6-6" />
           </svg>
-        </span>
-      </div>
-    </a>
+        </a>
+      </header>
+
+      <ul class="room-list">
+        @for (room of group.rooms; track room.roomId) {
+        <li class="room-row">
+          <div class="room-identity">
+            <span class="room-thumb" aria-hidden="true">
+              <span>{{ roomInitial(room.roomName) }}</span>
+              @if (room.listing?.coverImageUrl) {
+              <img
+                [attr.src]="room.listing?.coverImageUrl"
+                alt=""
+                loading="lazy"
+                (error)="hideBrokenImage($event)"
+              />
+              }
+            </span>
+            <div class="room-copy">
+              <h4>
+                <a class="room-name" [routerLink]="['/owner/hostels', room.hostelId, 'rooms', room.roomId]" [title]="room.roomName">
+                  {{ room.roomName }}
+                </a>
+                <span [class]="'room-status-chip ' + roomStatusTone(room.roomStatus)">
+                  <span class="chip-dot" aria-hidden="true"></span>
+                  {{ roomStatusText(room.roomStatus) }}
+                </span>
+              </h4>
+              <p class="room-meta">
+                <span class="room-price">{{ roomPriceText(room.price) }}/tháng</span>
+                <span class="room-meta-dot" aria-hidden="true">•</span>
+                <span>{{ roomAreaText(room.area) }}</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="room-listing">
+            @if (room.listing) {
+            <span [class]="'listing-status ' + listingStatusTone(room.listing.status)">
+              <span class="listing-status-dot" aria-hidden="true"></span>
+              {{ listingStatusText(room.listing.status) }}
+            </span>
+            <div class="listing-copy">
+              <a class="listing-title" [routerLink]="['/owner/listings', room.listing.id]" [title]="room.listing.title">
+                {{ room.listing.title }}
+              </a>
+              <span class="listing-updated">Cập nhật {{ updatedAtText(room.listing.updatedAt) }}</span>
+            </div>
+            } @else {
+            <span class="listing-status listing-status-none">
+              <span class="listing-status-dot" aria-hidden="true"></span>
+              Chưa đăng tin
+            </span>
+            <div class="listing-copy">
+              <span class="listing-title is-muted">Phòng này chưa có tin đăng hoạt động</span>
+              <span class="listing-updated">
+                @if (room.roomStatus === 'AVAILABLE') { Sẵn sàng đăng tin cho người thuê }
+                @else { Đăng tin khi phòng trống trở lại }
+              </span>
+            </div>
+            }
+          </div>
+
+          <div class="room-actions">
+            @if (room.listing) {
+            <a class="room-action is-ghost" [routerLink]="['/owner/listings', room.listing.id]">Xem tin</a>
+            <a class="room-action is-primary" [routerLink]="['/owner/listings', room.listing.id, 'edit']">Sửa tin</a>
+            } @else if (canCreateListing(room)) {
+            <a
+              class="room-action is-primary"
+              [routerLink]="['/owner/listings/create']"
+              [queryParams]="{ hostelId: room.hostelId, roomId: room.roomId }"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+              Đăng tin
+            </a>
+            } @else {
+            <span class="room-note">
+              {{ room.roomStatus === 'RENTED' ? 'Phòng đang thuê' : 'Ngừng cho thuê' }}
+            </span>
+            }
+          </div>
+        </li>
+        }
+      </ul>
+    </section>
     }
   </section>
 </app-owner-collection-shell>

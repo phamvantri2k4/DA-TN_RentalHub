@@ -1,19 +1,20 @@
 <div class="chat-page" [class.is-compact]="compact">
-  @if (!compact) {
-  <header class="chat-header">
-    <h1>Tin nhắn</h1>
-    <p class="chat-subtitle">
-      {{ role === 'RENTER' ? 'Trao đổi trực tiếp với chủ trọ quanh tin đăng.' : 'Trao đổi trực tiếp với người thuê quanh tin đăng.' }}
-    </p>
-  </header>
+  @if (state.postOpenPending() || state.postOpenError()) {
+  <div class="post-open-status" [class.is-error]="state.postOpenError()" [attr.role]="state.postOpenError() ? 'alert' : 'status'" aria-live="polite">
+    @if (state.postOpenPending()) {
+    <span>Đang mở hội thoại…</span>
+    } @else {
+    <span>{{ state.postOpenError() }}</span>
+    <button type="button" (click)="state.retryOpenByPostId()" [disabled]="state.postOpenPending()">Thử lại</button>
+    }
+  </div>
   }
-
   <div class="chat-layout">
     <!-- Card trái: danh sách hội thoại -->
     <aside class="glass-card conversation-card" [class.is-hidden]="state.selectedConversation()">
       <header class="card-head">
         <div class="card-head-row">
-          <h2>Cuộc trò chuyện</h2>
+          <h2>Đoạn chat</h2>
           @if (role === 'RENTER') {
           <button type="button" class="new-chat-btn" (click)="goHome()" title="Nhắn tin từ một tin đăng" aria-label="Bắt đầu hội thoại mới">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -36,11 +37,14 @@
         </div>
       </header>
 
-      <div class="conversation-scroll" role="list">
+      <div class="conversation-scroll">
         @if (state.conversationsLoading()) {
           <div class="state-block" aria-live="polite"><p>Đang tải hội thoại…</p></div>
         } @else if (state.conversationsError()) {
-          <div class="state-block is-error" role="alert"><p>{{ state.conversationsError() }}</p></div>
+          <div class="state-block is-error" role="alert">
+            <p>{{ state.conversationsError() }}</p>
+            <button type="button" class="chat-back-btn" (click)="state.retryConversations()">Thử tải lại</button>
+          </div>
         } @else if (state.conversations().length === 0) {
           <div class="state-block" aria-live="polite">
             <p>Chưa có hội thoại nào.</p>
@@ -54,7 +58,6 @@
           @for (conversation of filteredConversations; track trackConversation($index, conversation)) {
           <button
             type="button"
-            role="listitem"
             class="conversation-item"
             [class.is-active]="state.selectedConversation()?.id === conversation.id"
             (click)="openConversation(conversation)"
@@ -65,22 +68,13 @@
               } @else {
               <span class="partner-avatar" aria-hidden="true">{{ partnerInitial(conversation) }}</span>
               }
-              <span class="online-dot" aria-hidden="true"></span>
             </span>
             <span class="conversation-main">
               <span class="conversation-top">
                 <span class="conversation-partner">{{ conversation.partnerName }}</span>
                 <span class="conversation-time">{{ lastMessageTime(conversation) }}</span>
               </span>
-              <span class="conversation-post" title="{{ conversation.postTitle }} · {{ conversation.hostelName }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 10.5 12 3l9 7.5" />
-                  <path d="M5 9.5V21h14V9.5" />
-                  <path d="M10 21v-6h4v6" />
-                </svg>
-                {{ conversation.postTitle }}
-              </span>
-              <span class="conversation-preview">{{ lastMessageText(conversation) }}</span>
+              <span class="conversation-preview" [title]="lastMessageText(conversation)">{{ lastMessageText(conversation) }}</span>
             </span>
             @if (conversation.unreadCount > 0) {
             <span class="unread-badge" aria-label="{{ conversation.unreadCount }} tin nhắn chưa đọc">
@@ -118,11 +112,36 @@
           }
           <div class="thread-info">
             <strong>{{ state.selectedConversation()!.partnerName }}</strong>
-            <span class="thread-status"><span class="online-dot" aria-hidden="true"></span>Đang hoạt động</span>
+            <span class="thread-status">
+              {{ role === 'OWNER' ? 'Người thuê' : 'Chủ trọ' }}
+            </span>
           </div>
         </header>
 
+        @if (state.postContextNotice(); as notice) {
+        <div class="post-context-notice" role="status" aria-live="polite">
+          <svg class="post-context-notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5" />
+            <path d="M12 8h.01" />
+          </svg>
+          <p>
+            Đã chuyển sang tin đăng <strong>“{{ notice.postTitle }}”</strong>.
+            Bạn vẫn đang trò chuyện với <strong>{{ notice.partnerName }}</strong> — lịch sử tin nhắn được giữ nguyên.
+            @if (notice.postLocation) {
+            <span class="post-context-notice-location">{{ notice.postLocation }}</span>
+            }
+          </p>
+          <button type="button" class="post-context-notice-close" (click)="state.dismissPostContextNotice()" aria-label="Đóng thông báo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        }
+
         <!-- Thanh ngữ cảnh tin đăng: bấm để mở trang bài đăng -->
+        @if (state.selectedConversation()!.postId) {
         <button type="button" class="thread-post-bar" (click)="openListing(state.selectedConversation()!)" title="Mở trang bài đăng">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 10.5 12 3l9 7.5" />
@@ -137,18 +156,46 @@
             <path d="m9 6 6 6-6 6" />
           </svg>
         </button>
+        } @else {
+        <div class="thread-post-bar is-missing">
+          <span class="thread-post-bar-text">Tin đăng của hội thoại đã bị gỡ — lịch sử tin nhắn vẫn được giữ lại.</span>
+        </div>
+        }
 
-        <div class="thread-messages" #threadMessagesEl aria-live="polite">
+        <div class="thread-messages" #threadMessagesEl aria-live="polite" (scroll)="onThreadScroll($event)">
           @if (state.messagesLoading()) {
             <p class="thread-state">Đang tải tin nhắn…</p>
           } @else if (state.messagesError()) {
-            <p class="thread-state is-error" role="alert">{{ state.messagesError() }}</p>
+            <div class="thread-state is-error" role="alert">
+              <p>{{ state.messagesError() }}</p>
+              <button type="button" class="chat-back-btn" (click)="state.retryMessages()" [disabled]="state.messagesLoading()">Thử tải lại</button>
+            </div>
           } @else if (state.messages().length === 0) {
             <p class="thread-state">Chưa có tin nhắn nào — hãy bắt đầu trò chuyện.</p>
           } @else {
             @for (message of state.messages(); track trackMessage($index, message)) {
               @if (dateSeparator($index, message); as separator) {
                 <div class="date-separator"><span>{{ separator }}</span></div>
+              }
+              @if (postContextChanged($index, message)) {
+                <div class="post-context-divider">
+                  <span class="post-context-line" aria-hidden="true"></span>
+                  <button type="button" class="message-post-context" (click)="openMessagePost(message)" title="Mở tin đăng liên quan">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 10.5 12 3l9 7.5" />
+                      <path d="M5 9.5V21h14V9.5" />
+                      <path d="M10 21v-6h4v6" />
+                    </svg>
+                    <span class="message-post-context-copy">
+                      <span class="message-post-context-label">{{ postContextLabel($index, message) }}</span>
+                      <strong class="message-post-context-title">{{ messagePostTitle(message) }}</strong>
+                      @if (messagePostLocation(message); as location) {
+                      <span class="message-post-context-location">{{ location }}</span>
+                      }
+                    </span>
+                  </button>
+                  <span class="post-context-line" aria-hidden="true"></span>
+                </div>
               }
               <div class="message-row" [class.is-mine]="isMine(message)">
                 @if (!isMine(message)) {
@@ -175,24 +222,34 @@
           }
         </div>
 
+        @if (state.unseenIncoming()) {
+        <button type="button" class="new-message-btn" (click)="scrollToLatest()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M19 12l-7 7-7-7" />
+          </svg>
+          Tin nhắn mới
+        </button>
+        }
+
         <form class="thread-composer" (ngSubmit)="sendMessage()">
-          @if (state.sendError()) {
-            <p class="send-error" role="alert">{{ state.sendError() }}</p>
+          @if (state.currentSendError()) {
+            <p class="send-error" role="alert">{{ state.currentSendError() }}</p>
           }
           <div class="composer-row">
-            <input
-              type="text"
+            <textarea
+              #composerEl
               name="draft"
+              rows="1"
               [ngModel]="state.draft()"
-              (ngModelChange)="state.draft.set($event)"
+              (ngModelChange)="onDraftChange($event, composerEl)"
               (keydown)="onComposerKeydown($event)"
               placeholder="Nhập tin nhắn..."
               maxlength="1000"
               autocomplete="off"
               aria-label="Nội dung tin nhắn"
-            />
-            <button type="submit" class="send-btn" [disabled]="state.sending() || !state.draft().trim()" aria-label="Gửi tin nhắn">
-              @if (state.sending()) {
+            ></textarea>
+            <button type="submit" class="send-btn" [disabled]="state.isSendingCurrent() || !state.draft().trim()" aria-label="Gửi tin nhắn">
+              @if (state.isSendingCurrent()) {
               <span class="send-spinner" aria-hidden="true"></span>
               } @else {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

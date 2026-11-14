@@ -18,7 +18,7 @@ import org.hibernate.generator.EventType;
 
 /**
  * Thông báo trong ứng dụng cho một người dùng — bảng `Notifications` có sẵn
- * từ V1. Type mô tả loại sự kiện (VD: REPORT_RESOLVED, POST_HIDDEN),
+ * từ V1. Type mô tả loại sự kiện (VD: POST_HIDDEN, CONTRACT_SIGNED),
  * RelatedType/RelatedId trỏ tới đối tượng liên quan để FE điều hướng.
  */
 @Entity
@@ -38,14 +38,14 @@ public class Notification {
     @JoinColumn(name = "UserId", nullable = false)
     private User user;
 
-    /** Loại thông báo (VD: REPORT_RESOLVED, POST_HIDDEN, EMAIL_SENT). */
+    /** Loại thông báo (VD: POST_HIDDEN, EMAIL_SENT). */
     @Column(name = "Type", nullable = false, length = 50)
     private String type;
 
     @Column(name = "Message", nullable = false, length = 1000)
     private String message;
 
-    /** Loại đối tượng liên quan (VD: POST, REPORT) — tùy chọn. */
+    /** Loại đối tượng liên quan (VD: POST, CONTRACT) — tùy chọn. */
     @Column(name = "RelatedType", length = 50)
     private String relatedType;
 

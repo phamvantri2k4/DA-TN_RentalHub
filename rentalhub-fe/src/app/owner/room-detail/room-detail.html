@@ -220,117 +220,8 @@
               }
             }
 
-            <button
-              type="button"
-              class="edit-room-btn"
-              (click)="openRentalHistoryDialog()"
-              [title]="'Xem lịch sử thuê của ' + r.name"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-              <span>Lịch sử thuê</span>
-            </button>
-
-            <button
-              type="button"
-              class="edit-room-btn"
-              (click)="openUtilityDialog()"
-              [title]="'Tính điện nước của ' + r.name"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z" />
-              </svg>
-              <span>Tính điện nước</span>
-            </button>
-
-            <button
-              type="button"
-              class="edit-room-btn"
-              (click)="openUtilityHistoryDialog()"
-              [title]="'Xem lịch sử điện nước của ' + r.name"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 3v18h18" />
-                <path d="M7 15v-4" />
-                <path d="M12 15V7" />
-                <path d="M17 15v-6" />
-              </svg>
-              <span>Lịch sử điện nước</span>
-            </button>
-
-            <button
-              type="button"
-              class="edit-room-btn"
-              (click)="openPaymentHistoryDialog()"
-              [title]="'Xem lịch sử thanh toán của ' + r.name"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 7H5a2 2 0 0 1 0-4h13v4" />
-                <path d="M3 5v14a2 2 0 0 0 2 2h16v-6" />
-                <path d="M21 11h-5a2 2 0 0 0 0 4h5v-4Z" />
-              </svg>
-              <span>Lịch sử thanh toán</span>
-            </button>
-
-            <button
-              type="button"
-              class="edit-room-btn"
-              (click)="openInvoiceDialog()"
-              [title]="'Tạo hóa đơn tháng cho ' + r.name"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-                <path d="M14 2v6h6" />
-                <path d="M9 13h6" />
-                <path d="M9 17h4" />
-              </svg>
-              <span>Tạo hóa đơn</span>
-            </button>
-
             <a
-              class="edit-room-btn"
+              class="room-action-btn"
               [routerLink]="['/owner/hostels', r.hostelId, 'rooms', r.id, 'edit']"
               [title]="'Chỉnh sửa ' + r.name"
             >
@@ -349,11 +240,153 @@
               <span>Chỉnh sửa</span>
             </a>
 
+            <div class="room-more-wrap" [class.is-open]="showActionMenu">
+              <button
+                type="button"
+                class="room-action-btn room-more-btn"
+                (click)="toggleActionMenu()"
+                [attr.aria-expanded]="showActionMenu"
+                aria-controls="room-more-menu"
+                title="Mở lịch sử và tiện ích khác"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+                <span>Thao tác khác</span>
+                <svg
+                  class="more-chevron"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+
+              @if (showActionMenu) {
+                <div class="action-menu-backdrop" (click)="closeActionMenu()" aria-hidden="true"></div>
+
+                <div id="room-more-menu" class="room-more-menu" role="group" aria-label="Lịch sử và tiện ích khác">
+                  <div class="room-more-head">
+                    <p class="room-more-title">Lịch sử &amp; tiện ích</p>
+                    <p class="room-more-subtitle">Các thao tác ít dùng, gom một chỗ cho gọn.</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="room-more-item"
+                    (click)="closeActionMenu(); openRentalHistoryDialog()"
+                  >
+                    <span class="room-more-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                    </span>
+                    <span class="room-more-copy">
+                      <strong>Lịch sử thuê</strong>
+                      <small>Hợp đồng đã kết thúc</small>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="room-more-item"
+                    (click)="closeActionMenu(); openPaymentHistoryDialog()"
+                  >
+                    <span class="room-more-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 7H5a2 2 0 0 1 0-4h13v4" />
+                        <path d="M3 5v14a2 2 0 0 0 2 2h16v-6" />
+                        <path d="M21 11h-5a2 2 0 0 0 0 4h5v-4Z" />
+                      </svg>
+                    </span>
+                    <span class="room-more-copy">
+                      <strong>Lịch sử thanh toán</strong>
+                      <small>Các khoản tiền phòng đã thu</small>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="room-more-item"
+                    (click)="closeActionMenu(); openUtilityDialog()"
+                  >
+                    <span class="room-more-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z" />
+                      </svg>
+                    </span>
+                    <span class="room-more-copy">
+                      <strong>Tính điện nước</strong>
+                      <small>Nhập chỉ số và đơn giá</small>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="room-more-item"
+                    (click)="closeActionMenu(); openUtilityHistoryDialog()"
+                  >
+                    <span class="room-more-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3v18h18" />
+                        <path d="M7 15v-4" />
+                        <path d="M12 15V7" />
+                        <path d="M17 15v-6" />
+                      </svg>
+                    </span>
+                    <span class="room-more-copy">
+                      <strong>Lịch sử điện nước</strong>
+                      <small>Các kỳ đã ghi nhận</small>
+                    </span>
+                  </button>
+
+                  <div class="room-more-divider" aria-hidden="true"></div>
+
+                  <button
+                    type="button"
+                    class="room-more-item is-danger"
+                    (click)="closeActionMenu(); openDeleteDialog()"
+                  >
+                    <span class="room-more-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4h8v2" />
+                        <path d="m19 6-1 14H6L5 6" />
+                        <path d="M10 11v5" />
+                        <path d="M14 11v5" />
+                      </svg>
+                    </span>
+                    <span class="room-more-copy">
+                      <strong>Xoá phòng</strong>
+                      <small>Không thể hoàn tác</small>
+                    </span>
+                  </button>
+                </div>
+              }
+            </div>
+
             <button
               type="button"
-              class="delete-room-btn"
-              [title]="'Xoá ' + r.name"
-              (click)="openDeleteDialog()"
+              class="room-primary-btn"
+              (click)="openInvoiceDialog()"
+              [title]="'Tạo hóa đơn tháng cho ' + r.name"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -364,13 +397,12 @@
                 stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <path d="M3 6h18" />
-                <path d="M8 6V4h8v2" />
-                <path d="m19 6-1 14H6L5 6" />
-                <path d="M10 11v5" />
-                <path d="M14 11v5" />
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                <path d="M14 2v6h6" />
+                <path d="M9 13h6" />
+                <path d="M9 17h4" />
               </svg>
-              <span>Xoá</span>
+              <span>Tạo hóa đơn</span>
             </button>
           </div>
         </div>

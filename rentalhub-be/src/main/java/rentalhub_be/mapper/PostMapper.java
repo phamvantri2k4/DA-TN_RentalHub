@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.RoomListingManagementResponse;
 import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
@@ -29,6 +30,11 @@ public class PostMapper {
     }
 
     public PostFeedResponse toFeedResponse(Post post, String coverImageUrl) {
+        return toFeedResponse(post, coverImageUrl, List.of());
+    }
+
+    public PostFeedResponse toFeedResponse(Post post, String coverImageUrl,
+            List<RoomImageResponse> images) {
         Room room = post.getRoom();
         Hostel hostel = room.getHostel();
         return new PostFeedResponse(
@@ -46,8 +52,31 @@ public class PostMapper {
                 post.getTitle(),
                 post.getDescription(),
                 coverImageUrl,
+                images,
                 post.getCreatedAt(),
                 post.getUpdatedAt());
+    }
+
+    /** Phòng + tin đăng hiện tại cho màn quản lý tin đăng theo phòng. */
+    public RoomListingManagementResponse toRoomListingManagement(Room room, Post post,
+            String coverImageUrl) {
+        RoomListingManagementResponse.Listing listing = post == null ? null
+                : new RoomListingManagementResponse.Listing(
+                        post.getId(),
+                        post.getTitle(),
+                        post.getStatus(),
+                        coverImageUrl,
+                        post.getUpdatedAt());
+        return new RoomListingManagementResponse(
+                room.getId(),
+                room.getName(),
+                room.getStatus(),
+                room.getPrice(),
+                room.getDeposit(),
+                room.getArea(),
+                room.getHostel().getId(),
+                room.getHostel().getName(),
+                listing);
     }
 
     public PostDetailResponse toDetailResponse(Post post, List<RoomImageResponse> images) {

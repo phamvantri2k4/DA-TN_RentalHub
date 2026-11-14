@@ -96,7 +96,7 @@ describe('InvoiceListComponent', () => {
     const fixture = createComponent();
 
     expect(invoiceList).toHaveBeenCalledWith({ page: 0, size: 12, status: null });
-    expect(fixture.nativeElement.querySelectorAll('.invoice-list-item').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.invoice-row').length).toBe(1);
     expect(fixture.nativeElement.textContent).toContain('Phòng 101');
     expect(fixture.nativeElement.textContent).toContain('Kỳ 11/2026');
     expect(fixture.nativeElement.textContent).toContain('Chưa thanh toán');
@@ -135,7 +135,7 @@ describe('InvoiceListComponent', () => {
     const fixture = createComponent();
 
     expect(fixture.nativeElement.textContent).toContain('Chưa có hóa đơn');
-    expect(fixture.nativeElement.querySelector('.invoice-list-item')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.invoice-row')).toBeNull();
   });
 
   it('renders a retry state when loading fails', () => {

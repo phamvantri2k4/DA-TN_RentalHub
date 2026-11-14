@@ -21,6 +21,7 @@ export class OwnerCollectionShellComponent {
   @Input({ required: true }) searchAriaLabel!: string;
   @Input({ required: true }) emptyMessage!: string;
   @Input({ required: true }) emptyCtaLabel!: string;
+  @Input() emptyCtaLink = '';
   @Input() variant: OwnerCollectionVariant = 'hostel';
   @Input() totalElements = 0;
   @Input() keyword = '';
@@ -33,19 +34,42 @@ export class OwnerCollectionShellComponent {
   @Input() canGoPrevious = false;
   @Input() canGoNext = false;
 
+  /** Bộ lọc phụ trong header (ví dụ trạng thái tin đăng); ẩn khi danh sách rỗng. */
+  @Input() filterOptions: ReadonlyArray<{ value: string; label: string }> = [];
+  @Input() filterValue = '';
+  @Input() filterAriaLabel = 'Lọc danh sách';
+
   @Output() searchChange = new EventEmitter<string>();
   @Output() searchClear = new EventEmitter<void>();
   @Output() retry = new EventEmitter<void>();
   @Output() previous = new EventEmitter<void>();
   @Output() next = new EventEmitter<void>();
+  @Output() filterChange = new EventEmitter<string>();
 
   get hasKeyword(): boolean {
     return this.keyword.trim().length > 0;
   }
 
+  get hasFilter(): boolean {
+    return this.filterValue.trim().length > 0;
+  }
+
   get emptyTitle(): string {
-    return this.hasKeyword
-      ? `Không tìm thấy ${this.itemNoun} phù hợp`
-      : `Bạn chưa có ${this.itemNoun} nào`;
+    if (this.hasKeyword) {
+      return `Không tìm thấy ${this.itemNoun} phù hợp`;
+    }
+    if (this.hasFilter) {
+      return `Không có ${this.itemNoun} ở trạng thái này`;
+    }
+    return `Bạn chưa có ${this.itemNoun} nào`;
+  }
+
+  clearEmptyState(): void {
+    if (this.hasKeyword) {
+      this.searchClear.emit();
+    }
+    if (this.hasFilter) {
+      this.filterChange.emit('');
+    }
   }
 }

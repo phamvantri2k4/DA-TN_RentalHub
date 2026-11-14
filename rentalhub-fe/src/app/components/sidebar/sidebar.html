@@ -38,6 +38,11 @@
       {{ badge.count() > 9 ? '9+' : badge.count() }}
     </span>
     }
+    @if (item.route === '/rental-requests' && rentalBadge.count() > 0) {
+    <span class="nav-badge" aria-label="{{ rentalBadge.count() }} yêu cầu thuê chưa đọc">
+      {{ rentalBadge.count() > 9 ? '9+' : rentalBadge.count() }}
+    </span>
+    }
   </a>
   }
 </nav>

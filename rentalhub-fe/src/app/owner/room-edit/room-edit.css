@@ -32,6 +32,31 @@
   box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.13);
 }
 
+/* Căn giữa ô tên phòng theo chiều cao chung của hàng thông tin/mô tả. */
+.section-info .section-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Tiện ích nằm cùng lưới với các phần khác và chiếm trọn chiều ngang. */
+.form-layout {
+  grid-template-areas:
+    'info description'
+    'pricing pricing'
+    'amenities amenities';
+}
+
+@media (max-width: 760px) {
+  .form-layout {
+    grid-template-areas:
+      'info'
+      'description'
+      'pricing'
+      'amenities';
+  }
+}
+
 @media (max-width: 560px) {
   .state-actions {
     flex-direction: column;

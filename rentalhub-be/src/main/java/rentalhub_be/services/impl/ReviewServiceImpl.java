@@ -29,6 +29,7 @@ import rentalhub_be.repository.RentalContractRepository;
 import rentalhub_be.repository.ReviewRepository;
 import rentalhub_be.repository.ReviewRepository.OwnerReviewSummary;
 import rentalhub_be.services.ReviewService;
+import rentalhub_be.services.RoomReviewSummaryService;
 
 @Service
 public class ReviewServiceImpl implements ReviewService {
@@ -36,9 +37,9 @@ public class ReviewServiceImpl implements ReviewService {
     /** Thời gian thuê thực tế tối thiểu để được đánh giá (theo tháng). */
     private static final int MIN_RENTAL_MONTHS = 3;
 
-    /** Chỉ hợp đồng COMPLETED (đã trả phòng) mới được đánh giá — khớp DB trigger V1. */
+    /** Hợp đồng đã kết thúc thuê thực tế mới được đánh giá; TERMINATED là luồng trả phòng sớm. */
     private static final Set<String> REVIEWABLE_CONTRACT_STATUSES = Set.of(
-            RentalContractStatus.COMPLETED);
+            RentalContractStatus.COMPLETED, RentalContractStatus.TERMINATED);
 
     private static final String STATUS_VISIBLE = "VISIBLE";
     private static final String STATUS_HIDDEN = "HIDDEN";
@@ -46,12 +47,15 @@ public class ReviewServiceImpl implements ReviewService {
     private final ReviewRepository reviewRepository;
     private final RentalContractRepository rentalContractRepository;
     private final ReviewMapper reviewMapper;
+    private final RoomReviewSummaryService roomReviewSummaryService;
 
     public ReviewServiceImpl(ReviewRepository reviewRepository,
-            RentalContractRepository rentalContractRepository, ReviewMapper reviewMapper) {
+            RentalContractRepository rentalContractRepository, ReviewMapper reviewMapper,
+            RoomReviewSummaryService roomReviewSummaryService) {
         this.reviewRepository = reviewRepository;
         this.rentalContractRepository = rentalContractRepository;
         this.reviewMapper = reviewMapper;
+        this.roomReviewSummaryService = roomReviewSummaryService;
     }
 
     @Override
@@ -109,6 +113,7 @@ public class ReviewServiceImpl implements ReviewService {
 
         try {
             Review saved = reviewRepository.saveAndFlush(review);
+            roomReviewSummaryService.markDirty(saved.getRoomId());
             return reviewMapper.toResponse(saved);
         } catch (DataIntegrityViolationException exception) {
             // Hai request đánh giá cùng hợp đồng gửi đồng thời: unique index chặn bản ghi thứ hai.
@@ -148,6 +153,7 @@ public class ReviewServiceImpl implements ReviewService {
         review.setUpdatedAt(LocalDateTime.now());
 
         Review saved = reviewRepository.save(review);
+        roomReviewSummaryService.markDirty(saved.getRoomId());
         return reviewMapper.toResponse(saved);
     }
 
@@ -233,6 +239,7 @@ public class ReviewServiceImpl implements ReviewService {
         review.setUpdatedAt(LocalDateTime.now());
 
         Review saved = reviewRepository.save(review);
+        roomReviewSummaryService.markDirty(saved.getRoomId());
         return reviewMapper.toResponse(saved);
     }
 

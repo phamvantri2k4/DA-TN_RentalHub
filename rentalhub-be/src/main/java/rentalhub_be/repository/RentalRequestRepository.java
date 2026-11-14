@@ -7,6 +7,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import rentalhub_be.entities.RentalRequest;
 
 public interface RentalRequestRepository extends JpaRepository<RentalRequest, Long> {
@@ -45,4 +48,21 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
     @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
     Page<RentalRequest> findByRenter_IdAndRoom_IdAndStatus(
             Long renterId, Long roomId, String status, Pageable pageable);
+
+    /** Số yêu cầu thuê đang chờ xử lý trên toàn hệ thống (dashboard admin). */
+    long countByStatus(String status);
+
+    /** Số yêu cầu thuê đang chờ xử lý của một chủ trọ (dashboard owner). */
+    long countByRoom_Hostel_Owner_IdAndStatus(Long ownerId, String status);
+
+    /** Số yêu cầu chờ xử lý CHƯA ĐỌC của một chủ trọ (badge thông báo). */
+    long countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(Long ownerId, String status);
+
+    /** Đánh dấu mọi yêu cầu chưa đọc của một chủ trọ là đã đọc; trả về số bản ghi đã đổi. */
+    @Modifying
+    @Query("""
+            UPDATE RentalRequest r SET r.read = true
+            WHERE r.room.hostel.owner.id = :ownerId AND r.read = false
+            """)
+    int markAllReadByOwnerId(@Param("ownerId") Long ownerId);
 }

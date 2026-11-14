@@ -5,6 +5,7 @@ import { UserRole } from '../../models/user.model';
 import { roleLandingRoute } from '../../utils/navigation/role-landing';
 import { ChatBadgeService } from '../../services/chat-badge.service';
 import { NotificationBadgeService } from '../../services/notification-badge.service';
+import { RentalRequestBadgeService } from '../../services/rental-request-badge.service';
 
 interface MenuCircle {
   cx: number;
@@ -24,10 +25,33 @@ interface MenuItem {
 
 const MENU_ITEMS: MenuItem[] = [
   {
+    label: 'Tổng quan',
+    route: '/dashboard',
+    roles: ['ADMIN', 'OWNER'],
+    paths: [
+      'M3 3v18h18',
+      'M7 15v3',
+      'M12 10v8',
+      'M17 6v12'
+    ],
+    circles: [],
+    exact: true
+  },
+  {
     label: 'Trang chủ',
     route: '/',
     roles: ['RENTER'],
     paths: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M10 21v-6h4v6'],
+    circles: []
+  },
+  {
+    label: 'Tìm phòng AI',
+    route: '/ai-search',
+    roles: ['RENTER'],
+    paths: [
+      'M12 3a6 6 0 0 0 6 6 6 6 0 0 0-6 6 6 6 0 0 0-6-6 6 6 0 0 0 6-6Z',
+      'M19 15a2 2 0 0 0 2 2 2 2 0 0 0-2 2 2 2 0 0 0-2-2 2 2 0 0 0 2-2Z'
+    ],
     circles: []
   },
   {
@@ -83,13 +107,6 @@ const MENU_ITEMS: MenuItem[] = [
     circles: [{ cx: 9, cy: 7, r: 4 }]
   },
   {
-    label: 'Báo cáo tin đăng',
-    route: '/admin/reports',
-    roles: ['ADMIN'],
-    paths: ['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3', 'M12 9v4', 'M12 17h.01'],
-    circles: []
-  },
-  {
     label: 'Tin nhắn',
     route: '/chat',
     roles: ['OWNER', 'RENTER'],
@@ -124,13 +141,15 @@ export class SidebarComponent implements OnChanges {
   /** Badge đọc trực tiếp signal của service — tự render lại khi số đổi (zoneless). */
   constructor(
     readonly badge: NotificationBadgeService,
-    readonly chatBadge: ChatBadgeService
+    readonly chatBadge: ChatBadgeService,
+    readonly rentalBadge: RentalRequestBadgeService
   ) {}
 
   ngOnChanges(_changes: SimpleChanges): void {
     // User đổi role → kéo số mới nhất ngay.
     this.badge.refresh();
     this.chatBadge.refresh();
+    this.rentalBadge.refresh();
   }
 
   get items(): MenuItem[] {

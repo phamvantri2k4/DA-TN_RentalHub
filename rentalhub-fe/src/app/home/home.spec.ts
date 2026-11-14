@@ -107,6 +107,7 @@ describe('HomeComponent', () => {
 
   let searchRooms: ReturnType<typeof vi.fn>;
   let postFeed: ReturnType<typeof vi.fn>;
+  let postView: ReturnType<typeof vi.fn>;
   let favoriteRoomIds: ReturnType<typeof vi.fn>;
   let addFavoriteRoom: ReturnType<typeof vi.fn>;
   let removeFavoriteRoom: ReturnType<typeof vi.fn>;
@@ -155,6 +156,7 @@ describe('HomeComponent', () => {
   beforeEach(() => {
     searchRooms = vi.fn(() => of(page([room])));
     postFeed = vi.fn(() => of(page([post])));
+    postView = vi.fn(() => of(ok(post)));
     favoriteRoomIds = vi.fn(() => of(ok<number[]>([])));
     addFavoriteRoom = vi.fn(() => of(ok<void>(undefined)));
     removeFavoriteRoom = vi.fn(() => of(ok<void>(undefined)));
@@ -185,6 +187,7 @@ describe('HomeComponent', () => {
           useValue: {
             searchRooms,
             postFeed,
+            postView,
             favoriteRoomIds,
             ownerReviewSummary,
             reviewableContracts,
@@ -229,26 +232,73 @@ describe('HomeComponent', () => {
     expect(text).toContain('1 Lê Lợi, Phường Bến Nghé, TP. Hồ Chí Minh');
     expect(text).toContain('18,5 m²');
     expect(text).toContain('Cọc 1.000.000 đ');
-    expect(text).toContain('Hiển thị 1–1 trong 1 phòng');
+    expect(text).not.toContain('Hiển thị 1–1 trong 1 phòng');
+    expect(text).not.toContain('Tìm thấy');
 
     const image = query<HTMLImageElement>(fixture, '.room-media img');
     expect(image).toBeTruthy();
     expect(image.getAttribute('src')).toBe('https://example.com/1.jpg');
   });
 
-  it('keeps the filter panel and listing header outside the scrollable results card', () => {
+  it('shows every room photo in the detail dialog gallery', () => {
+    postView.mockReturnValue(of(ok({
+      ...post,
+      images: [
+        { id: 1, roomId: 9, imageUrl: 'https://example.com/1.jpg', sortOrder: 0, createdAt: '' },
+        { id: 2, roomId: 9, imageUrl: 'https://example.com/2.jpg', sortOrder: 1, createdAt: '' }
+      ]
+    })));
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    component.openDetail(room);
+    fixture.detectChanges();
+
+    expect(postView).toHaveBeenCalledWith(post.id);
+    expect(component.detailImages).toEqual([
+      'https://example.com/1.jpg',
+      'https://example.com/2.jpg'
+    ]);
+    expect(component.activeDetailImage()).toBe('https://example.com/1.jpg');
+
+    component.nextDetailImage();
+    fixture.detectChanges();
+    expect(component.activeDetailImage()).toBe('https://example.com/2.jpg');
+    expect(fixture.nativeElement.querySelectorAll('.detail-thumb').length).toBe(2);
+  });
+
+  it('falls back to the feed cover when a room has no photo list', () => {
+    postView.mockReturnValue(of(ok({ ...post, images: [] })));
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    component.openDetail(room);
+    fixture.detectChanges();
+
+    expect(component.detailImages).toEqual(['https://example.com/1.jpg']);
+    expect(fixture.nativeElement.querySelector('.detail-thumbs')).toBeNull();
+  });
+
+  it('hides result counts and opens filters in a floating panel without moving results', () => {
     const fixture = createComponent();
 
-    const filterPanel = query<HTMLElement>(fixture, '.filter-panel');
-    const listingHead = query<HTMLElement>(fixture, '.listing-head');
+    expect(fixture.nativeElement.querySelector('.listing-head')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.filter-panel')).toBeNull();
     const card = query<HTMLElement>(fixture, '.results-card');
     const scrollArea = query<HTMLElement>(fixture, '.results-scroll');
 
-    expect(card.contains(filterPanel)).toBe(false);
-    expect(card.contains(listingHead)).toBe(false);
     expect(scrollArea.contains(query<HTMLElement>(fixture, '.room-grid'))).toBe(true);
+
+    query<HTMLButtonElement>(fixture, '.filter-toggle').click();
+    fixture.detectChanges();
+    const filterPanel = query<HTMLElement>(fixture, '.filter-panel');
+
+    expect(card.contains(filterPanel)).toBe(false);
     expect(filterPanel.querySelector('.sort-control')).toBeTruthy();
-    expect(listingHead.querySelector('.sort-control')).toBeFalsy();
+    expect(filterPanel.textContent).toContain('Tất cả mức giá');
+    expect(filterPanel.textContent).toContain('Tất cả m²');
+    expect(filterPanel.textContent).toContain('Dưới 2 triệu');
+    expect(filterPanel.textContent).toContain('> 50 m²');
   });
 
   it('shows the verified-rental review banner for eligible contracts', async () => {
@@ -276,10 +326,10 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Đánh giá trải nghiệm thuê');
+    expect(text).toContain('Đánh giá phòng sau khi trả trọ');
     expect(text).toContain('Phòng 101');
     expect(text).toContain('Đã ở 4 tháng');
-    expect(text).toContain('Đánh giá');
+    expect(text).toContain('Đánh giá phòng');
   });
 
   it('toggles the mobile filter panel and closes it after applying filters', () => {
@@ -297,7 +347,7 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
 
     expect(component.filtersOpen).toBe(false);
-    expect(query<HTMLElement>(fixture, '.filter-panel').classList.contains('is-open')).toBe(false);
+    expect(fixture.nativeElement.querySelector('.filter-panel')).toBeNull();
   });
 
   it('renders a friendly empty state when no room matches', () => {

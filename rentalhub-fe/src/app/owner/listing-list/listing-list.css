@@ -1,168 +1,379 @@
-/* Trang danh sách tin đăng dùng khung chung của owner-collection-shell. */
+/* Trang tin đăng quản lý theo phòng, nhóm theo nhà trọ. */
 
-.listing-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
-}
-
-.listing-card {
+.listing-groups {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 158px;
-  padding: 14px;
+  gap: 16px;
+}
+
+.listing-group {
+  overflow: hidden;
   border: 1px solid #e5eaf0;
   border-radius: 14px;
   background: #ffffff;
-  color: inherit;
-  text-decoration: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
-.listing-card:hover {
-  border-color: #bfe5da;
-  box-shadow: 0 12px 24px -20px rgba(9, 79, 69, 0.55);
-  transform: translateY(-1px);
-}
-
-.listing-card:focus-visible {
-  outline: 2px solid var(--rh-primary);
-  outline-offset: 2px;
-}
-
-.listing-card-head {
+.listing-group-head {
   display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid #eef2f6;
+  background: linear-gradient(180deg, #f7fcfa 0%, #ffffff 100%);
 }
 
-.listing-card-icon {
+.listing-group-icon {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
   flex: none;
-  border-radius: 9px;
+  border-radius: 10px;
   background: #e8f7f2;
   color: var(--rh-primary);
 }
 
-.listing-card-icon svg {
+.listing-group-icon svg {
   width: 17px;
   height: 17px;
 }
 
-.listing-card-titles {
+.listing-group-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
-  flex: 1;
 }
 
-.listing-card-titles h3 {
+.listing-group-copy h3 {
   margin: 0;
+  overflow: hidden;
   color: #111827;
   font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.35;
-  overflow: hidden;
+  font-weight: 750;
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.listing-card-place {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  margin-top: 3px;
-  color: #6f8078;
+.listing-group-copy span {
+  flex: none;
+  color: #7b8794;
   font-size: 10.5px;
-  line-height: 1.4;
-}
-
-.listing-card-place span:not(.listing-card-dot) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.listing-card-place span:first-child {
-  flex: 0 1 auto;
-  color: #344054;
   font-weight: 600;
 }
 
-.listing-card-dot {
-  flex: none;
-  color: #b6c2bc;
-}
-
-.listing-card-description {
-  display: -webkit-box;
-  flex: 1;
-  margin: 0;
-  overflow: hidden;
-  color: #667085;
-  font-size: 11.5px;
-  line-height: 1.55;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.listing-card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 9px;
-  border-top: 1px solid #eef2f6;
-  color: #7b8794;
-  font-size: 10.5px;
-}
-
-.listing-card-time {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.listing-card-time svg {
-  width: 12px;
-  height: 12px;
-  flex: none;
-}
-
-.listing-card-open {
+.listing-group-link {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  margin-left: auto;
   flex: none;
   color: var(--rh-primary);
+  font-size: 10.5px;
   font-weight: 650;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-.listing-card-open svg {
+.listing-group-link svg {
   width: 13px;
   height: 13px;
 }
 
+.listing-group-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.listing-group-link:focus-visible,
+.room-name:focus-visible,
+.listing-title:focus-visible,
+.room-action:focus-visible {
+  outline: 2px solid var(--rh-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- Từng phòng ---------- */
+
+.room-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-top: 1px solid #f1f5f3;
+  transition: background 0.16s ease;
+}
+
+.room-row:first-child {
+  border-top: none;
+}
+
+.room-row:hover {
+  background: #fbfdfc;
+}
+
+.room-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.room-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #e8f7f2;
+  color: var(--rh-primary);
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.room-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.room-copy {
+  min-width: 0;
+}
+
+.room-copy h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.room-name {
+  overflow: hidden;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-name:hover {
+  color: var(--rh-primary);
+}
+
+.room-copy h4 .room-status-chip {
+  flex: none;
+  padding: 3px 8px;
+  font-size: 9.5px;
+}
+
+.room-copy h4 .chip-dot {
+  width: 5px;
+  height: 5px;
+}
+
+.room-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  overflow: hidden;
+  color: #7b8794;
+  font-size: 10.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.room-price {
+  color: #344054;
+  font-weight: 650;
+}
+
+.room-meta-dot {
+  color: #b6c2bc;
+}
+
+/* ---------- Tin đăng hiện tại ---------- */
+
+.room-listing {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.listing-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.listing-title {
+  overflow: hidden;
+  color: #1f2a26;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listing-title:hover {
+  color: var(--rh-primary);
+}
+
+.listing-title.is-muted {
+  color: #98a2b3;
+  font-weight: 600;
+}
+
+.listing-updated {
+  overflow: hidden;
+  color: #8a978f;
+  font-size: 9.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listing-status-none {
+  background: #f1f5f3;
+  color: #5b6b64;
+}
+
+/* ---------- Hành động ---------- */
+
+.room-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.room-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.room-action svg {
+  width: 12px;
+  height: 12px;
+}
+
+.room-action.is-ghost {
+  border: 1px solid #dbe5e0;
+  background: #ffffff;
+  color: #4b5f57;
+}
+
+.room-action.is-ghost:hover {
+  border-color: #bfe5da;
+  color: var(--rh-primary);
+}
+
+.room-action.is-primary {
+  border: 1px solid transparent;
+  background: var(--rh-primary);
+  color: #ffffff;
+  box-shadow: 0 6px 14px -10px rgba(0, 127, 115, 0.65);
+}
+
+.room-action.is-primary:hover {
+  background: var(--rh-primary-dark);
+}
+
+.room-note {
+  color: #98a2b3;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ---------- Responsive ---------- */
 
+@media (max-width: 840px) {
+  .room-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 9px;
+  }
+
+  .room-listing {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-left: 57px;
+  }
+}
+
 @media (max-width: 680px) {
-  .listing-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+  .listing-groups {
+    gap: 12px;
   }
 
-  .listing-card {
-    padding: 12px;
+  .listing-group-head {
+    padding: 10px 12px;
   }
 
-  .listing-card-open {
+  .listing-group-link {
     font-size: 10px;
+  }
+
+  .room-row {
+    padding: 11px 12px;
+  }
+
+  .room-listing {
+    padding-left: 0;
+  }
+
+  .room-thumb {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .room-copy h4 {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+}
+
+@media (max-width: 520px) {
+  .room-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .room-actions {
+    grid-column: 1;
+    justify-content: flex-start;
+    padding-left: 51px;
   }
 }

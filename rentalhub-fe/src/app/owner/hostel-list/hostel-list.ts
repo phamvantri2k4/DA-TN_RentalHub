@@ -16,6 +16,9 @@ const PAGE_SIZE = 9;
   styleUrl: './hostel-list.css'
 })
 export class OwnerHostelListComponent extends OwnerCollectionListBase<Hostel> {
+  /** Số yêu cầu PENDING theo từng nhà trọ — hiện badge cho chủ trọ biết trọ nào đang được yêu cầu. */
+  pendingByHostel = new Map<number, number>();
+
   constructor(
     private http: HttpService,
     private toast: ToastService,
@@ -25,6 +28,28 @@ export class OwnerHostelListComponent extends OwnerCollectionListBase<Hostel> {
       pageSize: PAGE_SIZE,
       emptyDataMessage: 'Máy chủ không trả về danh sách nhà trọ.',
       loadErrorMessage: 'Không thể tải danh sách nhà trọ. Vui lòng thử lại.'
+    });
+  }
+
+  override ngOnInit(): void {
+    super.ngOnInit();
+    this.loadPendingCounts();
+  }
+
+  /** Tally yêu cầu PENDING theo hostelId; badge phụ trợ nên lỗi bị bỏ qua. */
+  private loadPendingCounts(): void {
+    this.http.rentalRequests(0, 100, 'PENDING', null).subscribe({
+      next: (res) => {
+        const counts = new Map<number, number>();
+        for (const request of res.data?.content ?? []) {
+          counts.set(request.hostelId, (counts.get(request.hostelId) ?? 0) + 1);
+        }
+        this.pendingByHostel = counts;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        // Không chặn danh sách chính khi đếm yêu cầu thất bại.
+      }
     });
   }
 
