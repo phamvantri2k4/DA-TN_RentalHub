@@ -36,6 +36,9 @@ public interface RoomService {
      */
     int countActiveRoomTenants(Long roomId);
 
+    /** Checks room visibility without exposing RoomRepository across modules. */
+    boolean existsById(Long roomId);
+
     /**
      * Move-in: thêm người ở mới vào phòng đang có hợp đồng hiệu lực.
      * Phí phụ thu (nếu có) được cộng vào giá thuê hiện tại của hợp đồng.

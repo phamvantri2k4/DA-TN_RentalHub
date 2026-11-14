@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { DropdownComponent, DropdownOption } from '../components/dropdown/dropdown';
+import { DropdownOption } from '../components/dropdown/dropdown';
 import { ApiSuccess, UserProfile } from '../models/auth.model';
 import { PostFeedItem } from '../models/listing.model';
 import { PageData } from '../models/paging.model';
@@ -23,14 +23,13 @@ import {
 } from '../utils/display/room-display';
 import { describeLoadError } from '../utils/http/api-error';
 import { createDebouncedSearch } from '../utils/search/live-search';
-import { REPORT_REASON_OPTIONS } from '../admin/report-list/report-list';
 
 const PAGE_SIZE = 9;
 const FEED_IMAGE_PAGE_SIZE = 50;
 
 @Component({
   selector: 'app-home',
-  imports: [DropdownComponent, FormsModule],
+  imports: [FormsModule],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
@@ -80,7 +79,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   detailOwnerReviewsOpen = false;
 
   detailRoom: RoomSearchResult | null = null;
-  detailImageFailed = false;
+  /** Ảnh phòng của tin đăng đang xem, theo thứ tự hiển thị. */
+  detailImages: string[] = [];
+  detailImageIndex = 0;
+  detailImagesLoading = false;
+  private detailImagesSeq = 0;
   requestRoom: RoomSearchResult | null = null;
   requestType: RentalRequestType = 'RENT';
   requestNote = '';
@@ -89,13 +92,6 @@ export class HomeComponent implements OnInit, OnDestroy {
   renterProfile: UserProfileDetail | null = null;
   renterProfileLoading = false;
   renterProfileError = '';
-
-  /* ---------- Báo cáo tin đăng (renter) ---------- */
-  reportRoom: RoomSearchResult | null = null;
-  reportReason = REPORT_REASON_OPTIONS[0];
-  reportDescription = '';
-  reportError = '';
-  reportSubmitting = false;
 
   readonly priceOptions: DropdownOption[] = [
     { value: '', label: 'Tất cả mức giá' },
@@ -166,9 +162,85 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.keyword.trim() ||
       this.province.trim() ||
       this.priceRange ||
+      this.minPrice != null ||
+      this.maxPrice != null ||
       this.minArea != null ||
       this.maxArea != null
     );
+  }
+
+  get activeFilterCount(): number {
+    let count = 0;
+    if (this.keyword.trim()) count++;
+    if (this.province.trim()) count++;
+    if (this.priceRange || this.minPrice != null || this.maxPrice != null) count++;
+    if (this.minArea != null || this.maxArea != null) count++;
+    return count;
+  }
+
+  get activePriceLabel(): string {
+    if (this.priceRange) {
+      const match = this.priceOptions.find((o) => o.value === this.priceRange);
+      if (match && match.label) return match.label;
+    }
+    if (this.minPrice != null && this.maxPrice != null) {
+      return `${this.formatPrice(this.minPrice)} – ${this.formatPrice(this.maxPrice)}`;
+    }
+    if (this.minPrice != null) return `Từ ${this.formatPrice(this.minPrice)}`;
+    if (this.maxPrice != null) return `Đến ${this.formatPrice(this.maxPrice)}`;
+    return '';
+  }
+
+  get activeAreaLabel(): string {
+    if (this.minArea != null && this.maxArea != null) {
+      return `${this.minArea} – ${this.maxArea} m²`;
+    }
+    if (this.minArea != null) return `Từ ${this.minArea} m²`;
+    if (this.maxArea != null) return `Đến ${this.maxArea} m²`;
+    return '';
+  }
+
+  clearKeyword(): void {
+    this.liveSearch.cancel();
+    this.keyword = '';
+    this.page = 0;
+    this.loadRooms();
+  }
+
+  clearProvince(): void {
+    this.liveSearch.cancel();
+    this.province = '';
+    this.page = 0;
+    this.loadRooms();
+  }
+
+  clearPrice(): void {
+    this.onPriceChange('');
+  }
+
+  clearArea(): void {
+    this.liveSearch.cancel();
+    this.minArea = null;
+    this.maxArea = null;
+    this.page = 0;
+    this.loadRooms();
+  }
+
+  setQuickArea(min: number | null, max: number | null): void {
+    this.liveSearch.cancel();
+    if (this.minArea === min && this.maxArea === max) {
+      this.minArea = null;
+      this.maxArea = null;
+    } else {
+      this.minArea = min;
+      this.maxArea = max;
+    }
+    this.page = 0;
+    this.loadRooms();
+  }
+
+  isQuickAreaActive(min: number | null, max: number | null): boolean {
+    return this.minArea === min && this.maxArea === max;
   }
 
   get pageLabel(): string {
@@ -356,14 +428,88 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   openDetail(room: RoomSearchResult): void {
     this.detailRoom = room;
-    this.detailImageFailed = false;
+    this.detailImages = [];
+    this.detailImageIndex = 0;
     this.closeOwnerReviews();
+    this.loadDetailImages(room);
     this.cdr.markForCheck();
   }
 
   closeDetail(): void {
+    this.detailImagesSeq += 1;
     this.detailRoom = null;
+    this.detailImages = [];
+    this.detailImageIndex = 0;
+    this.detailImagesLoading = false;
     this.cdr.markForCheck();
+  }
+
+  /** Ảnh đang hiển thị trong thư viện; rỗng nghĩa là chưa có ảnh phòng. */
+  activeDetailImage(): string {
+    return this.detailImages[this.detailImageIndex] ?? '';
+  }
+
+  selectDetailImage(index: number): void {
+    if (index < 0 || index >= this.detailImages.length) return;
+    this.detailImageIndex = index;
+    this.cdr.markForCheck();
+  }
+
+  nextDetailImage(): void {
+    if (this.detailImages.length === 0) return;
+    this.selectDetailImage((this.detailImageIndex + 1) % this.detailImages.length);
+  }
+
+  prevDetailImage(): void {
+    if (this.detailImages.length === 0) return;
+    this.selectDetailImage(
+      (this.detailImageIndex - 1 + this.detailImages.length) % this.detailImages.length
+    );
+  }
+
+  onDetailImageError(): void {
+    const broken = this.detailImages[this.detailImageIndex];
+    this.detailImages = this.detailImages.filter((url) => url !== broken);
+    if (this.detailImageIndex >= this.detailImages.length) {
+      this.detailImageIndex = Math.max(0, this.detailImages.length - 1);
+    }
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * Tải toàn bộ ảnh phòng của tin đăng theo phòng đang mở. Nếu phòng chưa có
+   * tin đăng/ảnh thì dùng ảnh bìa từ feed để không hiển thị khung trống.
+   */
+  private loadDetailImages(room: RoomSearchResult): void {
+    const feedItem = this.feedByRoomId.get(room.id);
+    const seq = ++this.detailImagesSeq;
+    const cover = feedItem?.coverImageUrl?.trim() ?? '';
+    if (!feedItem) {
+      this.detailImages = cover ? [cover] : [];
+      this.detailImagesLoading = false;
+      return;
+    }
+
+    this.detailImagesLoading = true;
+    this.http.postView(feedItem.id).subscribe({
+      next: (res) => {
+        if (seq !== this.detailImagesSeq) return;
+        const urls = (res.data?.images ?? [])
+          .map((image) => image.imageUrl?.trim())
+          .filter((url): url is string => !!url);
+        this.detailImages = urls.length ? urls : (cover ? [cover] : []);
+        this.detailImageIndex = 0;
+        this.detailImagesLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (seq !== this.detailImagesSeq) return;
+        this.detailImages = cover ? [cover] : [];
+        this.detailImageIndex = 0;
+        this.detailImagesLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   /** Mở hội thoại chat cho tin đăng của phòng trong dialog chi tiết (chỉ người thuê). */
@@ -378,59 +524,6 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** Phòng có tin đăng active (đã tải về trong feed) thì mới cho nhắn tin. */
   hasPostForRoom(room: RoomSearchResult): boolean {
     return this.feedByRoomId.has(room.id);
-  }
-
-  /* ---------- Báo cáo tin đăng (renter) ---------- */
-
-  readonly reportReasonOptions = REPORT_REASON_OPTIONS;
-
-  openReportDialog(room: RoomSearchResult): void {
-    if (!this.isRenter) return;
-    const feedItem = this.feedByRoomId.get(room.id);
-    if (!feedItem) return;
-
-    this.detailRoom = null;
-    this.reportRoom = room;
-    this.reportReason = REPORT_REASON_OPTIONS[0];
-    this.reportDescription = '';
-    this.reportError = '';
-    this.reportSubmitting = false;
-    this.cdr.markForCheck();
-  }
-
-  closeReportDialog(): void {
-    if (this.reportSubmitting) return;
-    this.reportRoom = null;
-    this.reportError = '';
-    this.cdr.markForCheck();
-  }
-
-  submitReport(): void {
-    const room = this.reportRoom;
-    if (!room || this.reportSubmitting) return;
-    const feedItem = this.feedByRoomId.get(room.id);
-    if (!feedItem) return;
-
-    this.reportSubmitting = true;
-    this.reportError = '';
-    this.cdr.markForCheck();
-
-    this.http.createReport(feedItem.id, {
-      reason: this.reportReason,
-      description: this.reportDescription.trim() || undefined
-    }).subscribe({
-      next: () => {
-        this.reportSubmitting = false;
-        this.reportRoom = null;
-        this.toast.show('Đã gửi báo cáo. Quản trị viên sẽ xem xét sớm nhất.');
-        this.cdr.markForCheck();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.reportSubmitting = false;
-        this.reportError = describeLoadError(err, 'Không thể gửi báo cáo. Vui lòng thử lại.');
-        this.cdr.markForCheck();
-      }
-    });
   }
 
   openRequestDialog(room: RoomSearchResult): void {
@@ -541,10 +634,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
     if (this.requestRoom) {
       this.closeRequestDialog();
-      return;
-    }
-    if (this.reportRoom) {
-      this.closeReportDialog();
       return;
     }
     if (this.detailRoom) {

@@ -45,6 +45,7 @@ describe('RentalRequestListComponent', () => {
   let updateContractStatus: ReturnType<typeof vi.fn>;
   let authGetSession: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
+  let markAllRentalRequestsRead: ReturnType<typeof vi.fn>;
 
   function page(
     content: RentalRequest[],
@@ -183,6 +184,9 @@ describe('RentalRequestListComponent', () => {
     );
     authGetSession = vi.fn(() => ({ user: { role: 'RENTER' } }));
     toastShow = vi.fn();
+    markAllRentalRequestsRead = vi.fn(() =>
+      of({ status: 200, code: 'SUCCESS', message: 'OK', data: 0 })
+    );
     activeContracts = vi.fn(() => of({ status: 200, code: 'OK', message: 'OK', data: [] }));
     contractByRentalRequest = vi.fn(() =>
       of(
@@ -297,7 +301,8 @@ describe('RentalRequestListComponent', () => {
             activeContracts,
             contractByRentalRequest,
             updateContract,
-            updateContractStatus
+            updateContractStatus,
+            markAllRentalRequestsRead
           }
         },
         { provide: AuthService, useValue: { getSession: authGetSession } },
@@ -330,6 +335,21 @@ describe('RentalRequestListComponent', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Yêu cầu nhận được');
     expect(fixture.nativeElement.textContent).toContain('Nguyễn Văn An');
+  });
+
+  it('marks rental requests as read when the owner opens the page', () => {
+    authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
+
+    createComponent();
+
+    expect(markAllRentalRequestsRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not mark requests as read for a renter', () => {
+    const fixture = createComponent();
+
+    expect(markAllRentalRequestsRead).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.isOwnerView).toBe(false);
   });
 
   it('filters requests by status and returns to the first page', () => {

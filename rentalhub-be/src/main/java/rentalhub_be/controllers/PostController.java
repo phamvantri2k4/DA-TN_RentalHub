@@ -25,6 +25,7 @@ import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.RoomListingManagementResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.posts.UpdatePostStatusRequest;
 import rentalhub_be.services.PostService;
@@ -122,6 +123,24 @@ public class PostController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         PageResponse<PostResponse> result = postService.getMyPosts(principal.userId(), keyword, pageable);
         return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách tin đăng thành công", result));
+    }
+
+    /**
+     * Màn quản lý tin đăng theo phòng: mỗi phòng kèm tin đăng hiện tại (hoặc
+     * chưa đăng tin), có lọc theo từ khoá và trạng thái tin đăng.
+     */
+    @GetMapping("/management")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<PageResponse<RoomListingManagementResponse>>> getListingManagement(
+            Authentication authentication,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "status", required = false) String status,
+            @PageableDefault(size = 10) Pageable pageable) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        PageResponse<RoomListingManagementResponse> result = postService.getListingManagement(
+                principal.userId(), keyword, status, pageable);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Lấy danh sách quản lý tin đăng thành công", result));
     }
 
     @DeleteMapping("/{postId}")

@@ -1,21 +1,22 @@
 import {
-  AfterViewChecked,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   Input,
   OnDestroy,
   OnInit,
   ViewChild,
+  afterNextRender,
   effect,
-  inject
+  inject,
+  runInInjectionContext
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { UserProfile } from '../models/auth.model';
-import { Conversation } from '../models/chat.model';
+import { ChatMessage, Conversation } from '../models/chat.model';
 import { AuthService } from '../services/auth.service';
 import { ChatStateService } from '../services/chat-state.service';
 import { formatDate, formatDateTimeText } from '../utils/display/date-format';
@@ -32,8 +33,9 @@ import { formatDate, formatDateTimeText } from '../utils/display/date-format';
   templateUrl: './chat.html',
   styleUrls: ['./chat.css']
 })
-export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
+export class ChatComponent implements OnInit, OnDestroy {
   readonly state = inject(ChatStateService);
+  private readonly injector = inject(Injector);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -46,19 +48,38 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   /** Ô tìm kiếm hội thoại (lọc client-side trên danh sách đã tải). */
   search = '';
 
-  /** Cuộn xuống đáy khung tin nhắn khi có tin mới. */
   @ViewChild('threadMessagesEl') private threadMessagesEl?: ElementRef<HTMLElement>;
-  private shouldScrollToBottom = false;
+  @ViewChild('composerEl') private composerEl?: ElementRef<HTMLTextAreaElement>;
+
+  /** Người dùng đang ở gần đáy khung chat (để quyết định có tự cuộn hay không). */
+  private nearBottom = true;
 
   constructor() {
     // Polling dùng chung chạy một nơi (service) — trang này chỉ đảm bảo nó chạy.
     this.state.ensurePolling();
 
-    // Có tin mới vừa về → cuộn xuống đáy (effect: signal zoneless tự theo dõi).
+    // Mở hội thoại/gửi tin → luôn cuộn xuống đáy. Tin mới về khi đang xem
+    // tin cũ → giữ nguyên vị trí và để người dùng bấm "Tin nhắn mới".
+    // (effect chạy trước render nên dùng afterNextRender để DOM đã cập nhật.)
     effect(() => {
-      if (this.state.hasNewMessages()) {
-        this.shouldScrollToBottom = true;
-      }
+      const intent = this.state.scrollIntent();
+      if (!intent) return;
+      runInInjectionContext(this.injector, () => afterNextRender(() => {
+        const el = this.threadMessagesEl?.nativeElement;
+        if (!el) return;
+        if (intent.reason === 'incoming' && !this.nearBottom) return;
+        el.scrollTop = el.scrollHeight;
+        this.nearBottom = true;
+        this.state.clearUnseenIncoming();
+      }));
+    });
+
+    effect(() => {
+      this.state.draft();
+      runInInjectionContext(this.injector, () => afterNextRender(() => {
+        const composer = this.composerEl?.nativeElement;
+        if (composer) this.resizeComposer(composer);
+      }));
     });
   }
 
@@ -83,16 +104,6 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     // Không dừng polling: widget và các trang khác vẫn cần dữ liệu đồng bộ.
   }
 
-  /** Sau mỗi lần render: cuộn xuống đáy nếu có tin mới. */
-  ngAfterViewChecked(): void {
-    if (this.shouldScrollToBottom && this.threadMessagesEl) {
-      this.shouldScrollToBottom = false;
-      this.state.acknowledgeNewMessages();
-      const el = this.threadMessagesEl.nativeElement;
-      el.scrollTop = el.scrollHeight;
-    }
-  }
-
   get filteredConversations(): Conversation[] {
     const keyword = this.search.trim().toLowerCase();
     const conversations = this.state.conversations();
@@ -100,8 +111,8 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     return conversations.filter(
       (c) =>
         c.partnerName.toLowerCase().includes(keyword) ||
-        c.postTitle.toLowerCase().includes(keyword) ||
-        c.hostelName.toLowerCase().includes(keyword)
+        (c.postTitle ?? '').toLowerCase().includes(keyword) ||
+        (c.hostelName ?? '').toLowerCase().includes(keyword)
     );
   }
 
@@ -117,6 +128,36 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.state.sendMessage();
   }
 
+  /** Cuộn khung tin nhắn; gần đáy thì tự tắt nút "Tin nhắn mới". */
+  onThreadScroll(event: Event): void {
+    const el = event.target as HTMLElement;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    this.nearBottom = distance < 96;
+    if (this.nearBottom && this.state.unseenIncoming()) {
+      this.state.clearUnseenIncoming();
+    }
+  }
+
+  scrollToLatest(): void {
+    const el = this.threadMessagesEl?.nativeElement;
+    if (el) el.scrollTop = el.scrollHeight;
+    this.nearBottom = true;
+    this.state.clearUnseenIncoming();
+  }
+
+  onDraftChange(value: string, composer: HTMLTextAreaElement): void {
+    this.state.updateDraft(value);
+    this.resizeComposer(composer);
+  }
+
+  resizeComposer(composer: HTMLTextAreaElement): void {
+    composer.style.height = 'auto';
+    const lineHeight = Number.parseFloat(getComputedStyle(composer).lineHeight) || 22;
+    const maxHeight = lineHeight * 5;
+    composer.style.height = `${Math.min(composer.scrollHeight, maxHeight)}px`;
+    composer.style.overflowY = composer.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }
+
   /** Nhấn Enter trong ô nhập để gửi (Shift+Enter vẫn xuống dòng nếu cần). */
   onComposerKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -129,6 +170,36 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   openListing(conversation: Conversation): void {
     if (!conversation.postId) return;
     this.router.navigate(['/posts', conversation.postId]);
+  }
+
+  /** Tin nhắn đầu tiên của một ngữ cảnh tin đăng mới → hiện dải ngăn cách. */
+  postContextChanged(index: number, message: ChatMessage): boolean {
+    if (!message.postId) return false;
+    if (index === 0) return true;
+    const previous = this.state.messages()[index - 1];
+    return !previous || previous.postId !== message.postId;
+  }
+
+  messagePostTitle(message: ChatMessage): string {
+    return message.postTitle ?? 'Tin đăng';
+  }
+
+  /** Nhãn giải thích dải ngữ cảnh: tin đầu tiên hay tin đã đổi sang bài khác. */
+  postContextLabel(index: number, message: ChatMessage): string {
+    if (index === 0) return 'Tin đăng được nhắc đến';
+    const previous = this.state.messages()[index - 1];
+    return previous?.postId ? 'Đã chuyển sang tin đăng khác' : 'Tin đăng được nhắc đến';
+  }
+
+  /** "Nhà trọ · Phòng" của tin đăng gắn với tin nhắn (nếu BE trả về). */
+  messagePostLocation(message: ChatMessage): string {
+    return [message.postHostelName, message.postRoomName]
+      .filter((part): part is string => !!part)
+      .join(' · ');
+  }
+
+  openMessagePost(message: ChatMessage): void {
+    if (message.postId) this.router.navigate(['/posts', message.postId]);
   }
 
   lastMessageText(conversation: Conversation): string {
@@ -191,9 +262,11 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     return conversation.partnerName?.trim().charAt(0).toUpperCase() || '?';
   }
 
-  /** Ảnh avatar đối phương: owner xem → avatar người thuê; renter xem → model không có avatar chủ trọ, fallback chữ cái. */
+  /** Ảnh avatar đối phương theo góc nhìn: owner xem renter, renter xem owner. */
   partnerAvatarUrl(conversation: Conversation): string | null {
-    return this.role === 'OWNER' ? (conversation.renterAvatarUrl ?? null) : null;
+    return this.role === 'OWNER'
+      ? (conversation.renterAvatarUrl ?? null)
+      : (conversation.ownerAvatarUrl ?? null);
   }
 
   goHome(): void {

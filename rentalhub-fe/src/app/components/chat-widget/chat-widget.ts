@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 
 import { AuthService } from '../../services/auth.service';
 import { ChatBadgeService } from '../../services/chat-badge.service';
+import { ChatStateService } from '../../services/chat-state.service';
 import { ChatComponent } from '../../chat/chat';
 
 /**
@@ -23,12 +24,13 @@ export class ChatWidgetComponent {
   readonly chatBadge = inject(ChatBadgeService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly chatState = inject(ChatStateService);
 
   /** Cửa sổ chat đang mở. */
-  open = false;
+  readonly open = signal(false);
 
   /** Ẩn widget khi đang ở trang /chat (tránh hai giao diện chat cùng lúc). */
-  onChatRoute = false;
+  readonly onChatRoute = signal(false);
 
   constructor() {
     this.router.events
@@ -37,9 +39,9 @@ export class ChatWidgetComponent {
         takeUntilDestroyed()
       )
       .subscribe(() => {
-        this.onChatRoute = this.router.url.split('?')[0] === '/chat';
+        this.onChatRoute.set(this.router.url.split('?')[0] === '/chat');
       });
-    this.onChatRoute = this.router.url.split('?')[0] === '/chat';
+    this.onChatRoute.set(this.router.url.split('?')[0] === '/chat');
   }
 
   get visible(): boolean {
@@ -47,10 +49,14 @@ export class ChatWidgetComponent {
   }
 
   toggle(): void {
-    this.open = !this.open;
+    const next = !this.open();
+    this.open.set(next);
+    // Mở widget luôn bắt đầu từ danh sách hội thoại, tránh lúc mở ra lại
+    // rơi vào khung chat cũ và tưởng danh sách biến mất.
+    if (next) this.chatState.closeConversation();
   }
 
   close(): void {
-    this.open = false;
+    this.open.set(false);
   }
 }

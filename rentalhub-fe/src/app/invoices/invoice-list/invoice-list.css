@@ -392,3 +392,371 @@
     transform: none;
   }
 }
+
+/* ============================================================
+   BỐ CỤC 2 CẤP: TRỌ → PHÒNG → HÓA ĐƠN
+   ============================================================ */
+
+.hostel-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+/* --- Hostel card (cấp 1: nhà trọ) --- */
+
+.hostel-group-card {
+  border: 1px solid #d4e8e1;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px -32px rgba(10, 60, 46, 0.25);
+}
+
+.hostel-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, #07242c 0%, #0d3d35 100%);
+  color: #ffffff;
+}
+
+.hostel-group-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.hostel-group-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hostel-group-icon svg {
+  width: 18px;
+  height: 18px;
+  color: #7ee4c8;
+}
+
+.hostel-group-text {
+  min-width: 0;
+}
+
+.hostel-group-name {
+  margin: 0;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hostel-group-count {
+  display: inline-block;
+  margin-top: 2px;
+  color: rgba(255,255,255,0.6);
+  font-size: 12px;
+}
+
+.hostel-group-unpaid {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
+.hostel-group-unpaid-label {
+  color: rgba(255,255,255,0.65);
+  font-size: 10px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.hostel-group-unpaid-amount {
+  color: #fca5a5;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+/* --- Rooms inside hostel (cấp 2: phòng) --- */
+
+.hostel-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: #f7faf8;
+  padding: 12px;
+  gap: 10px;
+}
+
+/* Room card bên trong hostel — dùng lại .room-group-card nhưng nhỏ hơn */
+.hostel-rooms .room-group-card {
+  margin: 0;
+  border-radius: 13px;
+  box-shadow: 0 6px 18px -14px rgba(13, 63, 49, 0.3);
+}
+
+.hostel-rooms .room-group-head {
+  padding: 11px 14px 10px;
+  background: #edf7f3;
+}
+
+.hostel-rooms .room-group-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0c2333;
+}
+
+.room-group-renter {
+  margin: 2px 0 0;
+  color: #6b7a74;
+  font-size: 12px;
+}
+
+/* ============================================================
+   BỐ CỤC THEO PHÒNG — mỗi phòng một card, hóa đơn là dòng bên trong
+   ============================================================ */
+
+.room-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.room-group-card {
+  background: #ffffff;
+  border: 1px solid #e5eeeb;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 14px 34px -30px rgba(13, 63, 49, 0.3);
+}
+
+/* --- Room header --- */
+
+.room-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px 12px;
+  background: #f3faf7;
+  border-bottom: 1px solid #e5eeeb;
+}
+
+.room-group-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.room-group-name {
+  margin: 0;
+  color: #0c2333;
+  font-size: 15.5px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.room-group-hostel {
+  margin: 2px 0 0;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.room-group-unpaid {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #fef1f1;
+  border: 1px solid #fecaca;
+}
+
+.room-group-unpaid-label {
+  color: #b45309;
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.room-group-unpaid-amount {
+  color: #b91c1c;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+/* --- Invoice rows --- */
+
+.room-group-invoices {
+  display: flex;
+  flex-direction: column;
+}
+
+.invoice-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  text-decoration: none;
+  border-bottom: 1px solid #f0f5f3;
+  transition: background-color 0.15s ease;
+}
+
+.invoice-row:last-child {
+  border-bottom: none;
+}
+
+.invoice-row:hover {
+  background: #f6fbf9;
+}
+
+.invoice-row-period {
+  color: #0c2333;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.invoice-row-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: #eef4f1;
+  color: #556b78;
+}
+
+.invoice-row-status[data-status='PAID'] {
+  background: #e6f8f2;
+  color: #059669;
+}
+
+.invoice-row-status[data-status='UNPAID'] {
+  background: #fff7ed;
+  color: #b45309;
+}
+
+.invoice-row-status[data-status='OVERDUE'] {
+  background: #fef1f1;
+  color: #b91c1c;
+}
+
+.invoice-row-status[data-status='PENDING_UTILITY'] {
+  background: #eaf1ff;
+  color: #1d4ed8;
+}
+
+.invoice-row-status[data-status='CANCELLED'] {
+  background: #f1f4f5;
+  color: #8b9992;
+  text-decoration: line-through;
+}
+
+.invoice-row-overdue {
+  color: #b91c1c;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.invoice-row-due {
+  color: #6b7a74;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.invoice-row-amount {
+  color: #0c2333;
+  font-size: 14.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.invoice-row-arrow {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: #9aa8a2;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.invoice-row:hover .invoice-row-arrow {
+  transform: translateX(3px);
+  color: var(--rh-primary);
+}
+
+/* --- Responsive --- */
+
+@media (max-width: 640px) {
+  .room-group-head {
+    padding: 12px 14px 10px;
+  }
+
+  .room-group-unpaid {
+    align-items: flex-start;
+  }
+
+  /* Mobile: 2 dòng — dòng 1: kỳ + tiền + mũi tên, dòng 2: trạng thái + quá hạn + hạn */
+  .invoice-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 11px 14px;
+  }
+
+  .invoice-row-period {
+    flex: 1;
+  }
+
+  .invoice-row-amount {
+    order: 5;
+  }
+
+  .invoice-row-arrow {
+    order: 6;
+  }
+
+  .invoice-row-status,
+  .invoice-row-overdue,
+  .invoice-row-due {
+    order: 10;
+  }
+
+  .invoice-row-due {
+    margin-left: auto;
+  }
+}

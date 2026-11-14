@@ -64,7 +64,8 @@ class ReviewServiceImplTest {
         reviewRepository = mock(ReviewRepository.class);
         rentalContractRepository = mock(RentalContractRepository.class);
         reviewMapper = new ReviewMapper();
-        reviewService = new ReviewServiceImpl(reviewRepository, rentalContractRepository, reviewMapper);
+        reviewService = new ReviewServiceImpl(reviewRepository, rentalContractRepository, reviewMapper,
+                mock(rentalhub_be.services.RoomReviewSummaryService.class));
 
         owner = mock(User.class);
         when(owner.getId()).thenReturn(OWNER_ID);
@@ -345,6 +346,19 @@ class ReviewServiceImplTest {
         assertEquals(3, response.minMonthsRequired());
         assertFalse(response.alreadyReviewed());
         assertNull(response.existingReviewId());
+    }
+
+    @Test
+    void completedEarlyMoveOutContractIsReviewableAfterVerifiedStay() {
+        LocalDateTime now = LocalDateTime.now();
+        givenContract(RentalContractStatus.TERMINATED,
+                now.minusMonths(5), now.plusMonths(7), now.minusDays(2));
+        when(reviewRepository.findByRentalContract_Id(CONTRACT_ID)).thenReturn(Optional.empty());
+
+        var response = reviewService.getEligibility(renterPrincipal, CONTRACT_ID);
+
+        assertTrue(response.eligible());
+        assertEquals(4, response.monthsRented());
     }
 
     @Test

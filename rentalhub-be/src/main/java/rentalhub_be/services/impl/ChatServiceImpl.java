@@ -65,14 +65,27 @@ public class ChatServiceImpl implements ChatService {
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND,
                         "Không tìm thấy tin đăng.", HttpStatus.NOT_FOUND));
 
+        User owner = post.getRoom().getHostel().getOwner();
+        if (owner.getId().equals(principal.userId())) {
+            throw new AppException(ErrorCode.CHAT_FORBIDDEN,
+                    "Bạn không thể tự nhắn tin cho chính mình.", HttpStatus.FORBIDDEN);
+        }
+
+        // Một cặp (chủ trọ, người thuê) chỉ có một hội thoại; unique constraint +
+        // INSERT IGNORE xử lý cả trường hợp hai request đồng thời cùng tạo.
+        conversationRepository.insertIfAbsent(post.getId(), principal.userId(), owner.getId());
         Conversation conversation = conversationRepository
-                .findByPost_IdAndRenter_Id(post.getId(), principal.userId())
-                .orElseGet(() -> {
-                    Conversation created = new Conversation();
-                    created.setPost(post);
-                    created.setRenter(referencedUser(principal.userId()));
-                    return conversationRepository.saveAndFlush(created);
-                });
+                .findByOwner_IdAndRenter_Id(owner.getId(), principal.userId())
+                .orElseThrow(() -> new AppException(ErrorCode.CHAT_CONVERSATION_NOT_FOUND,
+                        "Không thể mở hội thoại.", HttpStatus.INTERNAL_SERVER_ERROR));
+
+        // Mở chat từ tin đăng khác chỉ đổi ngữ cảnh đang tham chiếu, không tạo
+        // hội thoại mới và không đẩy hội thoại lên đầu danh sách.
+        if (conversation.getPost() == null
+                || !post.getId().equals(conversation.getPost().getId())) {
+            conversationRepository.updatePostContext(conversation.getId(), post.getId());
+            conversation.setPost(post);
+        }
 
         ConversationResponse response = chatMapper.toResponse(conversation,
                 referencedUser(principal.userId()));
@@ -86,15 +99,11 @@ public class ChatServiceImpl implements ChatService {
         Pageable pageRequest = PageRequestUtils.sanitize(
                 pageable, DEFAULT_PAGE_SIZE, PageRequestUtils.desc(CONVERSATION_SORT_FIELD));
 
-        Page<Conversation> conversations;
-        if ("OWNER".equals(principal.role())) {
-            conversations = conversationRepository
-                    .findByPost_Room_Hostel_Owner_IdOrderByUpdatedAtDescIdDesc(
-                            principal.userId(), pageRequest);
-        } else {
-            conversations = conversationRepository
-                    .findByRenter_IdOrderByUpdatedAtDescIdDesc(principal.userId(), pageRequest);
-        }
+        // Cùng một truy vấn cho cả hai phía: người dùng tham gia với vai trò
+        // owner hoặc renter của hội thoại.
+        Page<Conversation> conversations = conversationRepository
+                .findByOwner_IdOrRenter_IdOrderByUpdatedAtDescIdDesc(
+                        principal.userId(), principal.userId(), pageRequest);
 
         return PageResponse.of(conversations.map(conversation -> {
             ConversationResponse response = chatMapper.toResponse(conversation, referencedUser(principal.userId()));
@@ -120,15 +129,21 @@ public class ChatServiceImpl implements ChatService {
     public MessageResponse sendMessage(
             AuthPrincipal principal, Long conversationId, SendMessageRequest request) {
         Conversation conversation = requireParticipant(conversationId, principal.userId());
+        Post contextPost = resolveContextPost(conversation, request.postId());
 
         ChatMessage message = new ChatMessage();
         message.setConversation(conversation);
+        message.setPost(contextPost);
         message.setSender(referencedUser(principal.userId()));
         message.setContent(request.content().trim());
 
         ChatMessage saved = chatMessageRepository.saveAndFlush(message);
 
-        // Đưa hội thoại lên đầu danh sách và tự động đánh dấu đã đọc cho người gửi.
+        // Tin nhắn mới quyết định thời gian hoạt động cuối; đồng thời ghi nhớ
+        // ngữ cảnh tin đăng đang trao đổi và tự đánh dấu đã đọc cho người gửi.
+        if (contextPost != null) {
+            conversation.setPost(contextPost);
+        }
         conversation.setUpdatedAt(LocalDateTime.now());
         markReadForSide(conversation, principal.userId());
         conversationRepository.save(conversation);
@@ -162,7 +177,7 @@ public class ChatServiceImpl implements ChatService {
                 .orElseThrow(() -> new AppException(ErrorCode.CHAT_CONVERSATION_NOT_FOUND,
                         "Không tìm thấy hội thoại.", HttpStatus.NOT_FOUND));
 
-        Long ownerId = conversation.getPost().getRoom().getHostel().getOwner().getId();
+        Long ownerId = ownerOf(conversation).getId();
         Long renterId = conversation.getRenter().getId();
         if (!userId.equals(renterId) && !userId.equals(ownerId)) {
             throw new AppException(ErrorCode.CHAT_FORBIDDEN,
@@ -219,6 +234,7 @@ public class ChatServiceImpl implements ChatService {
                 response.hostelName(),
                 response.ownerId(),
                 response.ownerName(),
+                response.ownerAvatarUrl(),
                 response.renterId(),
                 response.renterName(),
                 response.renterAvatarUrl(),
@@ -230,7 +246,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private LocalDateTime viewerLastReadAt(Conversation conversation, Long viewerId) {
-        Long ownerId = conversation.getPost().getRoom().getHostel().getOwner().getId();
+        Long ownerId = ownerOf(conversation).getId();
         return viewerId.equals(ownerId)
                 ? conversation.getOwnerLastReadAt()
                 : conversation.getRenterLastReadAt();
@@ -238,11 +254,35 @@ public class ChatServiceImpl implements ChatService {
 
     private void markReadForSide(Conversation conversation, Long viewerId) {
         LocalDateTime now = LocalDateTime.now();
-        Long ownerId = conversation.getPost().getRoom().getHostel().getOwner().getId();
+        Long ownerId = ownerOf(conversation).getId();
         if (viewerId.equals(ownerId)) {
             conversation.setOwnerLastReadAt(now);
         } else {
             conversation.setRenterLastReadAt(now);
         }
+    }
+
+    /** Ngữ cảnh tin đăng của tin nhắn: ưu tiên postId client gửi, không thì post hiện tại. */
+    private Post resolveContextPost(Conversation conversation, Long postId) {
+        if (postId == null) {
+            return conversation.getPost();
+        }
+        Post post = postRepository.findWithRelationsById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND,
+                        "Không tìm thấy tin đăng.", HttpStatus.NOT_FOUND));
+        Long postOwnerId = post.getRoom().getHostel().getOwner().getId();
+        if (!ownerOf(conversation).getId().equals(postOwnerId)) {
+            throw new AppException(ErrorCode.CHAT_FORBIDDEN,
+                    "Tin đăng không thuộc chủ trọ của hội thoại này.", HttpStatus.FORBIDDEN);
+        }
+        return post;
+    }
+
+    /** Chủ trọ của hội thoại — fallback cho dữ liệu cũ trước khi có cột OwnerId. */
+    private User ownerOf(Conversation conversation) {
+        if (conversation.getOwner() != null) {
+            return conversation.getOwner();
+        }
+        return conversation.getPost().getRoom().getHostel().getOwner();
     }
 }

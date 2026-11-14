@@ -18,6 +18,21 @@ import { describeLoadError } from '../../utils/http/api-error';
 
 const PAGE_SIZE = 12;
 
+/** Một group hóa đơn theo phòng — dùng cho bố cục "phòng → hóa đơn". */
+interface InvoiceRoomGroup {
+  roomId: number;
+  roomName: string;
+  hostelName: string;
+  invoices: Invoice[];
+}
+
+/** Một group theo nhà trọ chứa nhiều phòng bên trong. */
+interface InvoiceHostelGroup {
+  hostelId: number;
+  hostelName: string;
+  rooms: InvoiceRoomGroup[];
+}
+
 @Component({
   selector: 'app-invoice-list',
   imports: [RouterLink, DropdownComponent],
@@ -42,6 +57,126 @@ export class InvoiceListComponent implements OnInit {
   readonly dateText = formatDateText;
   readonly formatPrice = formatRoomPrice;
   readonly overdueDays = invoiceOverdueDays;
+
+  /** Hóa đơn group theo phòng — mỗi group là một card với các dòng hóa đơn bên trong. */
+  get roomGroups(): InvoiceRoomGroup[] {
+    const map = new Map<number, InvoiceRoomGroup>();
+
+    for (const invoice of this.invoices) {
+      let group = map.get(invoice.roomId);
+      if (!group) {
+        group = {
+          roomId: invoice.roomId,
+          roomName: invoice.roomName,
+          hostelName: invoice.hostelName,
+          invoices: []
+        };
+        map.set(invoice.roomId, group);
+      }
+      group.invoices.push(invoice);
+    }
+
+    // Sắp xếp group theo kỳ mới nhất; invoices trong group sắp xếp kỳ mới nhất trước.
+    const groups = [...map.values()];
+    for (const group of groups) {
+      group.invoices.sort((a, b) =>
+        b.periodYear - a.periodYear || b.periodMonth - a.periodMonth
+      );
+    }
+    groups.sort((a, b) => {
+      const lastA = a.invoices[0];
+      const lastB = b.invoices[0];
+      return (lastB?.periodYear ?? 0) - (lastA?.periodYear ?? 0)
+        || (lastB?.periodMonth ?? 0) - (lastA?.periodMonth ?? 0);
+    });
+
+    return groups;
+  }
+
+  /**
+   * Hóa đơn group 2 cấp: Trọ → Phòng → Hóa đơn.
+   * Mỗi hostelGroup chứa các roomGroup; mỗi roomGroup chứa các invoice rows.
+   */
+  get hostelGroups(): InvoiceHostelGroup[] {
+    // Build room groups first
+    const roomMap = new Map<number, InvoiceRoomGroup>();
+    for (const invoice of this.invoices) {
+      let room = roomMap.get(invoice.roomId);
+      if (!room) {
+        room = {
+          roomId: invoice.roomId,
+          roomName: invoice.roomName,
+          hostelName: invoice.hostelName,
+          invoices: []
+        };
+        roomMap.set(invoice.roomId, room);
+      }
+      room.invoices.push(invoice);
+    }
+    // Sort invoices within each room
+    for (const room of roomMap.values()) {
+      room.invoices.sort((a, b) =>
+        b.periodYear - a.periodYear || b.periodMonth - a.periodMonth
+      );
+    }
+
+    // Group rooms by hostel (use hostelId via invoice)
+    const hostelMap = new Map<number, InvoiceHostelGroup>();
+    for (const invoice of this.invoices) {
+      const hostelId = invoice.hostelId;
+      if (!hostelMap.has(hostelId)) {
+        hostelMap.set(hostelId, {
+          hostelId,
+          hostelName: invoice.hostelName,
+          rooms: []
+        });
+      }
+    }
+    // Assign rooms to hostels (preserve insertion order per hostel)
+    const assignedRooms = new Set<number>();
+    for (const invoice of this.invoices) {
+      if (!assignedRooms.has(invoice.roomId)) {
+        assignedRooms.add(invoice.roomId);
+        const hostelGroup = hostelMap.get(invoice.hostelId)!;
+        const room = roomMap.get(invoice.roomId);
+        if (room) hostelGroup.rooms.push(room);
+      }
+    }
+
+    // Sort rooms within each hostel by newest invoice
+    for (const hostel of hostelMap.values()) {
+      hostel.rooms.sort((a, b) => {
+        const ia = a.invoices[0];
+        const ib = b.invoices[0];
+        return (ib?.periodYear ?? 0) - (ia?.periodYear ?? 0)
+          || (ib?.periodMonth ?? 0) - (ia?.periodMonth ?? 0);
+      });
+    }
+
+    return [...hostelMap.values()];
+  }
+
+  /** Tổng tiền chưa PAID trong một hostelGroup — hiển thị ở header trọ. */
+  hostelUnpaidTotal(hostel: InvoiceHostelGroup): number | null {
+    let total = 0;
+    for (const room of hostel.rooms) {
+      for (const inv of room.invoices) {
+        if (inv.status === 'UNPAID' || inv.status === 'OVERDUE') {
+          total += inv.totalAmount ?? 0;
+        }
+      }
+    }
+    return total > 0 ? total : null;
+  }
+
+  /** Tổng tiền chưa PAID trong một group — hiển thị ở header room card. */
+  groupUnpaidTotal(group: InvoiceRoomGroup): number | null {
+    const unpaid = group.invoices.filter(
+      (invoice) => invoice.status === 'UNPAID' || invoice.status === 'OVERDUE'
+    );
+    if (unpaid.length === 0) return null;
+    return unpaid.reduce((sum, invoice) => sum + (invoice.totalAmount ?? 0), 0);
+  }
 
   private requestSeq = 0;
 

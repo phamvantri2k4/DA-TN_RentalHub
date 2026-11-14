@@ -97,6 +97,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   updatingStatus = false;
   statusErrorMessage = '';
   statusSelection: Room['status'] = 'AVAILABLE';
+  showActionMenu = false;
 
   // Lịch sử thuê: hộp thoại chỉ đọc mở từ nút "Lịch sử thuê" trên hero.
   // Danh sách cuộn tải thêm: mỗi lần cuộn tới đáy tự nạp trang kế tiếp.
@@ -196,6 +197,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   handleEscape(): void {
+    this.showActionMenu = false;
     this.closeDeleteDialog();
     this.closeAssignDialog();
     this.closeMoveOutDialog();
@@ -240,6 +242,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.updatingStatus = false;
       this.statusErrorMessage = '';
       this.statusSelection = 'AVAILABLE';
+      this.showActionMenu = false;
       this.resetRentalHistoryState();
       this.resetUtilityState();
       this.resetInvoiceState();
@@ -351,6 +354,14 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   description(room: Room): string {
     return room.description?.trim() || 'Phòng chưa có mô tả.';
+  }
+
+  toggleActionMenu(): void {
+    this.showActionMenu = !this.showActionMenu;
+  }
+
+  closeActionMenu(): void {
+    this.showActionMenu = false;
   }
 
   openDeleteDialog(): void {

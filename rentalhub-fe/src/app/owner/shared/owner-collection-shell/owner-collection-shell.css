@@ -8,6 +8,95 @@
   min-height: 158px;
 }
 
+/* Thanh lọc phụ nằm dưới header, luôn hiển thị kể cả khi kết quả rỗng. */
+.board-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--rh-border);
+  background: #fbfdfc;
+}
+
+.board-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.board-filter-label {
+  color: #5b6b64;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.board-filter select {
+  min-height: 32px;
+  min-width: 170px;
+  padding: 0 32px 0 11px;
+  border: 1px solid #dbe5e0;
+  border-radius: 9px;
+  appearance: none;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7c74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 13px;
+  color: #344054;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.board-filter select:hover {
+  border-color: #bfe5da;
+}
+
+.board-filter select:focus-visible {
+  outline: none;
+  border-color: var(--rh-primary);
+  box-shadow: 0 0 0 3px rgba(0, 127, 115, 0.12);
+}
+
+.board-filter-clear {
+  padding: 6px 11px;
+  border: 1px solid #dbe5e0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #4b5f57;
+  font-size: 10.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.board-filter-clear:hover {
+  border-color: #bfe5da;
+  color: var(--rh-primary);
+}
+
+@media (max-width: 680px) {
+  .board-toolbar {
+    padding: 8px 12px;
+  }
+
+  .board-filter {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .board-filter select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 @media (max-width: 680px) {
   .skeleton-grid.is-listing {
     grid-template-columns: minmax(0, 1fr);

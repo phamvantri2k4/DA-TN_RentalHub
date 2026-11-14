@@ -361,6 +361,25 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         return rentalRequestMapper.toResponse(rentalRequestRepository.saveAndFlush(rentalRequest));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public long countUnread(Long userId, String role) {
+        if (!"OWNER".equals(role)) {
+            return 0;
+        }
+        return rentalRequestRepository.countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(
+                userId, RentalRequestStatus.PENDING);
+    }
+
+    @Override
+    @Transactional
+    public void markAllRead(Long userId, String role) {
+        if (!"OWNER".equals(role)) {
+            return;
+        }
+        rentalRequestRepository.markAllReadByOwnerId(userId);
+    }
+
     private void rejectCompetingRequests(Long roomId, Long requestId) {
         List<RentalRequest> competingRequests = rentalRequestRepository
                 .findByRoom_IdAndStatusAndIdNot(roomId, RentalRequestStatus.PENDING, requestId);

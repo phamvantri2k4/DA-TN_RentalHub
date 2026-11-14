@@ -42,6 +42,10 @@ public class RentalRequest {
     @Column(name = "Status", nullable = false, length = 25)
     private String status;
 
+    /** Chủ trọ đã đọc yêu cầu này chưa — dùng cho badge thông báo. */
+    @Column(name = "IsRead", nullable = false)
+    private boolean read;
+
     @Column(name = "Note", columnDefinition = "TEXT")
     private String note;
 

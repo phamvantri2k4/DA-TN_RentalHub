@@ -7,11 +7,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import rentalhub_be.entities.Post;
 
-public interface PostRepository extends JpaRepository<Post, Long> {
+public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificationExecutor<Post> {
 
     boolean existsByRoom_IdAndStatusIn(Long roomId, Collection<String> statuses);
 
@@ -27,12 +28,22 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Optional<Post> findFirstByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(Long roomId,
             Collection<String> statuses);
 
+    /** Tin đăng của các phòng, mới nhất trước — dùng cho màn quản lý theo phòng. */
+    @EntityGraph(attributePaths = {"room"})
+    List<Post> findByRoom_IdInOrderByCreatedAtDescIdDesc(Collection<Long> roomIds);
+
     @EntityGraph(attributePaths = {"room", "room.hostel"})
     Page<Post> findByRoom_Hostel_Owner_Id(Long ownerId, Pageable pageable);
 
     /** Post + đầy đủ quan hệ (room, hostel, owner) cho kiểm tra quyền chat. */
     @EntityGraph(attributePaths = {"room", "room.hostel", "room.hostel.owner"})
     Optional<Post> findWithRelationsById(Long id);
+
+    long countByStatus(String status);
+
+    long countByRoom_Hostel_Owner_Id(Long ownerId);
+
+    long countByRoom_Hostel_Owner_IdAndStatus(Long ownerId, String status);
 
     @EntityGraph(attributePaths = {"room", "room.hostel"})
     @Query("""
@@ -59,4 +70,16 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             @Param("ownerId") Long ownerId,
             @Param("keyword") String keyword,
             Pageable pageable);
+
+    /** Id các bài đăng theo trạng thái — dùng cho reindex AI Search. */
+    @Query("SELECT p.id FROM Post p WHERE p.status = :status")
+    List<Long> findIdsByStatus(@Param("status") String status);
+
+    /** Id các bài đăng thuộc một phòng — đồng bộ chỉ mục AI khi phòng đổi. */
+    @Query("SELECT p.id FROM Post p WHERE p.room.id = :roomId")
+    List<Long> findIdsByRoomId(@Param("roomId") Long roomId);
+
+    /** Id các bài đăng thuộc một nhà trọ — đồng bộ chỉ mục AI khi nhà trọ đổi. */
+    @Query("SELECT p.id FROM Post p WHERE p.room.hostel.id = :hostelId")
+    List<Long> findIdsByHostelId(@Param("hostelId") Long hostelId);
 }

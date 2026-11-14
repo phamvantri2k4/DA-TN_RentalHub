@@ -154,6 +154,60 @@ describe('OwnerRoomDetailComponent', () => {
     expect(ctaText(fixture)).toContain('Đăng tin');
   });
 
+  it('groups secondary room actions inside the "Thao tác khác" menu', () => {
+    const { fixture } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+    const host = fixture.nativeElement as HTMLElement;
+    const moreButton = host.querySelector('.room-more-btn') as HTMLButtonElement;
+
+    expect(moreButton).toBeTruthy();
+    expect(moreButton.getAttribute('aria-expanded')).toBe('false');
+    expect(host.querySelector('.room-more-menu')).toBeNull();
+
+    moreButton.click();
+    fixture.detectChanges();
+
+    const menu = host.querySelector('.room-more-menu') as HTMLElement;
+    expect(menu).toBeTruthy();
+    expect(moreButton.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.textContent).toContain('Lịch sử thuê');
+    expect(menu.textContent).toContain('Lịch sử thanh toán');
+    expect(menu.textContent).toContain('Tính điện nước');
+    expect(menu.textContent).toContain('Lịch sử điện nước');
+    expect(menu.textContent).toContain('Xoá phòng');
+    expect(menu.querySelectorAll('.room-more-item')).toHaveLength(5);
+    expect(menu.querySelector('.room-more-item.is-danger')?.textContent).toContain('Xoá phòng');
+  });
+
+  it('opens the delete dialog from the more menu and closes the menu', () => {
+    const { fixture } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+    const host = fixture.nativeElement as HTMLElement;
+
+    (host.querySelector('.room-more-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    (host.querySelector('.room-more-item.is-danger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.showActionMenu).toBe(false);
+    expect(host.querySelector('.room-more-menu')).toBeNull();
+    expect(host.querySelector('.delete-dialog')).toBeTruthy();
+  });
+
+  it('closes the more menu when Escape is pressed', () => {
+    const { fixture } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+    const host = fixture.nativeElement as HTMLElement;
+
+    (host.querySelector('.room-more-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(host.querySelector('.room-more-menu')).toBeTruthy();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.showActionMenu).toBe(false);
+    expect(host.querySelector('.room-more-menu')).toBeNull();
+  });
+
   it('changes the room status through the shared dropdown', () => {
     const { fixture, http } = createComponent(
       of({ status: 200, code: 'SUCCESS', message: 'OK' })

@@ -15,6 +15,7 @@ public record ConversationResponse(
         String hostelName,
         Long ownerId,
         String ownerName,
+        String ownerAvatarUrl,
         Long renterId,
         String renterName,
         String renterAvatarUrl,

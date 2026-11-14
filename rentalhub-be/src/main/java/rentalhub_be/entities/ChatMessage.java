@@ -37,6 +37,11 @@ public class ChatMessage {
     @JoinColumn(name = "ConversationId", nullable = false)
     private Conversation conversation;
 
+    /** Tin đăng mà tin nhắn này đang trao đổi — giữ ngữ cảnh riêng từng tin. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "PostId")
+    private Post post;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "SenderId", nullable = false)
     private User sender;

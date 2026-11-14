@@ -1,6 +1,8 @@
 package rentalhub_be.mapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -12,6 +14,7 @@ import rentalhub_be.common.constant.RoomStatus;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.RoomListingManagementResponse;
 import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
@@ -65,6 +68,41 @@ class PostMapperTest {
         assertEquals("https://example.com/cover.jpg", result.coverImageUrl());
         assertEquals(post.getCreatedAt(), result.createdAt());
         assertEquals(post.getUpdatedAt(), result.updatedAt());
+    }
+
+    @Test
+    void toRoomListingManagement_mapsRoomAndCurrentListing() {
+        Post post = post();
+
+        RoomListingManagementResponse result = postMapper.toRoomListingManagement(
+                post.getRoom(), post, "https://example.com/cover.jpg");
+
+        assertEquals(ROOM_ID, result.roomId());
+        assertEquals("Phòng 101", result.roomName());
+        assertEquals(RoomStatus.AVAILABLE, result.roomStatus());
+        assertEquals(new BigDecimal("2000000"), result.price());
+        assertEquals(new BigDecimal("1000000"), result.deposit());
+        assertEquals(new BigDecimal("18.5"), result.area());
+        assertEquals(HOSTEL_ID, result.hostelId());
+        assertEquals("Nhà trọ An", result.hostelName());
+        assertNotNull(result.listing());
+        assertEquals(POST_ID, result.listing().id());
+        assertEquals("Phòng 101 giá tốt", result.listing().title());
+        assertEquals(PostStatus.PUBLISHED, result.listing().status());
+        assertEquals("https://example.com/cover.jpg", result.listing().coverImageUrl());
+        assertEquals(post.getUpdatedAt(), result.listing().updatedAt());
+    }
+
+    @Test
+    void toRoomListingManagement_returnsNullListingWhenRoomHasNoPost() {
+        Post post = post();
+
+        RoomListingManagementResponse result = postMapper.toRoomListingManagement(
+                post.getRoom(), null, null);
+
+        assertEquals(ROOM_ID, result.roomId());
+        assertEquals("Nhà trọ An", result.hostelName());
+        assertNull(result.listing());
     }
 
     @Test

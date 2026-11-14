@@ -1,0 +1,230 @@
+<section class="ai-search">
+  <div class="ai-chat-layout">
+    <div class="ai-chat-main">
+      <header class="ai-thread-head">
+        <span class="ai-thread-avatar" aria-hidden="true">AI</span>
+        <span class="ai-thread-heading">
+          <strong>Trợ lý tìm phòng</strong>
+          <small>Trò chuyện để tinh chỉnh kết quả</small>
+        </span>
+        <div class="ai-thread-actions">
+          <button type="button" class="ai-new-chat" (click)="startNewChat()"
+            [disabled]="submitting() || openingConversationId() !== null"
+            aria-label="Bắt đầu cuộc trò chuyện mới">
+            Chat mới
+          </button>
+          <button type="button" class="ai-delete-history" (click)="deleteHistory()"
+          [disabled]="deletingHistory() || submitting() || historyLoading()"
+          aria-label="Xóa toàn bộ lịch sử chat với trợ lý AI">
+          {{ deletingHistory() ? 'Đang xóa…' : 'Xóa lịch sử' }}
+          </button>
+        </div>
+      </header>
+      @if (historyLoading() || openingConversationId() !== null) {
+        <div class="ai-conversation-loading" role="status">
+          <span class="ai-typing" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Đang mở đoạn chat…</span>
+        </div>
+      } @else if (historyError()) {
+        <div class="ai-conversation-error" role="alert">
+          <p>{{ historyError() }}</p>
+          <button type="button" class="ai-btn ai-btn-primary ai-retry-history" (click)="retryHistory()">Thử lại</button>
+        </div>
+      } @else if (conversationError()) {
+        <div class="ai-conversation-error" role="alert">
+          <p>{{ conversationError() }}</p>
+          <button type="button" class="ai-btn ai-btn-primary" (click)="retryOpenConversation()">Tải lại đoạn chat</button>
+        </div>
+      }
+
+      <div #history class="ai-history" role="log" aria-live="polite" tabindex="0" aria-label="Lịch sử trò chuyện với trợ lý tìm phòng">
+    @for (turn of turns(); track trackTurn($index, turn)) {
+      @if (turn.kind === 'user') {
+        <div class="ai-row is-user">
+          <div class="ai-bubble ai-bubble-user">{{ turn.text }}</div>
+        </div>
+      } @else {
+        <div class="ai-row is-assistant">
+          <div class="ai-bubble ai-bubble-assistant">
+            @if (turn.loading) {
+              <div class="ai-loading">
+                <span class="ai-typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span>Đang tìm phòng phù hợp…</span>
+              </div>
+            } @else if (turn.error) {
+              <div class="ai-error">
+                <p>{{ turn.error }}</p>
+                <div class="ai-error-actions">
+                  <button type="button" class="ai-btn ai-btn-primary ai-retry" [disabled]="busy() || !canRetry(turn)" (click)="retry(turn)">Thử lại</button>
+                  <button type="button" class="ai-btn" (click)="adjust(turn)">Chỉnh câu hỏi</button>
+                </div>
+              </div>
+            } @else if (turn.response; as response) {
+              <p class="ai-answer">{{ turn.answer || response.answer }}</p>
+
+              @if (criteriaChips(response.criteria); as chips) {
+                @if (chips.length) {
+                  <div class="ai-chips">
+                    @for (chip of chips; track chip) {
+                      <span class="ai-chip">{{ chip }}</span>
+                    }
+                  </div>
+                }
+              }
+
+              @if (response.nearMatch && response.unmetCriteria.length) {
+                <div class="ai-notice is-warn">
+                  <strong>Đã nới bớt tiêu chí:</strong>
+                  @for (item of response.unmetCriteria; track item) {
+                    <span class="ai-unmet">{{ item }}</span>
+                  }
+                </div>
+              }
+
+              @if (turn.results.length) {
+                <div class="ai-results">
+                  @for (result of turn.results; track result.postId) {
+                    <article class="ai-card">
+                      <a class="ai-card-cover" [routerLink]="['/posts', result.postId]" [attr.aria-label]="'Xem bài đăng ' + (result.title || result.roomName)">
+                        @if (hasCover(result)) {
+                          <img [src]="result.coverImageUrl" [alt]="result.roomName" loading="lazy" (load)="onCoverLoad()" (error)="onCoverError(result.postId)" />
+                        } @else {
+                          <span class="ai-cover-fallback" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M3 21h18" />
+                              <path d="M5 21V7l8-4v18" />
+                              <path d="M19 21V11l-6-4" />
+                            </svg>
+                          </span>
+                        }
+                        <span class="ai-match-badge" [attr.title]="matchScoreHint">{{ result.matchScore }}% phù hợp</span>
+                      </a>
+
+                      <div class="ai-card-body">
+                        <div class="ai-card-head">
+                          <h3>
+                            <a [routerLink]="['/posts', result.postId]">{{ result.title || result.roomName }}</a>
+                          </h3>
+                          <button
+                            type="button"
+                            class="favorite-btn"
+                            [class.is-favorite]="isFavorite(result.roomId)"
+                            [attr.aria-pressed]="isFavorite(result.roomId)"
+                            [attr.aria-label]="isFavorite(result.roomId) ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'"
+                            [disabled]="isFavoritePending(result.roomId)"
+                            (click)="toggleFavorite(result)"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <p class="ai-card-hostel">{{ result.hostelName }}</p>
+                        @if (addressOf(result)) {
+                          <p class="ai-card-address">{{ addressOf(result) }}</p>
+                        }
+
+                        <div class="ai-card-meta">
+                          <span class="ai-price">{{ formatPrice(result.price) }}</span>
+                          <span class="ai-area">{{ formatArea(result.area) }}</span>
+                          @if (distanceLabel(result); as distance) {
+                            <span class="ai-distance">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z" />
+                                <circle cx="12" cy="10" r="2.5" />
+                              </svg>
+                              {{ distance }}
+                            </span>
+                          }
+                        </div>
+
+                        @if (result.amenities.length) {
+                          <div class="ai-amenities">
+                            @for (amenity of result.amenities; track amenity) {
+                              <span class="ai-amenity">{{ amenity }}</span>
+                            }
+                          </div>
+                        }
+
+                        @if (result.matchReasons.length) {
+                          <ul class="ai-reasons">
+                            @for (reason of result.matchReasons; track reason) {
+                              <li>{{ reason }}</li>
+                            }
+                          </ul>
+                        }
+
+                        <div class="ai-card-foot">
+                          @if (ownerRatingLabel(result); as rating) {
+                            <span class="ai-owner">{{ result.ownerName }} · {{ rating }}</span>
+                          } @else if (result.ownerName) {
+                            <span class="ai-owner">{{ result.ownerName }}</span>
+                          }
+                          <a class="ai-detail-link" [routerLink]="['/posts', result.postId]">Xem chi tiết</a>
+                        </div>
+                      </div>
+                    </article>
+                  }
+                </div>
+
+                <div class="ai-result-foot">
+                  <span class="ai-result-count">
+                    Hiển thị {{ turn.results.length }} / {{ response.totalElements }} phòng phù hợp
+                  </span>
+                  @if (response.hasMore && canLoadMore(turn)) {
+                    <button type="button" class="ai-btn ai-btn-primary ai-load-more" [disabled]="turn.loadingMore" (click)="loadMore(turn)">
+                      {{ turn.loadingMore ? 'Đang tải…' : 'Tải thêm' }}
+                    </button>
+                  }
+                </div>
+              } @else if (turn.historyOnly && turn.savedResultCount > 0) {
+                <p class="ai-saved-result-note">Lượt tìm này đã từng có {{ turn.savedResultCount }} phòng khớp. Không còn ảnh chụp thẻ phòng trong lịch sử.</p>
+              } @else {
+                <div class="ai-no-result">
+                  <p>Chưa có phòng nào khớp. Hãy thử mô tả khác hoặc chỉnh lại câu hỏi.</p>
+                  <button type="button" class="ai-btn" (click)="adjust(turn)">Chỉnh câu hỏi</button>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      }
+    } @empty {
+      @if (!historyLoading() && !historyError() && openingConversationId() === null && !conversationError()) {
+        <div class="ai-intro">
+          <p class="ai-intro-title">Bạn có thể hỏi theo cách nói tự nhiên, ví dụ:</p>
+          <div class="ai-examples">
+            @for (example of examples(); track example) {
+              <button type="button" class="ai-example" (click)="useExample(example)">{{ example }}</button>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <form class="ai-composer" (ngSubmit)="submit()">
+    <textarea
+      #composer
+      class="ai-input"
+      name="aiQuestion"
+      rows="2"
+      placeholder="Ví dụ: phòng gần Đại học Quy Nhơn dưới 2 triệu có máy lạnh…"
+      [ngModel]="question()"
+      (ngModelChange)="question.set($event)"
+      (keydown.enter)="onEnter($event)"
+      [attr.maxlength]="1000"
+      aria-label="Câu hỏi tìm phòng"
+    ></textarea>
+    <button type="submit" class="ai-send" [disabled]="busy() || !question().trim()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m22 2-7 20-4-9-9-4Z" />
+        <path d="M22 2 11 13" />
+      </svg>
+      <span>{{ submitting() ? 'Đang tìm…' : 'Tìm phòng' }}</span>
+    </button>
+  </form>
+    </div>
+  </div>
+</section>

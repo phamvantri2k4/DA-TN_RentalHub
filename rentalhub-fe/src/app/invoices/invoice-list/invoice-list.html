@@ -3,7 +3,7 @@
     <header class="invoice-list-head">
       <div>
         <p class="invoice-eyebrow">{{ isOwner ? 'Quản lý thu tiền' : 'Hóa đơn của tôi' }}</p>
-        <h1 class="invoice-title">Danh sách hóa đơn</h1>
+        <h1 class="invoice-title">Hóa đơn theo phòng</h1>
         <p class="invoice-subtitle">
           @if (isOwner) {
           Theo dõi hóa đơn thu hàng tháng và cập nhật trạng thái thanh toán.
@@ -122,39 +122,75 @@
       <span>{{ pageLabel }}</span>
     </div>
 
-    <section class="invoice-list" [class.is-loading]="loading" aria-label="Danh sách hóa đơn">
-      @for (invoice of invoices; track invoice.id) {
-      <a class="invoice-list-item" [routerLink]="['/invoices', invoice.id]">
-        <div class="invoice-list-main">
-          <p class="invoice-list-period">Kỳ {{ invoice.periodMonth }}/{{ invoice.periodYear }}</p>
-          <h2 class="invoice-list-room">{{ invoice.roomName }}</h2>
-          <p class="invoice-list-hostel">{{ invoice.hostelName }}</p>
-          <p class="invoice-list-meta">
-            @if (isOwner) {
-            <span>Người thuê <strong>{{ invoice.renterName }}</strong></span>
-            <span class="invoice-meta-dot" aria-hidden="true">·</span>
-            <span>Hạn <strong>{{ dateText(invoice.dueDate) }}</strong></span>
-            } @else {
-            <span>Hạn thanh toán <strong>{{ dateText(invoice.dueDate) }}</strong></span>
-            }
-            @if (overdueDays(invoice.dueDate, invoice.status); as daysOverdue) {
-            <span class="invoice-overdue-hint">Quá hạn {{ daysOverdue }} ngày</span>
-            }
-          </p>
-        </div>
-        <div class="invoice-list-side">
-          <span class="invoice-status" [attr.data-status]="invoice.status">
-            {{ statusLabel(invoice.status) }}
+    <!-- Hóa đơn group 2 cấp: Trọ → Phòng → Hóa đơn -->
+    <section class="hostel-groups" aria-label="Danh sách hóa đơn theo nhà trọ">
+      @for (hostel of hostelGroups; track hostel.hostelId) {
+      <div class="hostel-group-card">
+        <!-- Hostel header -->
+        <div class="hostel-group-head">
+          <div class="hostel-group-info">
+            <span class="hostel-group-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
+            </span>
+            <div class="hostel-group-text">
+              <h2 class="hostel-group-name">{{ hostel.hostelName }}</h2>
+              <span class="hostel-group-count">{{ hostel.rooms.length }} phòng</span>
+            </div>
+          </div>
+          @if (hostelUnpaidTotal(hostel); as unpaid) {
+          <span class="hostel-group-unpaid">
+            <span class="hostel-group-unpaid-label">Cần thu</span>
+            <strong class="hostel-group-unpaid-amount">{{ formatPrice(unpaid) }}</strong>
           </span>
-          <span class="invoice-list-amount">{{ price(invoice.totalAmount) }}</span>
-          <span class="invoice-list-cta" aria-hidden="true">
-            Xem chi tiết
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-          </span>
+          }
         </div>
-      </a>
+
+        <!-- Room cards inside this hostel -->
+        <div class="hostel-rooms">
+          @for (group of hostel.rooms; track group.roomId) {
+          <div class="room-group-card">
+            <!-- Room header -->
+            <div class="room-group-head">
+              <div class="room-group-info">
+                <h3 class="room-group-name">{{ group.roomName }}</h3>
+                @if (isOwner && group.invoices[0]; as first) {
+                <p class="room-group-renter">{{ first.renterName }}</p>
+                }
+              </div>
+              @if (groupUnpaidTotal(group); as unpaid) {
+              <span class="room-group-unpaid">
+                <span class="room-group-unpaid-label">Nợ</span>
+                <strong class="room-group-unpaid-amount">{{ formatPrice(unpaid) }}</strong>
+              </span>
+              }
+            </div>
+
+            <!-- Invoice rows -->
+            <div class="room-group-invoices">
+              @for (invoice of group.invoices; track invoice.id) {
+              <a class="invoice-row" [routerLink]="['/invoices', invoice.id]">
+                <span class="invoice-row-period">Kỳ {{ invoice.periodMonth }}/{{ invoice.periodYear }}</span>
+                <span class="invoice-row-status" [attr.data-status]="invoice.status">
+                  {{ statusLabel(invoice.status) }}
+                </span>
+                @if (overdueDays(invoice.dueDate, invoice.status); as daysOverdue) {
+                <span class="invoice-row-overdue">Quá hạn {{ daysOverdue }} ngày</span>
+                }
+                <span class="invoice-row-due">Hạn thanh toán {{ dateText(invoice.dueDate) }}</span>
+                <strong class="invoice-row-amount">{{ price(invoice.totalAmount) }}</strong>
+                <svg class="invoice-row-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+              }
+            </div>
+          </div>
+          }
+        </div>
+      </div>
       }
     </section>
 

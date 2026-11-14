@@ -12,10 +12,11 @@ import { listingStatusClass, listingStatusLabel } from '../../utils/display/list
 import { emptyListingForm, ListingFormValue, validateListingForm } from '../../utils/form/listing-form';
 import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-error';
 import { parsePositiveId } from '../../utils/route/route-id';
+import { RoomImageGalleryComponent } from '../room-detail/room-image-gallery/room-image-gallery';
 
 @Component({
   selector: 'app-listing-edit',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, RoomImageGalleryComponent],
   templateUrl: './listing-edit.html',
   styleUrls: ['../create-room/create-room.css', '../shared/listing-status.css', './listing-edit.css']
 })

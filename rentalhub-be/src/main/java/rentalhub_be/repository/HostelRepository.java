@@ -11,6 +11,8 @@ public interface HostelRepository extends JpaRepository<Hostel, Long> {
 
     Page<Hostel> findByOwner_Id(Long ownerId, Pageable pageable);
 
+    long countByOwner_Id(Long ownerId);
+
     @Query("""
             SELECT h FROM Hostel h
             WHERE h.owner.id = :ownerId

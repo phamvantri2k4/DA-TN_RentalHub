@@ -2,6 +2,8 @@ package rentalhub_be.dto.posts;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import rentalhub_be.dto.rooms.RoomImageResponse;
 
 public record PostFeedResponse(
         Long id,
@@ -18,6 +20,7 @@ public record PostFeedResponse(
         String title,
         String description,
         String coverImageUrl,
+        List<RoomImageResponse> images,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 }

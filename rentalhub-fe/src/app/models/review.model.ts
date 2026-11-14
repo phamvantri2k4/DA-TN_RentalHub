@@ -32,6 +32,21 @@ export interface OwnerReviewSummary {
   oneStars: number;
 }
 
+export interface RoomReviewSummary {
+  roomId: number;
+  totalReviews: number;
+  averageRating: number | null;
+  ratingDistribution: { oneStar: number; twoStars: number; threeStars: number; fourStars: number; fiveStars: number };
+  sentimentDistribution: { positive: number; neutral: number; negative: number; mixed: number };
+  aspectStatistics: { aspect: string; mentions: number; positive: number; neutral: number; negative: number }[];
+  reviews: { id: number; rating: number; comment: string; createdAt: string }[];
+  summary: string | null;
+  positiveAspects: string[];
+  negativeAspects: string[];
+  status: 'DIRTY' | 'READY' | 'FAILED';
+  lastSummarizedAt: string | null;
+}
+
 /** Kết quả kiểm tra quyền đánh giá một hợp đồng. */
 export interface ContractReviewEligibility {
   contractId: number;

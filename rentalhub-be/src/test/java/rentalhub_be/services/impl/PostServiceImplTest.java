@@ -40,6 +40,7 @@ import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
+import rentalhub_be.dto.posts.RoomListingManagementResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.posts.UpdatePostStatusRequest;
 import rentalhub_be.dto.rooms.RoomImageResponse;
@@ -51,6 +52,7 @@ import rentalhub_be.entities.User;
 import rentalhub_be.mapper.PostMapper;
 import rentalhub_be.repository.PostRepository;
 import rentalhub_be.repository.RoomImageRepository;
+import rentalhub_be.repository.RoomRepository;
 import rentalhub_be.services.RoomImageService;
 import rentalhub_be.services.RoomService;
 
@@ -65,6 +67,7 @@ class PostServiceImplTest {
     private RoomService roomService;
     private RoomImageService roomImageService;
     private RoomImageRepository roomImageRepository;
+    private RoomRepository roomRepository;
     private PostMapper postMapper;
     private PostServiceImpl postService;
     private Room room;
@@ -75,9 +78,11 @@ class PostServiceImplTest {
         roomService = mock(RoomService.class);
         roomImageService = mock(RoomImageService.class);
         roomImageRepository = mock(RoomImageRepository.class);
+        roomRepository = mock(RoomRepository.class);
         postMapper = mock(PostMapper.class);
         postService = new PostServiceImpl(postRepository, roomService, roomImageService,
-                roomImageRepository, postMapper);
+                roomImageRepository, roomRepository, postMapper,
+                mock(rentalhub_be.ai.index.AiSearchIndexPublisher.class));
 
         room = room(RoomStatus.AVAILABLE);
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString())).thenReturn(room);
@@ -374,14 +379,18 @@ class PostServiceImplTest {
         Post post = post();
         PostFeedResponse expected = feedResponse("https://example.com/1.jpg");
         when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        RoomImage cover = roomImage(1L, "https://example.com/1.jpg", 0);
         when(roomImageRepository.findCoverCandidatesByRoomIds(List.of(ROOM_ID)))
-                .thenReturn(List.of(roomImage(1L, "https://example.com/1.jpg", 0)));
-        when(postMapper.toFeedResponse(post, "https://example.com/1.jpg")).thenReturn(expected);
+                .thenReturn(List.of(cover));
+        when(roomImageRepository.findByRoom_IdOrderBySortOrderAscIdAsc(ROOM_ID))
+                .thenReturn(List.of(cover));
+        when(postMapper.toFeedResponse(eq(post), eq("https://example.com/1.jpg"), any()))
+                .thenReturn(expected);
 
         PostFeedResponse result = postService.getPublishedPostDetail(POST_ID);
 
         assertSame(expected, result);
-        verify(postMapper).toFeedResponse(post, "https://example.com/1.jpg");
+        verify(postMapper).toFeedResponse(eq(post), eq("https://example.com/1.jpg"), any());
     }
 
     @Test
@@ -570,6 +579,91 @@ class PostServiceImplTest {
                 pageRequest.getSort().getOrderFor("id").getDirection());
     }
 
+    @Test
+    void getListingManagement_returnsRoomsWithActiveListingAndAppliesFilters() {
+        Post activePost = post();
+        Post newerHiddenPost = new Post();
+        newerHiddenPost.setId(77L);
+        newerHiddenPost.setRoom(room);
+        newerHiddenPost.setTitle("Tin cũ đã ẩn");
+        newerHiddenPost.setStatus(PostStatus.HIDDEN);
+        newerHiddenPost.setCreatedAt(LocalDateTime.now().plusDays(1));
+
+        when(roomRepository.findOwnerRoomsForListingManagement(
+                eq(OWNER_ID), eq("Phòng 101"), eq("PUBLISHED"),
+                eq(PostStatus.ACTIVE_STATUSES), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room), PageRequest.of(0, 10), 1));
+        when(postRepository.findByRoom_IdInOrderByCreatedAtDescIdDesc(List.of(ROOM_ID)))
+                .thenReturn(List.of(newerHiddenPost, activePost));
+        when(roomImageRepository.findCoverCandidatesByRoomIds(List.of(ROOM_ID)))
+                .thenReturn(List.of(roomImage(1L, "https://example.com/1.jpg", 0)));
+
+        RoomListingManagementResponse expected = new RoomListingManagementResponse(
+                ROOM_ID, "Phòng 101", RoomStatus.AVAILABLE, new BigDecimal("2000000"),
+                new BigDecimal("1000000"), new BigDecimal("18.5"), HOSTEL_ID, "Nhà trọ An",
+                new RoomListingManagementResponse.Listing(POST_ID, "Phòng 101 giá tốt",
+                        PostStatus.PUBLISHED, "https://example.com/1.jpg",
+                        activePost.getUpdatedAt()));
+        when(postMapper.toRoomListingManagement(room, activePost, "https://example.com/1.jpg"))
+                .thenReturn(expected);
+
+        PageResponse<RoomListingManagementResponse> result = postService.getListingManagement(
+                OWNER_ID, " Phòng 101 ", " published ", PageRequest.of(0, 10));
+
+        assertEquals(1, result.content().size());
+        assertSame(expected, result.content().get(0));
+        assertEquals(1L, result.totalElements());
+    }
+
+    @Test
+    void getListingManagement_mapsRoomsWithoutPostsToNullListing() {
+        when(roomRepository.findOwnerRoomsForListingManagement(
+                eq(OWNER_ID), eq(""), eq("NONE"),
+                eq(PostStatus.ACTIVE_STATUSES), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(room), PageRequest.of(0, 10), 1));
+        when(postRepository.findByRoom_IdInOrderByCreatedAtDescIdDesc(List.of(ROOM_ID)))
+                .thenReturn(List.of());
+
+        RoomListingManagementResponse expected = new RoomListingManagementResponse(
+                ROOM_ID, "Phòng 101", RoomStatus.AVAILABLE, new BigDecimal("2000000"),
+                new BigDecimal("1000000"), new BigDecimal("18.5"), HOSTEL_ID, "Nhà trọ An",
+                null);
+        when(postMapper.toRoomListingManagement(room, null, null)).thenReturn(expected);
+
+        PageResponse<RoomListingManagementResponse> result = postService.getListingManagement(
+                OWNER_ID, "   ", "none", PageRequest.of(0, 10));
+
+        assertEquals(1, result.content().size());
+        assertSame(expected, result.content().get(0));
+        verifyNoInteractions(roomImageRepository);
+    }
+
+    @Test
+    void getListingManagement_clampsPageSizeAndSortsByHostelThenRoom() {
+        when(roomRepository.findOwnerRoomsForListingManagement(
+                eq(OWNER_ID), eq(""), eq(""),
+                eq(PostStatus.ACTIVE_STATUSES), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        PageResponse<RoomListingManagementResponse> result = postService.getListingManagement(
+                OWNER_ID, null, "không-hợp-lệ", PageRequest.of(3, 500));
+
+        assertEquals(0, result.content().size());
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(roomRepository).findOwnerRoomsForListingManagement(
+                eq(OWNER_ID), eq(""), eq(""), eq(PostStatus.ACTIVE_STATUSES), captor.capture());
+        Pageable pageRequest = captor.getValue();
+        assertEquals(3, pageRequest.getPageNumber());
+        assertEquals(PageRequestUtils.MAX_PAGE_SIZE, pageRequest.getPageSize());
+        assertEquals(Sort.Direction.ASC,
+                pageRequest.getSort().getOrderFor("hostel.name").getDirection());
+        assertEquals(Sort.Direction.ASC,
+                pageRequest.getSort().getOrderFor("name").getDirection());
+        assertEquals(Sort.Direction.ASC,
+                pageRequest.getSort().getOrderFor("id").getDirection());
+        verifyNoInteractions(postRepository, roomImageRepository, postMapper);
+    }
+
     private CreatePostRequest request() {
         return new CreatePostRequest(ROOM_ID, "Phòng 101 giá tốt", "Phòng thoáng mát");
     }
@@ -599,6 +693,7 @@ class PostServiceImplTest {
                 "Phòng 101 giá tốt",
                 "Phòng thoáng mát, gần trung tâm",
                 coverImageUrl,
+                List.of(),
                 LocalDateTime.now(),
                 null);
     }

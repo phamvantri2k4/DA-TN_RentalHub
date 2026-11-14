@@ -1,69 +1,119 @@
 <article class="hostel-card">
-  <div class="card-main">
-    <div class="card-head">
-      <span class="hostel-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 21h18" />
-          <path d="M5 21V7l8-4v18" />
-          <path d="M19 21V11l-6-4" />
-          <path d="M9 9h.01" />
-          <path d="M9 13h.01" />
-          <path d="M9 17h.01" />
-        </svg>
-      </span>
+  <div class="card-cover">
+    <span class="cover-orb cover-orb-one" aria-hidden="true"></span>
+    <span class="cover-orb cover-orb-two" aria-hidden="true"></span>
+    <span class="cover-dots" aria-hidden="true"></span>
 
-      <div class="hostel-title-wrap">
-        <div class="hostel-title-row">
-          <h3 class="hostel-name" [title]="hostel.name">{{ hostel.name }}</h3>
-          <span [class]="'status-chip ' + statusClass">{{ statusLabel }}</span>
-        </div>
+    <span class="hostel-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 21h18" />
+        <path d="M5 21V7l8-4v18" />
+        <path d="M19 21V11l-6-4" />
+        <path d="M9 9h.01" />
+        <path d="M9 13h.01" />
+        <path d="M9 17h.01" />
+      </svg>
+    </span>
 
-        <p class="hostel-address" [title]="address">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-            <circle cx="12" cy="10" r="3" />
+    <span [class]="'status-chip ' + statusClass">
+      <span class="status-dot" aria-hidden="true"></span>
+      {{ statusLabel }}
+    </span>
+  </div>
+
+  <div class="hostel-card-main">
+    <h3 class="hostel-name" [title]="hostel.name">{{ hostel.name }}</h3>
+
+    <div class="hostel-stats" role="group" aria-label="Thống kê nhà trọ">
+      <div class="hostel-stat hostel-stat-rooms">
+        <span class="hostel-stat-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18" />
+            <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+            <path d="M10 12h.01" />
           </svg>
-          <span>{{ address }}</span>
-        </p>
+        </span>
+        <span class="hostel-stat-copy">
+          <strong>{{ hostel.roomCount }}</strong>
+          <span>phòng</span>
+        </span>
+      </div>
+
+      <div class="hostel-stat" [class.is-attention]="pendingRequestCount > 0">
+        <span class="hostel-stat-icon" aria-hidden="true">
+          @if (pendingRequestCount > 0) {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z" />
+          </svg>
+          } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <path d="m9 11 3 3L22 4" />
+          </svg>
+          }
+        </span>
+        <span class="hostel-stat-copy">
+          <strong>{{ pendingRequestCount }}</strong>
+          <span>yêu cầu chờ</span>
+        </span>
       </div>
     </div>
 
-    <div class="hostel-meta">
-      <span class="meta-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 21h18" />
-          <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
-          <path d="M10 12h.01" />
-        </svg>
-        {{ hostel.roomCount }} phòng
-      </span>
-      <span class="meta-divider" aria-hidden="true">|</span>
-      <span class="meta-item">Tạo {{ createdDate }}</span>
-    </div>
+    <p class="hostel-address" [title]="address">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+        <circle cx="12" cy="10" r="3" />
+      </svg>
+      <span>{{ address }}</span>
+    </p>
+
+    <p class="hostel-created">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
+      </svg>
+      <span>Tạo {{ createdDate }}</span>
+    </p>
   </div>
 
-  <div class="card-actions">
-    <a class="card-action card-action-muted" [routerLink]="['/owner/hostels', hostel.id, 'edit']">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 20h9" />
-        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-      </svg>
-      <span>Chỉnh sửa</span>
-    </a>
-    <a class="card-action card-action-primary" [routerLink]="['/owner/hostels', hostel.id]">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-        <circle cx="12" cy="12" r="3" />
-      </svg>
+  <footer class="hostel-card-foot">
+    <a class="hostel-open" [routerLink]="['/owner/hostels', hostel.id]">
       <span>Xem chi tiết</span>
-    </a>
-    <button class="card-action card-action-danger" type="button" (click)="openDeleteDialog()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="m19 6-1 14H6L5 6" /><path d="M10 11v5M14 11v5" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m9 18 6-6-6-6" />
       </svg>
-      <span>Xoá</span>
-    </button>
-  </div>
+    </a>
+
+    <div class="hostel-tools">
+      <a
+        class="tool-btn"
+        [routerLink]="['/owner/hostels', hostel.id, 'edit']"
+        [attr.aria-label]="'Chỉnh sửa ' + hostel.name"
+        title="Chỉnh sửa nhà trọ"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+      </a>
+      <button
+        class="tool-btn tool-btn-danger"
+        type="button"
+        (click)="openDeleteDialog()"
+        [attr.aria-label]="'Xoá ' + hostel.name"
+        title="Xoá nhà trọ"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="m19 6-1 14H6L5 6" />
+          <path d="M10 11v5M14 11v5" />
+        </svg>
+      </button>
+    </div>
+  </footer>
+
   @if (errorMessage) { <p class="delete-error" role="alert">{{ errorMessage }}</p> }
 </article>
 

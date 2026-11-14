@@ -1,0 +1,12 @@
+﻿# Spec review - FEAT-chat-improvements - attempt 1
+
+Verdict: CHANGES_REQUESTED
+Checks performed:
+- Read `GEMINI.md`, the spec reviewer skill, the complete feature spec, and the chat template/component/state service.
+- Checked the spec's shared-state and composer reuse claims against the existing Angular implementation.
+Findings:
+- [major] spec.md:57 - The requirement says Shift+Enter inserts a newline “as currently”, but the composer is an `<input type="text">` at `rentalhub-fe/src/app/chat/chat.html:170-180`, which cannot contain line breaks; `onComposerKeydown` in `rentalhub-fe/src/app/chat/chat.ts:114-118` merely leaves Shift+Enter unhandled. Thus current behavior cannot satisfy the stated interaction. Fix: specify a `<textarea>` (and its sizing/scroll behavior) or explicitly define Shift+Enter differently, and align the AC with that behavior.
+- [major] spec.md:46-47 - AC-6 requires retry buttons for both initial list and message history errors; AC-7 requires retry for `postId` creation failure. Existing service exposes `loadConversations()` / `openByPostId()` (`rentalhub-fe/src/app/services/chat-state.service.ts:72-86,148-161`), but the template currently only renders error text (`rentalhub-fe/src/app/chat/chat.html` conversation/message error branches) and `openByPostId` has no retry state/callback. The spec does not define how users trigger retry for the postId flow or whether retry preserves the query intent. Fix: define retry affordances/actions for each error surface, including retrying the original postId operation while retaining the current list.
+- [major] spec.md:32-33,63-64 - The spec demands all older responses be ignored and only the newest authoritative data applied, but defines no ordering/authority policy between independent list, message, mark-read, send, and create requests. Existing polling sequence (`chat-state.service.ts:165-203`) guards polling generations, while initial message loads only guard current conversation ID (`214-230`); list loading and mark-read callbacks have no request-generation guard (`72-85,233-246`). A poll can also update message state while an initial request for the same conversation is pending. Fix: specify the required latest-request semantics per resource/operation (including same-conversation initial-load vs poll and mark-read), so implementation and tests have deterministic behavior.
+Open questions for the human:
+- None.

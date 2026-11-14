@@ -1,6 +1,6 @@
-@if (visible && !onChatRoute) {
+@if (visible && !onChatRoute()) {
 <div class="chat-widget">
-  @if (open) {
+  @if (open()) {
   <section class="widget-panel glass-panel" role="dialog" aria-label="Tin nhắn nhanh">
     <header class="widget-head">
       <span class="widget-head-icon" aria-hidden="true">
@@ -32,11 +32,11 @@
     type="button"
     class="widget-fab"
     (click)="toggle()"
-    [class.is-open]="open"
+    [class.is-open]="open()"
     title="Tin nhắn"
-    aria-label="{{ open ? 'Đóng tin nhắn' : 'Mở tin nhắn' + (chatBadge.count() ? ' — ' + chatBadge.count() + ' chưa đọc' : '') }}"
+    aria-label="{{ open() ? 'Đóng tin nhắn' : 'Mở tin nhắn' + (chatBadge.count() ? ' — ' + chatBadge.count() + ' chưa đọc' : '') }}"
   >
-    @if (open) {
+    @if (open()) {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
@@ -45,7 +45,7 @@
       <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
     </svg>
     }
-    @if (!open && chatBadge.count() > 0) {
+    @if (!open() && chatBadge.count() > 0) {
     <span class="widget-fab-badge" aria-hidden="true">{{ chatBadge.count() > 9 ? '9+' : chatBadge.count() }}</span>
     }
   </button>

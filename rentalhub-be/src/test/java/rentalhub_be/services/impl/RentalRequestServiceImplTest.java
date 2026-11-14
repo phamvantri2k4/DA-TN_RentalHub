@@ -771,6 +771,40 @@ class RentalRequestServiceImplTest {
         verifyNoInteractions(roomService, rentalRequestMapper);
     }
 
+    @Test
+    void countUnread_returnsPendingUnreadForOwner() {
+        when(rentalRequestRepository.countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(
+                OWNER_ID, RentalRequestStatus.PENDING)).thenReturn(3L);
+
+        assertEquals(3L, rentalRequestService.countUnread(OWNER_ID, "OWNER"));
+        verify(rentalRequestRepository)
+                .countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(
+                        OWNER_ID, RentalRequestStatus.PENDING);
+    }
+
+    @Test
+    void countUnread_returnsZeroForRenter() {
+        assertEquals(0L, rentalRequestService.countUnread(RENTER_ID, "RENTER"));
+        verify(rentalRequestRepository, never())
+                .countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(any(), any());
+    }
+
+    @Test
+    void markAllRead_marksOwnerRequestsAsRead() {
+        when(rentalRequestRepository.markAllReadByOwnerId(OWNER_ID)).thenReturn(2);
+
+        rentalRequestService.markAllRead(OWNER_ID, "OWNER");
+
+        verify(rentalRequestRepository).markAllReadByOwnerId(OWNER_ID);
+    }
+
+    @Test
+    void markAllRead_doesNothingForRenter() {
+        rentalRequestService.markAllRead(RENTER_ID, "RENTER");
+
+        verify(rentalRequestRepository, never()).markAllReadByOwnerId(any());
+    }
+
     private RentalRequest requestWith(String requestType, String status) {
         RentalRequest rentalRequest = new RentalRequest();
         rentalRequest.setId(11L);

@@ -34,4 +34,14 @@ public interface UtilityBillPaymentRepository
             + "WHERE p.invoice.id IN :invoiceIds AND p.status = 'SUCCESS' "
             + "GROUP BY p.invoice.id")
     List<Object[]> sumSuccessAmountByInvoiceIds(@Param("invoiceIds") List<Long> invoiceIds);
+
+    /** Tổng tiền đã thanh toán thành công toàn hệ thống (dashboard admin). */
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
+            + "WHERE p.status = 'SUCCESS'")
+    java.math.BigDecimal sumSuccessAmount();
+
+    /** Tổng tiền đã thanh toán thành công của một chủ trọ (dashboard owner). */
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
+            + "WHERE p.status = 'SUCCESS' AND p.invoice.rentalContract.owner.id = :ownerId")
+    java.math.BigDecimal sumSuccessAmountByOwnerId(@Param("ownerId") Long ownerId);
 }

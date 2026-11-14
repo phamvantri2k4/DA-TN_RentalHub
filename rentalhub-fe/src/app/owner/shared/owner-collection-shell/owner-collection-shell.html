@@ -106,11 +106,45 @@
         </div>
       </header>
 
+      @if (filterOptions.length > 0) {
+      <div class="board-toolbar">
+        <label class="board-filter">
+          <span class="board-filter-label">Trạng thái tin</span>
+          <select
+            [ngModel]="filterValue"
+            (ngModelChange)="filterChange.emit($event)"
+            [attr.aria-label]="filterAriaLabel"
+          >
+            @for (option of filterOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        @if (hasFilter) {
+        <button type="button" class="board-filter-clear" (click)="filterChange.emit('')">Bỏ lọc</button>
+        }
+      </div>
+      }
+
       <div class="board-body">
         @if (loading) {
         <section class="skeleton-grid" [class.is-listing]="variant === 'listing'" [attr.aria-label]="'Đang tải danh sách ' + itemNoun" aria-live="polite">
           @for (skeleton of [1, 2, 3]; track skeleton) {
           <div class="skeleton-card" [class.is-listing]="variant === 'listing'" aria-hidden="true">
+            @if (variant === 'hostel') {
+            <div class="skeleton-cover"></div>
+            <div class="skeleton-body">
+              <span class="skeleton-line skeleton-line-title"></span>
+              <div class="skeleton-stats"><span></span><span></span></div>
+              <span class="skeleton-line skeleton-line-address"></span>
+              <span class="skeleton-line skeleton-line-created"></span>
+            </div>
+            <div class="skeleton-actions">
+              <span class="skeleton-action-wide"></span>
+              <span></span>
+              <span></span>
+            </div>
+            } @else {
             <div class="skeleton-head">
               <span class="skeleton-icon"></span>
               <div class="skeleton-copy">
@@ -123,8 +157,6 @@
               <span class="skeleton-line skeleton-line-meta"></span>
               <span class="skeleton-line skeleton-line-meta skeleton-line-short"></span>
             </div>
-            @if (variant === 'hostel') {
-            <div class="skeleton-actions"><span></span><span></span><span></span></div>
             }
           </div>
           }
@@ -152,7 +184,7 @@
         } @else if (isEmpty) {
         <section class="state-card">
           <span class="state-icon" aria-hidden="true">
-            @if (hasKeyword) {
+            @if (hasKeyword || hasFilter) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
@@ -176,12 +208,13 @@
           <h2 class="state-title">{{ emptyTitle }}</h2>
           <p class="state-text">
             @if (hasKeyword) { Thử một từ khoá khác hoặc xoá bộ lọc để xem toàn bộ {{ itemNoun }} của bạn. }
+            @else if (hasFilter) { Thử chọn trạng thái khác hoặc bỏ lọc để xem toàn bộ {{ itemNoun }} của bạn. }
             @else { {{ emptyMessage }} }
           </p>
-          @if (hasKeyword) {
-          <button type="button" class="btn-outline" (click)="searchClear.emit()">Xoá từ khoá</button>
+          @if (hasKeyword || hasFilter) {
+          <button type="button" class="btn-outline" (click)="clearEmptyState()">Xoá bộ lọc</button>
           } @else {
-          <a class="btn-primary" [routerLink]="ctaLink">
+          <a class="btn-primary" [routerLink]="emptyCtaLink || ctaLink">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 5v14" />
               <path d="M5 12h14" />

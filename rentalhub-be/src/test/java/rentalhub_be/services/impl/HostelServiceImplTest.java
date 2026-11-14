@@ -62,7 +62,8 @@ class HostelServiceImplTest {
         when(roomRepository.countByHostel_Id(HOSTEL_ID)).thenReturn(0L);
         when(roomRepository.countGroupedByHostelIds(any())).thenReturn(List.of());
         hostelService = new HostelServiceImpl(
-                hostelRepository, userRepository, roomRepository, hostelMapper);
+                hostelRepository, userRepository, roomRepository, hostelMapper,
+                mock(rentalhub_be.ai.index.AiSearchIndexPublisher.class));
     }
 
     @Test

@@ -1,0 +1,14 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "RentalHub Backend",
+            "request": "launch",
+            "mainClass": "rentalhub_be.RentalhubBeApplication",
+            "projectName": "rentalhub-be",
+            "cwd": "${workspaceFolder}/rentalhub-be",
+            "envFile": "${workspaceFolder}/rentalhub-be/.env"
+        }
+    ]
+}

@@ -62,8 +62,8 @@
   flex-direction: column;
   width: 380px;
   max-width: calc(100vw - 32px);
-  height: 540px;
-  max-height: calc(100vh - 110px);
+  height: min(540px, calc(100dvh - 110px));
+  max-height: calc(100dvh - 110px);
   overflow: hidden;
   border: 1px solid rgba(18, 43, 58, 0.1);
   border-radius: 18px;
@@ -171,7 +171,9 @@
     animation: none;
   }
 
-  .widget-fab {
+  .widget-fab,
+  .widget-open-page,
+  .widget-close {
     transition: none;
   }
 }
@@ -184,7 +186,9 @@
 
   .widget-panel {
     width: calc(100vw - 28px);
-    height: calc(100vh - 120px);
-    max-height: none;
+    height: calc(100dvh - 110px);
+    max-height: calc(100dvh - 110px);
+    border-radius: 16px;
   }
 }
+

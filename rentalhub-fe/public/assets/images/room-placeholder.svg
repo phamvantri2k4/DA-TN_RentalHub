@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+  <title id="title">RentalHub - Ảnh phòng trọ</title>
+  <desc id="desc">Ảnh minh hoạ mặc định khi tin đăng chưa có ảnh phòng hợp lệ.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8f4f1"/>
+      <stop offset="1" stop-color="#d3e9e4"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#bg)"/>
+  <g fill="none" stroke="#007f73" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M212 214 320 128l108 86"/>
+    <path d="M244 202v110h152V202"/>
+    <path d="M292 312v-62h56v62"/>
+  </g>
+  <g fill="#007f73" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+    <text x="320" y="364" font-size="30" font-weight="700" letter-spacing="1">RentalHub</text>
+    <text x="320" y="394" font-size="18" opacity="0.75">Chưa có ảnh phòng</text>
+  </g>
+</svg>

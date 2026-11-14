@@ -52,8 +52,13 @@
           </span>
 
           <div class="detail-head-copy">
-            <span class="eyebrow">Nhà trọ</span>
-            <h1 class="page-title">{{ h.name }}</h1>
+            <div class="detail-title-row">
+              <h1 class="page-title">{{ h.name }}</h1>
+              <span [class]="'status-chip ' + statusClass(h.status)">
+                <span class="chip-dot" aria-hidden="true"></span>
+                {{ statusLabel(h.status) }}
+              </span>
+            </div>
             <p class="detail-address">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
@@ -74,52 +79,47 @@
       </div>
 
       <div class="detail-meta">
-        <div class="meta-group meta-group-status">
-          <span class="meta-label">Trạng thái</span>
-          <div class="detail-status">
-            <span [class]="'status-chip ' + statusClass(h.status)">
-              <span class="chip-dot" aria-hidden="true"></span>
-              {{ statusLabel(h.status) }}
-            </span>
-            <button
-              type="button"
-              class="status-toggle"
-              [class.is-danger]="h.status === 'ACTIVE'"
-              (click)="toggleStatus()"
-              [disabled]="togglingStatus || !canToggleStatus"
-              [attr.aria-busy]="togglingStatus"
-            >
-              @if (togglingStatus) {
-              <span class="spinner" aria-hidden="true"></span>
-              <span>Đang xử lý...</span>
-              } @else if (h.status === 'ACTIVE') {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M8 5v14" />
-                <path d="M16 5v14" />
-              </svg>
-              <span>Tạm ngừng</span>
-              } @else {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m7 4 13 8-13 8V4Z" />
-              </svg>
-              <span>Kích hoạt</span>
-              }
-            </button>
-          </div>
+        <div class="detail-status">
+          <button
+            type="button"
+            class="status-toggle"
+            [class.is-danger]="h.status === 'ACTIVE'"
+            (click)="toggleStatus()"
+            [disabled]="togglingStatus || !canToggleStatus"
+            [attr.aria-busy]="togglingStatus"
+          >
+            @if (togglingStatus) {
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Đang xử lý...</span>
+            } @else if (h.status === 'ACTIVE') {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 5v14" />
+              <path d="M16 5v14" />
+            </svg>
+            <span>Tạm ngừng</span>
+            } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m7 4 13 8-13 8V4Z" />
+            </svg>
+            <span>Kích hoạt</span>
+            }
+          </button>
         </div>
 
-        <div class="meta-group meta-group-dates">
-          <span class="meta-label meta-created-label">Ngày tạo</span>
-          <span class="meta-value meta-created-value">{{ createdAt(h) }}</span>
+        <span class="meta-item">
+          <span class="meta-label">Tạo</span>
+          <span class="meta-value">{{ createdAt(h) }}</span>
+        </span>
 
-          <span class="meta-label meta-updated-label">Cập nhật</span>
-          <span class="meta-value meta-updated-value">{{ updatedAt(h) }}</span>
-        </div>
+        <span class="meta-item">
+          <span class="meta-label">Cập nhật</span>
+          <span class="meta-value">{{ updatedAt(h) }}</span>
+        </span>
 
-        <div class="meta-group meta-group-description">
+        <span class="meta-item meta-item-description">
           <span class="meta-label">Mô tả</span>
-          <p class="meta-value detail-description" [title]="description(h)">{{ description(h) }}</p>
-        </div>
+          <span class="meta-value detail-description" [title]="description(h)">{{ description(h) }}</span>
+        </span>
       </div>
     </header>
 
@@ -221,8 +221,8 @@
         >
           @for (room of rooms; track room.id) {
           <li class="room-list-item">
-            <a class="room-card" [routerLink]="['/owner/hostels', h.id, 'rooms', room.id]">
-              <div class="room-card-top">
+            <a class="room-card" [routerLink]="['/owner/hostels', h.id, 'rooms', room.id]" [attr.data-status]="room.status">
+              <div class="room-card-head">
                 <span class="room-mark" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 21h18" />
@@ -231,39 +231,57 @@
                   </svg>
                 </span>
 
+                <h3 class="room-name">{{ room.name }}</h3>
+
                 <span [class]="'room-status-chip ' + roomStatusTone(room.status)">
                   <span class="chip-dot" aria-hidden="true"></span>
                   {{ roomStatusText(room.status) }}
                 </span>
               </div>
 
-              <h3 class="room-name">{{ room.name }}</h3>
+              <div class="room-price-row">
+                <p class="room-price">
+                  {{ roomPrice(room) }}<small>/tháng</small>
+                </p>
 
-              <p class="room-price">
-                {{ roomPrice(room) }}<small>/tháng</small>
-              </p>
-
-              <div class="room-card-meta">
-                <div class="room-fact">
-                  <span class="room-fact-label">Diện tích</span>
-                  <span class="room-fact-value">{{ roomArea(room) }}</span>
-                </div>
-                <div class="room-fact">
-                  <span class="room-fact-label">Tiền cọc</span>
-                  <span class="room-fact-value">{{ roomDeposit(room) }}</span>
-                </div>
-                <div class="room-fact">
-                  <span class="room-fact-label">Cập nhật</span>
-                  <span class="room-fact-value">{{ roomUpdatedAt(room) }}</span>
-                </div>
+                @if ((pendingByRoom.get(room.id) ?? 0) > 0) {
+                <span class="room-request-badge" aria-label="{{ pendingByRoom.get(room.id) }} yêu cầu thuê đang chờ">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+                    <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z" />
+                  </svg>
+                  {{ pendingByRoom.get(room.id) }} yêu cầu chờ
+                </span>
+                }
               </div>
 
-              <span class="room-detail-hint">
-                <span>Xem chi tiết</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </span>
+              <div class="room-card-meta">
+                <span class="room-fact">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <path d="M3 9h18M9 21V9" />
+                  </svg>
+                  <span class="room-fact-text">{{ roomArea(room) }}</span>
+                </span>
+
+                <span class="room-fact">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5" />
+                    <path d="M18 12h.01" />
+                  </svg>
+                  <span class="room-fact-text">Cọc {{ roomDeposit(room) }}</span>
+                </span>
+              </div>
+
+              <div class="room-card-foot">
+                <span class="room-updated">Cập nhật {{ roomUpdatedAt(room) }}</span>
+                <span class="room-detail-hint">
+                  <span>Xem chi tiết</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </span>
+              </div>
             </a>
           </li>
           }

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiSuccess } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { PageData } from '../../models/paging.model';
+import { RentalRequest } from '../../models/rental-request.model';
 import { HostelRoomSearchQuery, Room } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
@@ -47,9 +48,20 @@ describe('OwnerHostelDetailComponent room search', () => {
 
   let searchHostelRooms: ReturnType<typeof vi.fn>;
   let hostelDetail: ReturnType<typeof vi.fn>;
+  let rentalRequests: ReturnType<typeof vi.fn>;
 
   function success<T>(data: T): ApiSuccess<T> {
     return { status: 200, code: 'SUCCESS', message: 'OK', data };
+  }
+
+  function requestsPage(content: RentalRequest[]): ApiSuccess<PageData<RentalRequest>> {
+    return success({
+      content,
+      page: 0,
+      size: 100,
+      totalElements: content.length,
+      totalPages: 1
+    });
   }
 
   function page(
@@ -77,7 +89,7 @@ describe('OwnerHostelDetailComponent room search', () => {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({ hostelId: '5' })) }
         },
-        { provide: HttpService, useValue: { hostelDetail, searchHostelRooms } },
+        { provide: HttpService, useValue: { hostelDetail, searchHostelRooms, rentalRequests } },
         { provide: ToastService, useValue: { show: vi.fn(), dismiss: vi.fn() } }
       ]
     });
@@ -92,6 +104,7 @@ describe('OwnerHostelDetailComponent room search', () => {
     searchHostelRooms = vi.fn((_hostelId: number, query: HostelRoomSearchQuery) =>
       of(page([room], query.page, 1))
     );
+    rentalRequests = vi.fn(() => of(requestsPage([])));
   });
 
   afterEach(() => {
@@ -109,6 +122,9 @@ describe('OwnerHostelDetailComponent room search', () => {
       size: 12
     });
     expect(fixture.nativeElement.querySelectorAll('.room-card').length).toBe(1);
+    expect(
+      fixture.nativeElement.querySelector('.room-card').getAttribute('data-status')
+    ).toBe('AVAILABLE');
     expect(fixture.nativeElement.textContent).toContain('Phòng 101');
     expect(fixture.nativeElement.textContent).toContain('1 phòng');
 
@@ -322,5 +338,44 @@ describe('OwnerHostelDetailComponent room search', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Máy chủ gặp sự cố.');
     expect(fixture.nativeElement.querySelector('.rooms-state-error .btn-outline')).toBeTruthy();
+  });
+
+  it('shows the pending-request badge on rooms that have unread requests', () => {
+    rentalRequests.mockReturnValue(
+      of(
+        requestsPage([
+          {
+            id: 11,
+            roomId: 9,
+            roomName: 'Phòng 101',
+            hostelName: 'Nhà trọ An',
+            hostelId: 5,
+            renterId: 3,
+            renterName: 'Nguyễn Văn An',
+            requestType: 'RENT',
+            status: 'PENDING',
+            roomStatus: 'AVAILABLE',
+            roomPrice: 2000000,
+            roomDeposit: 1000000,
+            note: null,
+            sentAt: '2026-10-31T09:00:00',
+            updatedAt: null
+          }
+        ])
+      )
+    );
+
+    const fixture = createComponent();
+
+    expect(rentalRequests).toHaveBeenCalledWith(0, 100, 'PENDING', null);
+    const badge = fixture.nativeElement.querySelector('.room-request-badge') as HTMLElement;
+    expect(badge).toBeTruthy();
+    expect(badge.textContent).toContain('1 yêu cầu chờ');
+  });
+
+  it('hides the pending-request badge when no requests are pending', () => {
+    const fixture = createComponent();
+
+    expect(fixture.nativeElement.querySelector('.room-request-badge')).toBeNull();
   });
 });

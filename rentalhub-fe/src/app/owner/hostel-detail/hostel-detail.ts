@@ -46,6 +46,9 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
   roomsLoading = true;
   roomsError = '';
 
+  /** Số yêu cầu PENDING theo roomId — hiện badge cho chủ trọ biết phòng nào đang được yêu cầu. */
+  pendingByRoom = new Map<number, number>();
+
   roomKeyword = '';
   roomStatus: RoomStatus | '' = '';
   roomSort: RoomSearchSort = 'newest';
@@ -85,6 +88,7 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
         this.hostelId = null;
         this.hostel = null;
         this.rooms = [];
+        this.pendingByRoom = new Map<number, number>();
         this.roomTotalElements = 0;
         this.roomTotalPages = 0;
         this.loading = false;
@@ -105,6 +109,7 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
       this.roomTotalPages = 0;
       this.loadHostel();
       this.loadRooms();
+      this.loadPendingCounts();
     });
   }
 
@@ -335,6 +340,23 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
           'Không thể tải thông tin nhà trọ. Vui lòng thử lại.'
         );
         this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Đếm yêu cầu PENDING của từng phòng trong trọ (badge chủ trọ). */
+  private loadPendingCounts(): void {
+    this.http.rentalRequests(0, 100, 'PENDING', null).subscribe({
+      next: (res) => {
+        const counts = new Map<number, number>();
+        for (const request of res.data?.content ?? []) {
+          counts.set(request.roomId, (counts.get(request.roomId) ?? 0) + 1);
+        }
+        this.pendingByRoom = counts;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        // Badge phụ trợ — không chặn danh sách phòng.
       }
     });
   }

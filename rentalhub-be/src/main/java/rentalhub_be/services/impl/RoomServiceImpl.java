@@ -17,6 +17,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rentalhub_be.ai.index.AiSearchIndexPublisher;
 import rentalhub_be.common.constant.HostelStatus;
 import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.constant.RentalContractStatus;
@@ -74,12 +75,14 @@ public class RoomServiceImpl implements RoomService {
     private final PostRepository postRepository;
     private final RentalContractRepository rentalContractRepository;
     private final RoomTenantAssignmentRepository roomTenantAssignmentRepository;
+    private final AiSearchIndexPublisher aiSearchIndexPublisher;
 
     public RoomServiceImpl(RoomRepository roomRepository, HostelRepository hostelRepository,
             RoomMapper roomMapper, RoomImageRepository roomImageRepository,
             RoomImageStorageService roomImageStorageService, PostRepository postRepository,
             RentalContractRepository rentalContractRepository,
-            RoomTenantAssignmentRepository roomTenantAssignmentRepository) {
+            RoomTenantAssignmentRepository roomTenantAssignmentRepository,
+            AiSearchIndexPublisher aiSearchIndexPublisher) {
         this.roomRepository = roomRepository;
         this.hostelRepository = hostelRepository;
         this.roomMapper = roomMapper;
@@ -88,6 +91,7 @@ public class RoomServiceImpl implements RoomService {
         this.postRepository = postRepository;
         this.rentalContractRepository = rentalContractRepository;
         this.roomTenantAssignmentRepository = roomTenantAssignmentRepository;
+        this.aiSearchIndexPublisher = aiSearchIndexPublisher;
     }
 
     @Override
@@ -137,7 +141,9 @@ public class RoomServiceImpl implements RoomService {
         room.setUpdatedAt(LocalDateTime.now());
 
         try {
-            return roomMapper.toResponse(roomRepository.saveAndFlush(room));
+            Room saved = roomRepository.saveAndFlush(room);
+            aiSearchIndexPublisher.roomChanged(saved.getId());
+            return roomMapper.toResponse(saved);
         } catch (DataIntegrityViolationException exception) {
             throw new AppException(ErrorCode.ROOM_NAME_EXISTS,
                     "Tên phòng đã tồn tại trong nhà trọ này.", HttpStatus.CONFLICT);
@@ -177,6 +183,7 @@ public class RoomServiceImpl implements RoomService {
         }
 
         images.forEach(image -> roomImageStorageService.delete(image.getDeleteUrl()));
+        aiSearchIndexPublisher.roomDeleted(roomId);
     }
 
     @Override
@@ -207,6 +214,7 @@ public class RoomServiceImpl implements RoomService {
         room.setUpdatedAt(LocalDateTime.now());
         Room savedRoom = roomRepository.saveAndFlush(room);
         syncPostWithRoomStatus(roomId, status);
+        aiSearchIndexPublisher.roomChanged(roomId);
         return roomMapper.toResponse(savedRoom);
     }
 
@@ -244,6 +252,12 @@ public class RoomServiceImpl implements RoomService {
                 .findByRoom_IdAndStatusOrderByCreatedAtAscIdAsc(
                         roomId, RoomTenantAssignmentStatus.ACTIVE).size();
         return primary + coTenants;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsById(Long roomId) {
+        return roomRepository.existsById(roomId);
     }
 
     @Override
@@ -590,5 +604,6 @@ public class RoomServiceImpl implements RoomService {
         room.setUpdatedAt(LocalDateTime.now());
         roomRepository.saveAndFlush(room);
         syncPostWithRoomStatus(roomId, RoomStatus.AVAILABLE);
+        aiSearchIndexPublisher.roomChanged(roomId);
     }
 }

@@ -112,4 +112,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     })
     @Query("SELECT i FROM Invoice i WHERE i.id = :id")
     Optional<Invoice> findWithContractById(@Param("id") Long id);
+
+    long countByStatus(String status);
+
+    long countByRentalContract_Owner_IdAndStatus(Long ownerId, String status);
 }

@@ -162,6 +162,7 @@
   grid-template-areas:
     'info description'
     'pricing pricing'
+    'amenities amenities'
     'images images';
   align-items: stretch;
   gap: 12px;
@@ -182,7 +183,7 @@
 }
 
 .section-info .section-body {
-  display: Flex start;
+  display: flex;
   flex-direction: column;
   justify-content: center;
 }
@@ -197,6 +198,11 @@
 
 .section-images {
   grid-area: images;
+}
+
+app-room-amenity-picker {
+  grid-area: amenities;
+  min-width: 0;
 }
 
 .section-head {
@@ -641,6 +647,8 @@
 
 .alert-action {
   flex: none;
+  display: inline-flex;
+  align-items: center;
   padding: 4px 8px;
   border: 1px solid currentColor;
   border-radius: 7px;
@@ -648,6 +656,7 @@
   color: inherit;
   font-size: 11px;
   font-weight: 650;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -817,6 +826,7 @@
       'info'
       'description'
       'pricing'
+      'amenities'
       'images';
   }
 }
