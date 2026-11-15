@@ -69,7 +69,7 @@
               aria-haspopup="menu"
               [attr.aria-expanded]="notificationOpen"
               aria-controls="notification-panel"
-              [attr.aria-label]="totalNotificationCount > 0 ? 'Thông báo, ' + totalNotificationCount + ' chưa đọc' : 'Thông báo'"
+              [attr.aria-label]="totalNotificationCount > 0 ? 'Thông báo, ' + totalNotificationCount + ' mục cần chú ý' : 'Thông báo'"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -144,16 +144,12 @@
                   <p class="notif-state">Không có yêu cầu nào đang chờ xử lý.</p>
                 } @else {
                   <div class="notif-app-head">
-                    <small>Yêu cầu thuê</small>
-                    @if (rentalUnreadCount > 0) {
-                      <button type="button" class="notif-mark-all" (click)="markAllRentalRequestsRead()">
-                        Đọc tất cả
-                      </button>
-                    }
+                        <small>Yêu cầu thuê đang chờ xử lý</small>
+                    <span class="notif-count">{{ rentalUnreadCount }}</span>
                   </div>
                   <div class="notif-list">
                     @for (request of pendingRequests; track request.id) {
-                      <a class="notif-item" routerLink="/rental-requests" (click)="markAllRentalRequestsRead(); closeNotifications()" role="menuitem">
+                      <a class="notif-item" routerLink="/rental-requests" (click)="closeNotifications()" role="menuitem">
                         <span class="notif-icon" aria-hidden="true">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M9 3h6l1 2h3v16H5V5h3l1-2Z" />
@@ -169,7 +165,7 @@
                       </a>
                     }
                   </div>
-                  <a class="notif-all" routerLink="/rental-requests" (click)="markAllRentalRequestsRead(); closeNotifications()">
+                  <a class="notif-all" routerLink="/rental-requests" (click)="closeNotifications()">
                     Xem tất cả yêu cầu
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M5 12h14" />

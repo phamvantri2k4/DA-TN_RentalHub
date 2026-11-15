@@ -772,14 +772,16 @@ class RentalRequestServiceImplTest {
     }
 
     @Test
-    void countUnread_returnsPendingUnreadForOwner() {
-        when(rentalRequestRepository.countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(
+    void countUnread_returnsAllPendingForOwnerRegardlessOfReadState() {
+        when(rentalRequestRepository.countByRoom_Hostel_Owner_IdAndStatus(
                 OWNER_ID, RentalRequestStatus.PENDING)).thenReturn(3L);
 
         assertEquals(3L, rentalRequestService.countUnread(OWNER_ID, "OWNER"));
         verify(rentalRequestRepository)
-                .countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(
+                .countByRoom_Hostel_Owner_IdAndStatus(
                         OWNER_ID, RentalRequestStatus.PENDING);
+        verify(rentalRequestRepository, never())
+                .countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(any(), any());
     }
 
     @Test

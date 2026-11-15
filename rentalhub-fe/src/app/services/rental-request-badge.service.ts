@@ -1,19 +1,19 @@
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
-import { Subject, interval, takeUntil } from 'rxjs';
+import { Subscription, interval } from 'rxjs';
 
 import { HttpService } from './http-service';
 
 /**
- * Số yêu cầu thuê CHƯA ĐỌC của người dùng hiện tại (chủ trọ) — dùng chung cho
+ * Số yêu cầu thuê PENDING cần xử lý của người dùng hiện tại — dùng chung cho
  * badge trên topbar (chuông) và sidebar (mục Yêu cầu).
  *
  * Service tự polling 6s; đọc signal `count()` để badge đồng bộ và tự render lại
- * (zoneless). Đọc xong thì `markAllRead()` đưa số về 0.
+ * (zoneless). Số này chỉ giảm khi yêu cầu được xử lý, không giảm khi mở trang.
  */
 @Injectable({ providedIn: 'root' })
 export class RentalRequestBadgeService implements OnDestroy {
   private readonly http = inject(HttpService);
-  private readonly destroy$ = new Subject<void>();
+  private polling?: Subscription;
 
   private readonly countSignal = signal(0);
 
@@ -25,13 +25,13 @@ export class RentalRequestBadgeService implements OnDestroy {
   /** Bắt đầu polling khi user đã đăng nhập; gọi lại khi user thay đổi. */
   startPolling(): void {
     this.stopPolling();
-    interval(this.pollIntervalMs)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.refresh());
+    this.refresh();
+    this.polling = interval(this.pollIntervalMs).subscribe(() => this.refresh());
   }
 
   stopPolling(): void {
-    this.destroy$.next();
+    this.polling?.unsubscribe();
+    this.polling = undefined;
   }
 
   /** Gọi API unread-count ngay lập tức (không đợi poll kế tiếp). */
@@ -44,10 +44,10 @@ export class RentalRequestBadgeService implements OnDestroy {
     });
   }
 
-  /** Đánh dấu tất cả yêu cầu đã đọc và cập nhật badge về số còn lại ngay. */
+  /** Đánh dấu đã đọc cho hộp thông báo; badge pending vẫn được lấy lại từ API. */
   markAllRead(): void {
     this.http.markAllRentalRequestsRead().subscribe({
-      next: (res) => this.countSignal.set(res.data ?? 0),
+      next: () => this.refresh(),
       error: () => {
         // Bỏ qua — lần polling sau thử lại.
       }
@@ -64,7 +64,6 @@ export class RentalRequestBadgeService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+    this.stopPolling();
   }
 }

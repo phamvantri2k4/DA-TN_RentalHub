@@ -63,7 +63,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     return this.badge.count();
   }
 
-  /** Số yêu cầu thuê chưa đọc (chủ trọ) — dùng chung với sidebar. */
+  /** Số yêu cầu thuê đang chờ xử lý (chủ trọ) — dùng chung với sidebar. */
   get rentalUnreadCount(): number {
     return this.rentalBadge.count();
   }
@@ -98,7 +98,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     return this.user?.role === 'OWNER' ? 'Yêu cầu gửi đến bạn' : 'Yêu cầu bạn đã gửi';
   }
 
-  /** Tổng số mục chưa đọc trên badge: yêu cầu thuê chưa đọc + thông báo ứng dụng. */
+  /** Tổng mục cần chú ý: yêu cầu thuê đang chờ xử lý + thông báo ứng dụng chưa đọc. */
   get totalNotificationCount(): number {
     return this.rentalUnreadCount + this.appUnreadCount;
   }

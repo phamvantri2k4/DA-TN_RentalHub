@@ -20,7 +20,7 @@ public interface RentalRequestService {
 
     RentalRequestResponse cancelRentalRequest(Long renterId, Long requestId);
 
-    /** Số yêu cầu chờ xử lý chưa đọc của người dùng hiện tại (0 với người thuê). */
+    /** Số yêu cầu PENDING cần chủ trọ xử lý (0 với người thuê), không phụ thuộc trạng thái đã đọc. */
     long countUnread(Long userId, String role);
 
     /** Đánh dấu tất cả yêu cầu chưa đọc của chủ trọ là đã đọc. */

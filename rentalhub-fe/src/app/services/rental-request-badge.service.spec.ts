@@ -47,14 +47,15 @@ describe('RentalRequestBadgeService', () => {
     expect(service.count()).toBe(3);
   });
 
-  it('markAllRead() calls the API and drops the badge to the remaining count', () => {
+  it('markAllRead() does not hide requests that still need processing', () => {
     const service = TestBed.inject(RentalRequestBadgeService);
     service.set(4);
 
     service.markAllRead();
 
     expect(markAllReadFn).toHaveBeenCalledTimes(1);
-    expect(service.count()).toBe(0);
+    expect(unreadCountFn).toHaveBeenCalledTimes(1);
+    expect(service.count()).toBe(3);
   });
 
   it('reset() clears the badge', () => {

@@ -64,14 +64,14 @@ public class RentalRequestController {
                 SuccessResponse.ok("Lấy danh sách yêu cầu thuê thành công", result));
     }
 
-    /** Số yêu cầu chờ xử lý chưa đọc — dùng cho badge thông báo, polling định kỳ. */
+    /** Số yêu cầu PENDING cần xử lý — dùng cho badge điều hướng, polling định kỳ. */
     @GetMapping("/unread-count")
     @PreAuthorize("hasAnyRole('RENTER', 'OWNER')")
     public ResponseEntity<SuccessResponse<Long>> getUnreadCount(Authentication authentication) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         long count = rentalRequestService.countUnread(principal.userId(), principal.role());
         return ResponseEntity.ok(
-                SuccessResponse.ok("Lấy số yêu cầu chưa đọc thành công", count));
+                SuccessResponse.ok("Lấy số yêu cầu đang chờ xử lý thành công", count));
     }
 
     /** Đánh dấu tất cả yêu cầu chưa đọc là đã đọc; trả về số chưa đọc còn lại. */

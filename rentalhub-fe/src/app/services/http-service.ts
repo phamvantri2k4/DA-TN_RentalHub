@@ -906,14 +906,14 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
-  /** Số yêu cầu chờ xử lý chưa đọc — polling định kỳ để cập nhật badge thông báo. */
+  /** Số yêu cầu PENDING cần xử lý — polling định kỳ để cập nhật badge điều hướng. */
   rentalRequestUnreadCount(): Observable<ApiSuccess<number>> {
     return this.http
       .get<ApiSuccess<number>>(`${this.API_BASE}/rental-requests/unread-count`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
-  /** Đánh dấu tất cả yêu cầu thuê đã đọc; trả về số chưa đọc còn lại. */
+  /** Legacy read-tracking endpoint; badge PENDING không phụ thuộc trạng thái đã đọc. */
   markAllRentalRequestsRead(): Observable<ApiSuccess<number>> {
     return this.http
       .patch<ApiSuccess<number>>(

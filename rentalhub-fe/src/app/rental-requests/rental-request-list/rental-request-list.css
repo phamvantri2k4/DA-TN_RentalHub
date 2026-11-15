@@ -2,6 +2,121 @@
   display: block;
 }
 
+.pending-overview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid #f4d28d;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #fff9eb 0%, #fffdf7 68%, #ffffff 100%);
+  box-shadow: 0 12px 28px -24px rgba(146, 91, 9, 0.48);
+}
+
+.pending-overview-icon {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 13px;
+  background: #fff0c9;
+  color: #9a5b08;
+}
+
+.pending-overview-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.pending-overview-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.pending-overview-copy strong {
+  color: #55390e;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.pending-overview-copy small {
+  color: #796747;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Keep the owner overview compact so the hostel panel fits within the viewport. */
+.content.owner-page {
+  height: calc(100dvh - 132px);
+  min-height: 0;
+  gap: 10px;
+  padding-top: 16px;
+  padding-bottom: 20px;
+}
+
+.owner-page .page-kicker {
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.owner-page .page-title {
+  margin: 2px 0 0;
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.owner-page .page-subtitle {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.owner-page .pending-overview {
+  flex: none;
+}
+
+.owner-page .owner-browse {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 12px;
+}
+
+.owner-page .owner-list-panel {
+  height: 100%;
+  min-height: 0;
+}
+
+.pending-overview-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+  padding: 9px 13px;
+  border: 1px solid #e8bb5e;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #70470b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pending-overview-action:hover {
+  background: #fff4d8;
+}
+
+.pending-overview-action:focus-visible {
+  outline: 3px solid rgba(154, 91, 8, 0.35);
+  outline-offset: 2px;
+}
+
 .status-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -9,6 +124,9 @@
 }
 
 .status-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 8px 14px;
   border: 1px solid #e3ebe7;
   border-radius: 999px;
@@ -19,6 +137,25 @@
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.status-tab-count {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  place-items: center;
+  border-radius: 999px;
+  background: #fff0c9;
+  color: #854d0e;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.status-tab.is-active .status-tab-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
 }
 
 .status-tab:hover:not(.is-active) {
@@ -267,6 +404,30 @@
 }
 
 @media (max-width: 560px) {
+  .content.owner-page {
+    height: calc(100dvh - 112px);
+    padding: 12px 14px 16px;
+  }
+
+  .owner-page .page-title {
+    font-size: 19px;
+  }
+
+  .pending-overview {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 14px;
+  }
+
+  .pending-overview-copy {
+    flex: 1 1 calc(100% - 56px);
+  }
+
+  .pending-overview-action {
+    margin-left: 54px;
+  }
+
   .request-card {
     padding: 14px 14px 16px;
   }
@@ -937,17 +1098,86 @@
   font-weight: 650;
 }
 
+.owner-list-panel {
+  display: flex;
+  flex-direction: column;
+  height: clamp(300px, 40vh, 440px);
+  overflow: hidden;
+  border: 1px solid #e3ece8;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdfc 100%);
+  box-shadow: 0 18px 42px -34px rgba(13, 63, 49, 0.42);
+}
+
+.owner-list-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #edf2ef;
+  background: linear-gradient(100deg, #ffffff 0%, #f4faf7 100%);
+}
+
+.owner-list-panel-head h2 {
+  margin: 0;
+  color: #193b31;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.owner-list-panel-head p {
+  margin: 4px 0 0;
+  color: #708079;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.owner-list-panel-icon {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #dbeee6;
+  border-radius: 13px;
+  background: #eaf6f1;
+  color: #0f766e;
+}
+
+.owner-list-panel-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.owner-list-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 20px;
+  scrollbar-color: #b9d4ca #edf4f1;
+  scrollbar-width: thin;
+}
+
+.owner-list-scroll:focus-visible {
+  outline: 3px solid rgba(15, 118, 110, 0.42);
+  outline-offset: -3px;
+}
+
 .hostel-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .hostel-card {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
+  min-height: 88px;
+  padding: 17px;
   border: 1px solid #e5ece9;
   border-radius: 16px;
   background: #ffffff;
@@ -1010,10 +1240,33 @@
   display: inline-flex;
   flex: none;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
   color: #5c6d67;
   font-size: 12px;
   font-weight: 600;
+}
+
+.hostel-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid #f0d18e;
+  border-radius: 999px;
+  background: #fff7e6;
+  color: #8a520b;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.hostel-pending-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d28a12;
 }
 
 .hostel-card-meta svg {
@@ -1023,20 +1276,28 @@
 
 .room-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 14px;
 }
 
 .room-tile {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 15px 16px;
-  border: 1px solid #e5ece9;
-  border-radius: 14px;
+  gap: 10px;
+  min-height: 144px;
+  padding: 17px;
+  border: 1px solid #e4eeea;
+  border-radius: 16px;
   background: #ffffff;
-  box-shadow: 0 10px 24px -20px rgba(13, 63, 49, 0.35);
+  box-shadow: 0 10px 24px -22px rgba(13, 63, 49, 0.38);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.room-tile:hover {
+  border-color: #c6e2d7;
+  box-shadow: 0 16px 30px -23px rgba(13, 63, 49, 0.48);
+  transform: translateY(-1px);
 }
 
 .room-tile-head {
@@ -1044,6 +1305,29 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.room-tile-indicators {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+}
+
+.room-request-count {
+  display: inline-grid;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  place-items: center;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #dc3545;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 7px rgba(160, 24, 39, 0.3);
 }
 
 .room-tile-name {
@@ -1120,11 +1404,6 @@
   color: #b45309;
   font-size: 11px;
   font-weight: 650;
-}
-
-.room-tile-head .room-tile-status + .pending-badge,
-.room-tile .pending-badge {
-  top: 40px;
 }
 
 .room-tile-actions {
@@ -1266,6 +1545,18 @@
 }
 
 @media (max-width: 560px) {
+  .owner-list-panel {
+    height: clamp(280px, 52vh, 420px);
+  }
+
+  .owner-list-panel-head {
+    padding: 15px 14px;
+  }
+
+  .owner-list-scroll {
+    padding: 12px;
+  }
+
   .room-grid,
   .hostel-grid {
     grid-template-columns: 1fr;

@@ -69,6 +69,9 @@ export class RentalRequestListComponent implements OnInit {
   selectedRoom: Room | null = null;
   /** Đếm yêu cầu PENDING theo roomId để hiện badge ở danh sách phòng. */
   pendingByRoom = new Map<number, number>();
+  /** Đếm toàn bộ yêu cầu PENDING theo hostelId để gắn badge đúng card nhà trọ. */
+  pendingByHostel = new Map<number, number>();
+  private pendingCountsRequestSeq = 0;
   /* ---------- Hóa đơn của một phòng ---------- */
   roomInvoices: RoomInvoicePaymentHistory[] = [];
   invoicesLoading = false;
@@ -132,15 +135,15 @@ export class RentalRequestListComponent implements OnInit {
     private auth: AuthService,
     private toast: ToastService,
     private cdr: ChangeDetectorRef,
-    private rentalBadge: RentalRequestBadgeService
+    readonly rentalBadge: RentalRequestBadgeService
   ) {}
 
   ngOnInit(): void {
     this.role = this.auth.getSession()?.user.role ?? 'RENTER';
     if (this.isOwnerView) {
       this.loadHostels();
-      // Chủ trọ vào trang yêu cầu thuê coi như đã đọc — badge về 0.
-      this.rentalBadge.markAllRead();
+      // Mở trang không xóa badge: chỉ yêu cầu không còn PENDING mới giảm số.
+      this.rentalBadge.refresh();
     } else {
       this.renterLevel = 'rooms';
       this.loadActiveContracts();
@@ -268,6 +271,7 @@ export class RentalRequestListComponent implements OnInit {
         this.hostelsLoading = false;
         this.hostels = res.data?.content ?? [];
         this.cdr.markForCheck();
+        this.loadPendingCountsForHostels();
       },
       error: (err: HttpErrorResponse) => {
         this.hostelsLoading = false;
@@ -301,22 +305,49 @@ export class RentalRequestListComponent implements OnInit {
     });
   }
 
-  /** Đếm yêu cầu PENDING từng phòng trong trọ (dựa trên trang mới nhất trước). */
-  private loadPendingCounts(hostelId: number): void {
-    this.http.rentalRequests(0, 100, 'PENDING', null).subscribe({
-      next: (res) => {
-        if (this.selectedHostel?.id !== hostelId) return;
-        const counts = new Map<number, number>();
-        for (const request of res.data?.content ?? []) {
-          counts.set(request.roomId, (counts.get(request.roomId) ?? 0) + 1);
+  /** Tải đủ các trang PENDING rồi nhóm số lượng theo nhà trọ và phòng. */
+  private loadPendingCountsForHostels(): void {
+    const requestSeq = ++this.pendingCountsRequestSeq;
+    const hostels = this.hostels;
+    const byRoom = new Map<number, number>();
+    const byHostel = new Map<number, number>();
+
+    const loadPage = (page: number): void => {
+      this.http.rentalRequests(page, 100, 'PENDING', null).subscribe({
+        next: (res) => {
+          if (requestSeq !== this.pendingCountsRequestSeq) return;
+          for (const request of res.data?.content ?? []) {
+            byRoom.set(request.roomId, (byRoom.get(request.roomId) ?? 0) + 1);
+            byHostel.set(request.hostelId, (byHostel.get(request.hostelId) ?? 0) + 1);
+          }
+
+          const totalPages = res.data?.totalPages ?? 0;
+          if (page + 1 < totalPages) {
+            loadPage(page + 1);
+            return;
+          }
+
+          this.pendingByRoom = byRoom;
+          this.pendingByHostel = new Map(
+            hostels
+              .filter((hostel) => (byHostel.get(hostel.id) ?? 0) > 0)
+              .map((hostel) => [hostel.id, byHostel.get(hostel.id)!])
+          );
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          // Giữ UI hoạt động; tổng badge vẫn được cập nhật độc lập qua polling.
         }
-        this.pendingByRoom = counts;
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        // Không quan trọng: chỉ là badge số lượng, không chặn thao tác chính.
-      }
-    });
+      });
+    };
+
+    loadPage(0);
+  }
+
+  /** Đếm yêu cầu PENDING của phòng/trọ hiện tại để cập nhật các badge. */
+  private loadPendingCounts(hostelId: number): void {
+    if (this.selectedHostel?.id !== hostelId) return;
+    this.loadPendingCountsForHostels();
   }
 
   backToHostels(): void {
@@ -325,6 +356,7 @@ export class RentalRequestListComponent implements OnInit {
     this.selectedRoom = null;
     this.rooms = [];
     this.pendingByRoom = new Map<number, number>();
+    this.pendingByHostel = new Map<number, number>();
     this.cdr.markForCheck();
   }
 
@@ -337,6 +369,16 @@ export class RentalRequestListComponent implements OnInit {
     if (this.selectedHostel) {
       this.loadPendingCounts(this.selectedHostel.id);
     }
+  }
+
+  /** Mở toàn bộ yêu cầu cần xử lý, không giới hạn theo nhà trọ/phòng. */
+  openAllOwnerPendingRequests(): void {
+    this.selectedHostel = null;
+    this.selectedRoom = null;
+    this.ownerLevel = 'requests';
+    this.statusFilter = 'PENDING';
+    this.page = 0;
+    this.loadRequests();
   }
 
   /** Mở danh sách yêu cầu thuê của một phòng. */
@@ -564,6 +606,7 @@ export class RentalRequestListComponent implements OnInit {
         }
 
         this.replaceInList(updated);
+        this.rentalBadge.refresh();
         this.toast.show(
           res.message ||
             (decision === 'ACCEPTED'
@@ -665,6 +708,7 @@ export class RentalRequestListComponent implements OnInit {
         }
 
         this.replaceInList(updated);
+        this.rentalBadge.refresh();
         this.toast.show(res.message || 'Đã xác nhận thuê phòng và ẩn tin đăng.');
         if (updated.requestType === 'VIEWING' && updated.roomStatus === 'RENTED') {
           // Giao dịch thuê được xác nhận: hợp đồng tự sinh từ mẫu, mở luôn để xem.

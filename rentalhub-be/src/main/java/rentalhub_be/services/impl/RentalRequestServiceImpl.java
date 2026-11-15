@@ -367,7 +367,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         if (!"OWNER".equals(role)) {
             return 0;
         }
-        return rentalRequestRepository.countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(
+        return rentalRequestRepository.countByRoom_Hostel_Owner_IdAndStatus(
                 userId, RentalRequestStatus.PENDING);
     }
 
