@@ -7,6 +7,7 @@ export interface DashboardStats {
     admins: number;
     owners: number;
     renters: number;
+    newThisMonth?: number;
   };
   rooms: {
     total: number;

@@ -1,0 +1,435 @@
+<div class="my-rooms-page">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p class="page-kicker">Không gian của bạn</p>
+        <h1 class="page-title">Phòng thuê</h1>
+        <p class="page-subtitle">
+          Xem phòng đang thuê, gửi yêu cầu trả trọ và đánh giá trải nghiệm ngay sau khi chủ trọ duyệt.
+        </p>
+      </div>
+      <div class="page-head-actions">
+        <button type="button" class="ghost-btn" (click)="refresh()" [disabled]="loading">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+          Làm mới
+        </button>
+        <a class="browse-btn" routerLink="/">Tìm phòng mới</a>
+      </div>
+    </header>
+
+    @if (loadError) {
+    <section class="state-card" role="alert">
+      <span class="state-icon state-icon-error" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+      </span>
+      <h2 class="state-title">Không thể tải phòng của bạn</h2>
+      <p class="state-text">{{ loadError }}</p>
+      <button type="button" class="btn-primary" (click)="loadContracts()">Thử lại</button>
+    </section>
+    } @else if (loading) {
+    <section class="state-card" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <p class="state-text">Đang tải phòng đang thuê...</p>
+    </section>
+    } @else if (!hasAnyRental) {
+    <section class="state-card" aria-live="polite">
+      <span class="state-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18" />
+          <path d="M5 21V7l7-4 7 4v14" />
+          <path d="M9 21v-6h6v6" />
+        </svg>
+      </span>
+      <h2 class="state-title">Bạn chưa thuê phòng nào</h2>
+      <p class="state-text">
+        Khi hợp đồng thuê có hiệu lực, phòng sẽ xuất hiện tại đây để bạn quản lý và gửi yêu cầu trả trọ.
+      </p>
+      <a class="btn-primary" routerLink="/">Tìm phòng thuê</a>
+    </section>
+    } @else {
+    <section class="stats-row" aria-label="Tóm tắt phòng của bạn">
+      <article class="stat-card stat-active">
+        <span class="stat-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18" />
+            <path d="M5 21V7l7-4 7 4v14" />
+            <path d="M9 21v-6h6v6" />
+          </svg>
+        </span>
+        <span class="stat-copy">
+          <strong>{{ activeContracts.length }}</strong>
+          <small>Phòng đang thuê</small>
+        </span>
+      </article>
+      <article class="stat-card stat-pending">
+        <span class="stat-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <span class="stat-copy">
+          <strong>{{ pendingMoveOutCount }}</strong>
+          <small>Yêu cầu trả trọ chờ duyệt</small>
+        </span>
+      </article>
+      <article class="stat-card stat-review">
+        <span class="stat-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z" />
+          </svg>
+        </span>
+        <span class="stat-copy">
+          <strong>{{ reviewWaitingCount }}</strong>
+          <small>Phòng chờ đánh giá</small>
+        </span>
+      </article>
+    </section>
+
+    <section class="rental-section" aria-label="Danh sách phòng thuê">
+      <div class="room-tabs" role="tablist" aria-label="Phân loại phòng thuê">
+        <button
+          type="button"
+          role="tab"
+          id="tab-active"
+          aria-controls="panel-active"
+          [attr.aria-selected]="activeTab === 'active'"
+          [class.is-active]="activeTab === 'active'"
+          (click)="selectTab('active')"
+        >
+          Đang thuê
+          <span class="tab-count">{{ activeContracts.length }}</span>
+          @if (pendingMoveOutCount > 0) {
+          <span
+            class="tab-dot tab-dot-pending"
+            role="img"
+            [attr.aria-label]="pendingMoveOutCount + ' yêu cầu trả trọ đang chờ duyệt'"
+          ></span>
+          }
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-ended"
+          aria-controls="panel-ended"
+          [attr.aria-selected]="activeTab === 'ended'"
+          [class.is-active]="activeTab === 'ended'"
+          (click)="selectTab('ended')"
+        >
+          Đã thuê
+          <span class="tab-count">{{ historyContracts.length }}</span>
+          @if (reviewWaitingCount > 0) {
+          <span
+            class="tab-dot"
+            role="img"
+            [attr.aria-label]="reviewWaitingCount + ' phòng cần đánh giá'"
+          ></span>
+          }
+        </button>
+      </div>
+
+      @if (activeTab === 'active' && pendingMoveOutCount > 0) {
+      <div class="pending-banner" role="status">
+        <span class="pending-banner-count">{{ pendingMoveOutCount }}</span>
+        <span>
+          yêu cầu trả trọ đang chờ chủ trọ duyệt. Bạn sẽ nhận thông báo ngay khi có kết quả.
+        </span>
+      </div>
+      }
+
+      @if (visibleContracts.length === 0) {
+      <div
+        class="empty-inline"
+        role="tabpanel"
+        [id]="activeTab === 'active' ? 'panel-active' : 'panel-ended'"
+        [attr.aria-labelledby]="activeTab === 'active' ? 'tab-active' : 'tab-ended'"
+      >
+        @if (activeTab === 'active') {
+        <p>Hiện bạn không có phòng nào đang thuê.</p>
+        <a routerLink="/">Tìm phòng mới</a>
+        } @else {
+        <p>Bạn chưa có phòng nào đã trả trọ. Lịch sử thuê sẽ hiện tại đây sau khi chủ trọ duyệt trả phòng.</p>
+        }
+      </div>
+      } @else {
+      <div
+        class="rental-grid"
+        role="tabpanel"
+        [id]="activeTab === 'active' ? 'panel-active' : 'panel-ended'"
+        [attr.aria-labelledby]="activeTab === 'active' ? 'tab-active' : 'tab-ended'"
+      >
+        @for (contract of visibleContracts; track contract.id) {
+        <article
+          class="rental-card"
+          [class.active-card]="contract.status === 'ACTIVE'"
+          [class.history-card]="contract.status !== 'ACTIVE'"
+        >
+          <header class="rental-card-head">
+            <div class="rental-title">
+              <h3 class="rental-room">{{ contract.roomName }}</h3>
+              <p class="rental-hostel">{{ contract.hostelName }}</p>
+            </div>
+            @if (contract.status === 'ACTIVE') {
+              @if (pendingMoveOutOf(contract)) {
+              <span class="status-pill status-pending">Chờ trả trọ</span>
+              } @else {
+              <span class="status-pill status-active">Đang thuê</span>
+              }
+            } @else {
+            <span class="status-pill status-ended">
+              {{ contract.status === 'TERMINATED' ? 'Đã trả trọ' : 'Hoàn tất' }}
+            </span>
+            }
+          </header>
+
+          @if (contract.hostelAddress) {
+          <p class="rental-address">{{ contract.hostelAddress }}</p>
+          }
+
+          <dl class="rental-meta">
+            <div>
+              <dt>Chủ trọ</dt>
+              <dd>{{ contract.ownerName }}</dd>
+            </div>
+            @if (contract.status === 'ACTIVE') {
+            <div>
+              <dt>Bắt đầu thuê</dt>
+              <dd>{{ formatDate(contract.startDate) }}</dd>
+            </div>
+            } @else {
+            <div>
+              <dt>Thời gian thuê</dt>
+              <dd>{{ formatDate(contract.startDate) }} – {{ historyEndText(contract) }}</dd>
+            </div>
+            <div>
+              <dt>Đã ở</dt>
+              <dd>{{ monthsRented(contract) }} tháng</dd>
+            </div>
+            }
+            <div>
+              <dt>Giá thuê</dt>
+              <dd class="price">{{ formatPrice(contract.monthlyPrice) }}/tháng</dd>
+            </div>
+            <div>
+              <dt>Tiền cọc</dt>
+              <dd>{{ formatPrice(contract.deposit) }}</dd>
+            </div>
+          </dl>
+
+          @if (contract.status === 'ACTIVE') {
+            @if (pendingMoveOutOf(contract); as pending) {
+            <div class="pending-note" role="status">
+              <span class="pending-dot" aria-hidden="true"></span>
+              <span>
+                Đã gửi yêu cầu trả trọ ngày {{ formatDate(pending.sentAt) }}. Vui lòng chờ chủ trọ xác nhận.
+              </span>
+            </div>
+            }
+
+            <footer class="rental-actions">
+              <a class="action-link" routerLink="/invoices">Hóa đơn</a>
+              <a class="action-link" routerLink="/rental-requests" title="Xem các yêu cầu thuê và trả trọ đã gửi">
+                Xem yêu cầu
+              </a>
+              <button
+                type="button"
+                class="move-out-btn"
+                [disabled]="!!pendingMoveOutOf(contract)"
+                (click)="openMoveOutDialog(contract)"
+                title="Gửi yêu cầu trả phòng đến chủ trọ"
+              >
+                {{ pendingMoveOutOf(contract) ? 'Đang chờ duyệt' : 'Yêu cầu trả trọ' }}
+              </button>
+            </footer>
+          } @else if (reviewOf(contract); as review) {
+            @if (editingReviewIds.has(contract.id)) {
+            @let draft = reviewDraftOf(contract);
+            <form class="review-form" (ngSubmit)="submitReview(contract)">
+              <p class="review-form-title">Sửa đánh giá của bạn</p>
+
+              <div class="review-stars" role="radiogroup" aria-label="Chọn số sao đánh giá">
+                @for (star of [1, 2, 3, 4, 5]; track star) {
+                <button
+                  type="button"
+                  class="star-btn"
+                  [class.filled]="star <= draft.rating"
+                  (click)="draft.rating = star"
+                  [attr.aria-pressed]="star <= draft.rating"
+                  [attr.aria-label]="star + ' sao'"
+                >
+                  ★
+                </button>
+                }
+              </div>
+
+              <label class="field">
+                <span class="field-label">Nội dung đánh giá</span>
+                <textarea
+                  name="reviewComment"
+                  rows="4"
+                  maxlength="2000"
+                  [(ngModel)]="draft.comment"
+                  [disabled]="draft.saving"
+                  placeholder="Chia sẻ trải nghiệm thực tế về phòng, tiện nghi và kỳ thuê của bạn..."
+                ></textarea>
+              </label>
+
+              @if (draft.error) {
+              <p class="form-error" role="alert">{{ draft.error }}</p>
+              }
+
+              <div class="review-form-actions">
+                <button type="button" class="btn-secondary" (click)="cancelEditReview(contract)" [disabled]="draft.saving">
+                  Huỷ
+                </button>
+                <button type="submit" class="btn-primary" [disabled]="draft.saving">
+                  {{ draft.saving ? 'Đang gửi...' : 'Cập nhật đánh giá' }}
+                </button>
+              </div>
+            </form>
+            } @else {
+            <div class="review-box">
+              <div class="review-box-head">
+                <span class="review-stars-static" [attr.aria-label]="review.rating + ' sao'">
+                  {{ starsText(review.rating) }}
+                </span>
+                <button type="button" class="review-edit-btn" (click)="startEditReview(contract)">
+                  Sửa đánh giá
+                </button>
+              </div>
+              <p class="review-comment">{{ review.comment }}</p>
+            </div>
+            }
+          } @else if (reviewDataLoading) {
+          <div class="review-box review-loading" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <p>Đang tải đánh giá...</p>
+          </div>
+          } @else if (canReview(contract)) {
+            @let draft = reviewDraftOf(contract);
+            <form class="review-form" (ngSubmit)="submitReview(contract)">
+              <p class="review-form-title">Đánh giá kỳ thuê tại {{ contract.roomName }}</p>
+              <p class="review-form-hint">
+                Chủ trọ đã xác nhận trả phòng. Mỗi kỳ thuê gửi một đánh giá và bạn có thể sửa lại sau đó.
+              </p>
+
+              <div class="review-stars" role="radiogroup" aria-label="Chọn số sao đánh giá">
+                @for (star of [1, 2, 3, 4, 5]; track star) {
+                <button
+                  type="button"
+                  class="star-btn"
+                  [class.filled]="star <= draft.rating"
+                  (click)="draft.rating = star"
+                  [attr.aria-pressed]="star <= draft.rating"
+                  [attr.aria-label]="star + ' sao'"
+                >
+                  ★
+                </button>
+                }
+              </div>
+
+              <label class="field">
+                <span class="field-label">Nội dung đánh giá</span>
+                <textarea
+                  name="reviewComment"
+                  rows="4"
+                  maxlength="2000"
+                  [(ngModel)]="draft.comment"
+                  [disabled]="draft.saving"
+                  placeholder="Chia sẻ trải nghiệm thực tế về phòng, tiện nghi và kỳ thuê của bạn..."
+                ></textarea>
+              </label>
+
+              @if (draft.error) {
+              <p class="form-error" role="alert">{{ draft.error }}</p>
+              }
+
+              <div class="review-form-actions">
+                <button type="submit" class="btn-primary" [disabled]="draft.saving">
+                  {{ draft.saving ? 'Đang gửi...' : 'Gửi đánh giá' }}
+                </button>
+              </div>
+            </form>
+          } @else {
+          <div class="review-box review-locked">
+            <strong>Chưa đủ điều kiện đánh giá</strong>
+            <p>{{ reviewHint(contract) }}</p>
+          </div>
+          }
+        </article>
+        }
+      </div>
+      }
+    </section>
+    }
+  </main>
+
+  <!-- Hộp thoại gửi yêu cầu trả trọ -->
+  @if (moveOutTarget) {
+  <div class="overlay" (click)="closeMoveOutDialog()">
+    <section
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="move-out-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog-head">
+        <div>
+          <p class="dialog-kicker">Yêu cầu trả trọ</p>
+          <h2 id="move-out-title" class="dialog-title">Trả trọ {{ moveOutTarget.roomName }}</h2>
+          <p class="dialog-subtitle">{{ moveOutTarget.hostelName }} · {{ formatPrice(moveOutTarget.monthlyPrice) }}/tháng</p>
+        </div>
+        <button type="button" class="dialog-close" (click)="closeMoveOutDialog()" [disabled]="moveOutSubmitting" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <form class="dialog-body" (ngSubmit)="submitMoveOut()">
+        <div class="dialog-note">
+          <strong>Chủ trọ cần xác nhận yêu cầu</strong>
+          <p>
+            Sau khi chủ trọ duyệt, hợp đồng kết thúc và nút yêu cầu trả trọ được thay bằng ô đánh giá
+            ngay tại thẻ phòng. Bạn có thể đánh giá nếu đã thuê thực tế tối thiểu 3 tháng.
+          </p>
+        </div>
+
+        <label class="field">
+          <span class="field-label">Ghi chú cho chủ trọ (không bắt buộc)</span>
+          <textarea
+            name="moveOutNote"
+            rows="3"
+            maxlength="500"
+            [(ngModel)]="moveOutNote"
+            [disabled]="moveOutSubmitting"
+            placeholder="Ví dụ: Tôi muốn trả phòng vào cuối tháng này..."
+          ></textarea>
+        </label>
+
+        @if (moveOutError) {
+        <p class="form-error" role="alert">{{ moveOutError }}</p>
+        }
+
+        <div class="dialog-foot">
+          <button type="button" class="btn-secondary" (click)="closeMoveOutDialog()" [disabled]="moveOutSubmitting">
+            Huỷ
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="moveOutSubmitting">
+            {{ moveOutSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+  }
+</div>

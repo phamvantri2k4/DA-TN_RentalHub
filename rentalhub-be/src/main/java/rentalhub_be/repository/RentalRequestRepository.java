@@ -24,30 +24,37 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
             Long roomId, String status);
 
     @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
-    Page<RentalRequest> findByRenter_Id(Long renterId, Pageable pageable);
+    @Query("""
+            SELECT r FROM RentalRequest r
+            WHERE (:ownerId IS NULL OR r.room.hostel.owner.id = :ownerId)
+              AND (:renterId IS NULL OR r.renter.id = :renterId)
+              AND (:roomId IS NULL OR r.room.id = :roomId)
+              AND (:status IS NULL OR r.status = :status)
+              AND (:requestType IS NULL OR r.requestType = :requestType)
+            """)
+    Page<RentalRequest> search(
+            @Param("ownerId") Long ownerId,
+            @Param("renterId") Long renterId,
+            @Param("roomId") Long roomId,
+            @Param("status") String status,
+            @Param("requestType") String requestType,
+            Pageable pageable);
 
-    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
-    Page<RentalRequest> findByRenter_IdAndStatus(Long renterId, String status, Pageable pageable);
-
-    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
-    Page<RentalRequest> findByRoom_Hostel_Owner_Id(Long ownerId, Pageable pageable);
-
-    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
-    Page<RentalRequest> findByRoom_Hostel_Owner_IdAndStatus(
-            Long ownerId, String status, Pageable pageable);
-
-    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
-    Page<RentalRequest> findByRoom_Id(Long roomId, Pageable pageable);
-
-    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
-    Page<RentalRequest> findByRoom_IdAndStatus(Long roomId, String status, Pageable pageable);
-
-    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
-    Page<RentalRequest> findByRenter_IdAndRoom_Id(Long renterId, Long roomId, Pageable pageable);
-
-    @EntityGraph(attributePaths = { "room", "room.hostel", "renter" })
-    Page<RentalRequest> findByRenter_IdAndRoom_IdAndStatus(
-            Long renterId, Long roomId, String status, Pageable pageable);
+    /** Đếm yêu cầu theo cùng bộ lọc như {@link #search}, dùng cho tab phân loại. */
+    @Query("""
+            SELECT COUNT(r) FROM RentalRequest r
+            WHERE (:ownerId IS NULL OR r.room.hostel.owner.id = :ownerId)
+              AND (:renterId IS NULL OR r.renter.id = :renterId)
+              AND (:roomId IS NULL OR r.room.id = :roomId)
+              AND (:status IS NULL OR r.status = :status)
+              AND (:requestType IS NULL OR r.requestType = :requestType)
+            """)
+    long countSearch(
+            @Param("ownerId") Long ownerId,
+            @Param("renterId") Long renterId,
+            @Param("roomId") Long roomId,
+            @Param("status") String status,
+            @Param("requestType") String requestType);
 
     /** Số yêu cầu thuê đang chờ xử lý trên toàn hệ thống (dashboard admin). */
     long countByStatus(String status);
@@ -57,6 +64,17 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
 
     /** Số yêu cầu chờ xử lý CHƯA ĐỌC của một chủ trọ (badge thông báo). */
     long countByRoom_Hostel_Owner_IdAndStatusAndReadFalse(Long ownerId, String status);
+
+    /** Số yêu cầu PENDING người thuê đã gửi (badge điều hướng). */
+    long countByRenter_IdAndStatus(Long renterId, String status);
+
+    /** Số yêu cầu PENDING theo loại của một người thuê. */
+    long countByRenter_IdAndStatusAndRequestType(
+            Long renterId, String status, String requestType);
+
+    /** Số yêu cầu PENDING theo loại trên các phòng của một chủ trọ. */
+    long countByRoom_Hostel_Owner_IdAndStatusAndRequestType(
+            Long ownerId, String status, String requestType);
 
     /** Đánh dấu mọi yêu cầu chưa đọc của một chủ trọ là đã đọc; trả về số bản ghi đã đổi. */
     @Modifying

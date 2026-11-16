@@ -447,4 +447,15 @@ public class RentalContractServiceImpl implements RentalContractService {
                 .map(rentalContractMapper::toResponse)
                 .toList();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<rentalhub_be.dto.contracts.RentalContractResponse> getMyContractsForRenter(
+            Long renterId) {
+        return rentalContractRepository
+                .findByRenter_IdOrderByCreatedAtDescIdDesc(renterId)
+                .stream()
+                .map(rentalContractMapper::toResponse)
+                .toList();
+    }
 }

@@ -14,7 +14,9 @@ import { RentalContract, RentalContractStatus } from '../../models/rental-contra
 import {
   RentalRequest,
   RentalRequestDecision,
-  RentalRequestStatus
+  RentalRequestStatus,
+  RentalRequestType,
+  RentalRequestTypeSummary
 } from '../../models/rental-request.model';
 import { Room, RoomStatus } from '../../models/room.model';
 import { AuthService } from '../../services/auth.service';
@@ -51,6 +53,10 @@ export class RentalRequestListComponent implements OnInit {
   loading = false;
   errorMessage = '';
   statusFilter: RentalRequestStatus | '' = '';
+  /** Lọc theo loại yêu cầu: RENT / VIEWING / MOVE_OUT; '' là tất cả. */
+  typeFilter: RentalRequestType | '' = '';
+  /** Số yêu cầu theo từng loại trong phạm vi đang xem, hiển thị trên tab loại. */
+  typeSummary: RentalRequestTypeSummary = { total: 0, rent: 0, viewing: 0, moveOut: 0 };
   role: UserProfile['role'] = 'RENTER';
 
   /* ---------- Điều hướng 3 cấp của chủ trọ: trọ → phòng → yêu cầu/hóa đơn ---------- */
@@ -91,10 +97,9 @@ export class RentalRequestListComponent implements OnInit {
   /** Request vừa được xác nhận thuê — tự mở tài liệu hợp đồng sau khi tải xong danh sách. */
   autoOpenContractRequestId: number | null = null;
 
-  /* ---------- Yêu cầu trả phòng (renter) ---------- */
+  /* ---------- Phòng đang thuê (renter) ---------- */
   activeContracts: RentalContract[] = [];
   activeContractsLoading = false;
-  moveOutRequestingId: number | null = null;
 
   showEditContractDialog = false;
   savingContract = false;
@@ -119,6 +124,12 @@ export class RentalRequestListComponent implements OnInit {
   termsInput = '';
 
   readonly statusOptions = RENTAL_REQUEST_STATUS_FILTER_OPTIONS;
+  readonly typeOptions: ReadonlyArray<{ value: RentalRequestType | ''; label: string }> = [
+    { value: '', label: 'Tất cả' },
+    { value: 'RENT', label: rentalRequestTypeLabel('RENT') },
+    { value: 'VIEWING', label: rentalRequestTypeLabel('VIEWING') },
+    { value: 'MOVE_OUT', label: rentalRequestTypeLabel('MOVE_OUT') }
+  ];
   readonly statusLabel = rentalRequestStatusLabel;
   readonly statusClass = rentalRequestStatusClass;
   readonly typeLabel = rentalRequestTypeLabel;
@@ -167,6 +178,7 @@ export class RentalRequestListComponent implements OnInit {
     this.selectedRoom = this.roomFromContract(contract);
     this.renterLevel = 'requests';
     this.statusFilter = '';
+    this.typeFilter = '';
     this.page = 0;
     this.loadRequests();
   }
@@ -180,6 +192,7 @@ export class RentalRequestListComponent implements OnInit {
     this.selectedRoom = null;
     this.renterLevel = 'requests';
     this.statusFilter = '';
+    this.typeFilter = '';
     this.page = 0;
     this.loadRequests();
   }
@@ -188,6 +201,7 @@ export class RentalRequestListComponent implements OnInit {
     this.renterLevel = 'rooms';
     this.selectedRoom = null;
     this.statusFilter = '';
+    this.typeFilter = '';
     this.cdr.markForCheck();
     this.loadRenterRoomSummaries();
   }
@@ -364,6 +378,7 @@ export class RentalRequestListComponent implements OnInit {
     this.ownerLevel = 'rooms';
     this.selectedRoom = null;
     this.statusFilter = '';
+    this.typeFilter = '';
     this.cdr.markForCheck();
     // Tải lại badge số yêu cầu chờ sau khi owner vừa xử lý xong.
     if (this.selectedHostel) {
@@ -377,6 +392,7 @@ export class RentalRequestListComponent implements OnInit {
     this.selectedRoom = null;
     this.ownerLevel = 'requests';
     this.statusFilter = 'PENDING';
+    this.typeFilter = '';
     this.page = 0;
     this.loadRequests();
   }
@@ -386,6 +402,7 @@ export class RentalRequestListComponent implements OnInit {
     this.selectedRoom = room;
     this.ownerLevel = 'requests';
     this.statusFilter = '';
+    this.typeFilter = '';
     this.page = 0;
     this.loadRequests();
   }
@@ -460,6 +477,28 @@ export class RentalRequestListComponent implements OnInit {
     this.loadRequests();
   }
 
+  selectType(type: RentalRequestType | ''): void {
+    if (this.typeFilter === type) return;
+
+    this.typeFilter = type;
+    this.page = 0;
+    this.loadRequests();
+  }
+
+  /** Số lượng hiển thị trên từng tab loại yêu cầu. */
+  typeCount(type: RentalRequestType | ''): number {
+    switch (type) {
+      case 'RENT':
+        return this.typeSummary.rent;
+      case 'VIEWING':
+        return this.typeSummary.viewing;
+      case 'MOVE_OUT':
+        return this.typeSummary.moveOut;
+      default:
+        return this.typeSummary.total;
+    }
+  }
+
   retry(): void {
     this.loadRequests();
   }
@@ -476,7 +515,7 @@ export class RentalRequestListComponent implements OnInit {
     this.loadRequests();
   }
 
-  /* ---------- Yêu cầu trả phòng (renter) ---------- */
+  /* ---------- Phòng đang thuê (renter) ---------- */
 
   private loadActiveContracts(): void {
     this.activeContractsLoading = true;
@@ -495,43 +534,6 @@ export class RentalRequestListComponent implements OnInit {
     });
   }
 
-  hasPendingMoveOut(roomId: number): boolean {
-    return this.requests.some(
-      (request) =>
-        request.roomId === roomId &&
-        request.requestType === 'MOVE_OUT' &&
-        request.status === 'PENDING'
-    );
-  }
-
-  requestMoveOut(contract: RentalContract): void {
-    if (this.moveOutRequestingId !== null) return;
-
-    this.moveOutRequestingId = contract.id;
-    this.cdr.markForCheck();
-
-    this.http
-      .createRentalRequest({
-        roomId: contract.roomId,
-        requestType: 'MOVE_OUT',
-        note: null
-      })
-      .subscribe({
-        next: () => {
-          this.moveOutRequestingId = null;
-          this.toast.show('Đã gửi yêu cầu trả phòng. Chủ trọ sẽ xem xét và xác nhận.');
-          this.loadRequests();
-          this.loadActiveContracts();
-          this.cdr.markForCheck();
-        },
-        error: (err: HttpErrorResponse) => {
-          this.moveOutRequestingId = null;
-          this.toast.show(describeLoadError(err, 'Không thể gửi yêu cầu trả phòng. Vui lòng thử lại.'));
-          this.cdr.markForCheck();
-        }
-      });
-  }
-
   private replaceInList(updated: RentalRequest): void {
     this.requests = this.requests.map((item) => (item.id === updated.id ? updated : item));
   }
@@ -545,7 +547,10 @@ export class RentalRequestListComponent implements OnInit {
     // Khi đi vào từ một phòng, cả owner và renter chỉ xem yêu cầu của phòng đó.
     const roomId = this.selectedRoom?.id ?? null;
 
-    this.http.rentalRequests(this.page, PAGE_SIZE, this.statusFilter, roomId).subscribe({
+    this.loadTypeSummary();
+    this.http
+      .rentalRequests(this.page, PAGE_SIZE, this.statusFilter, roomId, this.typeFilter)
+      .subscribe({
       next: (res: ApiSuccess<PageData<RentalRequest>>) => {
         if (requestSeq !== this.requestSeq) return;
 
@@ -571,6 +576,20 @@ export class RentalRequestListComponent implements OnInit {
           'Không thể tải danh sách yêu cầu thuê. Vui lòng thử lại.'
         );
         this.cdr.markForCheck();
+      }
+    });
+  }
+
+  /** Tải số yêu cầu theo từng loại cho tab phân loại (theo trạng thái đang lọc). */
+  private loadTypeSummary(): void {
+    const roomId = this.selectedRoom?.id ?? null;
+    this.http.rentalRequestTypeSummary(this.statusFilter, roomId).subscribe({
+      next: (res) => {
+        this.typeSummary = res.data ?? { total: 0, rent: 0, viewing: 0, moveOut: 0 };
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        // Badge tab loại là phụ; không chặn danh sách chính.
       }
     });
   }

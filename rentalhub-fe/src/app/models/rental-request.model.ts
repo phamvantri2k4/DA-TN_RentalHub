@@ -29,3 +29,17 @@ export interface RentalRequest {
   sentAt: string;
   updatedAt: string | null;
 }
+
+/** Số yêu cầu đang chờ xử lý của người dùng hiện tại (badge điều hướng). */
+export interface RentalRequestPendingSummary {
+  total: number;
+  moveOut: number;
+}
+
+/** Số yêu cầu theo từng loại trong phạm vi đang xem (tab phân loại). */
+export interface RentalRequestTypeSummary {
+  total: number;
+  rent: number;
+  viewing: number;
+  moveOut: number;
+}

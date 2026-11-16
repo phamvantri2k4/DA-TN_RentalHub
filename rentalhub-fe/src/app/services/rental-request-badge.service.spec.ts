@@ -7,7 +7,7 @@ import { RentalRequestBadgeService } from './rental-request-badge.service';
 import { HttpService } from './http-service';
 
 describe('RentalRequestBadgeService', () => {
-  let unreadCountFn: ReturnType<typeof vi.fn>;
+  let pendingSummaryFn: ReturnType<typeof vi.fn>;
   let markAllReadFn: ReturnType<typeof vi.fn>;
 
   function configure(): void {
@@ -17,7 +17,7 @@ describe('RentalRequestBadgeService', () => {
         {
           provide: HttpService,
           useValue: {
-            rentalRequestUnreadCount: unreadCountFn,
+            rentalRequestPendingSummary: pendingSummaryFn,
             markAllRentalRequestsRead: markAllReadFn
           }
         }
@@ -26,7 +26,14 @@ describe('RentalRequestBadgeService', () => {
   }
 
   beforeEach(() => {
-    unreadCountFn = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: 3 }));
+    pendingSummaryFn = vi.fn(() =>
+      of({
+        status: 200,
+        code: 'SUCCESS',
+        message: 'OK',
+        data: { total: 3, moveOut: 1 }
+      })
+    );
     markAllReadFn = vi.fn(() => of({ status: 200, code: 'SUCCESS', message: 'OK', data: 0 }));
     configure();
   });
@@ -36,15 +43,17 @@ describe('RentalRequestBadgeService', () => {
     vi.restoreAllMocks();
   });
 
-  it('starts at zero and refreshes from the API', () => {
+  it('starts at zero and refreshes total and move-out counts from the API', () => {
     const service = TestBed.inject(RentalRequestBadgeService);
 
     expect(service.count()).toBe(0);
+    expect(service.moveOutCount()).toBe(0);
 
     service.refresh();
 
-    expect(unreadCountFn).toHaveBeenCalled();
+    expect(pendingSummaryFn).toHaveBeenCalled();
     expect(service.count()).toBe(3);
+    expect(service.moveOutCount()).toBe(1);
   });
 
   it('markAllRead() does not hide requests that still need processing', () => {
@@ -54,28 +63,33 @@ describe('RentalRequestBadgeService', () => {
     service.markAllRead();
 
     expect(markAllReadFn).toHaveBeenCalledTimes(1);
-    expect(unreadCountFn).toHaveBeenCalledTimes(1);
+    expect(pendingSummaryFn).toHaveBeenCalledTimes(1);
     expect(service.count()).toBe(3);
+    expect(service.moveOutCount()).toBe(1);
   });
 
-  it('reset() clears the badge', () => {
+  it('reset() clears both badges', () => {
     const service = TestBed.inject(RentalRequestBadgeService);
     service.set(7);
+    service.refresh();
 
     service.reset();
 
     expect(service.count()).toBe(0);
+    expect(service.moveOutCount()).toBe(0);
   });
 
-  it('keeps polling errors silent and preserves the last count', () => {
-    unreadCountFn = vi.fn(() => throwError(() => new Error('boom')));
-    TestBed.resetTestingModule();
-    configure();
+  it('keeps polling errors silent and preserves the last counts', () => {
     const service = TestBed.inject(RentalRequestBadgeService);
-
-    service.set(4);
     service.refresh();
 
-    expect(service.count()).toBe(4);
+    expect(service.count()).toBe(3);
+    expect(service.moveOutCount()).toBe(1);
+
+    pendingSummaryFn.mockReturnValue(throwError(() => new Error('boom')));
+    service.refresh();
+
+    expect(service.count()).toBe(3);
+    expect(service.moveOutCount()).toBe(1);
   });
 });

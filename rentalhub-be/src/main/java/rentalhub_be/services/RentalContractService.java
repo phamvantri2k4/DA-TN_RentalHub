@@ -2,6 +2,7 @@ package rentalhub_be.services;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.contracts.CreateContractRequest;
@@ -44,4 +45,10 @@ public interface RentalContractService {
 
     /** Hợp đồng ACTIVE của người thuê hiện tại — các phòng đang ở. */
     java.util.List<RentalContractResponse> getActiveContractsForRenter(Long renterId);
+
+    /**
+     * Toàn bộ hợp đồng thuê của người thuê (mới nhất trước), gồm cả phòng đang
+     * thuê và lịch sử đã trả — dùng cho trang "Phòng của tôi".
+     */
+    List<RentalContractResponse> getMyContractsForRenter(Long renterId);
 }

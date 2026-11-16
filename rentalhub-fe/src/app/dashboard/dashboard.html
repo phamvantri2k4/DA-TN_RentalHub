@@ -1,29 +1,31 @@
 <div class="dashboard-page">
+  <!-- Header tổng quan -->
   <header class="dash-hero">
     <div class="dash-hero-main">
-      <span class="dash-hero-badge">{{ roleLabel }}</span>
+      <span class="dash-hero-badge">{{ isAdmin ? 'QUẢN TRỊ VIÊN HỆ THỐNG' : 'CHỦ NHÀ TRỌ' }}</span>
       <h1>Xin chào, {{ userName }}</h1>
       <p class="page-subtitle">
-        {{ isAdmin ? 'Toàn cảnh hoạt động của hệ thống.' : 'Toàn cảnh hoạt động của nhà trọ bạn quản lý.' }}
-        Số liệu tự cập nhật định kỳ, không cần tải lại trang.
+        {{ isAdmin ? 'Toàn cảnh phát triển người dùng, kiểm duyệt tin đăng và số liệu vận hành toàn hệ thống RentalHub.' : 'Toàn cảnh doanh thu, số lượng phòng trọ và tình trạng cho thuê của bạn.' }}
         @if (lastUpdated(); as updated) {
         <span class="updated-at">Cập nhật lúc {{ updated.getHours().toString().padStart(2, '0') }}:{{ updated.getMinutes().toString().padStart(2, '0') }}:{{ updated.getSeconds().toString().padStart(2, '0') }}</span>
         }
       </p>
     </div>
-    <button type="button" class="btn-refresh" (click)="loadStats()" [disabled]="loading()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
-        <path d="M21 3v5h-5" />
-      </svg>
-      Làm mới
-    </button>
+    <div class="dash-hero-actions">
+      <button type="button" class="btn-refresh" (click)="loadStats()" [disabled]="loading()" aria-label="Làm mới số liệu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+        Làm mới
+      </button>
+    </div>
   </header>
 
   @if (loading()) {
   <div class="state-block" aria-live="polite">
     <span class="state-spinner" aria-hidden="true"></span>
-    <p>Đang tải thống kê...</p>
+    <p>Đang tải dữ liệu dashboard...</p>
   </div>
   } @else if (errorMessage()) {
   <div class="state-block is-error" role="alert">
@@ -31,49 +33,508 @@
     <button type="button" class="btn-retry" (click)="loadStats()">Thử lại</button>
   </div>
   } @else {
-  <section class="stat-grid" aria-label="Số liệu thống kê">
-    @for (card of cards(); track card.label) {
-    <article class="stat-card" [class]="'tone-' + card.tone">
-      <span class="stat-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path [attr.d]="iconFor(card.label)" />
-        </svg>
-      </span>
-      <p class="stat-label">{{ card.label }}</p>
-      <p class="stat-value">{{ card.value }}</p>
-      <p class="stat-hint">{{ card.hint }}</p>
-      @if (card.route) {
-      <a class="stat-link" [routerLink]="card.route">
-        Xem chi tiết
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </a>
-      }
-    </article>
-    }
-  </section>
 
-  <section class="quick-actions" aria-label="Thao tác nhanh">
-    <h2 class="quick-title">Thao tác nhanh</h2>
-    <div class="quick-grid">
-      @for (link of quickLinks; track link.route) {
-      <a class="quick-card" [routerLink]="link.route">
-        <span class="quick-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path [attr.d]="link.icon" />
-          </svg>
-        </span>
-        <span class="quick-text">
-          <strong>{{ link.label }}</strong>
-          <small>{{ link.hint }}</small>
-        </span>
-        <svg class="quick-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </a>
-      }
+    <!-- ==================== GIAO DIỆN DÀNH CHO QUẢN TRỊ VIÊN (ADMIN) ==================== -->
+    @if (isAdmin) {
+    <div class="dash-main-grid">
+      <!-- Cột trái Admin: Phát triển người dùng & cơ cấu thành viên sàn -->
+      <section class="card-hero-analytics" aria-label="Bức tranh người dùng toàn sàn">
+        <div class="analytics-head">
+          <div class="analytics-head-info">
+            <span class="analytics-sub">TỔNG THÀNH VIÊN TOÀN SÀN</span>
+            <div class="analytics-main-value">{{ adminTotalUsers() }} <span class="unit-text">tài khoản</span></div>
+          </div>
+          <div class="analytics-highlight-badge">
+            <span class="highlight-icon" aria-hidden="true">★</span>
+            <span>+<strong>{{ adminNewUsersThisMonth() }}</strong> tài khoản mới trong tháng này</span>
+          </div>
+        </div>
+
+        <!-- Thanh phân bổ cơ cấu thành viên thực tế (Real Stacked Ratio Bar) -->
+        <div class="ratio-bar-section">
+          <div class="ratio-bar-header">
+            <span class="ratio-title">Cơ cấu phân bổ thành viên</span>
+            <span class="ratio-sub">{{ adminActiveUsers() }} đang hoạt động / {{ adminTotalUsers() }} tổng</span>
+          </div>
+          <div class="ratio-progress-track">
+            <div class="ratio-seg seg-renters" [style.width.%]="adminRenterRatio()" [title]="'Người thuê: ' + adminRenters() + ' (' + adminRenterRatio() + '%)'"></div>
+            <div class="ratio-seg seg-owners" [style.width.%]="adminOwnerRatio()" [title]="'Chủ trọ: ' + adminOwners() + ' (' + adminOwnerRatio() + '%)'"></div>
+            <div class="ratio-seg seg-admins" [style.width.%]="adminTotalUsers() ? (100 - adminRenterRatio() - adminOwnerRatio()) : 0" [title]="'Ban quản trị: ' + adminAdmins()"></div>
+          </div>
+        </div>
+
+        <!-- 4 khối số liệu thực tế người dùng -->
+        <div class="hero-stats-4quad">
+          <div class="quad-item quad-renters">
+            <div class="quad-top">
+              <span class="quad-dot dot-room"></span>
+              <span class="quad-label">Người thuê</span>
+            </div>
+            <div class="quad-num">{{ adminRenters() }}</div>
+            <div class="quad-sub">Chiếm <strong>{{ adminRenterRatio() }}%</strong> tổng người dùng</div>
+          </div>
+
+          <div class="quad-item quad-owners">
+            <div class="quad-top">
+              <span class="quad-dot dot-utility"></span>
+              <span class="quad-label">Chủ nhà trọ</span>
+            </div>
+            <div class="quad-num">{{ adminOwners() }}</div>
+            <div class="quad-sub">Chiếm <strong>{{ adminOwnerRatio() }}%</strong> đối tác cho thuê</div>
+          </div>
+
+          <div class="quad-item quad-active">
+            <div class="quad-top">
+              <span class="quad-dot dot-active"></span>
+              <span class="quad-label">Tài khoản hoạt động</span>
+            </div>
+            <div class="quad-num">{{ adminActiveUsers() }}</div>
+            <div class="quad-sub">Trạng thái bình thường</div>
+          </div>
+
+          <div class="quad-item quad-locked">
+            <div class="quad-top">
+              <span class="quad-dot dot-danger"></span>
+              <span class="quad-label">Tài khoản bị khóa</span>
+            </div>
+            <div class="quad-num text-danger">{{ adminLockedUsers() }}</div>
+            <div class="quad-sub">Cần xem xét vi phạm</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cột phải Admin: Widgets kiểm duyệt và tài chính sàn -->
+      <div class="dash-widgets-col">
+        <!-- Thẻ Blue: Tin đăng chờ kiểm duyệt -->
+        <article class="widget-card widget-vibrant-blue">
+          <div class="widget-top">
+            <span class="widget-label">Tin đăng chờ kiểm duyệt</span>
+            <span class="widget-badge-tag">{{ adminPendingReviewListings() > 0 ? 'Cần duyệt gấp' : 'Ổn định' }}</span>
+          </div>
+          <div class="widget-value">{{ adminPendingReviewListings() }} <span class="unit-text">tin</span></div>
+          <div class="widget-meta-info">
+            <span>Tổng số <strong>{{ adminTotalListings() }}</strong> tin trên hệ thống ({{ adminPublishedListings() }} đang hiển thị)</span>
+          </div>
+          <a class="widget-action-link" routerLink="/admin/users">
+            <span>Kiểm duyệt tin đăng ngay</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </a>
+        </article>
+
+        <!-- Thẻ Purple: Doanh thu giao dịch toàn hệ thống -->
+        <article class="widget-card widget-vibrant-purple">
+          <div class="widget-top">
+            <span class="widget-label">Doanh thu giao dịch toàn sàn</span>
+            <span class="widget-badge-tag">Đã thu thật</span>
+          </div>
+          <div class="widget-value">{{ adminCollected() }}</div>
+          <div class="widget-meta-info">
+            <span>Công nợ sàn: <strong>{{ adminOutstanding() }}</strong> · Hóa đơn đã thu: <strong>{{ adminPaidInvoices() }}</strong></span>
+          </div>
+          <a class="widget-action-link" routerLink="/invoices">
+            <span>Theo dõi hóa đơn toàn sàn</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </a>
+        </article>
+
+        <!-- 3 thẻ pastel Admin -->
+        <div class="widget-pastel-group">
+          <article class="widget-pastel pastel-cyan">
+            <div class="pastel-header">
+              <span class="pastel-label">Chủ trọ trên sàn</span>
+              <span class="pastel-pill">Đối tác</span>
+            </div>
+            <div class="pastel-value">{{ adminOwners() }} <small>chủ trọ</small></div>
+            <div class="pastel-subtext">Đang vận hành trên hệ thống</div>
+          </article>
+
+          <article class="widget-pastel pastel-lavender">
+            <div class="pastel-header">
+              <span class="pastel-label">Tin đang hiển thị</span>
+              <span class="pastel-pill">{{ adminTotalListings() }} tổng</span>
+            </div>
+            <div class="pastel-value">{{ adminPublishedListings() }} <small>tin</small></div>
+            <div class="pastel-subtext">{{ adminHiddenListings() }} tin bị ẩn / từ chối</div>
+          </article>
+
+          <article class="widget-pastel pastel-mint">
+            <div class="pastel-header">
+              <span class="pastel-label">Phòng toàn sàn</span>
+              <span class="pastel-pill pill-mint">{{ adminRentedRooms() }} thuê</span>
+            </div>
+            <div class="pastel-value">{{ adminTotalRooms() }} <small>phòng</small></div>
+            <div class="pastel-subtext">{{ adminAvailableRooms() }} phòng còn trống</div>
+          </article>
+        </div>
+      </div>
     </div>
-  </section>
+
+    <!-- Hàng 3 Cards dưới Admin -->
+    <div class="dash-bottom-grid">
+      <!-- Card 1 Admin: Cơ cấu người dùng Donut Chart -->
+      <article class="dash-card card-donut-gauge" aria-label="Cơ cấu thành viên hệ thống">
+        <div class="card-head-row">
+          <h3>Cơ cấu thành viên hệ thống</h3>
+          <span class="card-head-badge">Toàn sàn</span>
+        </div>
+        <div class="donut-chart-container">
+          <svg class="donut-svg" viewBox="0 0 130 130" width="130" height="130">
+            <circle cx="65" cy="65" r="54" fill="none" stroke="#f1f5f9" stroke-width="12" />
+            <circle
+              cx="65"
+              cy="65"
+              r="54"
+              fill="none"
+              stroke="url(#donutGradientAdmin)"
+              stroke-width="12"
+              stroke-linecap="round"
+              [attr.stroke-dasharray]="donutCircumference"
+              [attr.stroke-dashoffset]="adminUserDonutOffset()"
+              transform="rotate(-90 65 65)"
+            />
+            <defs>
+              <linearGradient id="donutGradientAdmin" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2563eb" />
+                <stop offset="100%" stop-color="#007f73" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="donut-center-text">
+            <strong>{{ adminRenterRatio() }}%</strong>
+            <small>Người thuê</small>
+          </div>
+        </div>
+        <div class="donut-breakdown-list">
+          <div class="breakdown-item">
+            <span class="breakdown-dot dot-room"></span>
+            <span class="breakdown-name">Người thuê (Renters)</span>
+            <strong class="breakdown-count">{{ adminRenters() }}</strong>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-dot dot-utility"></span>
+            <span class="breakdown-name">Chủ nhà trọ (Owners)</span>
+            <strong class="breakdown-count">{{ adminOwners() }}</strong>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-dot dot-danger"></span>
+            <span class="breakdown-name">Tài khoản bị khóa</span>
+            <strong class="breakdown-count text-danger">{{ adminLockedUsers() }}</strong>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 2 Admin: Công cụ quản trị nhanh -->
+      <article class="dash-card card-applications" aria-label="Công cụ quản trị hệ thống">
+        <div class="card-head-row">
+          <h3>Công cụ quản trị</h3>
+          <span class="card-head-badge">Hệ thống</span>
+        </div>
+        <div class="applications-list">
+          @for (item of quickLinks; track item.route) {
+          <a class="app-row" [routerLink]="item.route">
+            <span class="app-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path [attr.d]="item.icon" />
+              </svg>
+            </span>
+            <div class="app-info">
+              <strong>{{ item.label }}</strong>
+              <small>{{ item.hint }}</small>
+            </div>
+            <svg class="app-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </a>
+          }
+        </div>
+      </article>
+
+      <!-- Card 3 Admin: Tài chính và công nợ sàn -->
+      <article class="dash-card card-trend-wave" aria-label="Tài chính hệ thống">
+        <div class="card-head-row">
+          <h3>Thanh toán & Công nợ sàn</h3>
+          <span class="trend-growth-pill">Tỷ lệ trả {{ adminPaymentSuccessRate() }}%</span>
+        </div>
+        <div class="trend-metrics-summary">
+          <div>
+            <span class="metric-tiny-label">Tổng đã thu sàn</span>
+            <strong class="metric-strong-value">{{ adminCollected() }}</strong>
+          </div>
+          <div class="metric-divider"></div>
+          <div>
+            <span class="metric-tiny-label">Công nợ sàn</span>
+            <strong class="metric-strong-value debt">{{ adminOutstanding() }}</strong>
+          </div>
+        </div>
+        <div class="trend-status-bars">
+          <div class="status-bar-row">
+            <span>Hóa đơn đã trả: <strong>{{ adminPaidInvoices() }}</strong></span>
+            <span>Chưa trả: <strong>{{ adminUnpaidInvoices() }}</strong></span>
+            <span class="text-danger">Quá hạn: <strong>{{ adminOverdueInvoices() }}</strong></span>
+          </div>
+        </div>
+        <div class="trend-footer">
+          <span class="trend-foot-text">Hợp đồng hiệu lực: <strong>{{ adminActiveContracts() }}</strong> / {{ adminTotalContracts() }}</span>
+          <a class="trend-link" routerLink="/invoices">Xem hóa đơn →</a>
+        </div>
+      </article>
+    </div>
+    }
+
+    <!-- ==================== GIAO DIỆN DÀNH CHO CHỦ TRỌ (OWNER) ==================== -->
+    @else {
+    <div class="dash-main-grid">
+      <!-- Cột trái Chủ trọ: Dòng tiền và Doanh thu thực tế -->
+      <section class="card-hero-analytics" aria-label="Bức tranh doanh thu và dòng tiền">
+        <div class="analytics-head">
+          <div class="analytics-head-info">
+            <span class="analytics-sub">DOANH THU & TIỀN ĐÃ THU</span>
+            <div class="analytics-main-value">{{ ownerCollected() }}</div>
+          </div>
+          <div class="analytics-highlight-badge badge-green">
+            <span class="highlight-icon" aria-hidden="true">✓</span>
+            <span>Tỷ lệ thu tiền đạt <strong>{{ ownerCollectionRatePercent() }}%</strong></span>
+          </div>
+        </div>
+
+        <!-- Thanh phân bổ dòng tiền thực tế (Tiền đã thu vs Công nợ chưa trả) -->
+        <div class="ratio-bar-section">
+          <div class="ratio-bar-header">
+            <span class="ratio-title">Dòng tiền thu hồi</span>
+            <span class="ratio-sub">Đã thu: {{ ownerCollected() }} · Công nợ: {{ ownerOutstanding() }}</span>
+          </div>
+          <div class="ratio-progress-track">
+            <div class="ratio-seg seg-collected" [style.width.%]="ownerCollectionRatePercent()" [title]="'Đã thu: ' + ownerCollected() + ' (' + ownerCollectionRatePercent() + '%)'"></div>
+            <div class="ratio-seg seg-debt" [style.width.%]="100 - ownerCollectionRatePercent()" [title]="'Công nợ: ' + ownerOutstanding()"></div>
+          </div>
+        </div>
+
+        <!-- 4 khối số liệu thực tế của chủ trọ -->
+        <div class="hero-stats-4quad">
+          <div class="quad-item quad-collected">
+            <div class="quad-top">
+              <span class="quad-dot dot-collected"></span>
+              <span class="quad-label">Đã thu thành công</span>
+            </div>
+            <div class="quad-num text-success">{{ ownerCollected() }}</div>
+            <div class="quad-sub">Tiền phòng & tiện ích thực nhận</div>
+          </div>
+
+          <div class="quad-item quad-debt">
+            <div class="quad-top">
+              <span class="quad-dot dot-danger"></span>
+              <span class="quad-label">Công nợ cần đòi</span>
+            </div>
+            <div class="quad-num text-danger">{{ ownerOutstanding() }}</div>
+            <div class="quad-sub">Hóa đơn chưa trả & quá hạn</div>
+          </div>
+
+          <div class="quad-item quad-rooms">
+            <div class="quad-top">
+              <span class="quad-dot dot-room"></span>
+              <span class="quad-label">Phòng đã cho thuê</span>
+            </div>
+            <div class="quad-num">{{ ownerRentedRooms() }} <span class="unit-text">/ {{ ownerTotalRooms() }}</span></div>
+            <div class="quad-sub">Lấp đầy <strong>{{ ownerOccupancyPercent() }}%</strong> quy mô</div>
+          </div>
+
+          <div class="quad-item quad-available">
+            <div class="quad-top">
+              <span class="quad-dot dot-utility"></span>
+              <span class="quad-label">Phòng còn trống</span>
+            </div>
+            <div class="quad-num text-primary">{{ ownerAvailableRooms() }} <span class="unit-text">phòng</span></div>
+            <div class="quad-sub">Sẵn sàng đón khách mới</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cột phải Chủ trọ: Yêu cầu thuê, Hợp đồng, Nhà trọ & Bài đăng -->
+      <div class="dash-widgets-col">
+        <!-- Thẻ Blue: Yêu cầu thuê chờ duyệt -->
+        <article class="widget-card widget-vibrant-blue">
+          <div class="widget-top">
+            <span class="widget-label">Yêu cầu thuê chờ bạn duyệt</span>
+            <span class="widget-badge-tag">{{ ownerPendingRequests() > 0 ? 'Có khách chờ' : 'Đã xử lý' }}</span>
+          </div>
+          <div class="widget-value">{{ ownerPendingRequests() }} <span class="unit-text">yêu cầu</span></div>
+          <div class="widget-meta-info">
+            <span>Khách đang gửi yêu cầu xem và thuê phòng cần bạn phản hồi sớm</span>
+          </div>
+          <a class="widget-action-link" routerLink="/rental-requests">
+            <span>Duyệt yêu cầu thuê ngay</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </a>
+        </article>
+
+        <!-- Thẻ Purple: Hợp đồng hiệu lực -->
+        <article class="widget-card widget-vibrant-purple">
+          <div class="widget-top">
+            <span class="widget-label">Hợp đồng đang có người thuê</span>
+            <span class="widget-badge-tag">Hiệu lực</span>
+          </div>
+          <div class="widget-value">{{ ownerActiveContracts() }} <span class="unit-text">hợp đồng</span></div>
+          <div class="widget-meta-info">
+            <span>Tương ứng <strong>{{ ownerRentedRooms() }}</strong> phòng đang có khách ở theo hợp đồng</span>
+          </div>
+          <a class="widget-action-link" routerLink="/invoices">
+            <span>Quản lý danh sách hợp đồng</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </a>
+        </article>
+
+        <!-- 3 thẻ pastel Chủ trọ: Phòng trống, Bài đăng, Nhà trọ -->
+        <div class="widget-pastel-group">
+          <!-- Pastel Mint: Phòng còn trống -->
+          <article class="widget-pastel pastel-mint">
+            <div class="pastel-header">
+              <span class="pastel-label">Phòng còn trống</span>
+              <span class="pastel-pill pill-mint">{{ ownerAvailableRooms() }}/{{ ownerTotalRooms() }}</span>
+            </div>
+            <div class="pastel-value">{{ ownerAvailableRooms() }} <small>trống</small></div>
+            <div class="pastel-subtext">{{ ownerAvailablePercent() }}% tổng số phòng</div>
+          </article>
+
+          <!-- Pastel Lavender: Bài đăng cho thuê -->
+          <article class="widget-pastel pastel-lavender">
+            <div class="pastel-header">
+              <span class="pastel-label">Bài đăng cho thuê</span>
+              <span class="pastel-pill">{{ ownerPublishedListings() }} hiện</span>
+            </div>
+            <div class="pastel-value">{{ ownerTotalListings() }} <small>tin</small></div>
+            <div class="pastel-subtext">{{ ownerUnpublishedListings() }} tin chưa hiển thị</div>
+          </article>
+
+          <!-- Pastel Cyan: Tổng số nhà trọ -->
+          <article class="widget-pastel pastel-cyan">
+            <div class="pastel-header">
+              <span class="pastel-label">Nhà trọ quản lý</span>
+              <span class="pastel-pill">{{ ownerTotalRooms() }} phòng</span>
+            </div>
+            <div class="pastel-value">{{ ownerHostels() }} <small>nhà trọ</small></div>
+            <div class="pastel-subtext">Đang được quản lý</div>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hàng 3 Cards dưới Chủ trọ -->
+    <div class="dash-bottom-grid">
+      <!-- Card 1 Chủ trọ: Tỷ lệ lấp đầy phòng trọ -->
+      <article class="dash-card card-donut-gauge" aria-label="Tỷ lệ lấp đầy phòng trọ">
+        <div class="card-head-row">
+          <h3>Tỷ lệ lấp đầy phòng</h3>
+          <span class="card-head-badge">Hiện tại</span>
+        </div>
+        <div class="donut-chart-container">
+          <svg class="donut-svg" viewBox="0 0 130 130" width="130" height="130">
+            <circle cx="65" cy="65" r="54" fill="none" stroke="#f1f5f9" stroke-width="12" />
+            <circle
+              cx="65"
+              cy="65"
+              r="54"
+              fill="none"
+              stroke="url(#donutGradientOwner)"
+              stroke-width="12"
+              stroke-linecap="round"
+              [attr.stroke-dasharray]="donutCircumference"
+              [attr.stroke-dashoffset]="ownerDonutOffset()"
+              transform="rotate(-90 65 65)"
+            />
+            <defs>
+              <linearGradient id="donutGradientOwner" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#007f73" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="donut-center-text">
+            <strong>{{ ownerOccupancyPercent() }}%</strong>
+            <small>Đã cho thuê</small>
+          </div>
+        </div>
+        <div class="donut-breakdown-list">
+          <div class="breakdown-item">
+            <span class="breakdown-dot dot-rented"></span>
+            <span class="breakdown-name">Phòng đã cho thuê</span>
+            <strong class="breakdown-count">{{ ownerRentedRooms() }}</strong>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-dot dot-available"></span>
+            <span class="breakdown-name">Phòng còn trống</span>
+            <strong class="breakdown-count">{{ ownerAvailableRooms() }}</strong>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-dot dot-total"></span>
+            <span class="breakdown-name">Tổng số phòng quản lý</span>
+            <strong class="breakdown-count">{{ ownerTotalRooms() }}</strong>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 2 Chủ trọ: Thao tác quản lý trọ -->
+      <article class="dash-card card-applications" aria-label="Thao tác quản trị nhà trọ">
+        <div class="card-head-row">
+          <h3>Thao tác & Quản lý trọ</h3>
+          <span class="card-head-badge">Truy cập nhanh</span>
+        </div>
+        <div class="applications-list">
+          @for (item of quickLinks; track item.route) {
+          <a class="app-row" [routerLink]="item.route">
+            <span class="app-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path [attr.d]="item.icon" />
+              </svg>
+            </span>
+            <div class="app-info">
+              <strong>{{ item.label }}</strong>
+              <small>{{ item.hint }}</small>
+            </div>
+            <svg class="app-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </a>
+          }
+        </div>
+      </article>
+
+      <!-- Card 3 Chủ trọ: Thu chi & Công nợ cần thu -->
+      <article class="dash-card card-trend-wave" aria-label="Thu chi phòng trọ">
+        <div class="card-head-row">
+          <h3>Thu chi & Dòng tiền</h3>
+          <span class="trend-growth-pill">Thu đạt {{ ownerCollectionRatePercent() }}%</span>
+        </div>
+        <div class="trend-metrics-summary">
+          <div>
+            <span class="metric-tiny-label">Đã thu thành công</span>
+            <strong class="metric-strong-value text-success">{{ ownerCollected() }}</strong>
+          </div>
+          <div class="metric-divider"></div>
+          <div>
+            <span class="metric-tiny-label">Công nợ cần đòi</span>
+            <strong class="metric-strong-value debt">{{ ownerOutstanding() }}</strong>
+          </div>
+        </div>
+        <div class="trend-status-bars">
+          <div class="status-bar-row">
+            <span>Yêu cầu chờ duyệt: <strong>{{ ownerPendingRequests() }}</strong></span>
+            <span>Hợp đồng hiệu lực: <strong>{{ ownerActiveContracts() }}</strong></span>
+          </div>
+        </div>
+        <div class="trend-footer">
+          <span class="trend-foot-text">Đã lấp đầy <strong>{{ ownerOccupancyPercent() }}%</strong> tổng số phòng</span>
+          <a class="trend-link" routerLink="/invoices">Xem hóa đơn →</a>
+        </div>
+      </article>
+    </div>
+    }
   }
 </div>

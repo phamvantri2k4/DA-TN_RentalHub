@@ -176,15 +176,16 @@ describe('HttpService room search payloads', () => {
     request.flush({ status: 201, code: 'CREATED', message: 'OK', data: null });
   });
 
-  it('loads rental requests with paging and a status filter', () => {
-    service.rentalRequests(1, 9, 'PENDING').subscribe();
+  it('loads rental requests with paging, a status filter and a type filter', () => {
+    service.rentalRequests(1, 9, 'PENDING', null, 'MOVE_OUT').subscribe();
 
     const request = httpMock.expectOne(
       (req) =>
         req.url === 'http://localhost:8080/api/rental-requests' &&
         req.params.get('page') === '1' &&
         req.params.get('size') === '9' &&
-        req.params.get('status') === 'PENDING'
+        req.params.get('status') === 'PENDING' &&
+        req.params.get('type') === 'MOVE_OUT'
     );
     expect(request.request.method).toBe('GET');
 
@@ -193,6 +194,25 @@ describe('HttpService room search payloads', () => {
       code: 'SUCCESS',
       message: 'OK',
       data: { content: [], page: 1, size: 9, totalElements: 0, totalPages: 0 }
+    });
+  });
+
+  it('loads the per-type request summary for the current scope', () => {
+    service.rentalRequestTypeSummary('PENDING', 9).subscribe();
+
+    const request = httpMock.expectOne(
+      (req) =>
+        req.url === 'http://localhost:8080/api/rental-requests/type-summary' &&
+        req.params.get('status') === 'PENDING' &&
+        req.params.get('roomId') === '9'
+    );
+    expect(request.request.method).toBe('GET');
+
+    request.flush({
+      status: 200,
+      code: 'SUCCESS',
+      message: 'OK',
+      data: { total: 2, rent: 0, viewing: 0, moveOut: 2 }
     });
   });
 

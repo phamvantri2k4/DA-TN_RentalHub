@@ -19,7 +19,15 @@ import {
 } from '../models/auth.model';
 import { CreateHostelRequest, Hostel, UpdateHostelLocationRequest, UpdateHostelRequest, UpdateHostelStatusRequest } from '../models/hostel.model';
 import { CreateListingRequest, Listing, ListingDetail, PostFeedItem, RoomListingManagement, UpdateListingRequest, UpdateListingStatusRequest } from '../models/listing.model';
-import { CreateRentalRequest, RentalRequest, RentalRequestDecision, RentalRequestStatus } from '../models/rental-request.model';
+import {
+  CreateRentalRequest,
+  RentalRequest,
+  RentalRequestDecision,
+  RentalRequestPendingSummary,
+  RentalRequestStatus,
+  RentalRequestType,
+  RentalRequestTypeSummary
+} from '../models/rental-request.model';
 import { ContractReviewEligibility, CreateReviewPayload, OwnerReviewSummary, Review, RoomReviewSummary, UpdateReviewPayload } from '../models/review.model';
 import { CreateContractRequest, RentalContract, RentalContractStatus, RentalHistoryQuery, UpdateContractRequest } from '../models/rental-contract.model';
 import { AmenityOption, CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomImagesRequest, Room, RoomAmenities, RoomImage, RoomSearchQuery, RoomSearchResult, RoomSearchSort, AssignTenantRequest, MoveOutTenantRequest, RoomTenant, UpdateRoomAmenitiesRequest, UpdateRoomRequest, UpdateRoomStatusRequest, UtilityBill, UtilityBillCalculationContext, CalculateUtilityBillRequest } from '../models/room.model';
@@ -858,11 +866,15 @@ export class HttpService {
     page: number,
     size: number,
     status?: RentalRequestStatus | '',
-    roomId?: number | null
+    roomId?: number | null,
+    requestType?: RentalRequestType | ''
   ): Observable<ApiSuccess<PageData<RentalRequest>>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (status) {
       params = params.set('status', status);
+    }
+    if (requestType) {
+      params = params.set('type', requestType);
     }
     if (roomId) {
       params = params.set('roomId', roomId);
@@ -906,10 +918,33 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
-  /** Số yêu cầu PENDING cần xử lý — polling định kỳ để cập nhật badge điều hướng. */
-  rentalRequestUnreadCount(): Observable<ApiSuccess<number>> {
+  /** Số yêu cầu PENDING hiện tại: tổng và riêng yêu cầu trả trọ — badge điều hướng. */
+  rentalRequestPendingSummary(): Observable<ApiSuccess<RentalRequestPendingSummary>> {
     return this.http
-      .get<ApiSuccess<number>>(`${this.API_BASE}/rental-requests/unread-count`)
+      .get<ApiSuccess<RentalRequestPendingSummary>>(
+        `${this.API_BASE}/rental-requests/pending-summary`
+      )
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Số yêu cầu theo từng loại trong phạm vi đang xem (tab phân loại). */
+  rentalRequestTypeSummary(
+    status?: RentalRequestStatus | '',
+    roomId?: number | null
+  ): Observable<ApiSuccess<RentalRequestTypeSummary>> {
+    let params = new HttpParams();
+    if (status) {
+      params = params.set('status', status);
+    }
+    if (roomId) {
+      params = params.set('roomId', roomId);
+    }
+
+    return this.http
+      .get<ApiSuccess<RentalRequestTypeSummary>>(
+        `${this.API_BASE}/rental-requests/type-summary`,
+        { params }
+      )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
@@ -1069,6 +1104,13 @@ export class HttpService {
   activeContracts(): Observable<ApiSuccess<RentalContract[]>> {
     return this.http
       .get<ApiSuccess<RentalContract[]>>(`${this.API_BASE}/contracts/active`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Toàn bộ hợp đồng thuê của người thuê — trang "Phòng của tôi". */
+  myContracts(): Observable<ApiSuccess<RentalContract[]>> {
+    return this.http
+      .get<ApiSuccess<RentalContract[]>>(`${this.API_BASE}/contracts/my`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 

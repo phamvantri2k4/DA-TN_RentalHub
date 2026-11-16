@@ -14,7 +14,14 @@ public record DashboardStatsResponse(
         ContractStats contracts,
         PaymentStats payments) {
 
-    public record UserStats(long total, long active, long locked, long admins, long owners, long renters) {
+    public record UserStats(
+            long total,
+            long active,
+            long locked,
+            long admins,
+            long owners,
+            long renters,
+            long newThisMonth) {
     }
 
     public record RoomStats(long total, long available, long rented, long unavailable) {

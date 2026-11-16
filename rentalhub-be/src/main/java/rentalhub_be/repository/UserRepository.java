@@ -31,4 +31,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     long countByAccount_Role(String role);
 
     long countByAccount_Status(String status);
+
+    long countByCreatedAtGreaterThanEqual(java.time.LocalDateTime dateTime);
 }

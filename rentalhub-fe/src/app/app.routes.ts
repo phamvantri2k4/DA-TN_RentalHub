@@ -110,6 +110,12 @@ export const routes: Routes = [
         title: 'RentalHub — Tìm phòng bằng AI'
       },
       {
+        path: 'my-rooms',
+        canActivate: [renterGuard],
+        loadComponent: () => import('./renter/my-rooms/my-rooms').then((m) => m.MyRoomsComponent),
+        title: 'RentalHub — Phòng thuê'
+      },
+      {
         path: 'rental-requests',
         canActivate: [rentalRequestGuard],
         loadComponent: () => import('./rental-requests/rental-request-list/rental-request-list').then((m) => m.RentalRequestListComponent),
@@ -119,7 +125,7 @@ export const routes: Routes = [
         path: 'owner/hostels',
         canActivate: [ownerGuard],
         loadComponent: () => import('./owner/hostel-list/hostel-list').then((m) => m.OwnerHostelListComponent),
-        title: 'RentalHub — Nhà trọ của tôi'
+        title: 'RentalHub — Quản lý trọ'
       },
       {
         path: 'owner/hostels/create',

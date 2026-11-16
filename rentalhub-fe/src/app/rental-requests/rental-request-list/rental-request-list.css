@@ -117,6 +117,65 @@
   outline-offset: 2px;
 }
 
+/* ---------- Tab phân loại theo loại yêu cầu ---------- */
+
+.type-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  padding: 4px;
+  border: 1px solid #e3ebe7;
+  border-radius: 14px;
+  background: #f3f8f6;
+}
+
+.type-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #4b5f58;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.type-tab:hover:not(.is-active) {
+  color: var(--rh-primary);
+  background: rgba(15, 118, 110, 0.06);
+}
+
+.type-tab.is-active {
+  background: #ffffff;
+  color: var(--rh-primary);
+  box-shadow: 0 4px 12px -8px rgba(13, 63, 49, 0.45);
+}
+
+.type-tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e3f0eb;
+  color: #0f766e;
+  font-size: 10.5px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.type-tab.is-active .type-tab-count {
+  background: var(--rh-primary);
+  color: #ffffff;
+}
+
 .status-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -981,79 +1040,6 @@
   }
 }
 
-/* ============================================================
-   PHÒNG ĐANG THUÊ — panel yêu cầu trả phòng (renter)
-   ============================================================ */
-
-.active-rooms-panel {
-  background: #ffffff;
-  border: 1px solid #eef3f0;
-  border-radius: 16px;
-  padding: 16px 18px;
-  margin-bottom: 18px;
-  box-shadow: 0 14px 34px -30px rgba(13, 63, 49, 0.3);
-}
-
-.active-rooms-title {
-  margin: 0 0 10px;
-  color: #16302a;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.active-room-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 11px 13px;
-  border: 1px solid #eef3f0;
-  border-radius: 12px;
-  background: #f8fbfa;
-}
-
-.active-room-item + .active-room-item {
-  margin-top: 8px;
-}
-
-.active-room-info strong {
-  display: block;
-  color: #0c2333;
-  font-size: 13.5px;
-  font-weight: 650;
-}
-
-.active-room-info span {
-  display: block;
-  margin-top: 1px;
-  color: #6b7a74;
-  font-size: 12px;
-}
-
-.move-out-btn {
-  flex: none;
-  height: 36px;
-  padding: 0 15px;
-  border: 1px solid #fecaca;
-  border-radius: 999px;
-  background: #fef2f2;
-  color: #b91c1c;
-  font-size: 12.5px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
-}
-
-.move-out-btn:hover:not(:disabled) {
-  background: #fee2e2;
-  border-color: #fca5a5;
-}
-
-.move-out-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 
 /* ============================================================
    OWNER: điều hướng trọ → phòng → yêu cầu/hóa đơn
@@ -1362,13 +1348,6 @@
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.room-tile-moveout {
-  align-self: center;
-  height: 30px;
-  margin-top: 2px;
-  padding: 0 12px;
 }
 
 .renter-all-link-row {

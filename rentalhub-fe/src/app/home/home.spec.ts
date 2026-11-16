@@ -116,8 +116,7 @@ describe('HomeComponent', () => {
   let getSession: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
   let ownerReviewSummary: ReturnType<typeof vi.fn>;
-  let reviewableContracts: ReturnType<typeof vi.fn>;
-  let myReviews: ReturnType<typeof vi.fn>;
+  let roomReviewSummary: ReturnType<typeof vi.fn>;
 
   function ok<T>(data: T): ApiSuccess<T> {
     return { status: 200, code: 'SUCCESS', message: 'OK', data };
@@ -174,8 +173,20 @@ describe('HomeComponent', () => {
       twoStars: 0,
       oneStars: 0
     })));
-    reviewableContracts = vi.fn(() => of(ok([])));
-    myReviews = vi.fn(() => of(page([])));
+    roomReviewSummary = vi.fn(() => of(ok({
+      roomId: 9,
+      totalReviews: 0,
+      averageRating: null,
+      ratingDistribution: { oneStar: 0, twoStars: 0, threeStars: 0, fourStars: 0, fiveStars: 0 },
+      sentimentDistribution: { positive: 0, neutral: 0, negative: 0, mixed: 0 },
+      aspectStatistics: [],
+      reviews: [],
+      summary: null,
+      positiveAspects: [],
+      negativeAspects: [],
+      status: 'READY',
+      lastSummarizedAt: null
+    })));
 
     TestBed.configureTestingModule({
       imports: [HomeComponent],
@@ -190,8 +201,7 @@ describe('HomeComponent', () => {
             postView,
             favoriteRoomIds,
             ownerReviewSummary,
-            reviewableContracts,
-            myReviews,
+            roomReviewSummary,
             addFavoriteRoom,
             removeFavoriteRoom,
             createRentalRequest,
@@ -279,6 +289,28 @@ describe('HomeComponent', () => {
     expect(fixture.nativeElement.querySelector('.detail-thumbs')).toBeNull();
   });
 
+  it('shows the AI comment summary in the room detail dialog', () => {
+    roomReviewSummary.mockReturnValue(of(ok({
+      roomId: 9, totalReviews: 8, averageRating: 4.1,
+      ratingDistribution: { oneStar: 0, twoStars: 1, threeStars: 1, fourStars: 3, fiveStars: 3 },
+      sentimentDistribution: { positive: 6, neutral: 1, negative: 1, mixed: 0 },
+      aspectStatistics: [], reviews: [],
+      summary: 'Người thuê thường khen phòng sạch và chủ trọ hỗ trợ nhanh.',
+      positiveAspects: ['Vệ sinh'], negativeAspects: ['Điện nước'],
+      status: 'READY', lastSummarizedAt: null
+    })));
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    component.openDetail(room);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('AI tổng hợp đánh giá phòng');
+    expect(fixture.nativeElement.textContent).toContain('Người thuê thường khen phòng sạch và chủ trọ hỗ trợ nhanh.');
+    expect(fixture.nativeElement.textContent).not.toContain('Bản xem trước · dữ liệu demo');
+    expect(roomReviewSummary).toHaveBeenCalledWith(room.id);
+  });
+
   it('hides result counts and opens filters in a floating panel without moving results', () => {
     const fixture = createComponent();
 
@@ -299,37 +331,6 @@ describe('HomeComponent', () => {
     expect(filterPanel.textContent).toContain('Tất cả m²');
     expect(filterPanel.textContent).toContain('Dưới 2 triệu');
     expect(filterPanel.textContent).toContain('> 50 m²');
-  });
-
-  it('shows the verified-rental review banner for eligible contracts', async () => {
-    reviewableContracts.mockReturnValueOnce(of(ok([{
-      contractId: 21,
-      eligible: true,
-      roomName: 'Phòng 101',
-      hostelName: 'Nhà trọ Test',
-      ownerId: 7,
-      ownerName: 'Chủ trọ Test',
-      startDate: '2026-07-01T00:00:00',
-      endDate: '2026-12-31T00:00:00',
-      endedAt: null,
-      monthsRented: 4,
-      minMonthsRequired: 3,
-      alreadyReviewed: false,
-      existingReviewId: null,
-      reasons: []
-    }])));
-
-
-    const fixture = TestBed.createComponent(HomeComponent);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Đánh giá phòng sau khi trả trọ');
-    expect(text).toContain('Phòng 101');
-    expect(text).toContain('Đã ở 4 tháng');
-    expect(text).toContain('Đánh giá phòng');
   });
 
   it('toggles the mobile filter panel and closes it after applying filters', () => {

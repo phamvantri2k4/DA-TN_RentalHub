@@ -120,7 +120,7 @@ class RentalContractServiceImplTest {
                 LocalDateTime.now().plusDays(1), LocalDateTime.now().plusMonths(12),
                 new BigDecimal("3500000"), new BigDecimal("7000000"), 5,
                 "Thuê theo tháng, thanh toán trước ngày 5 hàng tháng.",
-                RentalContractStatus.DRAFT, LocalDateTime.now(), null);
+                RentalContractStatus.DRAFT, null, LocalDateTime.now(), null);
     }
 
     @Test
@@ -996,5 +996,27 @@ class RentalContractServiceImplTest {
         assertEquals(HttpStatus.FORBIDDEN, exception.getHttpStatus());
         verify(rentalContractRepository, never())
                 .findEndedContracts(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void getMyContractsForRenter_returnsAllContractsNewestFirst() {
+        RentalContract active = endedContract(RentalContractStatus.ACTIVE);
+        RentalContract terminated = endedContract(RentalContractStatus.TERMINATED);
+        RentalContractResponse activeResponse = expectedResponse();
+        RentalContractResponse terminatedResponse = expectedResponse();
+
+        when(rentalContractRepository.findByRenter_IdOrderByCreatedAtDescIdDesc(RENTER_ID))
+                .thenReturn(List.of(active, terminated));
+        when(rentalContractMapper.toResponse(active)).thenReturn(activeResponse);
+        when(rentalContractMapper.toResponse(terminated)).thenReturn(terminatedResponse);
+
+        List<RentalContractResponse> result =
+                rentalContractService.getMyContractsForRenter(RENTER_ID);
+
+        assertEquals(2, result.size());
+        assertSame(activeResponse, result.get(0));
+        assertSame(terminatedResponse, result.get(1));
+        verify(rentalContractRepository)
+                .findByRenter_IdOrderByCreatedAtDescIdDesc(RENTER_ID);
     }
 }

@@ -44,4 +44,14 @@ public interface UtilityBillPaymentRepository
     @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
             + "WHERE p.status = 'SUCCESS' AND p.invoice.rentalContract.owner.id = :ownerId")
     java.math.BigDecimal sumSuccessAmountByOwnerId(@Param("ownerId") Long ownerId);
+
+    /** Tổng tiền thanh toán thành công của các hóa đơn chưa thanh toán đủ (thanh toán một phần toàn sàn). */
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
+            + "WHERE p.status = 'SUCCESS' AND p.invoice.status != 'PAID'")
+    java.math.BigDecimal sumPartialSuccessAmount();
+
+    /** Tổng tiền thanh toán thành công của các hóa đơn chưa thanh toán đủ (thanh toán một phần của chủ trọ). */
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
+            + "WHERE p.status = 'SUCCESS' AND p.invoice.status != 'PAID' AND p.invoice.rentalContract.owner.id = :ownerId")
+    java.math.BigDecimal sumPartialSuccessAmountByOwnerId(@Param("ownerId") Long ownerId);
 }

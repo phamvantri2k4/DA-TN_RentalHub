@@ -87,28 +87,114 @@
                     <strong>Thông báo</strong>
                     <small>{{ notificationTitle }}</small>
                   </div>
-                  @if (totalNotificationCount > 0) {
-                    <span class="notif-count">{{ totalNotificationCount }}</span>
-                  }
+                  <div class="notif-head-actions">
+                    @if (totalNotificationCount > 0) {
+                      <span class="notif-count">{{ totalNotificationCount }}</span>
+                    }
+                    @if (appUnreadCount > 0) {
+                      <button type="button" class="notif-mark-all" (click)="markAllRead()">
+                        Đọc tất cả
+                      </button>
+                    }
+                  </div>
                 </header>
 
-                @if (appNotifications.length > 0) {
-                  <div class="notif-app-section">
-                    <div class="notif-app-head">
-                      <small>Thông báo hệ thống</small>
-                      @if (appUnreadCount > 0) {
-                        <button type="button" class="notif-mark-all" (click)="markAllAppNotificationsRead()">
-                          Đọc tất cả
-                        </button>
+                <!-- Filter tabs: Tất cả / Yêu cầu thuê / Hệ thống -->
+                <div class="notif-tabs" role="tablist" aria-label="Bộ lọc thông báo">
+                  <button
+                    type="button"
+                    class="notif-tab"
+                    [class.is-active]="activeTab === 'ALL'"
+                    (click)="activeTab = 'ALL'"
+                    role="tab"
+                    [attr.aria-selected]="activeTab === 'ALL'"
+                  >
+                    Tất cả
+                  </button>
+                  @if (user?.role === 'OWNER' || user?.role === 'RENTER') {
+                    <button
+                      type="button"
+                      class="notif-tab"
+                      [class.is-active]="activeTab === 'RENTAL'"
+                      (click)="activeTab = 'RENTAL'"
+                      role="tab"
+                      [attr.aria-selected]="activeTab === 'RENTAL'"
+                    >
+                      Yêu cầu thuê
+                      @if (rentalUnreadCount > 0) {
+                        <span class="tab-badge">{{ rentalUnreadCount }}</span>
                       }
-                    </div>
-                    <div class="notif-list">
-                      @for (item of appNotifications; track item.id) {
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="notif-tab"
+                    [class.is-active]="activeTab === 'SYSTEM'"
+                    (click)="activeTab = 'SYSTEM'"
+                    role="tab"
+                    [attr.aria-selected]="activeTab === 'SYSTEM'"
+                  >
+                    Hệ thống
+                    @if (appUnreadCount > 0) {
+                      <span class="tab-badge">{{ appUnreadCount }}</span>
+                    }
+                  </button>
+                </div>
+
+                @if (notificationLoading || appLoading) {
+                  <p class="notif-state">
+                    <span class="notif-spinner" aria-hidden="true"></span>
+                    Đang tải thông báo...
+                  </p>
+                } @else if (notificationError && appError) {
+                  <div class="notif-state notif-error">
+                    <span>{{ notificationError || appError }}</span>
+                    <button type="button" class="notif-retry" (click)="reloadAllNotifications()">Thử lại</button>
+                  </div>
+                } @else if (unifiedNotifications.length === 0) {
+                  <p class="notif-state">Không có thông báo nào phù hợp.</p>
+                } @else {
+                  <div class="notif-list">
+                    @for (item of unifiedNotifications; track item.id) {
+                      @if (getNotificationRoute(item); as route) {
+                        <a
+                          class="notif-item"
+                          [class.is-unread]="!item.read"
+                          [routerLink]="route"
+                          (click)="onNotificationClick(item)"
+                          role="menuitem"
+                        >
+                          <span class="notif-icon" [class.is-rental]="item.sourceType === 'RENTAL'" aria-hidden="true">
+                            @if (item.sourceType === 'RENTAL') {
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 3h6l1 2h3v16H5V5h3l1-2Z" />
+                                <path d="M9 12h6" />
+                                <path d="M9 16h6" />
+                              </svg>
+                            } @else {
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                              </svg>
+                            }
+                          </span>
+                          <span class="notif-copy">
+                            <strong>{{ item.title }}</strong>
+                            <small>{{ item.subtitle }}</small>
+                          </span>
+                          @if (item.statusLabel) {
+                            <span class="notif-status">{{ item.statusLabel }}</span>
+                          }
+                          @if (!item.read) {
+                            <span class="notif-unread-dot" aria-label="Chưa đọc"></span>
+                          }
+                        </a>
+                      } @else {
                         <button
                           type="button"
                           class="notif-item notif-app-item"
                           [class.is-unread]="!item.read"
-                          (click)="markAppNotificationRead(item)"
+                          (click)="onNotificationClick(item)"
                           role="menuitem"
                         >
                           <span class="notif-icon" aria-hidden="true">
@@ -118,60 +204,34 @@
                             </svg>
                           </span>
                           <span class="notif-copy">
-                            <strong>{{ item.message }}</strong>
-                            <small>{{ relativeTime(item.createdAt) }}</small>
+                            <strong>{{ item.title }}</strong>
+                            <small>{{ item.subtitle }}</small>
                           </span>
                           @if (!item.read) {
                             <span class="notif-unread-dot" aria-label="Chưa đọc"></span>
                           }
                         </button>
                       }
-                    </div>
-                  </div>
-                }
-
-                @if (notificationLoading) {
-                  <p class="notif-state">
-                    <span class="notif-spinner" aria-hidden="true"></span>
-                    Đang tải thông báo...
-                  </p>
-                } @else if (notificationError) {
-                  <div class="notif-state notif-error">
-                    <span>{{ notificationError }}</span>
-                    <button type="button" class="notif-retry" (click)="loadNotifications()">Thử lại</button>
-                  </div>
-                } @else if (pendingRequests.length === 0) {
-                  <p class="notif-state">Không có yêu cầu nào đang chờ xử lý.</p>
-                } @else {
-                  <div class="notif-app-head">
-                        <small>Yêu cầu thuê đang chờ xử lý</small>
-                    <span class="notif-count">{{ rentalUnreadCount }}</span>
-                  </div>
-                  <div class="notif-list">
-                    @for (request of pendingRequests; track request.id) {
-                      <a class="notif-item" routerLink="/rental-requests" (click)="closeNotifications()" role="menuitem">
-                        <span class="notif-icon" aria-hidden="true">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M9 3h6l1 2h3v16H5V5h3l1-2Z" />
-                            <path d="M9 12h6" />
-                            <path d="M9 16h6" />
-                          </svg>
-                        </span>
-                        <span class="notif-copy">
-                          <strong>{{ request.roomName }}</strong>
-                          <small>{{ request.hostelName }} · {{ relativeTime(request.sentAt) }}</small>
-                        </span>
-                        <span class="notif-status">Chờ xử lý</span>
-                      </a>
                     }
                   </div>
-                  <a class="notif-all" routerLink="/rental-requests" (click)="closeNotifications()">
-                    Xem tất cả yêu cầu
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M5 12h14" />
-                      <path d="m12 5 7 7-7 7" />
-                    </svg>
-                  </a>
+                  <div class="notif-foot">
+                    @if (user?.role === 'OWNER' || user?.role === 'RENTER') {
+                      <a class="notif-all" routerLink="/rental-requests" (click)="closeNotifications()">
+                        Yêu cầu thuê
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M5 12h14" />
+                          <path d="m12 5 7 7-7 7" />
+                        </svg>
+                      </a>
+                    }
+                    <a class="notif-all" routerLink="/notifications" (click)="closeNotifications()">
+                      Tất cả thông báo
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                      </svg>
+                    </a>
+                  </div>
                 }
               </section>
             }

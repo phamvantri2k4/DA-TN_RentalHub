@@ -34,6 +34,18 @@ export interface TopbarNavItem {
   badge?: number;
 }
 
+export interface UnifiedNotification {
+  id: string;
+  sourceType: 'RENTAL' | 'SYSTEM';
+  title: string;
+  subtitle: string;
+  timestamp: number;
+  read: boolean;
+  statusLabel?: string;
+  route?: string;
+  appItem?: Notification;
+}
+
 @Component({
   selector: 'app-topbar',
   imports: [AvatarComponent, RouterLink, RouterLinkActive, UserMenuComponent],
@@ -68,6 +80,11 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     return this.rentalBadge.count();
   }
 
+  /** Số yêu cầu trả trọ đang chờ duyệt (người thuê) — badge mục Phòng thuê. */
+  get rentalMoveOutCount(): number {
+    return this.rentalBadge.moveOutCount();
+  }
+
   /** Số tin nhắn chưa đọc */
   get chatUnreadCount(): number {
     return this.chatBadge.count();
@@ -100,7 +117,22 @@ export class TopbarComponent implements OnChanges, OnDestroy {
 
   /** Tổng mục cần chú ý: yêu cầu thuê đang chờ xử lý + thông báo ứng dụng chưa đọc. */
   get totalNotificationCount(): number {
-    return this.rentalUnreadCount + this.appUnreadCount;
+    return Math.max(0, this.rentalUnreadCount + this.appUnreadCount - this.duplicateUnreadCount);
+  }
+
+  /** Thông báo hệ thống trùng với yêu cầu đang chờ (đã có mục riêng ở tab Yêu cầu). */
+  private get duplicateUnreadCount(): number {
+    if (this.pendingRequests.length === 0 || this.appNotifications.length === 0) {
+      return 0;
+    }
+    const pendingIds = new Set(this.pendingRequests.map((request) => request.id));
+    return this.appNotifications.filter(
+      (notification) =>
+        !notification.read &&
+        notification.relatedType?.toUpperCase() === 'RENTAL_REQUEST' &&
+        notification.relatedId != null &&
+        pendingIds.has(notification.relatedId)
+    ).length;
   }
 
   get navItems(): TopbarNavItem[] {
@@ -115,7 +147,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     if (this.user.role === 'OWNER') {
       return [
         { label: 'Tổng quan', route: '/dashboard', exact: true },
-        { label: 'Nhà trọ của tôi', route: '/owner/hostels' },
+        { label: 'Quản lý trọ', route: '/owner/hostels' },
         { label: 'Tin đăng', route: '/owner/listings' },
         { label: 'Yêu cầu thuê', route: '/rental-requests', badge: this.rentalUnreadCount },
         { label: 'Hóa đơn', route: '/invoices' }
@@ -134,6 +166,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     return [
       { label: 'Trang chủ', route: '/', exact: true },
       { label: 'Tìm phòng AI', route: '/ai-search' },
+      { label: 'Phòng thuê', route: '/my-rooms', badge: this.rentalMoveOutCount },
       { label: 'Yêu cầu thuê', route: '/rental-requests', badge: this.rentalUnreadCount },
       { label: 'Hóa đơn', route: '/invoices' },
       { label: 'Tin đã lưu', route: '/rooms/favorites' }
@@ -277,9 +310,97 @@ export class TopbarComponent implements OnChanges, OnDestroy {
     });
   }
 
-  /** Đọc hết yêu cầu thuê — badge về 0; danh sách yêu cầu đang chờ vẫn còn. */
-  markAllRentalRequestsRead(): void {
-    this.rentalBadge.markAllRead();
+  activeTab: 'ALL' | 'RENTAL' | 'SYSTEM' = 'ALL';
+
+  /** Danh sách thông báo hợp nhất, luôn sắp xếp MỚI NHẤT LÊN ĐẦU. */
+  get unifiedNotifications(): UnifiedNotification[] {
+    const list: UnifiedNotification[] = [];
+
+    for (const r of this.pendingRequests) {
+      const isMoveOut = r.requestType === 'MOVE_OUT';
+      const isViewing = r.requestType === 'VIEWING';
+      list.push({
+        id: `req-${r.id}`,
+        sourceType: 'RENTAL',
+        title: `${isMoveOut ? 'Yêu cầu trả trọ' : isViewing ? 'Yêu cầu xem phòng' : 'Yêu cầu thuê'}: ${r.roomName}`,
+        subtitle: `${r.hostelName} · ${this.relativeTime(r.sentAt)}`,
+        timestamp: r.sentAt ? new Date(r.sentAt).getTime() : 0,
+        read: false,
+        statusLabel: isMoveOut ? 'Chờ duyệt trả trọ' : 'Chờ xử lý',
+        route: isMoveOut && this.user?.role === 'RENTER' ? '/my-rooms' : '/rental-requests'
+      });
+    }
+
+    for (const n of this.appNotifications) {
+      // Yêu cầu đang chờ đã có mục riêng; bỏ thông báo hệ thống trùng để không hiện hai lần.
+      if (
+        n.relatedType?.toUpperCase() === 'RENTAL_REQUEST' &&
+        n.relatedId != null &&
+        this.pendingRequests.some((request) => request.id === n.relatedId)
+      ) {
+        continue;
+      }
+      list.push({
+        id: `app-${n.id}`,
+        sourceType: n.relatedType?.toUpperCase() === 'RENTAL_REQUEST' ? 'RENTAL' : 'SYSTEM',
+        title: n.message,
+        subtitle: this.relativeTime(n.createdAt),
+        timestamp: n.createdAt ? new Date(n.createdAt).getTime() : 0,
+        read: n.read,
+        appItem: n
+      });
+    }
+
+    // Luôn sắp xếp MỚI NHẤT LÊN ĐẦU theo thời gian
+    list.sort((a, b) => b.timestamp - a.timestamp);
+
+    if (this.activeTab === 'RENTAL') {
+      return list.filter((i) => i.sourceType === 'RENTAL');
+    }
+    if (this.activeTab === 'SYSTEM') {
+      return list.filter((i) => i.sourceType === 'SYSTEM');
+    }
+    return list;
+  }
+
+  getNotificationRoute(item: UnifiedNotification): string[] | null {
+    if (item.route) return [item.route];
+    if (item.appItem?.relatedType && item.appItem?.relatedId) {
+      const type = item.appItem.relatedType.toUpperCase();
+      const id = item.appItem.relatedId;
+      if (type === 'POST') return ['/posts', String(id)];
+      if (type === 'RENTAL_REQUEST') {
+        const appType = item.appItem.type.toUpperCase();
+        if (
+          this.user?.role === 'RENTER' &&
+          (appType === 'MOVE_OUT_ACCEPTED' || appType === 'MOVE_OUT_REJECTED')
+        ) {
+          return ['/my-rooms'];
+        }
+        return ['/rental-requests'];
+      }
+      if (type === 'INVOICE') return ['/invoices'];
+    }
+    return null;
+  }
+
+  onNotificationClick(item: UnifiedNotification): void {
+    if (item.sourceType === 'SYSTEM' && item.appItem) {
+      this.markAppNotificationRead(item.appItem);
+    }
+    this.closeNotifications();
+  }
+
+  /** Đọc hết thông báo hệ thống; số yêu cầu đang chờ vẫn giữ nguyên đến khi được xử lý. */
+  markAllRead(): void {
+    if (this.appUnreadCount > 0) {
+      this.markAllAppNotificationsRead();
+    }
+  }
+
+  reloadAllNotifications(): void {
+    this.loadNotifications();
+    this.loadAppNotifications();
   }
 
   toggleNotifications(): void {
@@ -288,6 +409,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
       this.userMenuOpen = false;
       this.mobileNavOpen = false;
       this.loadNotifications();
+      this.loadAppNotifications();
     }
   }
 

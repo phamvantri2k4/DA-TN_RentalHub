@@ -82,7 +82,7 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
                 rentalContractRepository.countByOwner_IdAndStatus(ownerId, RentalContractStatus.ACTIVE),
                 pendingRentalRequests,
                 outstandingOf(ownerId, unpaidInvoices, overdueInvoices),
-                utilityBillPaymentRepository.sumSuccessAmountByOwnerId(ownerId));
+                collectedOf(ownerId));
     }
 
     private DashboardStatsResponse.UserStats buildUserStats() {
@@ -90,13 +90,16 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
         long admins = userRepository.countByAccount_Role("ADMIN");
         long owners = userRepository.countByAccount_Role("OWNER");
         long renters = userRepository.countByAccount_Role("RENTER");
+        java.time.LocalDateTime startOfMonth = java.time.LocalDate.now().withDayOfMonth(1).atStartOfDay();
+        long newThisMonth = userRepository.countByCreatedAtGreaterThanEqual(startOfMonth);
         return new DashboardStatsResponse.UserStats(
                 total,
                 userRepository.countByAccount_Status(AccountStatus.ACTIVE),
                 userRepository.countByAccount_Status(AccountStatus.LOCKED),
                 admins,
                 owners,
-                renters);
+                renters,
+                newThisMonth);
     }
 
     private DashboardStatsResponse.RoomStats buildRoomStats() {
@@ -139,8 +142,24 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
                 unpaid,
                 invoiceRepository.countByStatus(InvoiceStatus.PAID),
                 overdue,
-                utilityBillPaymentRepository.sumSuccessAmount(),
+                collectedSystem(),
                 outstandingSystem(unpaid, overdue));
+    }
+
+    private BigDecimal collectedOf(Long ownerId) {
+        BigDecimal paidTotal = sumInvoiceTotalByOwnerAndStatus(ownerId, InvoiceStatus.PAID);
+        BigDecimal partial = utilityBillPaymentRepository.sumPartialSuccessAmountByOwnerId(ownerId);
+        BigDecimal combined = paidTotal.add(partial != null ? partial : BigDecimal.ZERO);
+        BigDecimal ledgerTotal = utilityBillPaymentRepository.sumSuccessAmountByOwnerId(ownerId);
+        return combined.max(ledgerTotal != null ? ledgerTotal : BigDecimal.ZERO);
+    }
+
+    private BigDecimal collectedSystem() {
+        BigDecimal paidTotal = sumInvoiceTotalByStatus(InvoiceStatus.PAID);
+        BigDecimal partial = utilityBillPaymentRepository.sumPartialSuccessAmount();
+        BigDecimal combined = paidTotal.add(partial != null ? partial : BigDecimal.ZERO);
+        BigDecimal ledgerTotal = utilityBillPaymentRepository.sumSuccessAmount();
+        return combined.max(ledgerTotal != null ? ledgerTotal : BigDecimal.ZERO);
     }
 
     /** Công nợ toàn hệ thống: cộng trực tiếp tổng các hóa đơn chưa thanh toán. */

@@ -56,6 +56,7 @@ class DashboardStatsServiceImplTest {
         when(userRepository.countByAccount_Role("RENTER")).thenReturn(6L);
         when(userRepository.countByAccount_Status("ACTIVE")).thenReturn(9L);
         when(userRepository.countByAccount_Status("LOCKED")).thenReturn(1L);
+        when(userRepository.countByCreatedAtGreaterThanEqual(Mockito.any())).thenReturn(4L);
         when(roomRepository.count()).thenReturn(20L);
         when(roomRepository.countByStatus("AVAILABLE")).thenReturn(12L);
         when(roomRepository.countByStatus("RENTED")).thenReturn(7L);
@@ -82,6 +83,7 @@ class DashboardStatsServiceImplTest {
         assertEquals(6L, stats.users().renters());
         assertEquals(9L, stats.users().active());
         assertEquals(1L, stats.users().locked());
+        assertEquals(4L, stats.users().newThisMonth());
         assertEquals(20L, stats.rooms().total());
         assertEquals(12L, stats.rooms().available());
         assertEquals(7L, stats.rooms().rented());

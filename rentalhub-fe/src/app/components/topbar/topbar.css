@@ -302,7 +302,65 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 12px 8px;
+  padding: 10px 12px 6px;
+}
+
+.notif-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notif-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 8px;
+  border-bottom: 1px solid rgba(18, 43, 58, 0.06);
+}
+
+.notif-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.notif-tab:hover {
+  background: rgba(0, 127, 115, 0.06);
+  color: #007f73;
+}
+
+.notif-tab.is-active {
+  background: #e6f7f2;
+  border-color: #a7f3d0;
+  color: #007f73;
+  font-weight: 700;
+}
+
+.tab-badge {
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #007f73;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 750;
+}
+
+.notif-tab.is-active .tab-badge {
+  background: #00665c;
 }
 
 .notif-head strong {
@@ -375,6 +433,10 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .notif-item {
@@ -390,6 +452,10 @@
   background: #f5faf8;
 }
 
+.notif-item.is-unread {
+  background: #f0fdf9;
+}
+
 .notif-icon {
   display: grid;
   place-items: center;
@@ -399,6 +465,11 @@
   border-radius: 9px;
   background: #e9faf4;
   color: #007f73;
+}
+
+.notif-icon.is-rental {
+  background: #ecfdf5;
+  color: #059669;
 }
 
 .notif-icon svg {
@@ -441,26 +512,37 @@
   font-weight: 600;
 }
 
-.notif-all {
+.notif-foot {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  justify-content: space-around;
+  gap: 4px;
   margin-top: 4px;
-  padding: 9px 12px;
+  padding-top: 4px;
   border-top: 1px solid #f0f5f3;
+}
+
+.notif-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
   color: #007f73;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
+  transition: all 0.15s ease;
 }
 
 .notif-all:hover {
-  text-decoration: underline;
+  background: rgba(0, 127, 115, 0.08);
+  text-decoration: none;
 }
 
 .notif-all svg {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
 }
 
 /* ---------- Thông báo ứng dụng (Feature 17) ---------- */
