@@ -22,38 +22,6 @@
     </div>
   </header>
 
-  <!-- Thanh lọc kỳ báo cáo -->
-  <section class="period-bar" aria-label="Lọc kỳ báo cáo">
-    <div class="period-presets" role="group" aria-label="Chọn nhanh kỳ báo cáo">
-      @for (option of periodOptions; track option.key) {
-      <button
-        type="button"
-        class="period-chip"
-        [class.is-active]="periodPreset() === option.key"
-        [attr.aria-pressed]="periodPreset() === option.key"
-        (click)="selectPeriod(option.key)"
-      >{{ option.label }}</button>
-      }
-    </div>
-    <div class="period-custom">
-      <label class="period-field">
-        <span>Từ ngày</span>
-        <input type="date" [value]="periodFrom()" (change)="onPeriodFromChange($any($event.target).value)" />
-      </label>
-      <span class="period-arrow" aria-hidden="true">→</span>
-      <label class="period-field">
-        <span>Đến ngày</span>
-        <input type="date" [value]="periodTo()" (change)="onPeriodToChange($any($event.target).value)" />
-      </label>
-    </div>
-    @if (periodLabel()) {
-    <p class="period-caption">
-      Đang xem <strong>{{ periodLabel() }}</strong>
-      <span class="period-caption-note">· so với kỳ trước cùng độ dài</span>
-    </p>
-    }
-  </section>
-
   @if (loading()) {
   <div class="state-block" aria-live="polite">
     <span class="state-spinner" aria-hidden="true"></span>
@@ -68,14 +36,46 @@
 
     <!-- ==================== BÁO CÁO THEO KỲ (DÙNG CHUNG CHO ADMIN & CHỦ TRỌ) ==================== -->
     <section class="report-section" aria-label="Báo cáo theo kỳ đang chọn">
-      <div class="report-head">
-        <div>
-          <h2>Báo cáo kỳ {{ periodLabel() }}</h2>
-          <p>Chỉ tính các khoản phát sinh và thanh toán trong kỳ đã chọn. Các thẻ phòng, tin đăng bên dưới là số liệu hiện tại.</p>
+      <div class="report-toolbar">
+        <div class="report-heading">
+          <h2>Báo cáo</h2>
+          @if (periodLabel()) {
+          <span class="report-range">{{ periodLabel() }}</span>
+          }
+          <span class="report-rate-pill">Thu {{ reportCollectionRate() }}%</span>
         </div>
-        <div class="report-rate-badge">
-          <span>Tỷ lệ thu trong kỳ</span>
-          <strong>{{ reportCollectionRate() }}%</strong>
+
+        <div class="report-filters">
+          <div class="period-presets" role="group" aria-label="Chọn nhanh kỳ báo cáo">
+            @for (option of periodOptions; track option.key) {
+            <button
+              type="button"
+              class="period-chip"
+              [class.is-active]="periodPreset() === option.key"
+              [attr.aria-pressed]="periodPreset() === option.key"
+              (click)="selectPeriod(option.key)"
+            >{{ option.label }}</button>
+            }
+          </div>
+          <div class="period-custom">
+            <input
+              type="date"
+              class="period-input"
+              aria-label="Từ ngày"
+              title="Từ ngày"
+              [value]="periodFrom()"
+              (change)="onPeriodFromChange($any($event.target).value)"
+            />
+            <span class="period-arrow" aria-hidden="true">→</span>
+            <input
+              type="date"
+              class="period-input"
+              aria-label="Đến ngày"
+              title="Đến ngày"
+              [value]="periodTo()"
+              (change)="onPeriodToChange($any($event.target).value)"
+            />
+          </div>
         </div>
       </div>
 
@@ -84,36 +84,36 @@
           <span class="report-kpi-label">Phát sinh trong kỳ</span>
           <strong class="report-kpi-value">{{ reportInvoiced() }}</strong>
           <span class="report-kpi-delta" [class.is-up]="reportInvoicedDelta() > 0" [class.is-down]="reportInvoicedDelta() < 0">
-            {{ reportInvoicedDelta() > 0 ? '▲' : (reportInvoicedDelta() < 0 ? '▼' : '•') }} {{ reportInvoicedDelta() }}% so với kỳ trước
+            {{ reportInvoicedDelta() > 0 ? '▲' : (reportInvoicedDelta() < 0 ? '▼' : '•') }} {{ reportInvoicedDelta() }}%
+            <em>· kỳ trước {{ money(report()?.previousInvoicedAmount) }}</em>
           </span>
-          <span class="report-kpi-sub">Kỳ trước: {{ money(report()?.previousInvoicedAmount) }}</span>
         </article>
 
         <article class="report-kpi kpi-collected">
           <span class="report-kpi-label">Đã thu trong kỳ</span>
           <strong class="report-kpi-value">{{ reportCollected() }}</strong>
           <span class="report-kpi-delta" [class.is-up]="reportCollectedDelta() > 0" [class.is-down]="reportCollectedDelta() < 0">
-            {{ reportCollectedDelta() > 0 ? '▲' : (reportCollectedDelta() < 0 ? '▼' : '•') }} {{ reportCollectedDelta() }}% so với kỳ trước
+            {{ reportCollectedDelta() > 0 ? '▲' : (reportCollectedDelta() < 0 ? '▼' : '•') }} {{ reportCollectedDelta() }}%
+            <em>· kỳ trước {{ money(report()?.previousCollectedAmount) }}</em>
           </span>
-          <span class="report-kpi-sub">Kỳ trước: {{ money(report()?.previousCollectedAmount) }}</span>
         </article>
 
         <article class="report-kpi kpi-contracts">
           <span class="report-kpi-label">Hợp đồng mới</span>
           <strong class="report-kpi-value">{{ reportNewContracts() }} <small>hợp đồng</small></strong>
           <span class="report-kpi-delta" [class.is-up]="reportContractsDelta() > 0" [class.is-down]="reportContractsDelta() < 0">
-            {{ reportContractsDelta() > 0 ? '▲' : (reportContractsDelta() < 0 ? '▼' : '•') }} {{ reportContractsDelta() }}% so với kỳ trước
+            {{ reportContractsDelta() > 0 ? '▲' : (reportContractsDelta() < 0 ? '▼' : '•') }} {{ reportContractsDelta() }}%
+            <em>· kỳ trước {{ report()?.previousNewContracts ?? 0 }}</em>
           </span>
-          <span class="report-kpi-sub">Kỳ trước: {{ report()?.previousNewContracts ?? 0 }} hợp đồng</span>
         </article>
 
         <article class="report-kpi kpi-requests">
           <span class="report-kpi-label">Yêu cầu thuê mới</span>
           <strong class="report-kpi-value">{{ reportNewRequests() }} <small>yêu cầu</small></strong>
           <span class="report-kpi-delta" [class.is-up]="reportRequestsDelta() > 0" [class.is-down]="reportRequestsDelta() < 0">
-            {{ reportRequestsDelta() > 0 ? '▲' : (reportRequestsDelta() < 0 ? '▼' : '•') }} {{ reportRequestsDelta() }}% so với kỳ trước
+            {{ reportRequestsDelta() > 0 ? '▲' : (reportRequestsDelta() < 0 ? '▼' : '•') }} {{ reportRequestsDelta() }}%
+            <em>· kỳ trước {{ report()?.previousNewRentalRequests ?? 0 }}</em>
           </span>
-          <span class="report-kpi-sub">Kỳ trước: {{ report()?.previousNewRentalRequests ?? 0 }} yêu cầu</span>
         </article>
       </div>
 
