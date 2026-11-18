@@ -4,9 +4,8 @@ import { UserRole } from '../../models/user.model';
 export function roleLandingRoute(role: UserRole): string {
   switch (role) {
     case 'ADMIN':
-      return '/admin/users';
     case 'OWNER':
-      return '/owner/hostels';
+      return '/dashboard';
     default:
       return '/';
   }
