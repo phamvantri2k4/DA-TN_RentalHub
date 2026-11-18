@@ -1199,18 +1199,29 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
-  /** Thống kê toàn hệ thống — dashboard admin. */
-  adminStats(): Observable<ApiSuccess<DashboardStats>> {
+  /** Thống kê toàn hệ thống — dashboard admin. Kỳ mặc định: tháng hiện tại. */
+  adminStats(from?: string, to?: string): Observable<ApiSuccess<DashboardStats>> {
     return this.http
-      .get<ApiSuccess<DashboardStats>>(`${this.API_BASE}/stats/admin`)
+      .get<ApiSuccess<DashboardStats>>(`${this.API_BASE}/stats/admin`, {
+        params: this.statsPeriodParams(from, to)
+      })
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
-  /** Thống kê của riêng chủ trọ — dashboard owner. */
-  ownerStats(): Observable<ApiSuccess<OwnerStats>> {
+  /** Thống kê của riêng chủ trọ — dashboard owner. Kỳ mặc định: tháng hiện tại. */
+  ownerStats(from?: string, to?: string): Observable<ApiSuccess<OwnerStats>> {
     return this.http
-      .get<ApiSuccess<OwnerStats>>(`${this.API_BASE}/stats/owner`)
+      .get<ApiSuccess<OwnerStats>>(`${this.API_BASE}/stats/owner`, {
+        params: this.statsPeriodParams(from, to)
+      })
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  private statsPeriodParams(from?: string, to?: string): HttpParams {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return params;
   }
 
   /**

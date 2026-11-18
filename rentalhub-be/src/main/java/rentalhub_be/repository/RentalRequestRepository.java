@@ -83,4 +83,15 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
             WHERE r.room.hostel.owner.id = :ownerId AND r.read = false
             """)
     int markAllReadByOwnerId(@Param("ownerId") Long ownerId);
+
+    /** Số yêu cầu được gửi trong kỳ (ownerId = null: toàn hệ thống). */
+    @Query("""
+            SELECT COUNT(r) FROM RentalRequest r
+            WHERE (:ownerId IS NULL OR r.room.hostel.owner.id = :ownerId)
+              AND r.sentAt >= :from AND r.sentAt < :to
+            """)
+    long countSentInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("from") java.time.LocalDateTime from,
+            @Param("to") java.time.LocalDateTime to);
 }

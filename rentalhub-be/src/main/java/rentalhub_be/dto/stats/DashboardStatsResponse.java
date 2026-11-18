@@ -12,7 +12,8 @@ public record DashboardStatsResponse(
         RoomStats rooms,
         ListingStats listings,
         ContractStats contracts,
-        PaymentStats payments) {
+        PaymentStats payments,
+        ReportStats report) {
 
     public record UserStats(
             long total,

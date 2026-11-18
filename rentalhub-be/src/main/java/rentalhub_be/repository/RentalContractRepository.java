@@ -93,4 +93,15 @@ public interface RentalContractRepository extends JpaRepository<RentalContract, 
     long countByStatus(String status);
 
     long countByOwner_IdAndStatus(Long ownerId, String status);
+
+    /** Số hợp đồng được tạo trong kỳ (ownerId = null: toàn hệ thống). */
+    @Query("""
+            SELECT COUNT(c) FROM RentalContract c
+            WHERE (:ownerId IS NULL OR c.owner.id = :ownerId)
+              AND c.createdAt >= :from AND c.createdAt < :to
+            """)
+    long countCreatedInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
 }

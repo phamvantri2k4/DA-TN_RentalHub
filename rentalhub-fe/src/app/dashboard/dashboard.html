@@ -22,6 +22,38 @@
     </div>
   </header>
 
+  <!-- Thanh lọc kỳ báo cáo -->
+  <section class="period-bar" aria-label="Lọc kỳ báo cáo">
+    <div class="period-presets" role="group" aria-label="Chọn nhanh kỳ báo cáo">
+      @for (option of periodOptions; track option.key) {
+      <button
+        type="button"
+        class="period-chip"
+        [class.is-active]="periodPreset() === option.key"
+        [attr.aria-pressed]="periodPreset() === option.key"
+        (click)="selectPeriod(option.key)"
+      >{{ option.label }}</button>
+      }
+    </div>
+    <div class="period-custom">
+      <label class="period-field">
+        <span>Từ ngày</span>
+        <input type="date" [value]="periodFrom()" (change)="onPeriodFromChange($any($event.target).value)" />
+      </label>
+      <span class="period-arrow" aria-hidden="true">→</span>
+      <label class="period-field">
+        <span>Đến ngày</span>
+        <input type="date" [value]="periodTo()" (change)="onPeriodToChange($any($event.target).value)" />
+      </label>
+    </div>
+    @if (periodLabel()) {
+    <p class="period-caption">
+      Đang xem <strong>{{ periodLabel() }}</strong>
+      <span class="period-caption-note">· so với kỳ trước cùng độ dài</span>
+    </p>
+    }
+  </section>
+
   @if (loading()) {
   <div class="state-block" aria-live="polite">
     <span class="state-spinner" aria-hidden="true"></span>
@@ -33,6 +65,84 @@
     <button type="button" class="btn-retry" (click)="loadStats()">Thử lại</button>
   </div>
   } @else {
+
+    <!-- ==================== BÁO CÁO THEO KỲ (DÙNG CHUNG CHO ADMIN & CHỦ TRỌ) ==================== -->
+    <section class="report-section" aria-label="Báo cáo theo kỳ đang chọn">
+      <div class="report-head">
+        <div>
+          <h2>Báo cáo kỳ {{ periodLabel() }}</h2>
+          <p>Chỉ tính các khoản phát sinh và thanh toán trong kỳ đã chọn. Các thẻ phòng, tin đăng bên dưới là số liệu hiện tại.</p>
+        </div>
+        <div class="report-rate-badge">
+          <span>Tỷ lệ thu trong kỳ</span>
+          <strong>{{ reportCollectionRate() }}%</strong>
+        </div>
+      </div>
+
+      <div class="report-grid">
+        <article class="report-kpi kpi-invoiced">
+          <span class="report-kpi-label">Phát sinh trong kỳ</span>
+          <strong class="report-kpi-value">{{ reportInvoiced() }}</strong>
+          <span class="report-kpi-delta" [class.is-up]="reportInvoicedDelta() > 0" [class.is-down]="reportInvoicedDelta() < 0">
+            {{ reportInvoicedDelta() > 0 ? '▲' : (reportInvoicedDelta() < 0 ? '▼' : '•') }} {{ reportInvoicedDelta() }}% so với kỳ trước
+          </span>
+          <span class="report-kpi-sub">Kỳ trước: {{ money(report()?.previousInvoicedAmount) }}</span>
+        </article>
+
+        <article class="report-kpi kpi-collected">
+          <span class="report-kpi-label">Đã thu trong kỳ</span>
+          <strong class="report-kpi-value">{{ reportCollected() }}</strong>
+          <span class="report-kpi-delta" [class.is-up]="reportCollectedDelta() > 0" [class.is-down]="reportCollectedDelta() < 0">
+            {{ reportCollectedDelta() > 0 ? '▲' : (reportCollectedDelta() < 0 ? '▼' : '•') }} {{ reportCollectedDelta() }}% so với kỳ trước
+          </span>
+          <span class="report-kpi-sub">Kỳ trước: {{ money(report()?.previousCollectedAmount) }}</span>
+        </article>
+
+        <article class="report-kpi kpi-contracts">
+          <span class="report-kpi-label">Hợp đồng mới</span>
+          <strong class="report-kpi-value">{{ reportNewContracts() }} <small>hợp đồng</small></strong>
+          <span class="report-kpi-delta" [class.is-up]="reportContractsDelta() > 0" [class.is-down]="reportContractsDelta() < 0">
+            {{ reportContractsDelta() > 0 ? '▲' : (reportContractsDelta() < 0 ? '▼' : '•') }} {{ reportContractsDelta() }}% so với kỳ trước
+          </span>
+          <span class="report-kpi-sub">Kỳ trước: {{ report()?.previousNewContracts ?? 0 }} hợp đồng</span>
+        </article>
+
+        <article class="report-kpi kpi-requests">
+          <span class="report-kpi-label">Yêu cầu thuê mới</span>
+          <strong class="report-kpi-value">{{ reportNewRequests() }} <small>yêu cầu</small></strong>
+          <span class="report-kpi-delta" [class.is-up]="reportRequestsDelta() > 0" [class.is-down]="reportRequestsDelta() < 0">
+            {{ reportRequestsDelta() > 0 ? '▲' : (reportRequestsDelta() < 0 ? '▼' : '•') }} {{ reportRequestsDelta() }}% so với kỳ trước
+          </span>
+          <span class="report-kpi-sub">Kỳ trước: {{ report()?.previousNewRentalRequests ?? 0 }} yêu cầu</span>
+        </article>
+      </div>
+
+      <div class="report-chart">
+        <div class="report-chart-head">
+          <h3>Doanh thu 12 tháng gần nhất</h3>
+          <div class="report-legend">
+            <span class="legend-item"><i class="legend-dot dot-invoiced"></i>Phát sinh</span>
+            <span class="legend-item"><i class="legend-dot dot-collected"></i>Đã thu</span>
+          </div>
+        </div>
+        <div class="report-chart-body">
+          @for (point of monthlyChart(); track point.month) {
+          <div
+            class="chart-col"
+            [title]="point.label + '/' + point.year + ' · Phát sinh: ' + point.invoicedLabel + ' · Đã thu: ' + point.collectedLabel"
+          >
+            <div class="chart-bars">
+              <div class="chart-bar bar-invoiced" [style.height.%]="point.invoicedHeight"></div>
+              <div class="chart-bar bar-collected" [style.height.%]="point.collectedHeight"></div>
+            </div>
+            <span class="chart-month">{{ point.label }}</span>
+          </div>
+          } @empty {
+          <p class="chart-empty">Chưa có dữ liệu doanh thu.</p>
+          }
+        </div>
+      </div>
+    </section>
 
     <!-- ==================== GIAO DIỆN DÀNH CHO QUẢN TRỊ VIÊN (ADMIN) ==================== -->
     @if (isAdmin) {
@@ -126,12 +236,12 @@
         <!-- Thẻ Purple: Doanh thu giao dịch toàn hệ thống -->
         <article class="widget-card widget-vibrant-purple">
           <div class="widget-top">
-            <span class="widget-label">Doanh thu giao dịch toàn sàn</span>
+            <span class="widget-label">Doanh thu giao dịch trong kỳ</span>
             <span class="widget-badge-tag">Đã thu thật</span>
           </div>
           <div class="widget-value">{{ adminCollected() }}</div>
           <div class="widget-meta-info">
-            <span>Công nợ sàn: <strong>{{ adminOutstanding() }}</strong> · Hóa đơn đã thu: <strong>{{ adminPaidInvoices() }}</strong></span>
+            <span>Công nợ phát sinh trong kỳ: <strong>{{ adminOutstanding() }}</strong> · Hóa đơn đã thu: <strong>{{ adminPaidInvoices() }}</strong></span>
           </div>
           <a class="widget-action-link" routerLink="/invoices">
             <span>Theo dõi hóa đơn toàn sàn</span>
@@ -261,12 +371,12 @@
         </div>
         <div class="trend-metrics-summary">
           <div>
-            <span class="metric-tiny-label">Tổng đã thu sàn</span>
+            <span class="metric-tiny-label">Đã thu trong kỳ</span>
             <strong class="metric-strong-value">{{ adminCollected() }}</strong>
           </div>
           <div class="metric-divider"></div>
           <div>
-            <span class="metric-tiny-label">Công nợ sàn</span>
+            <span class="metric-tiny-label">Công nợ phát sinh trong kỳ</span>
             <strong class="metric-strong-value debt">{{ adminOutstanding() }}</strong>
           </div>
         </div>
@@ -318,19 +428,19 @@
           <div class="quad-item quad-collected">
             <div class="quad-top">
               <span class="quad-dot dot-collected"></span>
-              <span class="quad-label">Đã thu thành công</span>
+              <span class="quad-label">Đã thu trong kỳ</span>
             </div>
             <div class="quad-num text-success">{{ ownerCollected() }}</div>
-            <div class="quad-sub">Tiền phòng & tiện ích thực nhận</div>
+            <div class="quad-sub">Tiền phòng & tiện ích thu được trong kỳ</div>
           </div>
 
           <div class="quad-item quad-debt">
             <div class="quad-top">
               <span class="quad-dot dot-danger"></span>
-              <span class="quad-label">Công nợ cần đòi</span>
+              <span class="quad-label">Công nợ phát sinh trong kỳ</span>
             </div>
             <div class="quad-num text-danger">{{ ownerOutstanding() }}</div>
-            <div class="quad-sub">Hóa đơn chưa trả & quá hạn</div>
+            <div class="quad-sub">Hóa đơn phát sinh trong kỳ chưa trả</div>
           </div>
 
           <div class="quad-item quad-rooms">
@@ -514,12 +624,12 @@
         </div>
         <div class="trend-metrics-summary">
           <div>
-            <span class="metric-tiny-label">Đã thu thành công</span>
+            <span class="metric-tiny-label">Đã thu trong kỳ</span>
             <strong class="metric-strong-value text-success">{{ ownerCollected() }}</strong>
           </div>
           <div class="metric-divider"></div>
           <div>
-            <span class="metric-tiny-label">Công nợ cần đòi</span>
+            <span class="metric-tiny-label">Công nợ phát sinh trong kỳ</span>
             <strong class="metric-strong-value debt">{{ ownerOutstanding() }}</strong>
           </div>
         </div>

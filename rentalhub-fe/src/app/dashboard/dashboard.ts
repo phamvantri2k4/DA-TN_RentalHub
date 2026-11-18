@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Subject, interval, takeUntil } from 'rxjs';
 
 import { UserProfile } from '../models/auth.model';
-import { DashboardStats, OwnerStats } from '../models/stats.model';
+import { DashboardStats, OwnerStats, ReportStats } from '../models/stats.model';
 import { AuthService } from '../services/auth.service';
 import { HttpService } from '../services/http-service';
 import { describeLoadError } from '../utils/http/api-error';
@@ -12,6 +12,36 @@ import { describeLoadError } from '../utils/http/api-error';
 const PRICE_FORMATTER = new Intl.NumberFormat('vi-VN');
 /** Dashboard tự làm mới số liệu — badge/notice không cần reload trang. */
 const REFRESH_INTERVAL_MS = 10000;
+
+/** Các kỳ báo cáo dựng sẵn trên thanh lọc. */
+export type PeriodPreset = 'TODAY' | 'LAST_7_DAYS' | 'THIS_MONTH' | 'LAST_MONTH' | 'THIS_QUARTER' | 'THIS_YEAR' | 'CUSTOM';
+
+interface PeriodOption {
+  key: PeriodPreset;
+  label: string;
+}
+
+export const PERIOD_OPTIONS: ReadonlyArray<PeriodOption> = [
+  { key: 'TODAY', label: 'Hôm nay' },
+  { key: 'LAST_7_DAYS', label: '7 ngày' },
+  { key: 'THIS_MONTH', label: 'Tháng này' },
+  { key: 'LAST_MONTH', label: 'Tháng trước' },
+  { key: 'THIS_QUARTER', label: 'Quý này' },
+  { key: 'THIS_YEAR', label: 'Năm nay' }
+];
+
+/** Ngày dạng yyyy-MM-dd theo giờ địa phương (không lệch múi giờ). */
+function toIsoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatIsoDate(iso: string): string {
+  const [year, month, day] = iso.split('-');
+  return day && month && year ? `${day}/${month}/${year}` : iso;
+}
 
 interface StatCard {
   label: string;
@@ -65,12 +95,84 @@ export class DashboardComponent implements OnInit, OnDestroy {
   readonly errorMessage = signal('');
   readonly lastUpdated = signal<Date | null>(null);
 
+  /* ==================== KỲ BÁO CÁO (THÁNG / KHOẢNG NGÀY) ==================== */
+  readonly periodOptions = PERIOD_OPTIONS;
+  readonly periodPreset = signal<PeriodPreset>('THIS_MONTH');
+  readonly periodFrom = signal<string>('');
+  readonly periodTo = signal<string>('');
+  readonly report = computed<ReportStats | null>(() =>
+    (this.isAdmin ? this.adminStats()?.report : this.ownerStats()?.report) ?? null
+  );
+
+  /** Số liệu kỳ báo cáo; nếu API chưa trả về thì lùi về số luỹ kế. */
+  readonly reportCollectedRaw = computed(
+    () => this.report()?.collectedAmount ?? (this.isAdmin ? this.adminStats()?.payments?.collectedAmount : this.ownerStats()?.collectedPayments) ?? 0
+  );
+  readonly reportInvoicedRaw = computed(() => this.report()?.invoicedAmount ?? 0);
+  readonly reportCollected = computed(() => this.money(this.reportCollectedRaw()));
+  readonly reportInvoiced = computed(() => this.money(this.reportInvoicedRaw()));
+
+  readonly reportNewContracts = computed(() => this.report()?.newContracts ?? 0);
+  readonly reportNewRequests = computed(() => this.report()?.newRentalRequests ?? 0);
+
+  /** Nhãn kỳ đang xem, ví dụ "01/11/2026 – 18/11/2026". */
+  readonly periodLabel = computed(() => {
+    const report = this.report();
+    if (!report) return '';
+    return `${formatIsoDate(report.period.from)} – ${formatIsoDate(report.period.to)}`;
+  });
+
+  /** Tỷ lệ thu trong kỳ = đã thu / phát sinh. */
+  readonly reportCollectionRate = computed(() => {
+    const collected = Number(this.reportCollectedRaw());
+    const invoiced = Number(this.reportInvoicedRaw());
+    if (invoiced <= 0) return collected > 0 ? 100 : 0;
+    return Math.min(100, Math.round((collected / invoiced) * 100));
+  });
+
+  readonly reportCollectedDelta = computed(() =>
+    this.deltaPercent(Number(this.reportCollectedRaw()), Number(this.report()?.previousCollectedAmount ?? 0))
+  );
+  readonly reportInvoicedDelta = computed(() =>
+    this.deltaPercent(Number(this.reportInvoicedRaw()), Number(this.report()?.previousInvoicedAmount ?? 0))
+  );
+  readonly reportContractsDelta = computed(() =>
+    this.deltaPercent(this.reportNewContracts(), Number(this.report()?.previousNewContracts ?? 0))
+  );
+  readonly reportRequestsDelta = computed(() =>
+    this.deltaPercent(this.reportNewRequests(), Number(this.report()?.previousNewRentalRequests ?? 0))
+  );
+
+  /** Biểu đồ 12 tháng: chiều cao cột tính theo giá trị lớn nhất. */
+  readonly monthlyChart = computed(() => {
+    const points = this.report()?.monthlyRevenue ?? [];
+    const max = points.reduce(
+      (acc, point) => Math.max(acc, Number(point.collected), Number(point.invoiced)),
+      0
+    );
+    return points.map((point) => ({
+      month: point.month,
+      label: `T${Number(point.month.slice(5, 7))}`,
+      year: point.month.slice(0, 4),
+      collected: Number(point.collected),
+      invoiced: Number(point.invoiced),
+      collectedLabel: this.money(Number(point.collected)),
+      invoicedLabel: this.money(Number(point.invoiced)),
+      collectedHeight: max > 0 ? Math.max(2, Math.round((Number(point.collected) / max) * 100)) : 0,
+      invoicedHeight: max > 0 ? Math.max(2, Math.round((Number(point.invoiced) / max) * 100)) : 0
+    }));
+  });
+
   /** Chu vi vòng tròn donut SVG (r = 54 => C = 2 * PI * 54 = 339.292) */
   readonly donutCircumference = 339.292;
 
   /* ==================== OWNER COMPUTED METRICS (100% REAL) ==================== */
-  readonly ownerCollectedRaw = computed(() => this.ownerStats()?.collectedPayments ?? 0);
-  readonly ownerOutstandingRaw = computed(() => this.ownerStats()?.outstandingInvoices ?? 0);
+  readonly ownerCollectedRaw = computed(
+    () => this.ownerStats()?.report?.collectedAmount ?? this.ownerStats()?.collectedPayments ?? 0
+  );
+  readonly ownerOutstandingRaw = computed(
+    () => this.ownerStats()?.report?.outstandingAmount ?? this.ownerStats()?.outstandingInvoices ?? 0
+  );
   readonly ownerCollected = computed(() => this.money(this.ownerCollectedRaw()));
   readonly ownerOutstanding = computed(() => this.money(this.ownerOutstandingRaw()));
 
@@ -161,14 +263,24 @@ export class DashboardComponent implements OnInit, OnDestroy {
   readonly adminActiveContracts = computed(() => this.adminStats()?.contracts?.active ?? 0);
   readonly adminTotalContracts = computed(() => this.adminStats()?.contracts?.total ?? 0);
 
-  readonly adminCollectedRaw = computed(() => this.adminStats()?.payments?.collectedAmount ?? 0);
-  readonly adminOutstandingRaw = computed(() => this.adminStats()?.payments?.outstandingAmount ?? 0);
+  readonly adminCollectedRaw = computed(
+    () => this.adminStats()?.report?.collectedAmount ?? this.adminStats()?.payments?.collectedAmount ?? 0
+  );
+  readonly adminOutstandingRaw = computed(
+    () => this.adminStats()?.report?.outstandingAmount ?? this.adminStats()?.payments?.outstandingAmount ?? 0
+  );
   readonly adminCollected = computed(() => this.money(this.adminCollectedRaw()));
   readonly adminOutstanding = computed(() => this.money(this.adminOutstandingRaw()));
 
-  readonly adminPaidInvoices = computed(() => this.adminStats()?.payments?.paidInvoices ?? 0);
-  readonly adminUnpaidInvoices = computed(() => this.adminStats()?.payments?.unpaidInvoices ?? 0);
-  readonly adminOverdueInvoices = computed(() => this.adminStats()?.payments?.overdueInvoices ?? 0);
+  readonly adminPaidInvoices = computed(
+    () => this.adminStats()?.report?.paidInvoices ?? this.adminStats()?.payments?.paidInvoices ?? 0
+  );
+  readonly adminUnpaidInvoices = computed(
+    () => this.adminStats()?.report?.unpaidInvoices ?? this.adminStats()?.payments?.unpaidInvoices ?? 0
+  );
+  readonly adminOverdueInvoices = computed(
+    () => this.adminStats()?.report?.overdueInvoices ?? this.adminStats()?.payments?.overdueInvoices ?? 0
+  );
   readonly adminPendingInvoices = computed(() => this.adminStats()?.payments?.pendingInvoices ?? 0);
 
   readonly adminPaymentSuccessRate = computed(() => {
@@ -186,6 +298,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   );
 
   ngOnInit(): void {
+    this.applyPreset('THIS_MONTH', false);
     this.loadStats();
     interval(REFRESH_INTERVAL_MS)
       .pipe(takeUntil(this.destroy$))
@@ -197,9 +310,86 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  /** Chọn nhanh một kỳ báo cáo dựng sẵn. */
+  selectPeriod(preset: PeriodPreset): void {
+    if (preset === 'CUSTOM') {
+      this.periodPreset.set('CUSTOM');
+      return;
+    }
+    this.applyPreset(preset, true);
+  }
+
+  onPeriodFromChange(value: string): void {
+    this.periodFrom.set(value);
+    this.periodPreset.set('CUSTOM');
+    this.reloadIfRangeValid();
+  }
+
+  onPeriodToChange(value: string): void {
+    this.periodTo.set(value);
+    this.periodPreset.set('CUSTOM');
+    this.reloadIfRangeValid();
+  }
+
+  private reloadIfRangeValid(): void {
+    const from = this.periodFrom();
+    const to = this.periodTo();
+    if (!from || !to || from > to) return;
+    this.loadStats();
+  }
+
+  private applyPreset(preset: PeriodPreset, reload: boolean): void {
+    const range = this.buildRange(preset);
+    this.periodPreset.set(preset);
+    this.periodFrom.set(range.from);
+    this.periodTo.set(range.to);
+    if (reload) this.loadStats();
+  }
+
+  private buildRange(preset: PeriodPreset): { from: string; to: string } {
+    const today = new Date();
+    const todayIso = toIsoDate(today);
+
+    switch (preset) {
+      case 'TODAY':
+        return { from: todayIso, to: todayIso };
+      case 'LAST_7_DAYS': {
+        const start = new Date(today);
+        start.setDate(start.getDate() - 6);
+        return { from: toIsoDate(start), to: todayIso };
+      }
+      case 'LAST_MONTH': {
+        const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+        const end = new Date(today.getFullYear(), today.getMonth(), 0);
+        return { from: toIsoDate(start), to: toIsoDate(end) };
+      }
+      case 'THIS_QUARTER': {
+        const quarterStartMonth = Math.floor(today.getMonth() / 3) * 3;
+        const start = new Date(today.getFullYear(), quarterStartMonth, 1);
+        return { from: toIsoDate(start), to: todayIso };
+      }
+      case 'THIS_YEAR': {
+        const start = new Date(today.getFullYear(), 0, 1);
+        return { from: toIsoDate(start), to: todayIso };
+      }
+      case 'THIS_MONTH':
+      default: {
+        const start = new Date(today.getFullYear(), today.getMonth(), 1);
+        return { from: toIsoDate(start), to: todayIso };
+      }
+    }
+  }
+
+  private deltaPercent(current: number, previous: number): number {
+    if (previous <= 0) return current > 0 ? 100 : 0;
+    return Math.round(((current - previous) / previous) * 100);
+  }
+
   loadStats(): void {
+    const from = this.periodFrom() || undefined;
+    const to = this.periodTo() || undefined;
     if (this.isAdmin) {
-      this.http.adminStats().subscribe({
+      this.http.adminStats(from, to).subscribe({
         next: (res) => {
           this.adminStats.set(res.data ?? null);
           this.loading.set(false);
@@ -212,7 +402,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         }
       });
     } else {
-      this.http.ownerStats().subscribe({
+      this.http.ownerStats(from, to).subscribe({
         next: (res) => {
           this.ownerStats.set(res.data ?? null);
           this.loading.set(false);

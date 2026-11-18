@@ -1,9 +1,12 @@
 package rentalhub_be.services.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -157,5 +160,31 @@ class DashboardStatsServiceImplTest {
         assertEquals(2L, stats.pendingRentalRequests());
         assertEquals(0, new BigDecimal("300000").compareTo(stats.outstandingInvoices()));
         assertEquals(0, new BigDecimal("1500000").compareTo(stats.collectedPayments()));
+    }
+
+    @Test
+    void getOwnerStats_buildsReportForCurrentMonthByDefault() {
+        LocalDate today = LocalDate.now();
+
+        var stats = dashboardStatsService.getOwnerStats(OWNER_ID);
+
+        assertNotNull(stats.report());
+        assertEquals(today.withDayOfMonth(1), stats.report().period().from());
+        assertEquals(today, stats.report().period().to());
+        assertEquals(12, stats.report().monthlyRevenue().size());
+        assertEquals(YearMonth.from(today).toString(),
+                stats.report().monthlyRevenue().get(11).month());
+    }
+
+    @Test
+    void getOwnerStats_usesRequestedReportPeriod() {
+        LocalDate from = LocalDate.of(2026, 3, 1);
+        LocalDate to = LocalDate.of(2026, 3, 31);
+
+        var stats = dashboardStatsService.getOwnerStats(OWNER_ID, from, to);
+
+        assertNotNull(stats.report());
+        assertEquals(from, stats.report().period().from());
+        assertEquals(to, stats.report().period().to());
     }
 }

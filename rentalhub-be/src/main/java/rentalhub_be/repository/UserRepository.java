@@ -33,4 +33,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     long countByAccount_Status(String status);
 
     long countByCreatedAtGreaterThanEqual(java.time.LocalDateTime dateTime);
+
+    /** Số tài khoản được tạo trong kỳ báo cáo [from, to). */
+    long countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+            java.time.LocalDateTime from, java.time.LocalDateTime to);
 }

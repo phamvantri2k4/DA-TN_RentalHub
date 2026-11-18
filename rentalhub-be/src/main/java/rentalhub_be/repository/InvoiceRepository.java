@@ -1,5 +1,8 @@
 package rentalhub_be.repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -116,4 +119,92 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     long countByStatus(String status);
 
     long countByRentalContract_Owner_IdAndStatus(Long ownerId, String status);
+
+    /* ==================== Báo cáo theo kỳ (dashboard) ====================
+     * ownerId = null nghĩa là toàn hệ thống (dashboard admin); có giá trị thì
+     * chỉ tính hóa đơn thuộc chủ trọ đó. Ngày giờ dùng khoảng nửa mở [from, to).
+     */
+
+    /** Tổng tiền hóa đơn ở một trạng thái, tính theo thời điểm thanh toán (paidAt). */
+    @Query("""
+            SELECT COALESCE(SUM(i.totalAmount), 0) FROM Invoice i
+            WHERE (:ownerId IS NULL OR i.rentalContract.owner.id = :ownerId)
+              AND i.status = :status
+              AND i.paidAt >= :from AND i.paidAt < :to
+            """)
+    BigDecimal sumPaidAmountInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("status") String status,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    /** Tổng tiền hóa đơn phát sinh trong kỳ (theo ngày phát hành, fallback ngày tạo). */
+    @Query("""
+            SELECT COALESCE(SUM(i.totalAmount), 0) FROM Invoice i
+            WHERE (:ownerId IS NULL OR i.rentalContract.owner.id = :ownerId)
+              AND COALESCE(i.issuedAt, i.createdAt) >= :from
+              AND COALESCE(i.issuedAt, i.createdAt) < :to
+            """)
+    BigDecimal sumIssuedAmountInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    /** Tổng công nợ của các hóa đơn phát sinh trong kỳ (chưa trả hoặc quá hạn). */
+    @Query("""
+            SELECT COALESCE(SUM(i.totalAmount), 0) FROM Invoice i
+            WHERE (:ownerId IS NULL OR i.rentalContract.owner.id = :ownerId)
+              AND i.status IN ('UNPAID', 'OVERDUE')
+              AND COALESCE(i.issuedAt, i.createdAt) >= :from
+              AND COALESCE(i.issuedAt, i.createdAt) < :to
+            """)
+    BigDecimal sumOutstandingIssuedInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    /** Số hóa đơn phát sinh trong kỳ theo trạng thái. */
+    @Query("""
+            SELECT COUNT(i) FROM Invoice i
+            WHERE (:ownerId IS NULL OR i.rentalContract.owner.id = :ownerId)
+              AND i.status = :status
+              AND COALESCE(i.issuedAt, i.createdAt) >= :from
+              AND COALESCE(i.issuedAt, i.createdAt) < :to
+            """)
+    long countIssuedInRangeByStatus(
+            @Param("ownerId") Long ownerId,
+            @Param("status") String status,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    /** Tiền hóa đơn đã trả, gộp theo năm/tháng thanh toán — dựng biểu đồ 12 tháng. */
+    @Query("""
+            SELECT YEAR(i.paidAt), MONTH(i.paidAt), COALESCE(SUM(i.totalAmount), 0)
+            FROM Invoice i
+            WHERE (:ownerId IS NULL OR i.rentalContract.owner.id = :ownerId)
+              AND i.status = 'PAID'
+              AND i.paidAt >= :from AND i.paidAt < :to
+            GROUP BY YEAR(i.paidAt), MONTH(i.paidAt)
+            """)
+    List<Object[]> monthlyPaidAmountInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    /** Tiền hóa đơn phát sinh, gộp theo năm/tháng phát hành — dựng biểu đồ 12 tháng. */
+    @Query("""
+            SELECT YEAR(COALESCE(i.issuedAt, i.createdAt)),
+                   MONTH(COALESCE(i.issuedAt, i.createdAt)),
+                   COALESCE(SUM(i.totalAmount), 0)
+            FROM Invoice i
+            WHERE (:ownerId IS NULL OR i.rentalContract.owner.id = :ownerId)
+              AND COALESCE(i.issuedAt, i.createdAt) >= :from
+              AND COALESCE(i.issuedAt, i.createdAt) < :to
+            GROUP BY YEAR(COALESCE(i.issuedAt, i.createdAt)),
+                     MONTH(COALESCE(i.issuedAt, i.createdAt))
+            """)
+    List<Object[]> monthlyIssuedAmountInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
 }
