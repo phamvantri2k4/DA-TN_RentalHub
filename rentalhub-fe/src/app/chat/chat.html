@@ -64,7 +64,7 @@
           >
             <span class="partner-avatar-wrap">
               @if (partnerAvatarUrl(conversation)) {
-              <img class="partner-avatar" [src]="partnerAvatarUrl(conversation)" alt="" />
+              <img class="partner-avatar" [src]="partnerAvatarUrl(conversation)" alt="" loading="lazy" decoding="async" />
               } @else {
               <span class="partner-avatar" aria-hidden="true">{{ partnerInitial(conversation) }}</span>
               }
@@ -108,7 +108,7 @@
             </svg>
           </button>
           @if (partnerAvatarUrl(state.selectedConversation()!)) {
-          <img class="partner-avatar partner-avatar-lg" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" />
+          <img class="partner-avatar partner-avatar-lg" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" decoding="async" />
           } @else {
           <span class="partner-avatar partner-avatar-lg" aria-hidden="true">{{ partnerInitial(state.selectedConversation()!) }}</span>
           }
@@ -213,7 +213,7 @@
                 @if (!isMine(message)) {
                   @if (isLastInGroup($index, message)) {
                     @if (partnerAvatarUrl(state.selectedConversation()!)) {
-                    <img class="bubble-avatar" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" />
+                    <img class="bubble-avatar" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" loading="lazy" decoding="async" />
                     } @else {
                     <span class="bubble-avatar" aria-hidden="true">{{ partnerInitial(state.selectedConversation()!) }}</span>
                     }

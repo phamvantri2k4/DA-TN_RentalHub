@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,7 +22,10 @@ import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.util.PageRequestUtils;
+import rentalhub_be.dto.posts.AdminPostResponse;
 import rentalhub_be.dto.posts.CreatePostRequest;
+import rentalhub_be.dto.posts.HostelOptionResponse;
+import rentalhub_be.dto.posts.OwnerOptionResponse;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
@@ -29,13 +33,17 @@ import rentalhub_be.dto.posts.RoomListingManagementResponse;
 import rentalhub_be.dto.posts.UpdatePostRequest;
 import rentalhub_be.dto.posts.UpdatePostStatusRequest;
 import rentalhub_be.dto.rooms.RoomImageResponse;
+import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
 import rentalhub_be.entities.RoomImage;
+import rentalhub_be.entities.User;
 import rentalhub_be.mapper.PostMapper;
+import rentalhub_be.repository.HostelRepository;
 import rentalhub_be.repository.PostRepository;
 import rentalhub_be.repository.RoomImageRepository;
 import rentalhub_be.repository.RoomRepository;
+import rentalhub_be.repository.UserRepository;
 import rentalhub_be.services.PostService;
 import rentalhub_be.services.RoomImageService;
 import rentalhub_be.services.RoomService;
@@ -58,11 +66,15 @@ public class PostServiceImpl implements PostService {
     private final RoomRepository roomRepository;
     private final PostMapper postMapper;
     private final AiSearchIndexPublisher aiSearchIndexPublisher;
+    private final UserRepository userRepository;
+    private final HostelRepository hostelRepository;
 
+    @Autowired
     public PostServiceImpl(PostRepository postRepository, RoomService roomService,
             RoomImageService roomImageService, RoomImageRepository roomImageRepository,
             RoomRepository roomRepository, PostMapper postMapper,
-            AiSearchIndexPublisher aiSearchIndexPublisher) {
+            AiSearchIndexPublisher aiSearchIndexPublisher,
+            UserRepository userRepository, HostelRepository hostelRepository) {
         this.postRepository = postRepository;
         this.roomService = roomService;
         this.roomImageService = roomImageService;
@@ -70,6 +82,16 @@ public class PostServiceImpl implements PostService {
         this.roomRepository = roomRepository;
         this.postMapper = postMapper;
         this.aiSearchIndexPublisher = aiSearchIndexPublisher;
+        this.userRepository = userRepository;
+        this.hostelRepository = hostelRepository;
+    }
+
+    public PostServiceImpl(PostRepository postRepository, RoomService roomService,
+            RoomImageService roomImageService, RoomImageRepository roomImageRepository,
+            RoomRepository roomRepository, PostMapper postMapper,
+            AiSearchIndexPublisher aiSearchIndexPublisher) {
+        this(postRepository, roomService, roomImageService, roomImageRepository,
+                roomRepository, postMapper, aiSearchIndexPublisher, null, null);
     }
 
     @Override
@@ -377,5 +399,107 @@ public class PostServiceImpl implements PostService {
         Post saved = postRepository.saveAndFlush(post);
         aiSearchIndexPublisher.postChanged(saved.getId());
         return postMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<AdminPostResponse> getAdminPosts(
+            Long ownerId, Long hostelId, String status, String keyword, Pageable pageable) {
+        String cleanKeyword = (keyword != null && !keyword.trim().isBlank()) ? keyword.trim() : null;
+        String cleanStatus = (status != null && !status.trim().isBlank()) ? status.trim() : null;
+
+        Page<Post> page = postRepository.searchForAdmin(ownerId, hostelId, cleanStatus, cleanKeyword, pageable);
+        Map<Long, String> coverImages = coverImagesByRoomId(page.getContent());
+
+        List<AdminPostResponse> items = page.getContent().stream()
+                .map(post -> postMapper.toAdminResponse(
+                        post,
+                        coverImages.get(post.getRoom().getId()),
+                        roomImages(post.getRoom().getId())))
+                .toList();
+
+        return new PageResponse<>(
+                items,
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages());
+    }
+
+    @Override
+    @Transactional
+    public AdminPostResponse updateAdminPostStatus(Long postId, UpdatePostStatusRequest request) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND,
+                        "Không tìm thấy tin đăng.", HttpStatus.NOT_FOUND));
+
+        String newStatus = request != null ? request.status() : null;
+        if (newStatus == null || (!PostStatus.PUBLISHED.equals(newStatus)
+                && !PostStatus.HIDDEN.equals(newStatus)
+                && !PostStatus.REJECTED.equals(newStatus)
+                && !PostStatus.PENDING_REVIEW.equals(newStatus))) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Trạng thái chỉ nhận giá trị PUBLISHED, HIDDEN, REJECTED hoặc PENDING_REVIEW",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        Room room = post.getRoom();
+        if (PostStatus.PUBLISHED.equals(newStatus) && !PostStatus.PUBLISHED.equals(post.getStatus())) {
+            List<Post> otherActivePosts = postRepository
+                    .findByRoom_IdInOrderByCreatedAtDescIdDesc(List.of(room.getId())).stream()
+                    .filter(p -> !p.getId().equals(postId) && PostStatus.ACTIVE_STATUSES.contains(p.getStatus()))
+                    .toList();
+            if (!otherActivePosts.isEmpty()) {
+                throw new AppException(ErrorCode.POST_ALREADY_EXISTS,
+                        "Phòng này đã có một tin đăng khác đang hoạt động.",
+                        HttpStatus.CONFLICT);
+            }
+        }
+
+        post.setStatus(newStatus);
+        post.setUpdatedAt(LocalDateTime.now());
+        Post saved = postRepository.saveAndFlush(post);
+        aiSearchIndexPublisher.postChanged(saved.getId());
+
+        String coverImage = coverImagesByRoomId(List.of(saved)).get(room.getId());
+        return postMapper.toAdminResponse(saved, coverImage, roomImages(room.getId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OwnerOptionResponse> getAdminPostOwners() {
+        if (userRepository == null) {
+            return List.of();
+        }
+        List<User> owners = userRepository.findByAccount_RoleOrderByFullNameAsc("OWNER");
+        return owners.stream()
+                .map(owner -> new OwnerOptionResponse(
+                        owner.getId(),
+                        owner.getFullName(),
+                        owner.getPhone(),
+                        owner.getEmail(),
+                        owner.getAvatarUrl(),
+                        postRepository.countByRoom_Hostel_Owner_Id(owner.getId())))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<HostelOptionResponse> getAdminPostHostels(Long ownerId) {
+        if (hostelRepository == null) {
+            return List.of();
+        }
+        List<Hostel> hostels = (ownerId != null)
+                ? hostelRepository.findByOwner_IdOrderByNameAsc(ownerId)
+                : hostelRepository.findAllByOrderByNameAsc();
+        return hostels.stream()
+                .map(hostel -> new HostelOptionResponse(
+                        hostel.getId(),
+                        hostel.getOwner() != null ? hostel.getOwner().getId() : null,
+                        hostel.getName(),
+                        hostel.getAddress(),
+                        hostel.getWard(),
+                        hostel.getProvince()))
+                .toList();
     }
 }

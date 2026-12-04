@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -54,6 +54,7 @@ describe('CreateRoomComponent', () => {
   function createComponent(options?: {
     amenitiesResponse?: Observable<ApiSuccess<AmenityOption[]>>;
     amenitySaveResponse?: Observable<ApiSuccess<RoomAmenities>>;
+    currentUrl?: string;
   }) {
     const http = {
       hostelDetail: vi.fn(() => of(success(hostel))),
@@ -81,6 +82,12 @@ describe('CreateRoomComponent', () => {
       ],
     });
 
+    // Mô phỏng URL hiện tại cho OriginNavigationService (peekOrigin đọc router.url).
+    if (options?.currentUrl) {
+      const router = TestBed.inject(Router);
+      Object.defineProperty(router, 'url', { value: options.currentUrl, configurable: true });
+    }
+
     const fixture = TestBed.createComponent(CreateRoomComponent);
     fixture.detectChanges();
 
@@ -93,6 +100,7 @@ describe('CreateRoomComponent', () => {
   }
 
   afterEach(() => {
+    sessionStorage.clear();
     TestBed.resetTestingModule();
   });
 
@@ -195,5 +203,44 @@ describe('CreateRoomComponent', () => {
     expect(fixture.componentInstance.selectedAmenities.size).toBe(0);
     expect(fixture.componentInstance.amenitySaveError).toBe('');
     expect(fixture.componentInstance.createdRoom).toBeNull();
+  });
+
+  describe('origin navigation', () => {
+    it('falls back to the hostel detail page when no origin is captured (direct URL)', () => {
+      const { fixture } = createComponent({ currentUrl: '/owner/hostels/5/rooms/create' });
+
+      expect(fixture.componentInstance.backLink).toBe('/owner/hostels/5');
+    });
+
+    it('backs to the captured origin page when opened from another page', () => {
+      const { fixture } = createComponent({ currentUrl: '/owner/hostels/5/rooms/create' });
+
+      // Người dùng đang ở trang danh sách nhà trọ rồi bấm "Thêm phòng" → entry
+      // { target: trang create-room, origin: trang danh sách } được ghi vào sessionStorage.
+      sessionStorage.setItem(
+        'rh.origin.entry',
+        JSON.stringify({
+          target: '/owner/hostels/5/rooms/create',
+          origin: '/owner/hostels?status=ACTIVE&page=2',
+        }),
+      );
+
+      expect(fixture.componentInstance.backLink).toBe('/owner/hostels?status=ACTIVE&page=2');
+    });
+
+    it('ignores a stale origin that targeted a different page', () => {
+      const { fixture } = createComponent({ currentUrl: '/owner/hostels/5/rooms/create' });
+
+      // Entry cũ nhắm trang khác (vd. form sửa phòng) → không dùng, fallback về chi tiết nhà trọ.
+      sessionStorage.setItem(
+        'rh.origin.entry',
+        JSON.stringify({
+          target: '/owner/hostels/5/rooms/9/edit',
+          origin: '/owner/hostels?status=ACTIVE&page=2',
+        }),
+      );
+
+      expect(fixture.componentInstance.backLink).toBe('/owner/hostels/5');
+    });
   });
 });

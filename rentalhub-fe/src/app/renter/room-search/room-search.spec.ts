@@ -539,24 +539,6 @@ describe('RoomSearchComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Nguyễn Văn An');
   });
 
-  it('sends a viewing request without a note', () => {
-    const fixture = createComponent();
-    const component = fixture.componentInstance;
-    component.openRequestDialog(room);
-    component.requestType = 'VIEWING';
-    component.requestNote = '   ';
-
-    component.submitRentalRequest();
-    fixture.detectChanges();
-
-    expect(createRentalRequest).toHaveBeenCalledWith({
-      roomId: room.id,
-      requestType: 'VIEWING',
-      note: null
-    });
-    expect(toastShow).toHaveBeenCalledWith('Đã gửi yêu cầu xem phòng.');
-  });
-
   it('keeps the rental request dialog open when sending fails', () => {
     createRentalRequest.mockReturnValue(
       throwError(() => new HttpErrorResponse({

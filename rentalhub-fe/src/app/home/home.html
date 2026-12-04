@@ -440,7 +440,7 @@
           <span class="loading-mark"></span>
         </div>
         } @else if (activeDetailImage()) {
-        <img [src]="activeDetailImage()" [alt]="'Ảnh phòng ' + detailRoom.name"
+        <img [src]="activeDetailImage()" decoding="async" [alt]="'Ảnh phòng ' + detailRoom.name"
           (error)="onDetailImageError()" />
         } @else {
         <div class="detail-media-empty" aria-hidden="true">
@@ -477,7 +477,7 @@
           <button type="button" class="detail-thumb" [class.is-active]="$index === detailImageIndex"
             (click)="selectDetailImage($index)" [attr.aria-label]="'Xem ảnh ' + ($index + 1)"
             [attr.aria-current]="$index === detailImageIndex">
-            <img [src]="url" alt="" />
+            <img [src]="url" alt="" loading="lazy" decoding="async" />
           </button>
           }
         </div>
@@ -545,6 +545,21 @@
               </div>
             </div>
           </div>
+
+          @if (hasMapLocation(detailRoom)) {
+          <section class="detail-location" aria-labelledby="detail-location-title">
+            <div class="detail-location-heading">
+              <h3 id="detail-location-title">Khu vực nhà trọ</h3>
+              <p>Bản đồ giúp bạn hình dung vị trí xung quanh.</p>
+            </div>
+            <app-hostel-minimap
+              [latitude]="detailRoom.hostelLatitude ?? null"
+              [longitude]="detailRoom.hostelLongitude ?? null"
+              [hostelName]="detailRoom.hostelName"
+              [address]="addressOf(detailRoom)"
+            ></app-hostel-minimap>
+          </section>
+          }
 
           <!-- KHỐI TỔNG HỢP ĐÁNH GIÁ BẰNG AI (NẰM NGAY PHÍA TRÊN, NỔI BẬT) -->
           <section class="room-ai-summary" aria-labelledby="room-ai-summary-title" aria-live="polite">
@@ -760,13 +775,10 @@
           }
         </section>
 
-        <label class="field">
+        <div class="field">
           <span class="field-label">Loại yêu cầu</span>
-          <select name="requestType" [(ngModel)]="requestType" [disabled]="requestSubmitting">
-            <option value="RENT">Thuê phòng</option>
-            <option value="VIEWING">Đặt lịch xem phòng</option>
-          </select>
-        </label>
+          <p class="field-value">Thuê phòng</p>
+        </div>
 
         <label class="field">
           <span class="field-label">Ghi chú (không bắt buộc)</span>

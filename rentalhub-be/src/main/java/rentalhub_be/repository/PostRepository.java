@@ -71,6 +71,25 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
             @Param("keyword") String keyword,
             Pageable pageable);
 
+    @EntityGraph(attributePaths = {"room", "room.hostel", "room.hostel.owner"})
+    @Query("""
+            SELECT p FROM Post p
+            WHERE (:ownerId IS NULL OR p.room.hostel.owner.id = :ownerId)
+              AND (:hostelId IS NULL OR p.room.hostel.id = :hostelId)
+              AND (:status IS NULL OR p.status = :status)
+              AND (:keyword IS NULL OR :keyword = ''
+                   OR LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!'
+                   OR LOWER(p.room.name) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!'
+                   OR LOWER(p.room.hostel.name) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!'
+                   OR LOWER(p.room.hostel.owner.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!')
+            """)
+    Page<Post> searchForAdmin(
+            @Param("ownerId") Long ownerId,
+            @Param("hostelId") Long hostelId,
+            @Param("status") String status,
+            @Param("keyword") String keyword,
+            Pageable pageable);
+
     /** Id các bài đăng theo trạng thái — dùng cho reindex AI Search. */
     @Query("SELECT p.id FROM Post p WHERE p.status = :status")
     List<Long> findIdsByStatus(@Param("status") String status);

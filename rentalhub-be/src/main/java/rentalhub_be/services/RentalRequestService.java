@@ -23,8 +23,6 @@ public interface RentalRequestService {
     RentalRequestResponse updateRentalRequestStatus(
             Long ownerId, Long requestId, UpdateRentalRequestStatusRequest request);
 
-    RentalRequestResponse confirmRental(Long ownerId, Long requestId);
-
     RentalRequestResponse cancelRentalRequest(Long renterId, Long requestId);
 
     /** Số yêu cầu PENDING cần xử lý: chủ trọ nhận được, người thuê đã gửi. */

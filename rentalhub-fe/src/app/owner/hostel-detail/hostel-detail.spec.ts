@@ -100,6 +100,8 @@ describe('OwnerHostelDetailComponent room search', () => {
   }
 
   beforeEach(() => {
+    // Bản đồ tự tra toạ độ từ địa chỉ khi thiếu lat/lon; chặn gọi mạng thật.
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) })));
     hostelDetail = vi.fn(() => of(success(hostel)));
     searchHostelRooms = vi.fn((_hostelId: number, query: HostelRoomSearchQuery) =>
       of(page([room], query.page, 1))
@@ -108,6 +110,7 @@ describe('OwnerHostelDetailComponent room search', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     TestBed.resetTestingModule();
   });
 
@@ -133,6 +136,20 @@ describe('OwnerHostelDetailComponent room search', () => {
     ) as HTMLButtonElement;
     expect(resetButton).toBeTruthy();
     expect(resetButton.disabled).toBe(false);
+  });
+
+  it('shows a read-only map for the hostel area when coordinates exist', () => {
+    hostelDetail = vi.fn(() => of(success({
+      ...hostel,
+      latitude: 10.7769,
+      longitude: 106.7009
+    })));
+    const fixture = createComponent();
+
+    expect(fixture.nativeElement.querySelector('app-hostel-minimap')).not.toBeNull();
+    const link = fixture.nativeElement.querySelector('.minimap-directions') as HTMLAnchorElement | null;
+    expect(link?.href).toContain('10.7769,106.7009');
+    expect(link?.textContent).toContain('Mở Google Maps');
   });
 
   it('reloads from the first page when the keyword is submitted', () => {

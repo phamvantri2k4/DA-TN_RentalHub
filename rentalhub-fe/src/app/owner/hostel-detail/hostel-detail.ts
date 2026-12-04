@@ -11,6 +11,8 @@ import { Hostel } from '../../models/hostel.model';
 import { HostelRoomSearchQuery, Room, RoomSearchSort, RoomStatus } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
+import { CaptureOriginDirective } from '../../utils/navigation/capture-origin.directive';
+import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
 import { formatDate, formatDateTime } from '../../utils/display/date-format';
 import {
   formatHostelAddress,
@@ -30,7 +32,7 @@ import { createDebouncedSearch } from '../../utils/search/live-search';
 
 @Component({
   selector: 'app-owner-hostel-detail',
-  imports: [RouterLink, HostelMiniMapComponent, DropdownComponent, FormsModule],
+  imports: [RouterLink, HostelMiniMapComponent, DropdownComponent, FormsModule, CaptureOriginDirective],
   templateUrl: './hostel-detail.html',
   styleUrl: './hostel-detail.css'
 })
@@ -73,8 +75,21 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private http: HttpService,
     private toast: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private originNav: OriginNavigationService
   ) {}
+
+  /**
+   * "Mở từ đâu → đóng quay về đó": nguồn được ghi nhận khi bấm vào nhà trọ
+   * (từ danh sách nhà trọ, danh sách tin đăng, chi tiết phòng...).
+   */
+  get backLink(): string {
+    return this.originNav.peekOrigin() ?? '/owner/hostels';
+  }
+
+  get backLabel(): string {
+    return this.backLink === '/owner/hostels' ? 'Quay lại danh sách nhà trọ' : 'Quay lại trang trước';
+  }
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -252,11 +267,6 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
 
   description(hostel: Hostel): string {
     return hostel.description?.trim() || 'Chưa có mô tả cho nhà trọ này.';
-  }
-
-  coordinateText(hostel: Hostel): string {
-    if (hostel.latitude === null || hostel.longitude === null) return '';
-    return `${hostel.latitude.toFixed(7)}, ${hostel.longitude.toFixed(7)}`;
   }
 
   get canToggleStatus(): boolean {

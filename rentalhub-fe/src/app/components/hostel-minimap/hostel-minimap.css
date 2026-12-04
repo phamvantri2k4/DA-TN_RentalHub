@@ -114,15 +114,6 @@
   text-overflow: ellipsis;
 }
 
-.user-dot {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 50%;
-  background: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
-}
-
 .minimap-directions {
   display: inline-flex;
   align-items: center;
@@ -167,11 +158,6 @@
   border-top-color: var(--rh-primary, #0f766e);
   border-radius: 50%;
   animation: minimap-spin 0.7s linear infinite;
-}
-
-.minimap-spinner-dark {
-  border-color: rgba(15, 118, 110, 0.2);
-  border-top-color: var(--rh-primary, #0f766e);
 }
 
 @keyframes minimap-spin {

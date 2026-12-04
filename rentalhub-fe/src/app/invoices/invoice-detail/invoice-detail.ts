@@ -14,6 +14,7 @@ import {
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
+import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
 import { formatDateText, formatDateTimeText } from '../../utils/display/date-format';
 import { invoiceEmailStatusLabel, invoiceOverdueDays, invoiceStatusLabel, paymentMethodLabel, paymentRecordStatusLabel, PAYMENT_METHOD_OPTIONS } from '../../utils/display/invoice-display';
 import { formatRoomPrice } from '../../utils/display/room-display';
@@ -60,7 +61,8 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
     private http: HttpService,
     private auth: AuthService,
     private toast: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private originNav: OriginNavigationService
   ) {
     this.isOwner = this.auth.getSession()?.user?.role === 'OWNER';
   }
@@ -279,6 +281,19 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.loadInvoice(invoiceId);
+  }
+
+  /**
+   * "Mở từ đâu → đóng quay về đó": trang nguồn được ghi nhận bởi directive
+   * `appCaptureOrigin` trên link/nút mở chi tiết hóa đơn. Không có nguồn hợp lệ
+   * (truy cập trực tiếp URL) thì fallback về danh sách hóa đơn.
+   */
+  get backLink(): string {
+    return this.originNav.peekOrigin() ?? '/invoices';
+  }
+
+  get backLabel(): string {
+    return this.backLink === '/invoices' ? 'Về danh sách hóa đơn' : 'Quay lại trang trước';
   }
 
   retry(): void {

@@ -1,14 +1,17 @@
 import {
   ChangeDetectorRef,
   Component,
+  ElementRef,
   HostListener,
-  OnInit
+  OnInit,
+  ViewChild
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { UserProfile } from '../../models/auth.model';
+import { CaptureOriginDirective } from '../../utils/navigation/capture-origin.directive';
 import {
   ContractReviewEligibility,
   Review
@@ -44,7 +47,7 @@ type RoomTab = 'active' | 'ended';
  */
 @Component({
   selector: 'app-my-rooms',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, CaptureOriginDirective],
   templateUrl: './my-rooms.html',
   styleUrl: './my-rooms.css'
 })
@@ -84,6 +87,10 @@ export class MyRoomsComponent implements OnInit {
   readonly formatDate = formatDateText;
 
   private contractsRequestSeq = 0;
+  private moveOutTrigger: HTMLElement | null = null;
+
+  @ViewChild('moveOutDialog') private moveOutDialog?: ElementRef<HTMLElement>;
+  @ViewChild('pageContent') private pageContent?: ElementRef<HTMLElement>;
 
   constructor(
     private http: HttpService,
@@ -301,17 +308,25 @@ export class MyRoomsComponent implements OnInit {
 
   openMoveOutDialog(contract: RentalContract): void {
     if (this.pendingMoveOutOf(contract) || this.moveOutSubmitting) return;
+    this.moveOutTrigger = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
     this.moveOutTarget = contract;
     this.moveOutNote = '';
     this.moveOutError = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+    this.pageContent?.nativeElement.setAttribute('inert', '');
+    this.moveOutDialog?.nativeElement.querySelector<HTMLElement>('textarea')?.focus();
   }
 
-  closeMoveOutDialog(): void {
+  closeMoveOutDialog(restoreFocus = true): void {
     if (this.moveOutSubmitting) return;
     this.moveOutTarget = null;
     this.moveOutError = '';
+    this.pageContent?.nativeElement.removeAttribute('inert');
     this.cdr.markForCheck();
+    if (restoreFocus) this.moveOutTrigger?.focus();
+    this.moveOutTrigger = null;
   }
 
   submitMoveOut(): void {
@@ -331,13 +346,12 @@ export class MyRoomsComponent implements OnInit {
       .subscribe({
         next: () => {
           this.moveOutSubmitting = false;
-          this.moveOutTarget = null;
+          this.closeMoveOutDialog(false);
           this.moveOutNote = '';
           this.toast.show(
             'Đã gửi yêu cầu trả trọ. Chủ trọ sẽ xem xét và xác nhận cho bạn.'
           );
           this.loadPendingMoveOutRequests();
-          this.cdr.markForCheck();
         },
         error: (err: HttpErrorResponse) => {
           this.moveOutSubmitting = false;
@@ -454,6 +468,33 @@ export class MyRoomsComponent implements OnInit {
   onEscape(): void {
     if (this.moveOutTarget) {
       this.closeMoveOutDialog();
+    }
+  }
+
+  @HostListener('document:keydown.tab', ['$event'])
+  onDialogTab(rawEvent: Event): void {
+    const dialog = this.moveOutDialog?.nativeElement;
+    if (!this.moveOutTarget || !dialog) return;
+    const event = rawEvent as KeyboardEvent;
+
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'
+      )
+    );
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    } else if (!dialog.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
     }
   }
 }

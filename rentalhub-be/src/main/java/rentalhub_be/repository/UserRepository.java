@@ -1,5 +1,6 @@
 package rentalhub_be.repository;
 
+import java.util.List;
 import java.util.Optional;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,6 +30,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     Optional<User> findByAccountId(Long accountId);
 
     long countByAccount_Role(String role);
+
+    List<User> findByAccount_RoleOrderByFullNameAsc(String role);
 
     long countByAccount_Status(String status);
 

@@ -52,8 +52,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
             .and(Sort.by(Sort.Direction.DESC, "id"));
     private static final List<String> PENDING_REQUEST_STATUSES =
             List.of(RentalRequestStatus.PENDING);
-    private static final List<String> ACCEPTED_REQUEST_STATUSES =
-            List.of(RentalRequestStatus.ACCEPTED);
     private static final List<String> CURRENT_CONTRACT_STATUSES = List.of(
             RentalContractStatus.ACTIVE,
             RentalContractStatus.PENDING_SIGNATURE,
@@ -111,12 +109,10 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         RentalRequest saved = rentalRequestRepository.saveAndFlush(rentalRequest);
 
         // Báo cho chủ trọ biết có yêu cầu mới cần xem.
-        boolean viewing = RentalRequestType.VIEWING.equals(saved.getRequestType());
         notificationService.notify(
                 room.getHostel().getOwner().getId(),
                 NOTIFICATION_TYPE_RENTAL_REQUEST_CREATED,
-                renter.getFullName()
-                        + (viewing ? " muốn xem phòng " : " gửi yêu cầu thuê ")
+                renter.getFullName() + " gửi yêu cầu thuê "
                         + room.getName() + " (" + room.getHostel().getName() + ").",
                 RELATED_TYPE_RENTAL_REQUEST,
                 saved.getId());
@@ -207,12 +203,10 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                 ownerId, renterId, roomId, normalizedStatus, null);
         long rent = rentalRequestRepository.countSearch(
                 ownerId, renterId, roomId, normalizedStatus, RentalRequestType.RENT);
-        long viewing = rentalRequestRepository.countSearch(
-                ownerId, renterId, roomId, normalizedStatus, RentalRequestType.VIEWING);
         long moveOut = rentalRequestRepository.countSearch(
                 ownerId, renterId, roomId, normalizedStatus, RentalRequestType.MOVE_OUT);
 
-        return new RentalRequestTypeSummary(total, rent, viewing, moveOut);
+        return new RentalRequestTypeSummary(total, rent, moveOut);
     }
 
     private String normalizeStatus(String status) {
@@ -361,53 +355,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
 
     @Override
     @Transactional
-    public RentalRequestResponse confirmRental(Long ownerId, Long requestId) {
-        RentalRequest rentalRequest = rentalRequestRepository.findById(requestId)
-                .orElseThrow(() -> new AppException(ErrorCode.RENTAL_REQUEST_NOT_FOUND,
-                        "Không tìm thấy yêu cầu thuê.", HttpStatus.NOT_FOUND));
-
-        Room room = roomService.getOwnedRoom(ownerId, rentalRequest.getRoom().getId(),
-                "Bạn không có quyền xử lý yêu cầu thuê này.");
-
-        if (!RentalRequestType.VIEWING.equals(rentalRequest.getRequestType())) {
-            throw new AppException(ErrorCode.VALIDATION_FAILED,
-                    "Chỉ xác nhận thuê cho yêu cầu xem phòng.",
-                    HttpStatus.BAD_REQUEST);
-        }
-
-        if (!RentalRequestStatus.ACCEPTED.equals(rentalRequest.getStatus())) {
-            throw new AppException(ErrorCode.RENTAL_REQUEST_STATUS_UPDATE_CONFLICT,
-                    "Chỉ có thể xác nhận thuê cho yêu cầu đã được chấp nhận.",
-                    HttpStatus.CONFLICT);
-        }
-
-        if (RoomStatus.RENTED.equals(room.getStatus())) {
-            return rentalRequestMapper.toResponse(rentalRequest);
-        }
-
-        if (!RoomStatus.AVAILABLE.equals(room.getStatus())) {
-            throw new AppException(ErrorCode.RENTAL_REQUEST_ROOM_NOT_AVAILABLE,
-                    "Phòng không còn trống nên không thể xác nhận thuê.",
-                    HttpStatus.CONFLICT);
-        }
-
-        roomService.updateRoomStatus(ownerId, room.getId(),
-                new UpdateRoomStatusRequest(RoomStatus.RENTED));
-        rejectCompetingRequests(room.getId(), rentalRequest.getId());
-
-        rentalRequest.setUpdatedAt(LocalDateTime.now());
-        RentalRequestResponse response = rentalRequestMapper.toResponse(
-                rentalRequestRepository.saveAndFlush(rentalRequest));
-
-        // Ghi trạng thái ACCEPTED xuống DB trước để trigger kích hoạt hợp đồng
-        // kiểm tra được điều kiện "yêu cầu đã chấp nhận".
-        createActiveContractForRequest(rentalRequest, room);
-
-        return response;
-    }
-
-    @Override
-    @Transactional
     public RentalRequestResponse cancelRentalRequest(Long renterId, Long requestId) {
         RentalRequest rentalRequest = rentalRequestRepository.findById(requestId)
                 .orElseThrow(() -> new AppException(ErrorCode.RENTAL_REQUEST_NOT_FOUND,
@@ -526,20 +473,13 @@ public class RentalRequestServiceImpl implements RentalRequestService {
 
     /**
      * Chỉ chặn yêu cầu trùng khi yêu cầu cũ còn hiệu lực thực sự:
-     * đang chờ xử lý, là lịch xem đã chấp nhận, hoặc đang có hợp đồng hiện tại.
+     * đang chờ xử lý, hoặc đang có hợp đồng hiện tại.
      * Yêu cầu thuê cũ đã gắn với hợp đồng huỷ/hoàn tất không được chặn đăng ký lại.
      */
     private boolean hasBlockingRequest(Long renterId, CreateRentalRequest request) {
         if (rentalRequestRepository.existsByRenter_IdAndRoom_IdAndRequestTypeAndStatusIn(
                 renterId, request.roomId(), request.requestType(),
                 PENDING_REQUEST_STATUSES)) {
-            return true;
-        }
-
-        if (RentalRequestType.VIEWING.equals(request.requestType())
-                && rentalRequestRepository.existsByRenter_IdAndRoom_IdAndRequestTypeAndStatusIn(
-                        renterId, request.roomId(), request.requestType(),
-                        ACCEPTED_REQUEST_STATUSES)) {
             return true;
         }
 

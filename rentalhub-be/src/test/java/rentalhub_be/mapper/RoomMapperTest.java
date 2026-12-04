@@ -32,6 +32,8 @@ class RoomMapperTest {
         assertEquals("1 Lê Lợi", result.hostelAddress());
         assertEquals("Phường Bến Nghé", result.hostelWard());
         assertEquals("TP. Hồ Chí Minh", result.hostelProvince());
+        assertEquals(new BigDecimal("10.7769"), result.hostelLatitude());
+        assertEquals(new BigDecimal("106.7009"), result.hostelLongitude());
         assertEquals(OWNER_ID, result.ownerId());
         assertEquals("Phòng 101", result.name());
         assertEquals("Phòng thoáng mát", result.description());
@@ -54,6 +56,8 @@ class RoomMapperTest {
         hostel.setAddress("1 Lê Lợi");
         hostel.setWard("Phường Bến Nghé");
         hostel.setProvince("TP. Hồ Chí Minh");
+        hostel.setLatitude(new BigDecimal("10.7769"));
+        hostel.setLongitude(new BigDecimal("106.7009"));
         hostel.setOwner(owner);
         hostel.setStatus(HostelStatus.ACTIVE);
 

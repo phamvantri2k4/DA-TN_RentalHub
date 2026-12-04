@@ -128,14 +128,22 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.state.sendMessage();
   }
 
+  private threadScrollRafPending = false;
+
   /** Cuộn khung tin nhắn; gần đáy thì tự tắt nút "Tin nhắn mới". */
   onThreadScroll(event: Event): void {
-    const el = event.target as HTMLElement;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    this.nearBottom = distance < 96;
-    if (this.nearBottom && this.state.unseenIncoming()) {
-      this.state.clearUnseenIncoming();
-    }
+    if (this.threadScrollRafPending) return;
+    this.threadScrollRafPending = true;
+    requestAnimationFrame(() => {
+      this.threadScrollRafPending = false;
+      const el = event.target as HTMLElement | null;
+      if (!el) return;
+      const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+      this.nearBottom = distance < 96;
+      if (this.nearBottom && this.state.unseenIncoming()) {
+        this.state.clearUnseenIncoming();
+      }
+    });
   }
 
   scrollToLatest(): void {

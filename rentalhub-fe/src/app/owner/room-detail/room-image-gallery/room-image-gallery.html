@@ -129,6 +129,8 @@
             (click)="openViewer(index)"
           >
             <img
+              loading="lazy"
+              decoding="async"
               [src]="image.imageUrl"
               [alt]="index === 0 ? 'Ảnh bìa phòng' : 'Ảnh phòng ' + (index + 1)"
             />
@@ -217,7 +219,7 @@
     }
 
     <figure class="viewer-stage" (click)="$event.stopPropagation()">
-      <img [src]="image.imageUrl" [alt]="'Ảnh phòng ' + viewerPosition" />
+      <img [src]="image.imageUrl" decoding="async" [alt]="'Ảnh phòng ' + viewerPosition" />
 
       <figcaption class="viewer-toolbar">
         <span class="viewer-caption">
@@ -318,7 +320,7 @@
       </header>
 
       <div class="dialog-preview">
-        <img [src]="pendingDelete.imageUrl" alt="Ảnh sắp xoá" />
+        <img decoding="async" [src]="pendingDelete.imageUrl" alt="Ảnh sắp xoá" />
       </div>
 
       @if (deleteError) {

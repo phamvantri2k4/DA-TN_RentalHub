@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { DropdownOption } from '../components/dropdown/dropdown';
+import { HostelMiniMapComponent } from '../components/hostel-minimap/hostel-minimap';
 import { ApiSuccess, UserProfile } from '../models/auth.model';
 import { PostFeedItem } from '../models/listing.model';
 import { PageData } from '../models/paging.model';
@@ -30,7 +31,7 @@ const FEED_IMAGE_PAGE_SIZE = 50;
 
 @Component({
   selector: 'app-home',
-  imports: [FormsModule],
+  imports: [FormsModule, HostelMiniMapComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
@@ -80,7 +81,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   detailImagesLoading = false;
   private detailImagesSeq = 0;
   requestRoom: RoomSearchResult | null = null;
-  requestType: RentalRequestType = 'RENT';
+  /** Luôn gửi yêu cầu thuê phòng — loại yêu cầu xem phòng đã bị loại bỏ. */
+  readonly requestType: RentalRequestType = 'RENT';
   requestNote = '';
   requestError = '';
   requestSubmitting = false;
@@ -255,6 +257,28 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   addressOf(room: RoomSearchResult): string {
     return [room.hostelAddress, room.hostelWard, room.hostelProvince].filter(Boolean).join(', ');
+  }
+
+  hasMapLocation(room: RoomSearchResult | null): boolean {
+    if (!room) return false;
+
+    const latitude = room.hostelLatitude;
+    const longitude = room.hostelLongitude;
+    if (
+      typeof latitude === 'number' &&
+      typeof longitude === 'number' &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      longitude >= -180 &&
+      longitude <= 180
+    ) {
+      return true;
+    }
+
+    // Nhà trọ chưa lưu toạ độ: vẫn hiện khu vực bằng cách tra từ địa chỉ.
+    return this.addressOf(room).trim().length > 0;
   }
 
   titleFor(room: RoomSearchResult): string {
@@ -527,7 +551,6 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     this.detailRoom = null;
     this.requestRoom = room;
-    this.requestType = 'RENT';
     this.requestNote = '';
     this.requestError = '';
     this.requestSubmitting = false;
@@ -589,14 +612,13 @@ export class HomeComponent implements OnInit, OnDestroy {
     if (!this.requestRoom || this.requestSubmitting) return;
 
     const room = this.requestRoom;
-    const requestType = this.requestType;
     this.requestSubmitting = true;
     this.requestError = '';
     this.cdr.markForCheck();
 
     this.http.createRentalRequest({
       roomId: room.id,
-      requestType,
+      requestType: this.requestType,
       note: this.requestNote.trim() || null
     }).subscribe({
       next: () => {
@@ -605,9 +627,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.requestRoom = null;
         this.detailRoom = null;
         this.requestNote = '';
-        this.toast.show(requestType === 'VIEWING'
-          ? 'Đã gửi yêu cầu xem phòng.'
-          : 'Đã gửi yêu cầu thuê phòng.');
+        this.toast.show('Đã gửi yêu cầu thuê phòng.');
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {

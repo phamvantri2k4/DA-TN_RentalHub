@@ -18,10 +18,12 @@ import {
 } from '../../utils/display/room-display';
 import { describeLoadError } from '../../utils/http/api-error';
 import { parsePositiveId } from '../../utils/route/route-id';
+import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
+import { CaptureOriginDirective } from '../../utils/navigation/capture-origin.directive';
 
 @Component({
   selector: 'app-listing-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, CaptureOriginDirective],
   styleUrls: [
     '../room-detail/room-detail-card-shared.css',
     '../shared/listing-status.css',
@@ -63,6 +65,7 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
     private http: HttpService,
     private toast: ToastService,
     private cdr: ChangeDetectorRef,
+    private originNav: OriginNavigationService,
   ) {}
 
   ngOnInit(): void {
@@ -124,6 +127,11 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
   }
 
   get backLink(): string {
+    // "Mở từ đâu → đóng quay về đó": nguồn được ghi nhận khi bấm nút xem tin.
+    return this.originNav.peekOrigin() ?? this.fallbackBackLink;
+  }
+
+  private get fallbackBackLink(): string {
     const listing = this.listing;
     return listing
       ? `/owner/hostels/${listing.hostelId}/rooms/${listing.roomId}`
@@ -131,6 +139,7 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
   }
 
   get backLabel(): string {
+    if (this.backLink !== this.fallbackBackLink) return 'Quay lại trang trước';
     return this.listing ? 'Về chi tiết phòng' : 'Về danh sách tin đăng';
   }
 

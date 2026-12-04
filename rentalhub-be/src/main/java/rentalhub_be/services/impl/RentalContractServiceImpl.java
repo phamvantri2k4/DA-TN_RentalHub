@@ -331,15 +331,12 @@ public class RentalContractServiceImpl implements RentalContractService {
 
     private void validateActivation(RentalContract contract) {
         RentalRequest rentalRequest = contract.getRentalRequest();
-        // Hợp đồng hợp lệ khi được tạo từ yêu cầu thuê (RENT) hoặc từ xác nhận
-        // thuê sau khi xem phòng (VIEWING, xem RentalRequestServiceImpl#confirmRental),
-        // cả hai đều phải ở trạng thái ACCEPTED.
+        // Hợp đồng hợp lệ khi được tạo từ yêu cầu thuê (RENT) ở trạng thái ACCEPTED.
         boolean acceptedRequest = RentalRequestStatus.ACCEPTED.equals(rentalRequest.getStatus())
-                && (RentalRequestType.RENT.equals(rentalRequest.getRequestType())
-                        || RentalRequestType.VIEWING.equals(rentalRequest.getRequestType()));
+                && RentalRequestType.RENT.equals(rentalRequest.getRequestType());
         if (!acceptedRequest) {
             throw new AppException(ErrorCode.RENTAL_CONTRACT_STATUS_UPDATE_CONFLICT,
-                    "Chỉ có thể kích hoạt hợp đồng từ yêu cầu thuê hoặc xác nhận thuê sau xem phòng đã được chấp nhận.",
+                    "Chỉ có thể kích hoạt hợp đồng từ yêu cầu thuê đã được chấp nhận.",
                     HttpStatus.CONFLICT);
         }
 
@@ -435,6 +432,14 @@ public class RentalContractServiceImpl implements RentalContractService {
             Long roomId, java.util.Collection<String> statuses) {
         return rentalContractRepository
                 .findByRoom_IdAndStatusInOrderByCreatedAtDescIdDesc(roomId, statuses);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<rentalhub_be.entities.RentalContract> findByOwner_IdAndStatusIn(
+            Long ownerId, java.util.Collection<String> statuses) {
+        return rentalContractRepository
+                .findByOwner_IdAndStatusInOrderByCreatedAtDescIdDesc(ownerId, statuses);
     }
 
     @Override

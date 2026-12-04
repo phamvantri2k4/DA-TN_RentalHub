@@ -2,132 +2,26 @@
   display: block;
 }
 
-.pending-overview {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
-  border: 1px solid #f4d28d;
-  border-radius: 16px;
-  background: linear-gradient(110deg, #fff9eb 0%, #fffdf7 68%, #ffffff 100%);
-  box-shadow: 0 12px 28px -24px rgba(146, 91, 9, 0.48);
-}
+/* ============================================================
+   1. FILTER TOOLBARS (TABS PHÂN LOẠI & TRẠNG THÁI)
+   ============================================================ */
 
-.pending-overview-icon {
-  display: grid;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 13px;
-  background: #fff0c9;
-  color: #9a5b08;
-}
-
-.pending-overview-icon svg {
-  width: 21px;
-  height: 21px;
-}
-
-.pending-overview-copy {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-
-.pending-overview-copy strong {
-  color: #55390e;
-  font-size: 14px;
-  font-weight: 750;
-}
-
-.pending-overview-copy small {
-  color: #796747;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-/* Keep the owner overview compact so the hostel panel fits within the viewport. */
-.content.owner-page {
-  height: calc(100dvh - 132px);
-  min-height: 0;
-  gap: 10px;
-  padding-top: 16px;
-  padding-bottom: 20px;
-}
-
-.owner-page .page-kicker {
-  margin: 0;
-  font-size: 9px;
-  line-height: 1.2;
-}
-
-.owner-page .page-title {
-  margin: 2px 0 0;
-  font-size: 21px;
-  line-height: 1.2;
-}
-
-.owner-page .page-subtitle {
-  margin: 2px 0 0;
-  font-size: 11.5px;
-  line-height: 1.35;
-}
-
-.owner-page .pending-overview {
-  flex: none;
-}
-
-.owner-page .owner-browse {
+.filter-toolbar {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  margin-top: 12px;
+  gap: 12px;
 }
-
-.owner-page .owner-list-panel {
-  height: 100%;
-  min-height: 0;
-}
-
-.pending-overview-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin-left: auto;
-  padding: 9px 13px;
-  border: 1px solid #e8bb5e;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #70470b;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.pending-overview-action:hover {
-  background: #fff4d8;
-}
-
-.pending-overview-action:focus-visible {
-  outline: 3px solid rgba(154, 91, 8, 0.35);
-  outline-offset: 2px;
-}
-
-/* ---------- Tab phân loại theo loại yêu cầu ---------- */
 
 .type-tabs {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
   width: fit-content;
+  max-width: 100%;
   padding: 4px;
-  border: 1px solid #e3ebe7;
+  border: 1px solid #e2ece8;
   border-radius: 14px;
-  background: #f3f8f6;
+  background: #f1f5f9;
 }
 
 .type-tab {
@@ -138,23 +32,23 @@
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: #4b5f58;
+  color: #64748b;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  transition: all 0.16s ease;
 }
 
 .type-tab:hover:not(.is-active) {
-  color: var(--rh-primary);
-  background: rgba(15, 118, 110, 0.06);
+  color: var(--rh-primary, #007f73);
+  background: rgba(0, 127, 115, 0.08);
 }
 
 .type-tab.is-active {
   background: #ffffff;
-  color: var(--rh-primary);
-  box-shadow: 0 4px 12px -8px rgba(13, 63, 49, 0.45);
+  color: var(--rh-primary, #007f73);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
 }
 
 .type-tab-count {
@@ -164,15 +58,15 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: #e3f0eb;
-  color: #0f766e;
-  font-size: 10.5px;
+  background: #e2ece8;
+  color: #475569;
+  font-size: 11px;
   font-weight: 750;
   line-height: 1;
 }
 
 .type-tab.is-active .type-tab-count {
-  background: var(--rh-primary);
+  background: var(--rh-primary, #007f73);
   color: #ffffff;
 }
 
@@ -186,69 +80,95 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  border: 1px solid #e3ebe7;
+  padding: 8px 16px;
+  border: 1px solid #e2ece8;
   border-radius: 999px;
   background: #ffffff;
-  color: #5c6d67;
+  color: #64748b;
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+  box-shadow: 0 2px 6px -2px rgba(15, 36, 32, 0.04);
+  transition: all 0.18s ease;
+}
+
+.status-tab:hover:not(.is-active) {
+  border-color: #a7f3d0;
+  color: var(--rh-primary, #007f73);
+  background: #f0fdf9;
+}
+
+.status-tab.is-active {
+  border-color: transparent;
+  background: var(--rh-primary, #007f73);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -8px rgba(0, 127, 115, 0.55);
 }
 
 .status-tab-count {
   display: inline-grid;
   min-width: 20px;
   height: 20px;
-  padding: 0 5px;
+  padding: 0 6px;
   place-items: center;
   border-radius: 999px;
-  background: #fff0c9;
-  color: #854d0e;
-  font-size: 10px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 10.5px;
   font-weight: 750;
   line-height: 1;
 }
 
 .status-tab.is-active .status-tab-count {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.25);
   color: #ffffff;
 }
 
-.status-tab:hover:not(.is-active) {
-  border-color: #cfe3da;
-  color: var(--rh-primary);
-}
-
-.status-tab.is-active {
-  border-color: transparent;
-  background: var(--rh-primary);
-  color: #ffffff;
-  box-shadow: 0 6px 16px -10px rgba(15, 118, 110, 0.55);
-}
+/* ============================================================
+   2. REQUEST LIST & CARDS (DANH SÁCH YÊU CẦU THUÊ)
+   ============================================================ */
 
 .request-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+  gap: 18px;
+  align-items: stretch;
   transition: opacity 0.2s ease;
 }
 
 .request-list.is-loading {
   opacity: 0.55;
+  pointer-events: none;
 }
 
 .request-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px;
-  border: 1px solid #e5ece9;
-  border-radius: 16px;
+  gap: 14px;
+  padding: 22px 24px;
+  border: 1px solid #e2ece8;
+  border-radius: 20px;
   background: #ffffff;
-  box-shadow: 0 10px 24px -20px rgba(13, 63, 49, 0.35);
+  box-shadow: 0 4px 18px -6px rgba(15, 36, 32, 0.07);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.request-card:has(.rental-status-pending) {
+  border-color: #fde68a;
+  background: linear-gradient(180deg, #fffdf7 0%, #ffffff 100%);
+  box-shadow: 0 6px 22px -8px rgba(217, 119, 6, 0.12);
+}
+
+.request-card:hover {
+  border-color: #a7f3d0;
+  box-shadow: 0 14px 34px -10px rgba(0, 127, 115, 0.16);
+  transform: translateY(-2px);
+}
+
+.request-card:has(.rental-status-pending):hover {
+  border-color: #f59e0b;
+  box-shadow: 0 14px 34px -10px rgba(217, 119, 6, 0.2);
 }
 
 .request-card-head {
@@ -260,84 +180,140 @@
 
 .request-card-titles {
   min-width: 0;
+  flex: 1;
 }
 
 .request-card-titles h2 {
+  margin: 0;
   overflow: hidden;
-  color: #1c2e28;
-  font-size: 16px;
-  font-weight: 700;
+  color: #1e293b;
+  font-size: 17px;
+  font-weight: 800;
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .request-card-titles p {
-  margin-top: 3px;
+  margin: 3px 0 0;
   overflow: hidden;
-  color: #6b7a74;
-  font-size: 12.5px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Status badge */
+.rental-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.rental-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.rental-status-pending {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.rental-status-pending .rental-status-dot {
+  animation: pulse-subtle 1.8s infinite ease-in-out;
+}
+
+.rental-status-accepted {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.rental-status-rejected {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.rental-status-cancelled {
+  background: #f8fafc;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.rental-status-withdrawn {
+  background: #eef2ff;
+  color: #4f46e5;
+  border: 1px solid #c7d2fe;
+}
+
+/* Request Meta chips */
 .request-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
-  color: #5f6b7a;
-  font-size: 12px;
+  color: #64748b;
+  font-size: 12.5px;
 }
 
 .request-type {
-  padding: 4px 9px;
-  border-radius: 7px;
-  background: #eef7f4;
-  color: #0f766e;
-  font-weight: 650;
+  padding: 4px 11px;
+  border-radius: 8px;
+  background: #f0fdf9;
+  color: var(--rh-primary, #007f73);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
 }
 
 .request-time,
 .request-renter {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  font-weight: 550;
 }
 
 .request-time svg,
 .request-renter svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
+  color: #94a3b8;
 }
 
+/* Request Note */
 .request-note {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #f7faf9;
-  color: #4b5a53;
-  font-size: 12.5px;
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--rh-primary, #007f73);
+  border-radius: 0 12px 12px 0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13px;
   line-height: 1.55;
   white-space: pre-line;
 }
 
-.request-note-empty {
-  color: #8a9792;
-  font-style: italic;
-}
-
+/* Request Actions Footer */
 .request-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 4px;
-  border-top: 1px dashed #e8efec;
-}
-
-.request-action-hint {
-  color: #6b7a74;
-  font-size: 12px;
-  line-height: 1.45;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px dashed #e2ece8;
 }
 
 .request-action-buttons {
@@ -351,24 +327,25 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 10px;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 11px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .request-action svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 
 .request-action:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none !important;
 }
 
 .request-action .spinner {
@@ -378,136 +355,81 @@
 
 .request-action-approve {
   border: 1px solid transparent;
-  background: var(--rh-primary);
+  background: var(--rh-primary, #007f73);
   color: #ffffff;
-  box-shadow: 0 6px 16px -12px rgba(15, 118, 110, 0.6);
+  box-shadow: 0 4px 14px -3px rgba(0, 127, 115, 0.45);
 }
 
 .request-action-approve:hover:not(:disabled) {
-  background: var(--rh-primary-dark);
+  background: var(--rh-primary-dark, #00665c);
+  box-shadow: 0 6px 18px -4px rgba(0, 127, 115, 0.6);
+  transform: translateY(-1px);
 }
 
 .request-action-reject {
-  border: 1px solid #f0caca;
+  border: 1px solid #fecaca;
   background: #ffffff;
-  color: #b91c1c;
+  color: #dc2626;
 }
 
 .request-action-reject:hover:not(:disabled) {
-  border-color: #e3a8a8;
-  background: #fef1f1;
+  border-color: #f87171;
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .request-action-cancel {
-  border: 1px solid #d8e2de;
+  border: 1px solid #cbd5e1;
   background: #ffffff;
-  color: #52625b;
+  color: #475569;
 }
 
 .request-action-cancel:hover:not(:disabled) {
-  border-color: #e3a8a8;
-  background: #fef1f1;
+  border-color: #f87171;
+  background: #fef2f2;
   color: #b91c1c;
+}
+
+.request-action-confirm {
+  border-color: var(--rh-primary, #007f73);
+  background: var(--rh-primary, #007f73);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -3px rgba(0, 127, 115, 0.45);
+}
+
+.request-action-confirm:hover:not(:disabled) {
+  background: var(--rh-primary-dark, #00665c);
+  border-color: var(--rh-primary-dark, #00665c);
+  box-shadow: 0 6px 18px -4px rgba(0, 127, 115, 0.6);
+  transform: translateY(-1px);
+}
+
+.request-action-view-contract {
+  border: 1px solid #a7f3d0;
+  background: #f0fdf9;
+  color: var(--rh-primary, #007f73);
+  font-weight: 700;
+}
+
+.request-action-view-contract:hover:not(:disabled) {
+  background: #d1fae5;
+  border-color: #6ee7b7;
 }
 
 .request-action-error {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #fef1f1;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
   color: #b91c1c;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
-.rental-status {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.rental-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.rental-status-pending {
-  background: #fff7e6;
-  color: #b45309;
-}
-
-.rental-status-accepted {
-  background: #e8f7ef;
-  color: #15803d;
-}
-
-.rental-status-rejected {
-  background: #fef1f1;
-  color: #b91c1c;
-}
-
-.rental-status-cancelled {
-  background: #f1f4f3;
-  color: #6b7a74;
-}
-
-.rental-status-withdrawn {
-  background: #eef2ff;
-  color: #4f46e5;
-}
-
-@media (max-width: 560px) {
-  .content.owner-page {
-    height: calc(100dvh - 112px);
-    padding: 12px 14px 16px;
-  }
-
-  .owner-page .page-title {
-    font-size: 19px;
-  }
-
-  .pending-overview {
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 10px 12px;
-    padding: 14px;
-  }
-
-  .pending-overview-copy {
-    flex: 1 1 calc(100% - 56px);
-  }
-
-  .pending-overview-action {
-    margin-left: 54px;
-  }
-
-  .request-card {
-    padding: 14px 14px 16px;
-  }
-
-  .request-card-head {
-    flex-direction: column;
-  }
-
-  .request-card-titles h2,
-  .request-card-titles p {
-    white-space: normal;
-  }
-
-  .request-action-buttons {
-    justify-content: stretch;
-  }
-
-  .request-action {
-    flex: 1;
-  }
-}
+/* ============================================================
+   3. CONTRACT DIALOG (CHỈNH SỬA HỢP ĐỒNG)
+   ============================================================ */
 
 .contract-overlay {
   position: fixed;
@@ -517,51 +439,53 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(13, 42, 33, 0.45);
-  backdrop-filter: blur(2px);
+  background: rgba(15, 23, 42, 0.45);
 }
 
 .contract-dialog {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
-  max-width: 560px;
+  max-width: 580px;
   max-height: 90vh;
   overflow-y: auto;
-  padding: 22px;
-  border-radius: 16px;
+  padding: 26px 28px;
+  border-radius: 20px;
   background: #ffffff;
-  box-shadow: 0 24px 64px -24px rgba(13, 63, 49, 0.45);
+  box-shadow: 0 28px 70px -20px rgba(15, 23, 42, 0.35);
+  animation: rh-rise 0.28s ease backwards;
 }
 
 .contract-dialog-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
 
 .contract-dialog-head h2 {
-  color: #1c2e28;
-  font-size: 17px;
-  font-weight: 700;
+  margin: 0;
+  color: #1e293b;
+  font-size: 18px;
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .contract-dialog-head p {
-  margin-top: 3px;
-  color: #6b7a74;
-  font-size: 12.5px;
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 13px;
 }
 
 .contract-dialog-hint {
-  margin-top: 6px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  background: #eef7f4;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #f0fdf9;
+  border: 1px solid #ccfbf1;
   color: #0f766e;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -570,35 +494,37 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #e3ebe7;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e2ece8;
+  border-radius: 9px;
   background: #ffffff;
-  color: #5c6d67;
+  color: #64748b;
   cursor: pointer;
+  transition: all 0.16s ease;
 }
 
 .contract-dialog-close:hover:not(:disabled) {
-  border-color: #cfe3da;
-  color: var(--rh-primary);
+  border-color: #a7f3d0;
+  color: var(--rh-primary, #007f73);
+  background: #f0fdf9;
 }
 
 .contract-dialog-close svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .contract-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .contract-field-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 
 .contract-field {
@@ -606,55 +532,59 @@
   flex: 1;
   min-width: 140px;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .contract-field span {
-  color: #42544d;
-  font-size: 12px;
+  color: #334155;
+  font-size: 12.5px;
   font-weight: 650;
 }
 
 .contract-field span em {
-  color: #b91c1c;
+  color: #ef4444;
   font-style: normal;
 }
 
 .contract-field input,
 .contract-field textarea {
-  padding: 8px 10px;
-  border: 1px solid #dbe5e0;
-  border-radius: 9px;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
   background: #ffffff;
-  color: #1c2e28;
+  color: #1e293b;
   font: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .contract-field input:focus,
 .contract-field textarea:focus {
-  outline: 2px solid rgba(15, 118, 110, 0.25);
-  border-color: var(--rh-primary);
+  outline: none;
+  border-color: var(--rh-primary, #007f73);
+  box-shadow: 0 0 0 3px rgba(0, 127, 115, 0.16);
 }
 
 .contract-field textarea {
   resize: vertical;
-  min-height: 90px;
+  min-height: 96px;
 }
 
 .contract-form-error {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #fef1f1;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
   color: #b91c1c;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
 .contract-dialog-actions {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   justify-content: flex-end;
+  margin-top: 6px;
 }
 
 .contract-btn-outline,
@@ -662,56 +592,54 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 10px;
+  gap: 7px;
+  padding: 9px 18px;
+  border-radius: 11px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   cursor: pointer;
+  transition: all 0.18s ease;
 }
 
 .contract-btn-outline {
-  border: 1px solid #d8e2de;
+  border: 1px solid #cbd5e1;
   background: #ffffff;
-  color: #52625b;
+  color: #475569;
+}
+
+.contract-btn-outline:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #f8fafc;
 }
 
 .contract-btn-primary {
   border: 1px solid transparent;
-  background: var(--rh-primary);
+  background: var(--rh-primary, #007f73);
   color: #ffffff;
-  box-shadow: 0 6px 16px -12px rgba(15, 118, 110, 0.6);
+  box-shadow: 0 4px 14px -3px rgba(0, 127, 115, 0.45);
 }
 
 .contract-btn-primary:hover:not(:disabled) {
-  background: var(--rh-primary-dark);
+  background: var(--rh-primary-dark, #00665c);
+  box-shadow: 0 6px 18px -4px rgba(0, 127, 115, 0.6);
 }
 
 .contract-btn-outline:disabled,
 .contract-btn-primary:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-
-/* ============ Tài liệu hợp đồng dạng giấy tờ ============ */
-
-.request-action-view-contract {
-  background: #ecfdf5;
-  color: #0f766e;
-  border-color: rgba(15, 118, 110, 0.25);
-}
-
-.request-action-view-contract:hover:not(:disabled) {
-  background: #d1fae5;
-}
+/* ============================================================
+   4. CONTRACT VIEWER (TÀI LIỆU HỢP ĐỒNG DẠNG GIẤY TỜ)
+   ============================================================ */
 
 .contract-overlay-document {
   z-index: 60;
   align-items: flex-start;
   overflow-y: auto;
-  padding: 24px 12px;
+  padding: 28px 16px;
 }
 
 .contract-document {
@@ -725,19 +653,20 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .contract-action {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 8px;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 10px;
   border: 1px solid transparent;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
+  transition: all 0.18s ease;
 }
 
 .contract-action svg {
@@ -746,18 +675,19 @@
 }
 
 .contract-action.primary {
-  background: var(--rh-primary, #0f766e);
-  color: #fff;
+  background: var(--rh-primary, #007f73);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -3px rgba(0, 127, 115, 0.35);
 }
 
 .contract-action.primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background: var(--rh-primary-dark, #00665c);
 }
 
 .contract-action.secondary {
-  background: #fff;
+  background: #ffffff;
   color: #334155;
-  border-color: rgba(15, 23, 42, 0.15);
+  border-color: #cbd5e1;
 }
 
 .contract-action.secondary:hover {
@@ -765,30 +695,29 @@
 }
 
 .contract-action:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-/* ============ Trạng thái hợp đồng ============ */
-
+/* Contract status bar */
 .contract-status-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 10px;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 12px;
   background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid #e2e8f0;
 }
 
 .contract-status-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 750;
   letter-spacing: 0.01em;
 }
 
@@ -802,7 +731,7 @@
   flex-basis: 100%;
   margin: 0;
   color: #b91c1c;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
@@ -851,34 +780,34 @@
 .contract-action.status-completed,
 .contract-action.status-terminated,
 .contract-action.status-pending_signature {
-  background: #fff;
+  background: #ffffff;
   color: #334155;
-  border-color: rgba(15, 23, 42, 0.15);
+  border-color: #cbd5e1;
 }
 
 .contract-document-loading,
 .contract-document-error {
-  background: #fff;
-  border-radius: 10px;
-  padding: 32px 16px;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 36px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   color: #475569;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .contract-document-error p {
   color: #b91c1c;
 }
 
-/* Tờ giấy hợp đồng: nền trắng, font chữ in kiểu giấy tờ */
+/* Tờ giấy hợp đồng: nền trắng, font chữ in kiểu giấy tờ pháp lý */
 .contract-paper {
-  background: #fff;
-  border-radius: 4px;
-  padding: 48px 56px;
-  color: #000;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 52px 60px;
+  color: #000000;
   font-family: 'Times New Roman', 'Cambria', Georgia, serif;
   font-size: 15px;
   line-height: 1.7;
@@ -896,6 +825,10 @@
   align-items: start;
 }
 
+.contract-paper-head {
+  margin: 0 0 14px;
+}
+
 .contract-paper-state {
   text-align: center;
 }
@@ -911,7 +844,7 @@
 }
 
 .contract-paper-rule {
-  color: #444;
+  color: #444444;
   font-size: 12.5px;
   margin-top: 2px;
 }
@@ -945,7 +878,7 @@
   text-align: center;
   font-style: italic;
   font-size: 14px;
-  color: #333;
+  color: #333333;
   margin-top: 10px !important;
 }
 
@@ -964,7 +897,7 @@
 
 .contract-paper-articles {
   font-size: 15px;
-  color: #000;
+  color: #000000;
   text-transform: uppercase;
   margin-bottom: 8px !important;
 }
@@ -1000,10 +933,13 @@
 .contract-signature-grid p {
   margin-top: 70px;
   font-style: italic;
-  color: #333;
+  color: #333333;
 }
 
-/* In / lưu PDF: khổ giấy A4, chỉ in tờ hợp đồng */
+/* ============================================================
+   5. IN & XUẤT PDF HỢP ĐỒNG (PRINT)
+   ============================================================ */
+
 @media print {
   @page {
     size: A4;
@@ -1023,7 +959,7 @@
     position: absolute;
     inset: 0;
     padding: 0;
-    background: #fff;
+    background: #ffffff;
     overflow: visible;
   }
 
@@ -1040,508 +976,60 @@
   }
 }
 
-
 /* ============================================================
-   OWNER: điều hướng trọ → phòng → yêu cầu/hóa đơn
+   6. KEYFRAMES & RESPONSIVE
    ============================================================ */
 
-.crumb-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 14px;
-  color: #6b7a74;
-  font-size: 12.5px;
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.92); }
 }
 
-.crumb-link {
-  border: none;
-  background: none;
-  padding: 2px 4px;
-  color: var(--rh-primary);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
+@keyframes rh-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.crumb-link:hover:not(:disabled) {
-  text-decoration: underline;
-}
-
-.crumb-link:disabled {
-  color: #1c2e28;
-  cursor: default;
-}
-
-.crumb-sep {
-  color: #b8c4bf;
-}
-
-.crumb-current {
-  color: #1c2e28;
-  font-weight: 650;
-}
-
-.owner-list-panel {
-  display: flex;
-  flex-direction: column;
-  height: clamp(300px, 40vh, 440px);
-  overflow: hidden;
-  border: 1px solid #e3ece8;
-  border-radius: 20px;
-  background: linear-gradient(180deg, #ffffff 0%, #fbfdfc 100%);
-  box-shadow: 0 18px 42px -34px rgba(13, 63, 49, 0.42);
-}
-
-.owner-list-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  border-bottom: 1px solid #edf2ef;
-  background: linear-gradient(100deg, #ffffff 0%, #f4faf7 100%);
-}
-
-.owner-list-panel-head h2 {
-  margin: 0;
-  color: #193b31;
-  font-size: 15px;
-  font-weight: 750;
-  letter-spacing: -0.015em;
-}
-
-.owner-list-panel-head p {
-  margin: 4px 0 0;
-  color: #708079;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.owner-list-panel-icon {
-  display: grid;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 1px solid #dbeee6;
-  border-radius: 13px;
-  background: #eaf6f1;
-  color: #0f766e;
-}
-
-.owner-list-panel-icon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.owner-list-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 16px 18px 20px;
-  scrollbar-color: #b9d4ca #edf4f1;
-  scrollbar-width: thin;
-}
-
-.owner-list-scroll:focus-visible {
-  outline: 3px solid rgba(15, 118, 110, 0.42);
-  outline-offset: -3px;
-}
-
-.hostel-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 14px;
-}
-
-.hostel-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 88px;
-  padding: 17px;
-  border: 1px solid #e5ece9;
-  border-radius: 16px;
-  background: #ffffff;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  box-shadow: 0 10px 24px -20px rgba(13, 63, 49, 0.35);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-}
-
-.hostel-card:hover {
-  border-color: #bfe0d5;
-  box-shadow: 0 14px 30px -18px rgba(13, 63, 49, 0.45);
-  transform: translateY(-1px);
-}
-
-.hostel-card-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #eef7f4;
-  color: #0f766e;
-}
-
-.hostel-card-icon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.hostel-card-body {
-  min-width: 0;
-  flex: 1;
-}
-
-.hostel-card-name {
-  display: block;
-  overflow: hidden;
-  color: #1c2e28;
-  font-size: 14.5px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hostel-card-addr {
-  display: block;
-  margin-top: 2px;
-  overflow: hidden;
-  color: #6b7a74;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hostel-card-meta {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-  color: #5c6d67;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.hostel-pending-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
-  border: 1px solid #f0d18e;
-  border-radius: 999px;
-  background: #fff7e6;
-  color: #8a520b;
-  font-size: 10px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.hostel-pending-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #d28a12;
-}
-
-.hostel-card-meta svg {
-  width: 14px;
-  height: 14px;
-}
-
-.room-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
-  gap: 14px;
-}
-
-.room-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 144px;
-  padding: 17px;
-  border: 1px solid #e4eeea;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 10px 24px -22px rgba(13, 63, 49, 0.38);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-}
-
-.room-tile:hover {
-  border-color: #c6e2d7;
-  box-shadow: 0 16px 30px -23px rgba(13, 63, 49, 0.48);
-  transform: translateY(-1px);
-}
-
-.room-tile-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.room-tile-indicators {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 7px;
-}
-
-.room-request-count {
-  display: inline-grid;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 6px;
-  place-items: center;
-  border: 2px solid #ffffff;
-  border-radius: 999px;
-  background: #dc3545;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1;
-  box-shadow: 0 2px 7px rgba(160, 24, 39, 0.3);
-}
-
-.room-tile-name {
-  margin: 0;
-  overflow: hidden;
-  color: #1c2e28;
-  font-size: 14.5px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.room-tile-status {
-  flex: none;
-  padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.room-tile-price {
-  margin: 0;
-  color: #42544d;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.room-tile-hostel {
-  margin: 0;
-  overflow: hidden;
-  color: #6b7a74;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.renter-all-link-row {
-  display: flex;
-  justify-content: center;
-  margin-top: 14px;
-}
-
-.renter-all-link {
-  border: none;
-  background: none;
-  padding: 6px 10px;
-  color: var(--rh-primary);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.renter-all-link:hover {
-  text-decoration: underline;
-}
-
-.pending-badge {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #fff7e6;
-  color: #b45309;
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.room-tile-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.room-tile-btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
-}
-
-.room-tile-btn-requests {
-  border: 1px solid transparent;
-  background: var(--rh-primary);
-  color: #ffffff;
-}
-
-.room-tile-btn-requests:hover {
-  background: var(--rh-primary-dark);
-}
-
-.room-tile-btn-invoices {
-  border: 1px solid #d8e2de;
-  background: #ffffff;
-  color: #52625b;
-}
-
-.room-tile-btn-invoices:hover {
-  border-color: #bfe0d5;
-  background: #f4faf8;
-}
-
-.invoice-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.invoice-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid #e5ece9;
-  border-radius: 12px;
-  background: #ffffff;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-
-.invoice-row:hover {
-  border-color: #bfe0d5;
-  background: #f6fbf9;
-}
-
-.invoice-row-period {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: #1c2e28;
-  font-size: 13.5px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.invoice-row-amounts {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #1c2e28;
-  font-size: 13px;
-}
-
-.invoice-row-remaining {
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #fef1f1;
-  color: #b91c1c;
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.invoice-row-status {
-  flex: none;
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.invoice-row-status-paid {
-  background: #e8f7ef;
-  color: #15803d;
-}
-
-.invoice-row-status-unpaid {
-  background: #fff7e6;
-  color: #b45309;
-}
-
-.invoice-row-status-overdue {
-  background: #fef1f1;
-  color: #b91c1c;
-}
-
-.invoice-row-status-pending_utility {
-  background: #eef2ff;
-  color: #4f46e5;
-}
-
-.invoice-row-status-cancelled {
-  background: #f1f4f3;
-  color: #6b7a74;
-}
-
-.invoice-row-chevron {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: #8a9792;
+@media (max-width: 900px) {
+  .request-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 560px) {
-  .owner-list-panel {
-    height: clamp(280px, 52vh, 420px);
+  .request-card {
+    padding: 16px 16px 18px;
   }
 
-  .owner-list-panel-head {
-    padding: 15px 14px;
+  .request-card-head {
+    flex-direction: column;
+    gap: 8px;
   }
 
-  .owner-list-scroll {
-    padding: 12px;
+  .request-card-titles h2,
+  .request-card-titles p {
+    white-space: normal;
   }
 
-  .room-grid,
-  .hostel-grid {
+  .request-action-buttons {
+    justify-content: stretch;
+  }
+
+  .request-action {
+    flex: 1;
+  }
+
+  .contract-paper {
+    padding: 24px 20px;
+  }
+
+  .contract-paper-header-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
   }
 
-  .invoice-row {
-    flex-wrap: wrap;
+  .contract-signature-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
   }
 }

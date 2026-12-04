@@ -24,18 +24,11 @@ import {
   addUserLocationLayer,
   createHostelPinIcon
 } from '../../utils/map/leaflet-map';
+import { searchAddresses, type GeocodeAddress } from '../../utils/map/photon';
 
-interface NominatimResult {
-  lat: string;
-  lon: string;
-  display_name: string;
-  importance?: number;
-  type?: string;
-  address?: Record<string, string>;
-}
+type NominatimResult = GeocodeAddress;
 
 const VIETNAM_CENTER: [number, number] = [16.047079, 108.20623];
-const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 const GEOCODE_DEBOUNCE_MS = 900;
 
 /**
@@ -310,36 +303,13 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
     const query = parts.join(', ');
 
     try {
-      const url = new URL(NOMINATIM_URL);
-      url.searchParams.set('format', 'jsonv2');
-      // Use Nominatim's structured search so the street, ward, and province
-      // constrain one another instead of letting a free-text match land in a
-      // similarly named street elsewhere in Vietnam.
-      if (street) url.searchParams.set('street', street);
-      if (ward) url.searchParams.set('city', ward);
-      if (province) url.searchParams.set('state', province);
-      url.searchParams.set('country', 'Vietnam');
-      url.searchParams.set('limit', '10');
-      url.searchParams.set('addressdetails', '1');
-      url.searchParams.set('countrycodes', 'vn');
-      url.searchParams.set('accept-language', 'vi');
-
-      const response = await fetch(url, {
-        headers: { Accept: 'application/json' },
-        signal: controller.signal
-      });
-
-      if (!response.ok) {
-        throw new Error(`Geocoding failed: ${response.status}`);
-      }
-
-      const results = (await response.json()) as NominatimResult[];
+      // Photon nhận một chuỗi địa chỉ đầy đủ; phần chấm điểm bên dưới vẫn lọc
+      // theo đường/phường/tỉnh để tránh khớp nhầm địa danh trùng tên.
+      const results = await searchAddresses(query, controller.signal, 10);
       if (this.destroyed || controller.signal.aborted || serial !== this.requestSerial) return;
 
       this.geocoding.set(false);
-      const result = Array.isArray(results)
-        ? this.bestAddressMatch(results, { street, ward, province })
-        : null;
+      const result = this.bestAddressMatch(results, { street, ward, province });
 
       if (!result) {
         this.hint.set('Chưa xác định được vị trí đủ khớp với địa chỉ. Hãy nhập rõ số nhà/tên đường hoặc chọn ghim trực tiếp trên bản đồ.');

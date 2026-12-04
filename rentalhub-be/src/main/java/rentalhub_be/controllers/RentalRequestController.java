@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import rentalhub_be.common.constant.RentalRequestStatus;
-import rentalhub_be.common.constant.RentalRequestType;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
@@ -45,9 +44,7 @@ public class RentalRequestController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         RentalRequestResponse result = rentalRequestService.createRentalRequest(
                 principal.userId(), request);
-        String message = RentalRequestType.VIEWING.equals(result.requestType())
-                ? "Gửi yêu cầu xem phòng thành công"
-                : "Gửi yêu cầu thuê phòng thành công";
+        String message = "Gửi yêu cầu thuê phòng thành công";
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(SuccessResponse.created(message, result));
     }
@@ -124,25 +121,11 @@ public class RentalRequestController {
         RentalRequestResponse result = rentalRequestService.updateRentalRequestStatus(
                 principal.userId(), requestId, request);
         String message = switch (result.status()) {
-            case RentalRequestStatus.ACCEPTED -> RentalRequestType.VIEWING.equals(result.requestType())
-                    ? "Đã chấp nhận yêu cầu xem phòng"
-                    : "Đã xác nhận thuê phòng và tạm ẩn tin đăng";
+            case RentalRequestStatus.ACCEPTED -> "Đã xác nhận thuê phòng và tạm ẩn tin đăng";
             case RentalRequestStatus.REJECTED -> "Đã từ chối yêu cầu thuê phòng";
             default -> "Cập nhật trạng thái yêu cầu thuê thành công";
         };
         return ResponseEntity.ok(SuccessResponse.ok(message, result));
-    }
-
-    @PatchMapping("/{requestId}/confirm-rental")
-    @PreAuthorize("hasRole('OWNER')")
-    public ResponseEntity<SuccessResponse<RentalRequestResponse>> confirmRental(
-            Authentication authentication,
-            @PathVariable Long requestId) {
-        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
-        RentalRequestResponse result = rentalRequestService.confirmRental(
-                principal.userId(), requestId);
-        return ResponseEntity.ok(
-                SuccessResponse.ok("Đã xác nhận thuê phòng và ẩn tin đăng", result));
     }
 
     @PatchMapping("/{requestId}/cancel")

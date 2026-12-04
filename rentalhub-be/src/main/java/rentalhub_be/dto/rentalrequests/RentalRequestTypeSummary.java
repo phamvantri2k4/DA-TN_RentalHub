@@ -5,5 +5,5 @@ package rentalhub_be.dto.rentalrequests;
  * một phòng, có thể kèm bộ lọc trạng thái). Dùng cho các tab phân loại ở trang
  * yêu cầu để chủ trọ/người thuê nắm nhanh khối lượng từng nhóm.
  */
-public record RentalRequestTypeSummary(long total, long rent, long viewing, long moveOut) {
+public record RentalRequestTypeSummary(long total, long rent, long moveOut) {
 }

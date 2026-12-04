@@ -41,6 +41,8 @@ describe('HomeComponent', () => {
     hostelAddress: '1 Lê Lợi',
     hostelWard: 'Phường Bến Nghé',
     hostelProvince: 'TP. Hồ Chí Minh',
+    hostelLatitude: 10.7769,
+    hostelLongitude: 106.7009,
     ownerId: 7,
     name: 'Phòng 101',
     description: 'Phòng thoáng mát, gần trung tâm',
@@ -309,6 +311,15 @@ describe('HomeComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Người thuê thường khen phòng sạch và chủ trọ hỗ trợ nhanh.');
     expect(fixture.nativeElement.textContent).not.toContain('Bản xem trước · dữ liệu demo');
     expect(roomReviewSummary).toHaveBeenCalledWith(room.id);
+  });
+
+  it('shows the hostel area map in the room detail when coordinates exist', () => {
+    const fixture = createComponent();
+    fixture.componentInstance.openDetail(room);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Khu vực nhà trọ');
+    expect(fixture.nativeElement.querySelector('.detail-location app-hostel-minimap')).not.toBeNull();
   });
 
   it('hides result counts and opens filters in a floating panel without moving results', () => {

@@ -9,6 +9,7 @@ import rentalhub_be.dto.contracts.CreateContractRequest;
 import rentalhub_be.dto.contracts.RentalContractResponse;
 import rentalhub_be.dto.contracts.UpdateContractRequest;
 import rentalhub_be.dto.contracts.UpdateContractStatusRequest;
+import rentalhub_be.entities.RentalContract;
 
 public interface RentalContractService {
 
@@ -42,6 +43,10 @@ public interface RentalContractService {
     /** Hợp đồng của một phòng theo các trạng thái (mới nhất trước). */
     java.util.List<rentalhub_be.entities.RentalContract> findByRoom_IdAndStatusIn(
             Long roomId, java.util.Collection<String> statuses);
+
+    /** Hợp đồng của một chủ trọ theo các trạng thái (mới nhất trước). */
+    List<RentalContract> findByOwner_IdAndStatusIn(
+            Long ownerId, Collection<String> statuses);
 
     /** Hợp đồng ACTIVE của người thuê hiện tại — các phòng đang ở. */
     java.util.List<RentalContractResponse> getActiveContractsForRenter(Long renterId);

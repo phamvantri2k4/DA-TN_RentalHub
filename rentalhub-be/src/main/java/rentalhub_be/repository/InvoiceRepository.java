@@ -30,6 +30,14 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     Optional<Invoice> findByRentalContract_IdAndBillingYearAndBillingMonth(
             Long contractId, Integer billingYear, Integer billingMonth);
 
+    /** Hóa đơn của chủ trọ trong một kỳ — dựng bảng thu tiền theo phòng. */
+    @EntityGraph(attributePaths = {
+            "rentalContract", "rentalContract.room", "rentalContract.room.hostel",
+            "rentalContract.renter"
+    })
+    List<Invoice> findByRentalContract_Owner_IdAndBillingYearAndBillingMonth(
+            Long ownerId, Integer billingYear, Integer billingMonth);
+
     /** Danh sách hóa đơn của chủ trọ (lọc theo trạng thái nếu có), mới nhất trước. */
     @EntityGraph(attributePaths = {
             "rentalContract", "rentalContract.room", "rentalContract.room.hostel",

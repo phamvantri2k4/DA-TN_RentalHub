@@ -16,8 +16,8 @@
   min-width: 0;
   height: 100%;
   overflow: hidden;
-  padding: 16px;
-  max-width: 1080px;
+  padding: 16px 32px;
+  max-width: 1440px;
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
@@ -44,9 +44,7 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.82);
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.74);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  background: rgba(255, 255, 255, 0.95);
   box-shadow: 0 16px 36px -30px rgba(18, 43, 58, 0.55);
 }
 
@@ -106,19 +104,6 @@
   flex: none;
 }
 
-.ai-new-chat {
-  flex: none;
-  padding: 8px 11px;
-  border: 1px solid rgba(0, 127, 115, .24);
-  border-radius: 11px;
-  background: #fff;
-  color: var(--rh-primary, #007f73);
-  font-size: .76rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-.ai-new-chat:disabled { opacity: .5; cursor: wait; }
-
 .ai-conversation-loading,
 .ai-conversation-error {
   display: flex;
@@ -160,7 +145,8 @@
   min-width: 0;
   height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   scrollbar-gutter: stable;
   padding: 14px 16px 16px;
   scroll-behavior: auto;
@@ -168,9 +154,8 @@
 
 .ai-row {
   display: flex;
-  /* Bỏ qua layout/paint cho các lượt nằm ngoài vùng nhìn — giữ chat 100+ dòng vẫn cuộn mượt. */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 220px;
+  /* Cố ý KHÔNG dùng content-visibility: bong bóng chat cao thấp khác nhau nên
+     chiều cao ước lượng luôn sai, làm nội dung nhảy khi cuộn trong khung chat. */
 }
 
 .ai-row.is-user {
@@ -350,13 +335,16 @@
   overflow: hidden;
   background: #fff;
   border: 1px solid var(--rh-border, #e5eeeb);
-  box-shadow: 0 14px 32px -28px rgba(18, 43, 58, 0.7);
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  box-shadow: 0 2px 8px -4px rgba(18, 43, 58, 0.08);
+  transition: box-shadow 0.16s ease-out, border-color 0.16s ease-out, transform 0.16s ease-out;
 }
 
-.ai-card:hover {
-  border-color: #b7e6d8;
-  box-shadow: 0 20px 40px -26px rgba(0, 127, 115, 0.5);
+@media (hover: hover) {
+  .ai-card:hover {
+    border-color: #b7e6d8;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -14px rgba(0, 127, 115, 0.25);
+  }
 }
 
 .ai-card-cover {
@@ -587,10 +575,8 @@
 .ai-intro {
   padding: 18px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.7);
   border: 1px dashed var(--rh-border, #e5eeeb);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .ai-intro-title {
@@ -743,7 +729,6 @@
   .ai-thread-heading { font-size: .82rem; }
   .ai-thread-heading small { font-size: .68rem; }
   .ai-delete-history { padding: 7px 8px; font-size: .7rem; }
-  .ai-new-chat { padding: 7px 8px; font-size: .7rem; }
 
   .ai-result-foot {
     flex-direction: column;
@@ -767,3 +752,10 @@
     transition: none;
   }
 }
+
+.ai-retry-history {
+  margin: 0 auto;
+}
+.ai-row.is-assistant { justify-content: flex-start; }
+.ai-retry { align-self: flex-start; margin-top: 4px; }
+.ai-load-more { margin: 8px auto 0; }

@@ -144,7 +144,9 @@
   max-width: var(--dropdown-panel-max-width, 320px);
   max-height: var(--dropdown-panel-max-height, 280px);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
   padding: 6px;
   border: 1px solid var(--dropdown-border, #e3ebe7);
   border-radius: var(--dropdown-radius, 13px);

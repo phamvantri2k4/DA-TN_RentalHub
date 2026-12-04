@@ -19,9 +19,9 @@
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  max-width: 1180px;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 16px 22px 28px;
+  padding: 16px 32px 28px;
 }
 
 /* ---------- States ---------- */
@@ -392,7 +392,6 @@
   font-size: 10.5px;
   font-weight: 700;
   line-height: 1.2;
-  backdrop-filter: blur(5px);
 }
 
 .gallery-thumbs {
@@ -703,6 +702,8 @@
   display: flex;
   padding: 24px;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   background: rgba(9, 32, 26, 0.45);
   animation: listing-fade 0.18s ease both;
 }

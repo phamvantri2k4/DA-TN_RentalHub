@@ -31,7 +31,7 @@ export class RentalRequestBadgeService implements OnDestroy {
   startPolling(): void {
     this.stopPolling();
     this.refresh();
-    this.polling = interval(this.pollIntervalMs).subscribe(() => this.refresh());
+    this.polling = interval(this.pollIntervalMs).subscribe(() => { if (!document.hidden) this.refresh(); });
   }
 
   stopPolling(): void {

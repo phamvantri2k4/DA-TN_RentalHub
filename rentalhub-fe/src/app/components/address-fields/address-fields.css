@@ -91,6 +91,9 @@ app-dropdown.is-placeholder {
   color: var(--rh-danger);
 }
 
+.field-province { flex: 1 1 160px; }
+.field-ward     { flex: 1 1 160px; }
+
 .address-error {
   margin: -10px 0 16px;
 }

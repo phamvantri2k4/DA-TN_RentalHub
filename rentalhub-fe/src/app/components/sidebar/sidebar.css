@@ -59,7 +59,8 @@
   align-items: stretch;
   gap: 4px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .nav-item {

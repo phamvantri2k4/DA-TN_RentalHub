@@ -63,6 +63,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
   padding: 13px 14px;
 }
 
@@ -140,6 +143,17 @@
 
 .tenant-assign-btn:hover {
   background: #0b5f58;
+}
+
+.tenant-assign-btn:disabled {
+  border-color: #d7e5df;
+  background: #f0f5f2;
+  color: #9ab0a8;
+  cursor: not-allowed;
+}
+
+.tenant-assign-btn:disabled:hover {
+  background: #f0f5f2;
 }
 
 .tenant-assign-btn svg {

@@ -11,7 +11,7 @@
   <div class="selected-image-grid" aria-label="Ảnh đã chọn">
     @for (image of images; track image.previewUrl; let index = $index) {
       <article class="selected-image" [class.is-cover]="index === 0">
-        <img [src]="image.previewUrl" [alt]="'Ảnh phòng ' + (index + 1)" />
+        <img [src]="image.previewUrl" loading="lazy" decoding="async" [alt]="'Ảnh phòng ' + (index + 1)" />
         @if (index === 0) {
           <span class="selected-cover-badge">Ảnh bìa</span>
         }

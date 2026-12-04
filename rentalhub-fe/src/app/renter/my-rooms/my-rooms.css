@@ -13,9 +13,9 @@
   flex-direction: column;
   gap: 18px;
   width: 100%;
-  max-width: 1080px;
+  max-width: 1560px;
   margin: 0 auto;
-  padding: 24px 24px 44px;
+  padding: 24px 32px 44px;
 }
 
 /* ---------- Tiêu đề trang ---------- */
@@ -48,7 +48,7 @@
   max-width: 600px;
   margin-top: 5px;
   color: #6b7a74;
-  font-size: 13px;
+  font-size: 1rem;
   line-height: 1.55;
 }
 
@@ -174,9 +174,53 @@
   animation: my-rooms-spin 0.8s linear infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .overlay,
+  .dialog,
+  .rental-card,
+  .ghost-btn,
+  .browse-btn,
+  .room-tabs button,
+  .move-out-btn,
+  .btn-primary,
+  .btn-secondary,
+  .star-btn {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+
+  .overlay {
+    opacity: 1;
+  }
+
+  .dialog {
+    opacity: 1;
+  }
+}
+
 @keyframes my-rooms-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .overlay,
+  .dialog,
+  .rental-card,
+  .ghost-btn,
+  .browse-btn,
+  .room-tabs button,
+  .move-out-btn,
+  .btn-primary,
+  .btn-secondary,
+  .star-btn {
+    animation: none;
+    transition: none;
+    transform: none;
   }
 }
 
@@ -356,25 +400,28 @@
 
 .rental-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 16px;
 }
 
 .rental-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px;
+  gap: 14px;
+  padding: 20px;
   border: 1px solid var(--rh-border);
   border-radius: 20px;
   background: #ffffff;
-  box-shadow: 0 24px 55px -48px rgba(13, 63, 49, 0.4);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.16s ease-out, box-shadow 0.16s ease-out, transform 0.16s ease-out;
 }
 
-.rental-card:hover {
-  border-color: #cfe8e0;
-  box-shadow: 0 26px 60px -44px rgba(13, 63, 49, 0.4);
+@media (hover: hover) {
+  .rental-card:hover {
+    border-color: #cfe8e0;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px -16px rgba(13, 63, 49, 0.2);
+  }
 }
 
 .active-card {
@@ -605,7 +652,7 @@
 .review-stars-static {
   color: #f59e0b;
   font-size: 17px;
-  letter-spacing: 1px;
+  letter-spacing: 0.06em;
   line-height: 1;
 }
 
@@ -722,9 +769,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(15, 36, 32, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(15, 36, 32, 0.5);
   animation: my-rooms-fade-in 0.2s ease;
 }
 
@@ -741,12 +786,15 @@
   width: 100%;
   max-width: 560px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
   border-radius: 20px;
   background: #ffffff;
   box-shadow: 0 24px 60px -12px rgba(15, 36, 32, 0.3);
   animation: my-rooms-scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  overscroll-behavior: contain;
 }
 
 @keyframes my-rooms-scale-in {
@@ -886,6 +934,21 @@
   box-shadow: 0 0 0 3px rgba(0, 127, 115, 0.1);
 }
 
+.field textarea:focus-visible,
+.review-edit-btn:focus-visible,
+.star-btn:focus-visible,
+.dialog-close:focus-visible,
+.room-tabs button:focus-visible,
+.action-link:focus-visible,
+.move-out-btn:focus-visible,
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.ghost-btn:focus-visible,
+.browse-btn:focus-visible {
+  outline: 2px solid var(--rh-primary-dark);
+  outline-offset: 3px;
+}
+
 .form-error {
   margin: 0;
   padding: 9px 12px;
@@ -962,6 +1025,10 @@
 }
 
 .star-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: 2px 4px;
   border: none;
   background: transparent;
@@ -1045,5 +1112,31 @@
   .btn-primary,
   .btn-secondary {
     width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .content {
+    padding-inline: 10px;
+  }
+
+  .page-head-actions {
+    width: 100%;
+  }
+
+  .page-head-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .room-tabs {
+    width: 100%;
+  }
+
+  .room-tabs button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 8px;
   }
 }

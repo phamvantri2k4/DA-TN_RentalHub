@@ -416,7 +416,9 @@
   width: min(560px, calc(100% - 32px));
   max-height: min(78dvh, 680px);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
   transform: translate(-50%, -50%);
   background: #ffffff;
   border: 1.5px solid var(--rh-border);
@@ -441,8 +443,7 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: rgba(15, 36, 32, 0.36);
-  backdrop-filter: blur(2px);
+  background: rgba(15, 36, 32, 0.42);
   cursor: default;
 }
 
@@ -792,8 +793,8 @@
    ============================================================ */
 .room-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
   align-content: start;
   transition: opacity 0.2s ease;
 }
@@ -811,15 +812,21 @@
   border-radius: var(--rh-radius-card);
   overflow: hidden;
   box-shadow: var(--rh-shadow-sm);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.2s ease;
+  transition: transform 0.16s ease-out,
+              box-shadow 0.16s ease-out,
+              border-color 0.16s ease;
 }
 
-.room-card:hover {
-  transform: translateY(-4px);
-  border-color: #a7f3d0;
-  box-shadow: var(--rh-shadow-md);
+@media (hover: hover) {
+  .room-card:hover {
+    transform: translateY(-2px);
+    border-color: #a7f3d0;
+    box-shadow: var(--rh-shadow-md);
+  }
+
+  .room-card:hover .room-media img {
+    transform: scale(1.03);
+  }
 }
 
 /* MEDIA HÌNH ẢNH (ASPECT RATIO 16:10) */
@@ -837,11 +844,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.4s ease;
-}
-
-.room-card:hover .room-media img {
-  transform: scale(1.04);
+  transition: transform 0.22s ease-out;
 }
 
 .room-media-placeholder {
@@ -882,8 +885,6 @@
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
@@ -923,8 +924,6 @@
   background: rgba(255, 255, 255, 0.92);
   color: #64748b;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
   transition: transform 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
@@ -1403,9 +1402,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(15, 36, 32, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(15, 36, 32, 0.5);
   animation: rh-fade-in 0.2s ease;
 }
 
@@ -1418,12 +1415,15 @@
   width: 100%;
   max-width: 580px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
   border-radius: 20px;
   background: #ffffff;
   box-shadow: 0 24px 60px -12px rgba(15, 36, 32, 0.3);
   animation: rh-scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  overscroll-behavior: contain;
 }
 
 @keyframes rh-scale-in {
@@ -1658,21 +1658,21 @@
    ============================================================ */
 .detail-dialog {
   display: flex;
-  width: min(980px, calc(100vw - 44px));
-  max-width: 980px;
-  height: min(700px, calc(100dvh - 56px));
-  max-height: calc(100dvh - 56px);
+  width: min(1040px, calc(100vw - 40px));
+  max-width: 1040px;
+  height: min(760px, calc(100dvh - 48px));
+  max-height: calc(100dvh - 48px);
   flex-direction: row;
-  border: 1px solid rgba(255, 255, 255, .85);
-  border-radius: 22px;
+  border: 1px solid #e6efec;
+  border-radius: 24px;
   overflow: hidden;
   background: #ffffff;
-  box-shadow: 0 32px 100px -28px rgba(12, 36, 35, .45);
+  box-shadow: 0 30px 90px -30px rgba(12, 36, 35, .42);
 }
 
 .detail-media {
   position: relative;
-  flex: 0 0 42%;
+  flex: 0 0 44%;
   align-self: stretch;
   min-height: 0;
   overflow: hidden;
@@ -1760,11 +1760,9 @@
   transform: translateY(-50%);
   border: 1px solid rgba(255, 255, 255, .7);
   border-radius: 50%;
-  background: rgba(15, 36, 32, .45);
+  background: rgba(15, 36, 32, .62);
   color: #fff;
   cursor: pointer;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   transition: background 150ms ease;
   z-index: 2;
 }
@@ -1832,7 +1830,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 20px 12px;
+  padding: 16px 22px 14px;
+  background: #ffffff;
   border-bottom: 1px solid #edf3f0;
 }
 
@@ -1873,8 +1872,8 @@
 
 .detail-close-btn {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   flex: none;
   border: 1px solid #e2e8f0;
@@ -1894,12 +1893,23 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 16px 20px 18px;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 22px 22px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   scrollbar-gutter: stable;
+}
+
+/*
+ * Every section keeps its natural height. A flex child whose overflow is not
+ * `visible` (e.g. the AI summary uses `overflow: hidden` for its accent bar)
+ * has an automatic minimum size of 0, so without this it gets squeezed into a
+ * thin strip when the body runs out of vertical space.
+ */
+.detail-body > * {
+  flex: 0 0 auto;
 }
 
 .detail-intro {
@@ -1911,9 +1921,9 @@
 .detail-title {
   margin: 0;
   color: var(--rh-ink);
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
@@ -1934,6 +1944,26 @@
   flex: none;
 }
 
+.detail-location {
+  display: grid;
+  gap: 8px;
+}
+
+.detail-location-heading h3 {
+  color: var(--rh-ink, #0f172a);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.detail-location-heading p {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.detail-location app-hostel-minimap { min-width: 0; }
+
 /* Specs Bar */
 .detail-specs-bar {
   display: flex;
@@ -1941,10 +1971,10 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 10px 13px;
-  border-radius: 12px;
-  background: #f6faf8;
-  border: 1px solid #e2efe9;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f2fbf7 0%, #fbfefd 100%);
+  border: 1px solid #d9ebe3;
 }
 
 .detail-price-box {
@@ -1953,7 +1983,7 @@
   gap: 4px;
 }
 .detail-price-num {
-  font-size: 21px;
+  font-size: 24px;
   font-weight: 850;
   color: var(--rh-primary);
   letter-spacing: -.02em;
@@ -2008,12 +2038,13 @@
 /* AI Summary Section */
 .room-ai-summary {
   position: relative;
+  flex: none;
   overflow: hidden;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #f0fbf7 0%, #fcfffe 100%);
-  border: 1px solid #bce8db;
-  box-shadow: 0 4px 14px -4px rgba(0, 127, 115, 0.08);
+  padding: 16px 18px 16px 20px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eefaf5 0%, #fbfefd 58%, #ffffff 100%);
+  border: 1px solid #b7e6d8;
+  box-shadow: 0 12px 28px -22px rgba(0, 127, 115, 0.5);
 }
 
 .room-ai-summary::before {
@@ -2030,13 +2061,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 
 .room-ai-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .room-ai-icon {
@@ -2196,6 +2229,51 @@
 }
 .room-ai-empty p { margin: 0; }
 
+/* filter-toggle: the funnel button that opens the filter panel */
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--rh-border);
+  border-radius: 13px;
+  background: #ffffff;
+  color: #475569;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+.filter-toggle:hover { border-color: var(--rh-primary); color: var(--rh-primary); background: var(--rh-primary-soft); }
+.listing-layout.filters-open .filter-toggle { border-color: var(--rh-primary); color: var(--rh-primary); background: var(--rh-primary-soft); }
+
+/* owner-rating: used inside room card body (in the card footer area) */
+.owner-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #f59e0b;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* detail-chat-btn: extra specificity on the chat button in the detail modal footer */
+.detail-chat-btn { gap: 7px; }
+.detail-chat-btn svg { width: 15px; height: 15px; }
+
+/* room-ai-summary-state: error/status text inside the AI summary section */
+.room-ai-summary-state {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.room-ai-summary-state.error { color: #b91c1c; }
+
 /* Description */
 .detail-description-section {
   display: flex;
@@ -2352,8 +2430,8 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 11px 18px;
+  gap: 10px;
+  padding: 12px 20px;
   border-top: 1px solid #eef2f0;
   background: #ffffff;
 }
@@ -2362,10 +2440,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 15px;
-  font-size: 12.5px;
-  border-radius: 9px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  border-radius: 10px;
 }
 .detail-foot svg { width: 14px; height: 14px; }
 

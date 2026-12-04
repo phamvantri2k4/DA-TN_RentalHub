@@ -34,11 +34,12 @@ import { AmenityOption, CreateRoomRequest, HostelRoomSearchQuery, ReorderRoomIma
 import { ChatMessage, Conversation, CreateConversationPayload, SendMessagePayload } from '../models/chat.model';
 import { Notification } from '../models/notification.model';
 import { DashboardStats, OwnerStats } from '../models/stats.model';
-import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery, InvoicePaymentHistory, PaymentQr, RecordPaymentRequest, RoomPaymentHistory } from '../models/invoice.model';
+import { ConfirmNoChargeRequest, ConfirmNoChargeResult, CreateInvoiceRequest, Invoice, InvoiceContext, InvoiceDebtSummary, InvoiceDetail, InvoiceListQuery, InvoicePaymentHistory, InvoicePeriodOverview, PaymentQr, RecordPaymentRequest, RoomPaymentHistory } from '../models/invoice.model';
 import { PageData, PageListQuery } from '../models/paging.model';
 import { FilterCriteria, SearchRequest, SortCriteria } from '../models/search.model';
 import { BankAccount, PatchProfileRequest, CreateUserRequest, ResetUserPasswordRequest, SaveBankAccountRequest, UpdateProfileResponse, UpdateUserRequest, UpdateUserStatusRequest, UserListQuery, UserProfileDetail, UserSummary } from '../models/user.model';
 import { AiRoomSearchRequest, AiRoomSearchResponse, AiSearchConversationHistory, AiSearchConversationSummary, AiSearchOptions } from '../models/ai-search.model';
+import { AdminPost, AdminPostHostelOption, AdminPostOwnerOption } from '../models/admin-post.model';
 
 @Injectable({
   providedIn: 'root'
@@ -529,6 +530,20 @@ export class HttpService {
     }
     return this.http
       .get<ApiSuccess<PageData<Invoice>>>(`${this.API_BASE}/invoices`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Chủ trọ: bảng thu tiền một tháng, mỗi phòng kèm trạng thái hóa đơn của kỳ. */
+  invoiceOverview(
+    month: number,
+    year: number
+  ): Observable<ApiSuccess<InvoicePeriodOverview>> {
+    const params = new HttpParams().set('month', month).set('year', year);
+    return this.http
+      .get<ApiSuccess<InvoicePeriodOverview>>(
+        `${this.API_BASE}/invoices/overview`,
+        { params }
+      )
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
@@ -1208,6 +1223,51 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  /** Lấy danh sách bài đăng cho Admin kèm lọc chủ trọ, nhà trọ, trạng thái */
+  getAdminPosts(query: {
+    page?: number;
+    size?: number;
+    ownerId?: number;
+    hostelId?: number;
+    status?: string;
+    keyword?: string;
+  }): Observable<ApiSuccess<PageData<AdminPost>>> {
+    let params = new HttpParams();
+    if (query.page != null) params = params.set('page', query.page);
+    if (query.size != null) params = params.set('size', query.size);
+    if (query.ownerId != null) params = params.set('ownerId', query.ownerId);
+    if (query.hostelId != null) params = params.set('hostelId', query.hostelId);
+    if (query.status) params = params.set('status', query.status);
+    if (query.keyword) params = params.set('keyword', query.keyword);
+
+    return this.http
+      .get<ApiSuccess<PageData<AdminPost>>>(`${this.API_BASE}/posts/admin`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Cập nhật trạng thái bài đăng bởi Admin (PUBLISHED, HIDDEN, REJECTED) */
+  updateAdminPostStatus(postId: number, status: string): Observable<ApiSuccess<AdminPost>> {
+    return this.http
+      .patch<ApiSuccess<AdminPost>>(`${this.API_BASE}/posts/admin/${postId}/status`, { status }, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Danh sách chủ trọ có bài đăng cho Admin lọc */
+  getAdminPostOwners(): Observable<ApiSuccess<AdminPostOwnerOption[]>> {
+    return this.http
+      .get<ApiSuccess<AdminPostOwnerOption[]>>(`${this.API_BASE}/posts/admin/owners`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Danh sách khu trọ cho Admin lọc (có thể kèm theo ownerId) */
+  getAdminPostHostels(ownerId?: number): Observable<ApiSuccess<AdminPostHostelOption[]>> {
+    let params = new HttpParams();
+    if (ownerId != null) params = params.set('ownerId', ownerId);
+    return this.http
+      .get<ApiSuccess<AdminPostHostelOption[]>>(`${this.API_BASE}/posts/admin/hostels`, { params })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   /** Thống kê của riêng chủ trọ — dashboard owner. Kỳ mặc định: tháng hiện tại. */
   ownerStats(from?: string, to?: string): Observable<ApiSuccess<OwnerStats>> {
     return this.http
@@ -1239,6 +1299,13 @@ export class HttpService {
     return this.http
       .get<ApiSuccess<AiSearchOptions>>(`${this.API_BASE}/ai/room-search/options`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Tái tạo chỉ mục tìm kiếm phòng AI (dành cho Admin). */
+  reindexAiSearch(): Observable<ApiSuccess<number>> {
+    return this.http
+      .post<ApiSuccess<number>>(`${this.API_BASE}/ai/room-search/reindex`, {}, this.jsonOptions)
+      .pipe(timeout(60000));
   }
 
   aiSearchHistory(page: number, size: number): Observable<ApiSuccess<PageData<AiSearchConversationSummary>>> {

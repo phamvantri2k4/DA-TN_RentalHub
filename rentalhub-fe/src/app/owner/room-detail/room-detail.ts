@@ -2,14 +2,15 @@ import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Subject, switchMap, takeUntil } from 'rxjs';
+import { Subject, takeUntil } from 'rxjs';
 
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
+import { InvoiceCreateDialogComponent } from '../../components/invoice-create-dialog/invoice-create-dialog';
 import { ApiError, ApiSuccess } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { Listing } from '../../models/listing.model';
 import { Room, RoomTenant, RoomTenantEntry, UtilityBill, CalculateUtilityBillRequest } from '../../models/room.model';
-import { CreateInvoiceRequest, Invoice, InvoiceContext, RoomPaymentHistory } from '../../models/invoice.model';
+import { RoomPaymentHistory } from '../../models/invoice.model';
 import { PageData } from '../../models/paging.model';
 import {
   RentalContract,
@@ -23,7 +24,8 @@ import {
   invoiceStatusLabel,
   paymentMethodLabel,
   paymentRecordStatusLabel,
-} from '../../utils/display/invoice-display';import {
+} from '../../utils/display/invoice-display';
+import {
   ROOM_STATUS_OPTIONS,
   formatRoomArea,
   formatRoomPrice,
@@ -43,12 +45,17 @@ import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-err
 import { contractStatusClass, contractStatusLabel } from '../../utils/display/contract-display';
 import { formatDateText } from '../../utils/display/date-format';
 import { parsePositiveId } from '../../utils/route/route-id';
+import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
+import { CaptureOriginDirective } from '../../utils/navigation/capture-origin.directive';
 import { RoomImageGalleryComponent } from './room-image-gallery/room-image-gallery';
 import { RoomTenantCardComponent, RoomTenantSummary } from './room-tenant-card/room-tenant-card';
 import {
   RoomTransferHistoryCardComponent,
   RoomTransferRecord,
 } from './room-transfer-history-card/room-transfer-history-card';
+
+/** Tab nội dung trên trang chi tiết phòng: '' là chưa mở tab nào. */
+export type RoomDetailTab = 'utility' | 'payments' | 'history' | '';
 
 @Component({
   selector: 'app-owner-room-detail',
@@ -59,6 +66,8 @@ import {
     RoomImageGalleryComponent,
     RoomTenantCardComponent,
     RoomTransferHistoryCardComponent,
+    InvoiceCreateDialogComponent,
+    CaptureOriginDirective,
   ],
   templateUrl: './room-detail.html',
   styleUrls: ['./room-detail-card-shared.css', './room-detail.css', './rental-history-dialog.css', './payment-history-dialog.css'],
@@ -99,8 +108,8 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   statusSelection: Room['status'] = 'AVAILABLE';
   showActionMenu = false;
 
-  // Lịch sử thuê: hộp thoại chỉ đọc mở từ nút "Lịch sử thuê" trên hero.
-  // Danh sách cuộn tải thêm: mỗi lần cuộn tới đáy tự nạp trang kế tiếp.
+  // Tabs trên trang: điện nước, lịch sử thanh toán, lịch sử thuê — nội dung
+  // tải đúng lúc người dùng mở tab (lazy load) thay vì hộp thoại.
   readonly HISTORY_PAGE_SIZE = 9;
   readonly historyStatusOptions: ReadonlyArray<{ value: RentalContractStatus | ''; label: string }> = [
     { value: '', label: 'Tất cả' },
@@ -108,7 +117,12 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     { value: 'TERMINATED', label: 'Đã chấm dứt' },
     { value: 'CANCELLED', label: 'Đã huỷ' }
   ];
-  showRentalHistoryDialog = false;
+  readonly roomTabs: ReadonlyArray<{ value: RoomDetailTab; label: string }> = [
+    { value: 'utility', label: 'Điện nước' },
+    { value: 'payments', label: 'Lịch sử thanh toán' },
+    { value: 'history', label: 'Lịch sử thuê' }
+  ];
+  activeTab: RoomDetailTab = '';
   historyContracts: RentalContract[] = [];
   historyTotalElements = 0;
   historyTotalPages = 0;
@@ -121,8 +135,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   showHistoryContractDocument = false;
   historySelectedContract: RentalContract | null = null;
 
-  // Tính điện nước: hộp thoại nhập chỉ số/đơn giá theo kỳ + lịch sử các kỳ đã lưu.
-  showUtilityDialog = false;
+  // Tính điện nước: nhập chỉ số/đơn giá theo kỳ + lịch sử các kỳ đã lưu.
   utilityContextLoading = false;
   utilityContextError = '';
   utilityForm = { periodMonth: 1, periodYear: new Date().getFullYear(), previousElectricityIndex: '', currentElectricityIndex: '', electricityUnitPrice: '', waterUnitPrice: '' };
@@ -133,45 +146,20 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   utilitySaving = false;
   utilityFieldErrors: string[] = [];
   utilityErrorMessage = '';
-  showUtilityHistoryDialog = false;
   utilityHistory: UtilityBill[] = [];
   utilityHistoryLoading = false;
   utilityHistoryError = '';
   private utilityRequestSeq = 0;
 
-  // Hóa đơn tháng: chọn kỳ → xem tiền thuê + điện nước → khởi tạo và gửi email.
+  // Hóa đơn tháng: hộp thoại tạo hóa đơn tách thành component dùng chung
+  // (components/invoice-create-dialog) — mở đè trên trang, đóng về đúng đây.
   showInvoiceDialog = false;
-  invoiceContextLoading = false;
-  invoiceContextError = '';
-  invoiceForm = { periodMonth: new Date().getMonth() + 1, periodYear: new Date().getFullYear(), note: '' };
-  invoiceContext: InvoiceContext | null = null;
-  invoiceCreating = false;
-  invoiceConfirmingNoCharge = false;
-  invoiceFieldErrors: string[] = [];
-  invoiceErrorMessage = '';
-  private invoiceRequestSeq = 0;
 
   // Lịch sử thanh toán tiền phòng: mọi kỳ đã ghi nhận, bấm hóa đơn mở chi tiết.
-  showPaymentHistoryDialog = false;
   paymentHistory: RoomPaymentHistory | null = null;
   paymentHistoryLoading = false;
   paymentHistoryError = '';
   private paymentHistoryRequestSeq = 0;
-
-  // Nhập điện nước ngay trong dialog hóa đơn (gộp luồng tính + tạo bill).
-  invoiceUtilityEnabled = false;
-  invoiceUtilityForm = {
-    previousElectricityIndex: '',
-    currentElectricityIndex: '',
-    electricityUnitPrice: '',
-    waterUnitPrice: ''
-  };
-  invoiceUtilityLastIndex: number | null = null;
-  invoiceUtilityTenantCount = 0;
-  invoiceUtilityContextLoading = false;
-  invoiceUtilityPreviewing = false;
-  invoiceUtilityPreview: UtilityBill | null = null;
-  private invoiceUtilityRequestSeq = 0;
 
   readonly roomStatusOptions: DropdownOption[] = ROOM_STATUS_OPTIONS.map((option) => ({
     value: option.value,
@@ -193,6 +181,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     private http: HttpService,
     private toast: ToastService,
     private cdr: ChangeDetectorRef,
+    private originNav: OriginNavigationService,
   ) {}
 
   @HostListener('document:keydown.escape')
@@ -201,12 +190,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.closeDeleteDialog();
     this.closeAssignDialog();
     this.closeMoveOutDialog();
-    this.closeRentalHistoryDialog();
     this.closeHistoryContract();
-    this.closeUtilityDialog();
-    this.closeUtilityHistoryDialog();
+    this.closeUtilityPanel();
     this.closeInvoiceDialog();
-    this.closePaymentHistoryDialog();
   }
 
   ngOnInit(): void {
@@ -245,7 +231,6 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       this.showActionMenu = false;
       this.resetRentalHistoryState();
       this.resetUtilityState();
-      this.resetInvoiceState();
       this.resetPaymentHistoryState();
 
       if (hostelId === null) {
@@ -303,11 +288,17 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   }
 
   get backLink(): string {
+    // "Mở từ đâu → đóng quay về đó": nguồn được ghi nhận khi bấm vào phòng.
+    return this.originNav.peekOrigin() ?? this.fallbackBackLink;
+  }
+
+  private get fallbackBackLink(): string {
     const hostelId = this.hostelId ?? this.room?.hostelId;
     return hostelId ? `/owner/hostels/${hostelId}` : '/owner/hostels';
   }
 
   get backLabel(): string {
+    if (this.backLink !== this.fallbackBackLink) return 'Quay lại trang trước';
     return this.hostelId !== null ? 'Về chi tiết nhà trọ' : 'Về danh sách nhà trọ';
   }
 
@@ -493,6 +484,7 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         this.loadActiveListing(res.data.id, requestSeq);
         this.loadTenant(res.data.id, requestSeq);
         this.loadTransferHistory(res.data.id, requestSeq);
+        this.maybeOpenInvoiceTab();
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -506,7 +498,17 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadHostel(hostelId: number, requestSeq: number): void {
+  /** Deep link ?tab=invoice từ bảng tiền hàng tháng: mở hộp thoại tạo hóa đơn sau khi phòng tải xong. */
+  private maybeOpenInvoiceTab(): void {
+    if (this.route.snapshot.queryParamMap.get('tab') !== 'invoice') return;
+    // Xoá param để refresh trang sau này không tự mở lại hộp thoại.
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {},
+      replaceUrl: true,
+    });
+    this.openInvoiceDialog();
+  }  private loadHostel(hostelId: number, requestSeq: number): void {
     this.http
       .hostelDetail(hostelId)
       .pipe(takeUntil(this.destroy$))
@@ -724,28 +726,42 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     return `${this.historyContracts.length}/${this.historyTotalElements}`;
   }
 
-  /** Mở hộp thoại lịch sử thuê: tải lô đầu tiên của danh sách cuộn. */
-  openRentalHistoryDialog(): void {
+  /**
+   * Chuyển tab nội dung trên trang (điện nước / thanh toán / lịch sử thuê).
+   * Bấm lại tab đang mở thì đóng; mỗi tab tự tải dữ liệu đúng lúc mở.
+   */
+  selectTab(tab: RoomDetailTab): void {
+    if (this.activeTab === tab) {
+      this.activeTab = '';
+      return;
+    }
+
+    this.activeTab = tab;
+    if (tab === 'utility') {
+      this.openUtilityPanel();
+    } else if (tab === 'payments') {
+      this.loadPaymentHistory();
+    } else if (tab === 'history') {
+      this.historyPage = 0;
+      this.historyStatusFilter = '';
+      this.loadRentalHistory();
+    }
+  }
+
+  /** Mở tab điện nước: tải ngữ cảnh tính + lịch sử các kỳ đã lưu. */
+  private openUtilityPanel(): void {
     const room = this.room;
     if (!room) return;
 
-    this.toast.dismiss();
-    this.showRentalHistoryDialog = true;
-    this.historyPage = 0;
-    this.historyStatusFilter = '';
-    this.loadRentalHistory();
+    this.loadUtilityContext();
+    if (this.utilityHistory.length === 0 && this.utilityHistoryError === '') {
+      this.loadUtilityHistory();
+    }
   }
 
-  closeRentalHistoryDialog(): void {
-    if (this.historyLoading && this.historyContracts.length === 0) return;
-    this.showRentalHistoryDialog = false;
-    this.historyErrorMessage = '';
-    this.historyContracts = [];
-    this.historyTotalElements = 0;
-    this.historyTotalPages = 0;
-    this.historyPage = 0;
-    this.historyHasMore = true;
-    this.historyStatusFilter = '';
+  /** Mở hộp thoại lịch sử thuê: tải lô đầu tiên của danh sách cuộn. */
+  openRentalHistoryTab(): void {
+    this.selectTab('history');
   }
 
   /** Lọc theo trạng thái hợp đồng đã kết thúc; tải lại danh sách từ đầu. */
@@ -797,24 +813,31 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       });
   }
 
+  private historyScrollRafPending = false;
+
   /**
    * Cuộn tới gần đáy danh sách thì nạp thêm trang kế tiếp và nối vào cuối.
    * Không phụ thuộc thay đổi liên tục của scrollHeight nên không lặp vô hạn.
    */
   onHistoryScroll(event: Event): void {
-    const container = event.target as HTMLElement;
-    if (!this.canLoadMoreHistory) return;
+    if (this.historyScrollRafPending) return;
+    this.historyScrollRafPending = true;
+    requestAnimationFrame(() => {
+      this.historyScrollRafPending = false;
+      const container = event.target as HTMLElement | null;
+      if (!container || !this.canLoadMoreHistory) return;
 
-    const distanceToBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight;
-    if (distanceToBottom <= 120) {
-      this.loadMoreHistory();
-    }
+      const distanceToBottom =
+        container.scrollHeight - container.scrollTop - container.clientHeight;
+      if (distanceToBottom <= 120) {
+        this.loadMoreHistory();
+      }
+    });
   }
 
   private get canLoadMoreHistory(): boolean {
     return (
-      this.showRentalHistoryDialog &&
+      this.activeTab === 'history' &&
       !this.historyLoading &&
       !this.historyLoadingMore &&
       this.historyHasMore &&
@@ -898,7 +921,6 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   private resetRentalHistoryState(): void {
     this.historyRequestSeq += 1;
-    this.showRentalHistoryDialog = false;
     this.historyContracts = [];
     this.historyTotalElements = 0;
     this.historyTotalPages = 0;
@@ -930,13 +952,11 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   readonly utilityFormatPrice = formatRoomPrice;
   readonly utilityDateTimeText = formatDateTime;
 
-  /** Mở hộp thoại tính điện nước: tải kỳ gần nhất + số người đang thuê. */
-  openUtilityDialog(): void {
+  /** Tải ngữ cảnh tính điện nước: kỳ gần nhất + số người đang thuê. */
+  loadUtilityContext(): void {
     const room = this.room;
     if (!room) return;
 
-    this.toast.dismiss();
-    this.showUtilityDialog = true;
     this.utilityContextLoading = true;
     this.utilityContextError = '';
     this.utilityPreview = null;
@@ -975,9 +995,8 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  closeUtilityDialog(): void {
+  closeUtilityPanel(): void {
     if (this.utilitySaving) return;
-    this.showUtilityDialog = false;
     this.utilityPreview = null;
     this.utilityFieldErrors = [];
     this.utilityErrorMessage = '';
@@ -1103,9 +1122,9 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       next: (res) => {
         if (requestSeq !== this.utilityRequestSeq) return;
         this.utilitySaving = false;
-        this.showUtilityDialog = false;
         this.utilityPreview = null;
         this.toast.show(res.message || 'Đã lưu kết quả tính điện nước.');
+        this.loadUtilityHistory();
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -1119,12 +1138,10 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Lịch sử điện nước: các kỳ đã lưu của phòng, kỳ mới nhất trước. */
-  openUtilityHistoryDialog(): void {
+  loadUtilityHistory(): void {
     const room = this.room;
     if (!room) return;
 
-    this.toast.dismiss();
-    this.showUtilityHistoryDialog = true;
     this.utilityHistoryLoading = true;
     this.utilityHistoryError = '';
     this.cdr.markForCheck();
@@ -1150,11 +1167,6 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  closeUtilityHistoryDialog(): void {
-    this.showUtilityHistoryDialog = false;
-    this.utilityHistoryError = '';
-  }
-
   private describeUtilityError(error: HttpErrorResponse, fallback: string): string {
     const body = error.error as ApiError | undefined;
     switch (body?.errorCode) {
@@ -1173,7 +1185,6 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   private resetUtilityState(): void {
     this.utilityRequestSeq += 1;
-    this.showUtilityDialog = false;
     this.utilityContextLoading = false;
     this.utilityContextError = '';
     this.utilityForm = { periodMonth: 1, periodYear: new Date().getFullYear(), previousElectricityIndex: '', currentElectricityIndex: '', electricityUnitPrice: '', waterUnitPrice: '' };
@@ -1184,7 +1195,6 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     this.utilitySaving = false;
     this.utilityFieldErrors = [];
     this.utilityErrorMessage = '';
-    this.showUtilityHistoryDialog = false;
     this.utilityHistory = [];
     this.utilityHistoryLoading = false;
     this.utilityHistoryError = '';
@@ -1194,13 +1204,11 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
 
   readonly paymentFormatPrice = formatRoomPrice;
 
-  /** Mở hộp thoại lịch sử thanh toán: mọi kỳ đã ghi nhận của phòng. */
-  openPaymentHistoryDialog(): void {
+  /** Tải lịch sử thanh toán: mọi kỳ đã ghi nhận của phòng. */
+  loadPaymentHistory(): void {
     const room = this.room;
     if (!room) return;
 
-    this.toast.dismiss();
-    this.showPaymentHistoryDialog = true;
     this.paymentHistoryLoading = true;
     this.paymentHistoryError = '';
     this.cdr.markForCheck();
@@ -1224,11 +1232,6 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       }
     });
-  }
-
-  closePaymentHistoryDialog(): void {
-    this.showPaymentHistoryDialog = false;
-    this.paymentHistoryError = '';
   }
 
   /**
@@ -1266,14 +1269,14 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** Mở chi tiết hóa đơn khi bấm vào một dòng chuyển tiền. */
+  /** Bấm vào một dòng chuyển tiền: ở lại tab Hóa đơn (chi tiết xem từ danh sách hóa đơn). */
   openTransferInvoice(invoiceId: number): void {
+    this.originNav.captureOrigin(`/invoices/${invoiceId}`);
     this.router.navigate(['/invoices', invoiceId]);
   }
 
   private resetPaymentHistoryState(): void {
     this.paymentHistoryRequestSeq += 1;
-    this.showPaymentHistoryDialog = false;
     this.paymentHistory = null;
     this.paymentHistoryLoading = false;
     this.paymentHistoryError = '';
@@ -1327,501 +1330,33 @@ export class OwnerRoomDetailComponent implements OnInit, OnDestroy {
     return `/invoices/${invoiceId}`;
   }
 
-  // ---------- Hóa đơn tháng (chọn kỳ → khởi tạo bill → gửi email) ----------
+  // ---------- Hóa đơn tháng (hộp thoại tạo hóa đơn dùng chung) ----------
 
-  readonly invoiceFormatPrice = formatRoomPrice;
-
-  /** Mở hộp thoại hóa đơn: mặc định kỳ hiện tại và tải dữ liệu kỳ đó. */
+  /** Mở hộp thoại tạo hóa đơn (component dùng chung, mở đè trên trang). */
   openInvoiceDialog(): void {
-    const room = this.room;
-    if (!room) return;
-
+    if (!this.room) return;
     this.toast.dismiss();
     this.showInvoiceDialog = true;
-    this.invoiceErrorMessage = '';
-    this.invoiceFieldErrors = [];
-    this.invoiceForm = {
-      periodMonth: new Date().getMonth() + 1,
-      periodYear: new Date().getFullYear(),
-      note: ''
-    };
-    this.resetInvoiceUtilityInput();
-    this.loadInvoiceUtilityContext();
-    this.loadInvoiceContext();
-  }
-
-  /** Xóa trắng phần nhập điện nước trong dialog hóa đơn. */
-  private resetInvoiceUtilityInput(): void {
-    this.invoiceUtilityEnabled = false;
-    this.invoiceUtilityForm = {
-      previousElectricityIndex: '',
-      currentElectricityIndex: '',
-      electricityUnitPrice: '',
-      waterUnitPrice: ''
-    };
-    this.invoiceUtilityPreview = null;
-    this.invoiceUtilityPreviewing = false;
-  }
-
-  /** Tải kỳ gần nhất + số người đang thuê để gợi ý khi nhập điện nước. */
-  private loadInvoiceUtilityContext(): void {
-    const room = this.room;
-    if (!room) return;
-    this.invoiceUtilityContextLoading = true;
-    const requestSeq = ++this.invoiceUtilityRequestSeq;
-    this.http.utilityBillContext(room.id).subscribe({
-      next: (res) => {
-        if (requestSeq !== this.invoiceUtilityRequestSeq) return;
-        const context = res.data;
-        this.invoiceUtilityTenantCount = context?.currentTenantCount ?? 0;
-        this.invoiceUtilityLastIndex = context?.lastElectricityIndex ?? null;
-        this.invoiceUtilityContextLoading = false;
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        if (requestSeq !== this.invoiceUtilityRequestSeq) return;
-        // Không tải được gợi ý thì vẫn cho nhập tay.
-        this.invoiceUtilityTenantCount = 0;
-        this.invoiceUtilityLastIndex = null;
-        this.invoiceUtilityContextLoading = false;
-        this.cdr.markForCheck();
-      }
-    });
+    this.cdr.markForCheck();
   }
 
   closeInvoiceDialog(): void {
-    if (this.invoiceCreating || this.invoiceConfirmingNoCharge) return;
     this.showInvoiceDialog = false;
-    this.invoiceContext = null;
-    this.invoiceFieldErrors = [];
-    this.invoiceErrorMessage = '';
-    this.resetInvoiceUtilityInput();
-  }
-
-  /** Người dùng đổi tháng/năm → tải lại dữ liệu kỳ mới. */
-  reloadInvoiceContext(): void {
-    this.invoiceErrorMessage = '';
-    this.invoiceFieldErrors = [];
-    this.loadInvoiceContext();
-  }
-
-  private loadInvoiceContext(): void {
-    const room = this.room;
-    if (!room) return;
-
-    const month = Number(this.invoiceForm.periodMonth);
-    const year = Number(this.invoiceForm.periodYear);
-    if (!Number.isInteger(month) || month < 1 || month > 12
-      || !Number.isInteger(year) || year < 2000 || year > 2999) {
-      this.invoiceContext = null;
-      this.invoiceFieldErrors = ['Kỳ thanh toán phải có tháng từ 1 đến 12 và năm hợp lệ.'];
-      this.cdr.markForCheck();
-      return;
-    }
-
-    this.invoiceContextLoading = true;
-    this.invoiceContextError = '';
-    this.invoiceContext = null;
     this.cdr.markForCheck();
-
-    const requestSeq = ++this.invoiceRequestSeq;
-    this.http.invoiceContext(room.id, month, year).subscribe({
-      next: (res) => {
-        if (requestSeq !== this.invoiceRequestSeq) return;
-        this.invoiceContextLoading = false;
-        this.invoiceContext = res.data ?? null;
-        this.cdr.markForCheck();
-      },
-      error: (err: HttpErrorResponse) => {
-        if (requestSeq !== this.invoiceRequestSeq) return;
-        this.invoiceContextLoading = false;
-        this.invoiceContextError = this.describeInvoiceError(
-          err,
-          'Không thể tải thông tin tạo hóa đơn. Vui lòng thử lại.'
-        );
-        this.cdr.markForCheck();
-      }
-    });
   }
 
-  /** Khởi tạo hóa đơn của kỳ đang xem; thành công mở trang chi tiết hóa đơn. */
-  createInvoice(): void {
-    const room = this.room;
-    const context = this.invoiceContext;
-    if (!room || !context || this.invoiceCreating || context.existingInvoiceId) return;
-
-    if (this.isZeroTotalUnconfirmed()) {
-      this.invoiceFieldErrors = [
-        'Bản ghi điện nước của kỳ này tổng 0 nhưng chưa xác nhận. '
-        + 'Vui lòng xác nhận kỳ không phát sinh điện nước trước.'
-      ];
-      this.cdr.markForCheck();
-      return;
-    }
-
-    this.invoiceErrorMessage = '';
-    this.invoiceFieldErrors = [];
-
-    // Kỳ chưa có điện nước mà chủ trọ có nhập chỉ số → lưu điện nước rồi tạo bill.
-    if (!context.utilityCalculated && this.hasInvoiceUtilityInput()) {
-      const utilityPayload = this.buildInvoiceUtilityPayload();
-      if (utilityPayload === null) {
-        this.cdr.markForCheck();
-        return;
-      }
-
-      this.invoiceCreating = true;
-      this.cdr.markForCheck();
-      const requestSeq = this.invoiceRequestSeq;
-      let utilitySaved = false;
-
-      this.http.calculateUtilityBill(room.id, utilityPayload)
-        .pipe(switchMap(() => {
-          utilitySaved = true;
-          return this.http.createInvoice(room.id, this.buildInvoicePayload());
-        }))
-        .subscribe({
-          next: (res) => this.onInvoiceCreated(requestSeq, res),
-          error: (err: HttpErrorResponse) => {
-            this.onInvoiceCreateError(requestSeq, err);
-            if (utilitySaved) {
-              // Điện nước đã lưu: nạp lại ngữ cảnh để lần sau chỉ cần tạo hóa đơn.
-              this.loadInvoiceContext();
-            }
-          }
-        });
-      return;
-    }
-
-    this.invoiceCreating = true;
-    this.cdr.markForCheck();
-    const requestSeq = this.invoiceRequestSeq;
-    this.http.createInvoice(room.id, this.buildInvoicePayload()).subscribe({
-      next: (res) => this.onInvoiceCreated(requestSeq, res),
-      error: (err: HttpErrorResponse) => this.onInvoiceCreateError(requestSeq, err)
-    });
-  }
-
-  private buildInvoicePayload(): CreateInvoiceRequest {
-    return {
-      periodMonth: Number(this.invoiceForm.periodMonth),
-      periodYear: Number(this.invoiceForm.periodYear),
-      note: this.invoiceForm.note?.trim() ? this.invoiceForm.note.trim() : null
-    };
-  }
-
-  private onInvoiceCreated(requestSeq: number, res: ApiSuccess<Invoice>): void {
-    if (requestSeq !== this.invoiceRequestSeq) return;
-    this.invoiceCreating = false;
+  /** Dialog tạo/xác nhận hóa đơn thành công: mở tab Hóa đơn để card mới hiển thị tại đây. */
+  onInvoiceDialogCreated(): void {
     this.showInvoiceDialog = false;
-    this.toast.show(res.message || 'Đã tạo hóa đơn.');
-    const invoiceId = res.data?.id;
+    // Ở lại trang chi tiết phòng: mở ngay tab Hóa đơn thay vì nhảy sang chi tiết hóa đơn.
+    this.showCreatedInvoiceCard();
+  }
+
+  /** Hiện card hóa đơn vừa tạo: mở tab Hóa đơn và tải lại lịch sử thanh toán. */
+  private showCreatedInvoiceCard(): void {
+    this.activeTab = 'payments';
+    this.loadPaymentHistory();
     this.cdr.markForCheck();
-    if (invoiceId) {
-      this.router.navigate(['/invoices', invoiceId]);
-    }
-  }
-
-  private onInvoiceCreateError(requestSeq: number, err: HttpErrorResponse): void {
-    if (requestSeq !== this.invoiceRequestSeq) return;
-    this.invoiceCreating = false;
-    this.invoiceErrorMessage = this.describeInvoiceError(
-      err,
-      'Không tạo được hóa đơn. Vui lòng thử lại.'
-    );
-    this.invoiceFieldErrors = [this.invoiceErrorMessage];
-    this.cdr.markForCheck();
-  }
-
-  /** Chuẩn hóa giá trị ô nhập có thể là string/number/null (do input number). */
-  private rawText(value: string | number | null | undefined): string {
-    return value === null || value === undefined ? '' : String(value).trim();
-  }
-
-  /** Có bất kỳ ô điện nước nào được nhập → chủ trọ muốn chốt điện nước ngay. */
-  hasInvoiceUtilityInput(): boolean {
-    const form = this.invoiceUtilityForm;
-    return this.rawText(form.previousElectricityIndex) !== ''
-      || this.rawText(form.currentElectricityIndex) !== ''
-      || this.rawText(form.electricityUnitPrice) !== ''
-      || this.rawText(form.waterUnitPrice) !== '';
-  }
-
-  /** Validate phần nhập điện nước trong dialog hóa đơn; lỗi gắn vào invoiceFieldErrors. */
-  private buildInvoiceUtilityPayload(): CalculateUtilityBillRequest | null {
-    const errors: string[] = [];
-    const month = Number(this.invoiceForm.periodMonth);
-    const year = Number(this.invoiceForm.periodYear);
-    const currentRaw = this.rawText(this.invoiceUtilityForm.currentElectricityIndex);
-    const electricityRaw = this.rawText(this.invoiceUtilityForm.electricityUnitPrice);
-    const waterRaw = this.rawText(this.invoiceUtilityForm.waterUnitPrice);
-    const previousRaw = this.rawText(this.invoiceUtilityForm.previousElectricityIndex);
-
-    if (!Number.isInteger(month) || month < 1 || month > 12) {
-      errors.push('Tháng của kỳ thanh toán phải từ 1 đến 12.');
-    }
-    if (!Number.isInteger(year) || year < 2000 || year > 2999) {
-      errors.push('Năm của kỳ thanh toán không hợp lệ.');
-    }
-
-    const currentIndex = Number(currentRaw);
-    if (currentRaw === '') {
-      errors.push('Vui lòng nhập chỉ số điện tháng này.');
-    } else if (!Number.isFinite(currentIndex) || currentIndex < 0) {
-      errors.push('Vui lòng nhập chỉ số điện tháng này (lớn hơn hoặc bằng 0).');
-    }
-
-    const electricityPrice = Number(electricityRaw);
-    if (electricityRaw === '') {
-      errors.push('Vui lòng nhập đơn giá điện.');
-    } else if (!Number.isFinite(electricityPrice) || electricityPrice < 0) {
-      errors.push('Vui lòng nhập đơn giá điện hợp lệ.');
-    }
-
-    const waterPrice = Number(waterRaw);
-    if (waterRaw === '') {
-      errors.push('Vui lòng nhập đơn giá nước.');
-    } else if (!Number.isFinite(waterPrice) || waterPrice < 0) {
-      errors.push('Vui lòng nhập đơn giá nước hợp lệ.');
-    }
-
-    let previousIndex: number | null = null;
-    if (previousRaw !== '') {
-      previousIndex = Number(previousRaw);
-      if (!Number.isFinite(previousIndex) || previousIndex < 0) {
-        errors.push('Chỉ số điện tháng trước phải là số lớn hơn hoặc bằng 0.');
-      }
-    } else if (this.invoiceUtilityLastIndex === null) {
-      errors.push('Đây là lần tính đầu tiên của phòng. Vui lòng nhập chỉ số điện tháng trước.');
-    }
-
-    if (errors.length > 0) {
-      this.invoiceFieldErrors = errors;
-      return null;
-    }
-
-    const previous = previousIndex ?? this.invoiceUtilityLastIndex ?? 0;
-    if (currentIndex < previous) {
-      this.invoiceFieldErrors = ['Chỉ số điện cuối kỳ không được nhỏ hơn chỉ số đầu kỳ.'];
-      return null;
-    }
-
-    return {
-      periodMonth: month,
-      periodYear: year,
-      previousElectricityIndex: previousIndex,
-      currentElectricityIndex: currentIndex,
-      electricityUnitPrice: electricityPrice,
-      waterUnitPrice: waterPrice
-    };
-  }
-
-  /** Tính thử điện nước ngay trong dialog hóa đơn. */
-  previewInvoiceUtility(): void {
-    const room = this.room;
-    if (!room || this.invoiceUtilityPreviewing) return;
-
-    const payload = this.buildInvoiceUtilityPayload();
-    if (payload === null) {
-      this.invoiceUtilityPreview = null;
-      this.cdr.markForCheck();
-      return;
-    }
-
-    this.invoiceFieldErrors = [];
-    this.invoiceUtilityPreviewing = true;
-    this.cdr.markForCheck();
-
-    const requestSeq = this.invoiceUtilityRequestSeq;
-    this.http.previewUtilityBill(room.id, payload).subscribe({
-      next: (res) => {
-        if (requestSeq !== this.invoiceUtilityRequestSeq) return;
-        this.invoiceUtilityPreviewing = false;
-        this.invoiceUtilityPreview = res.data ?? null;
-        this.cdr.markForCheck();
-      },
-      error: (err: HttpErrorResponse) => {
-        if (requestSeq !== this.invoiceUtilityRequestSeq) return;
-        this.invoiceUtilityPreviewing = false;
-        this.invoiceUtilityPreview = null;
-        this.invoiceFieldErrors = [
-          this.describeUtilityError(err, 'Không tính được điện nước. Vui lòng thử lại.')
-        ];
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  /** Bật/tắt phần nhập điện nước trong dialog hóa đơn. */
-  toggleInvoiceUtility(): void {
-    this.invoiceUtilityEnabled = !this.invoiceUtilityEnabled;
-    if (!this.invoiceUtilityEnabled) {
-      this.resetInvoiceUtilityInput();
-    }
-    this.invoiceFieldErrors = [];
-    this.cdr.markForCheck();
-  }
-
-  /** Tổng dự kiến = tiền thuê + điện nước xem trước (nếu có). */
-  invoicePreviewTotal(): number | null {
-    const context = this.invoiceContext;
-    if (!context || !this.invoiceUtilityPreview) return null;
-    return Number(context.rentAmount)
-      + Number(this.invoiceUtilityPreview.electricityAmount)
-      + Number(this.invoiceUtilityPreview.waterAmount);
-  }
-
-  /** Hiển thị giá an toàn với giá trị null (hóa đơn chờ chưa chốt). */
-  invoicePrice(value: number | null): string {
-    return value === null || value === undefined ? '—' : formatRoomPrice(value);
-  }
-
-  /** Tiền điện hiển thị: số đã chốt của kỳ, hoặc kết quả xem trước. */
-  invoiceElectricityDisplay(): number | null {
-    if (this.invoiceContext?.utilityCalculated) {
-      return this.invoiceContext.electricityAmount;
-    }
-    return this.invoiceUtilityPreview?.electricityAmount ?? null;
-  }
-
-  /** Tiền nước hiển thị: số đã chốt của kỳ, hoặc kết quả xem trước. */
-  invoiceWaterDisplay(): number | null {
-    if (this.invoiceContext?.utilityCalculated) {
-      return this.invoiceContext.waterAmount;
-    }
-    return this.invoiceUtilityPreview?.waterAmount ?? null;
-  }
-
-  /** Tổng cộng hiển thị: số đã chốt của kỳ, hoặc tổng dự kiến xem trước. */
-  invoiceTotalDisplay(): number | null {
-    if (this.invoiceContext?.utilityCalculated) {
-      return this.invoiceContext.totalAmount;
-    }
-    return this.invoicePreviewTotal();
-  }
-
-  /** Chuỗi tổng cộng an toàn cho template. */
-  invoiceTotalText(): string {
-    const total = this.invoiceTotalDisplay();
-    return total === null ? 'Chưa xác định' : formatRoomPrice(total);
-  }
-
-
-  /** Xác nhận kỳ không phát sinh điện nước; hóa đơn chờ (nếu có) sẽ phát hành. */
-  confirmNoCharge(): void {
-    const room = this.room;
-    if (!room || this.invoiceConfirmingNoCharge) return;
-
-    this.invoiceConfirmingNoCharge = true;
-    this.invoiceErrorMessage = '';
-    this.invoiceFieldErrors = [];
-    this.cdr.markForCheck();
-
-    const requestSeq = this.invoiceRequestSeq;
-    const payload = {
-      periodMonth: Number(this.invoiceForm.periodMonth),
-      periodYear: Number(this.invoiceForm.periodYear),
-      note: this.invoiceForm.note?.trim() ? this.invoiceForm.note.trim() : null
-    };
-
-    this.http.confirmNoCharge(room.id, payload).subscribe({
-      next: (res) => {
-        if (requestSeq !== this.invoiceRequestSeq) return;
-        this.invoiceConfirmingNoCharge = false;
-        this.toast.show(res.message || 'Đã xác nhận kỳ không phát sinh điện nước.');
-        const invoiceId = res.data?.invoiceId;
-        if (invoiceId) {
-          this.showInvoiceDialog = false;
-          this.cdr.markForCheck();
-          this.router.navigate(['/invoices', invoiceId]);
-        } else {
-          this.loadInvoiceContext();
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        if (requestSeq !== this.invoiceRequestSeq) return;
-        this.invoiceConfirmingNoCharge = false;
-        this.invoiceErrorMessage = this.describeInvoiceError(
-          err,
-          'Không xác nhận được kỳ không phát sinh điện nước. Vui lòng thử lại.'
-        );
-        this.invoiceFieldErrors = [this.invoiceErrorMessage];
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  /** Bản ghi điện nước tổng 0 nhưng chưa xác nhận → cần xác nhận trước khi tạo. */
-  isZeroTotalUnconfirmed(): boolean {
-    const context = this.invoiceContext;
-    if (!context || !context.utilityCalculated
-      || context.electricityAmount === null || context.waterAmount === null) {
-      return false;
-    }
-    const totalUtility = Number(context.electricityAmount) + Number(context.waterAmount);
-    return totalUtility === 0 && !context.noChargeConfirmed;
-  }
-
-  /** Kỳ đã có hóa đơn → hiển thị nút mở chi tiết thay vì tạo mới. */
-  hasExistingInvoice(): boolean {
-    return this.invoiceContext?.existingInvoiceId != null;
-  }
-
-  /** Mở trang chi tiết hóa đơn đã tồn tại của kỳ. */
-  openExistingInvoice(): void {
-    const invoiceId = this.invoiceContext?.existingInvoiceId;
-    if (invoiceId == null) return;
-    this.showInvoiceDialog = false;
-    this.router.navigate(['/invoices', invoiceId]);
-  }
-
-  /** Kỳ chưa có bản ghi điện nước → cho phép xác nhận không phát sinh. */
-  canConfirmNoCharge(): boolean {
-    const context = this.invoiceContext;
-    if (!context || context.existingInvoiceId) return false;
-    return !context.utilityCalculated;
-  }
-
-  private describeInvoiceError(error: HttpErrorResponse, fallback: string): string {
-    const body = error.error as ApiError | undefined;
-    switch (body?.errorCode) {
-      case 'INVOICE_PERIOD_EXISTS':
-        return body?.message ?? 'Kỳ này đã có hóa đơn.';
-      case 'INVOICE_NO_CONTRACT_FOR_PERIOD':
-        return body?.message ?? 'Phòng chưa có hợp đồng phù hợp với kỳ đã chọn.';
-      case 'INVOICE_CONTRACT_CONFLICT':
-        return body?.message ?? 'Phòng có nhiều hợp đồng phù hợp với kỳ đã chọn.';
-      case 'INVOICE_PENDING_UTILITY':
-        return body?.message ?? 'Hóa đơn đang chờ điện nước.';
-      case 'UTILITY_BILL_NO_CHARGE_CONFIRMATION_REQUIRED':
-        return body?.message ?? 'Kỳ này tổng 0 nhưng chưa xác nhận không phát sinh.';
-      case 'UTILITY_BILL_PERIOD_EXISTS':
-        return body?.message ?? 'Kỳ này đã có bản ghi điện nước.';
-      case 'UTILITY_BILL_NO_ACTIVE_TENANT':
-        return body?.message ?? 'Phòng chưa có người thuê đang ở.';
-      default:
-        return describeLoadError(error, fallback);
-    }
-  }
-
-  private resetInvoiceState(): void {
-    this.invoiceRequestSeq += 1;
-    this.showInvoiceDialog = false;
-    this.invoiceContextLoading = false;
-    this.invoiceContextError = '';
-    this.invoiceForm = {
-      periodMonth: new Date().getMonth() + 1,
-      periodYear: new Date().getFullYear(),
-      note: ''
-    };
-    this.invoiceContext = null;
-    this.invoiceCreating = false;
-    this.invoiceConfirmingNoCharge = false;
-    this.invoiceFieldErrors = [];
-    this.invoiceErrorMessage = '';
-    this.invoiceUtilityRequestSeq += 1;
-    this.invoiceUtilityContextLoading = false;
-    this.resetInvoiceUtilityInput();
   }
 
   clearMoveOutFieldError(field: string): void {

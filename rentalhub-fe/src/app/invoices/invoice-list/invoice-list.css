@@ -1,414 +1,181 @@
 /* Kiểu riêng trang danh sách hóa đơn; kiểu chung nằm ở ../invoice-shared.css. */
 
 .invoice-list-content {
-  max-width: 1120px;
+  max-width: 1180px;
   gap: 16px;
 }
+
+/* ---------- Header: tiêu đề + bộ chuyển tháng / lọc ---------- */
 
 .invoice-list-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.invoice-total-pill {
+.invoice-title {
+  margin: 0;
+  color: var(--rh-ink);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Bộ chuyển tháng ---------- */
+
+.month-switch {
   display: inline-flex;
   align-items: center;
-  flex: none;
-  padding: 7px 13px;
-  border: 1px solid #c9ece2;
-  border-radius: 999px;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--rh-border);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 8px 20px -20px rgba(13, 63, 49, 0.5);
+}
+
+.month-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #5f6b7a;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.month-btn:hover:not(:disabled) {
   background: var(--rh-primary-soft);
-  color: var(--rh-primary-dark);
-  font-size: 12px;
+  color: var(--rh-primary);
+}
+
+.month-btn:focus-visible {
+  outline: 2px solid var(--rh-primary);
+  outline-offset: 1px;
+}
+
+.month-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.month-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.month-label {
+  min-width: 108px;
+  color: var(--rh-ink);
+  font-size: 13px;
   font-weight: 700;
+  text-align: center;
   white-space: nowrap;
 }
 
-/* ---------- Thanh lọc ---------- */
+.month-today {
+  padding: 6px 11px;
+  margin-left: 4px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--rh-primary-soft);
+  color: var(--rh-primary-dark);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
 
-.invoice-filter-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.month-today:hover {
+  background: #d9f2ea;
+}
+
+/* ---------- Thẻ tổng kết thu tiền ---------- */
+
+.money-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  padding: 10px 16px;
-  border: 1px solid #e1ebe6;
+}
+
+.money-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--rh-border);
   border-radius: 14px;
   background: #ffffff;
-  box-shadow: 0 8px 24px -24px rgba(13, 63, 49, 0.5);
+  box-shadow: 0 10px 24px -24px rgba(10, 60, 46, 0.35);
 }
 
-.invoice-filter-label {
+.money-card.is-paid {
+  border-color: #c9ece2;
+  background: linear-gradient(135deg, #f1fcf8, #ffffff);
+}
+
+.money-card.is-unpaid {
+  border-color: #f3e3bd;
+  background: linear-gradient(135deg, #fffaf0, #ffffff);
+}
+
+.money-card.is-overdue {
+  border-color: #f5d3cf;
+  background: linear-gradient(135deg, #fff6f5, #ffffff);
+}
+
+.money-card.is-empty {
+  border-color: #e2ece8;
+  background: linear-gradient(135deg, #f6faf8, #ffffff);
+}
+
+.money-label {
   color: var(--rh-muted);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.invoice-filter-row app-dropdown {
-  width: 220px;
-  max-width: 100%;
-}
-
-/* ---------- Công nợ chủ trọ ---------- */
-
-.invoice-debt-card {
-  padding: 20px;
-  border: 1px solid #f5d3cf;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #fff8f7, #fffdfd);
-  box-shadow: 0 16px 34px -30px rgba(180, 35, 24, 0.35);
-}
-
-.invoice-debt-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.invoice-debt-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-}
-
-.invoice-debt-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 12px;
-  background: #fee9e7;
-  color: #b42318;
-}
-
-.invoice-debt-icon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.invoice-debt-title {
-  margin: 0;
-  color: #991b1b;
-  font-size: 16px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.invoice-debt-sub {
-  margin: 4px 0 0;
-  color: #8a5a55;
-  font-size: 12.5px;
-}
-
-.invoice-debt-total-wrap {
-  flex: none;
-  text-align: right;
-}
-
-.invoice-debt-total-label {
-  display: block;
-  color: #9a6b66;
-  font-size: 10.5px;
-  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
-.invoice-debt-total {
-  display: block;
-  margin-top: 2px;
-  color: #b42318;
-  font-size: 18px;
+.money-value {
+  color: var(--rh-ink);
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.01em;
-  white-space: nowrap;
 }
 
-.invoice-debt-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
+.money-card.is-paid .money-value {
+  color: #15803d;
 }
 
-.invoice-debt-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 12px 14px;
-  border: 1px solid #f7e0dd;
-  border-radius: 12px;
-  background: #ffffff;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+.money-card.is-unpaid .money-value {
+  color: #b45309;
 }
 
-.invoice-debt-item:hover {
-  border-color: #efc4bf;
-  box-shadow: 0 10px 20px -18px rgba(180, 35, 24, 0.4);
+.money-card.is-overdue .money-value {
+  color: #b91c1c;
 }
 
-.invoice-debt-main {
-  min-width: 0;
-}
-
-.invoice-debt-room {
-  margin: 0;
-  color: var(--rh-ink);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.invoice-debt-hostel {
-  color: var(--rh-muted);
-  font-weight: 500;
-}
-
-.invoice-debt-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 3px 0 0;
-  color: #6b7d75;
-  font-size: 12.5px;
-}
-
-.invoice-debt-dot {
-  color: #c4a6a2;
-}
-
-.invoice-debt-late {
-  color: #b42318;
-  font-weight: 650;
-}
-
-.invoice-debt-due {
-  margin: 4px 0 0;
-  color: #9a6b66;
-  font-size: 11.5px;
-}
-
-.invoice-debt-amount {
-  flex: none;
-  color: #b42318;
-  font-size: 15px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-/* ---------- Danh sách hóa đơn ---------- */
-
-.invoice-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  transition: opacity 0.18s ease;
-}
-
-.invoice-list.is-loading {
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.invoice-list-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 18px 20px;
-  border: 1px solid var(--rh-border);
-  border-radius: 16px;
-  background: #ffffff;
-  color: inherit;
-  text-decoration: none;
-  box-shadow: 0 10px 26px -26px rgba(18, 43, 58, 0.35);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-}
-
-.invoice-list-item:hover {
-  border-color: #bfe5da;
-  box-shadow: 0 16px 32px -26px rgba(9, 79, 69, 0.5);
-  transform: translateY(-1px);
-}
-
-.invoice-list-item:focus-visible {
-  outline: 2px solid var(--rh-primary);
-  outline-offset: 2px;
-}
-
-.invoice-list-main {
-  min-width: 0;
-}
-
-.invoice-list-period {
-  margin: 0;
+.money-sub {
   color: var(--rh-muted);
   font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
 }
 
-.invoice-list-room {
-  margin: 3px 0 0;
-  color: var(--rh-ink);
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
+/* ---------- Bảng thu tiền theo nhà trọ ---------- */
 
-.invoice-list-hostel {
-  margin: 2px 0 0;
-  color: var(--rh-muted);
-  font-size: 13px;
-}
-
-.invoice-list-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 9px 0 0;
-  color: #6b7d75;
-  font-size: 12.5px;
-}
-
-.invoice-list-meta strong {
-  color: #33443d;
-  font-weight: 650;
-}
-
-.invoice-meta-dot {
-  color: #c0cbc6;
-}
-
-.invoice-overdue-hint {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fef1f1;
-  color: #b91c1c;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.invoice-list-side {
-  display: flex;
-  align-items: flex-end;
-  flex: none;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.invoice-list-amount {
-  color: var(--rh-primary-dark);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-.invoice-list-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--rh-primary);
-  font-size: 11.5px;
-  font-weight: 650;
-}
-
-.invoice-list-cta svg {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.18s ease;
-}
-
-.invoice-list-item:hover .invoice-list-cta svg {
-  transform: translateX(2px);
-}
-
-/* ---------- Responsive ---------- */
-
-@media (max-width: 560px) {
-  .invoice-list-head {
-    flex-direction: column;
-  }
-
-  .invoice-filter-row {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .invoice-filter-row app-dropdown {
-    width: 100%;
-  }
-
-  .invoice-debt-head {
-    flex-direction: column;
-  }
-
-  .invoice-debt-total-wrap {
-    text-align: left;
-  }
-
-  .invoice-debt-item {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .invoice-list-item {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .invoice-list-side {
-    align-items: center;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .invoice-list-item,
-  .invoice-debt-item,
-  .invoice-list-cta svg {
-    transition: none;
-  }
-
-  .invoice-list-item:hover {
-    transform: none;
-  }
-
-  .invoice-list-item:hover .invoice-list-cta svg {
-    transform: none;
-  }
-}
-
-/* ============================================================
-   BỐ CỤC 2 CẤP: TRỌ → PHÒNG → HÓA ĐƠN
-   ============================================================ */
-
-.hostel-groups {
+.collect-boards {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-bottom: 20px;
 }
 
-/* --- Hostel card (cấp 1: nhà trọ) --- */
-
-.hostel-group-card {
+.collect-board {
   border: 1px solid #dce9e4;
   border-radius: 16px;
   overflow: hidden;
@@ -416,261 +183,289 @@
   box-shadow: 0 10px 28px -24px rgba(10, 60, 46, 0.35);
 }
 
-.hostel-group-head {
+.collect-board-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
-  padding: 13px 18px;
+  gap: 8px 14px;
+  padding: 12px 18px;
   background: linear-gradient(100deg, #f1f8f5 0%, #f8fbf9 100%);
-  color: #173d32;
   border-bottom: 1px solid #e6efeb;
 }
 
-.hostel-group-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  flex: 1;
-}
-
-.hostel-group-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border-radius: 10px;
-  background: #dff2eb;
-  color: #087f6b;
-}
-
-.hostel-group-icon svg {
-  width: 18px;
-  height: 18px;
-  color: #087f6b;
-}
-
-.hostel-group-text {
-  min-width: 0;
-}
-
-.hostel-group-name {
+.collect-board-name {
   margin: 0;
   color: #173d32;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.01em;
+}
+
+.collect-board-progress {
+  color: #4b6b60;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.collect-board-progress.is-done {
+  color: #15803d;
+}
+
+.collect-board-outstanding {
+  margin-left: auto;
+  color: #b45309;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.collect-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- Dòng phòng --- */
+
+.collect-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #eef4f1;
+}
+
+.collect-row:last-child {
+  border-bottom: 0;
+}
+
+.collect-row[data-status='OVERDUE'] {
+  background: #fffafa;
+}
+
+.collect-room {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.collect-room-name {
+  margin: 0;
+  color: var(--rh-ink);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.collect-room-tenant {
+  margin: 1px 0 0;
+  color: var(--rh-muted);
+  font-size: 12.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.hostel-group-count {
-  display: inline-block;
-  margin-top: 2px;
-  color: #71837b;
-  font-size: 12px;
-}
-
-.hostel-group-unpaid {
+.collect-amount {
+  flex: 0 1 150px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 1px;
-  flex: none;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: #fff7f5;
-  border: 1px solid #f4d9d4;
-}
-
-.hostel-group-unpaid-label {
-  color: #9b625a;
-  font-size: 10px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.hostel-group-unpaid-amount {
-  color: #b42318;
-  font-size: 15px;
-  font-weight: 750;
-  letter-spacing: -0.01em;
-}
-
-/* --- Rooms inside hostel (cấp 2: phòng) --- */
-
-.hostel-rooms {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  background: #f8fbf9;
-  padding: 12px 14px 14px;
-  gap: 10px;
-}
-
-/* Room card bên trong hostel — dùng lại .room-group-card nhưng nhỏ hơn */
-.hostel-rooms .room-group-card {
-  margin: 0;
-  border-radius: 12px;
-  border-color: #e3ece8;
-  box-shadow: 0 5px 16px -14px rgba(13, 63, 49, 0.32);
-}
-
-.hostel-rooms .room-group-head {
-  padding: 9px 14px;
-  background: #ffffff;
-  border-bottom: 1px solid #edf2ef;
-}
-
-.hostel-rooms .room-group-name {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: #0c2333;
-}
-
-.room-group-renter {
-  margin: 2px 0 0;
-  color: #6b7a74;
-  font-size: 12px;
-}
-
-/* ============================================================
-   BỐ CỤC THEO PHÒNG — mỗi phòng một card, hóa đơn là dòng bên trong
-   ============================================================ */
-
-.room-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-bottom: 20px;
-}
-
-.room-group-card {
-  background: #ffffff;
-  border: 1px solid #e5eeeb;
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 14px 34px -30px rgba(13, 63, 49, 0.3);
-}
-
-/* --- Room header --- */
-
-.room-group-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 14px 16px 12px;
-  background: #f3faf7;
-  border-bottom: 1px solid #e5eeeb;
-}
-
-.room-group-info {
   min-width: 0;
-  flex: 1;
 }
 
-.room-group-name {
-  margin: 0;
-  color: #0c2333;
-  font-size: 15.5px;
+.collect-amount-value {
+  color: var(--rh-ink);
+  font-size: 14px;
   font-weight: 750;
-  letter-spacing: -0.015em;
+  white-space: nowrap;
 }
 
-.room-group-hostel {
-  margin: 2px 0 0;
-  color: #6b7a74;
-  font-size: 12.5px;
+.collect-amount-due {
+  color: var(--rh-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
 }
 
-.room-group-unpaid {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-  flex: none;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: #fef1f1;
-  border: 1px solid #fecaca;
-}
-
-.room-group-unpaid-label {
-  color: #b45309;
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.room-group-unpaid-amount {
+.collect-row[data-status='OVERDUE'] .collect-amount-due {
   color: #b91c1c;
-  font-size: 15px;
-  font-weight: 750;
-  letter-spacing: -0.01em;
+  font-weight: 650;
 }
 
-/* --- Invoice rows --- */
+.collect-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eef4f1;
+  color: #3f594f;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
 
-.room-group-invoices {
+.collect-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.collect-badge[data-status='PAID'] {
+  background: #e8f7ef;
+  color: #15803d;
+}
+
+.collect-badge[data-status='UNPAID'] {
+  background: #fff7e6;
+  color: #b45309;
+}
+
+.collect-badge[data-status='OVERDUE'] {
+  background: #fef1f1;
+  color: #b91c1c;
+}
+
+.collect-badge[data-status='PENDING_UTILITY'] {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.collect-badge[data-status='CANCELLED'],
+.collect-badge[data-status='NOT_CREATED'] {
+  background: #f1f4f3;
+  color: #6b7a74;
+}
+
+.collect-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.collect-row[data-status='UNPAID'] .collect-actions,
+.collect-row[data-status='OVERDUE'] .collect-actions {
+  margin-left: 0;
+}
+
+.collect-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid #d5e2dc;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #3f594f;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.collect-btn:hover {
+  background: #f4faf7;
+  border-color: #bcd8cd;
+}
+
+.collect-btn.is-primary {
+  border-color: var(--rh-primary);
+  background: var(--rh-primary);
+  color: #ffffff;
+}
+
+.collect-btn.is-primary:hover:not(:disabled) {
+  background: var(--rh-primary-dark);
+  border-color: var(--rh-primary-dark);
+}
+
+.collect-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.spinner-tiny {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+  border-color: rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+}
+
+/* ---------- Danh sách hóa đơn của người thuê ---------- */
+
+.renter-invoices {
   display: flex;
   flex-direction: column;
+  border: 1px solid #dce9e4;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 10px 28px -24px rgba(10, 60, 46, 0.35);
+  overflow: hidden;
 }
 
 .invoice-row {
-  display: grid;
-  grid-template-columns: minmax(92px, 0.65fr) minmax(105px, 0.7fr) minmax(115px, 0.8fr) minmax(140px, 1fr) auto 16px;
+  display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 54px;
-  padding: 10px 14px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #eef4f1;
+  color: inherit;
   text-decoration: none;
-  border-bottom: 1px solid #f0f5f3;
   transition: background-color 0.15s ease;
 }
 
 .invoice-row:last-child {
-  border-bottom: none;
+  border-bottom: 0;
 }
 
 .invoice-row:hover {
-  background: #f6fbf9;
+  background: #f7fbf9;
 }
 
 .invoice-row-period {
-  color: #0c2333;
-  font-size: 13px;
-  font-weight: 650;
+  flex: 1 1 110px;
+  color: var(--rh-ink);
+  font-size: 13.5px;
+  font-weight: 750;
   white-space: nowrap;
 }
 
 .invoice-row-status {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
+  gap: 6px;
+  padding: 5px 11px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
   background: #eef4f1;
-  color: #556b78;
+  color: #3f594f;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.invoice-row-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .invoice-row-status[data-status='PAID'] {
-  background: #e6f8f2;
-  color: #059669;
+  background: #e8f7ef;
+  color: #15803d;
 }
 
 .invoice-row-status[data-status='UNPAID'] {
-  background: #fff7ed;
+  background: #fff7e6;
   color: #b45309;
 }
 
@@ -680,103 +475,75 @@
 }
 
 .invoice-row-status[data-status='PENDING_UTILITY'] {
-  background: #eaf1ff;
-  color: #1d4ed8;
+  background: #eef2ff;
+  color: #4f46e5;
 }
 
 .invoice-row-status[data-status='CANCELLED'] {
-  background: #f1f4f5;
-  color: #8b9992;
-  text-decoration: line-through;
+  background: #f1f4f3;
+  color: #6b7a74;
 }
 
 .invoice-row-overdue {
   color: #b91c1c;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .invoice-row-due {
-  color: #6b7a74;
+  color: var(--rh-muted);
   font-size: 12px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .invoice-row-amount {
-  color: #0c2333;
-  font-size: 14.5px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  color: var(--rh-ink);
+  font-size: 14px;
+  font-weight: 800;
   white-space: nowrap;
-  text-align: end;
 }
 
 .invoice-row-arrow {
   width: 15px;
   height: 15px;
-  flex: none;
-  color: #9aa8a2;
-  transition: transform 0.15s ease, color 0.15s ease;
+  color: #9fb3ab;
 }
 
-.invoice-row:hover .invoice-row-arrow {
-  transform: translateX(3px);
-  color: var(--rh-primary);
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+  .money-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-/* --- Responsive --- */
-
-@media (max-width: 640px) {
-  .room-group-head {
-    padding: 12px 14px 10px;
+@media (max-width: 720px) {
+  .invoice-list-head {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
-  .room-group-unpaid {
+  .collect-row {
     align-items: flex-start;
   }
 
-  /* Mobile: 2 dòng — dòng 1: kỳ + tiền + mũi tên, dòng 2: trạng thái + quá hạn + hạn */
-  .invoice-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    padding: 11px 14px;
+  .collect-amount {
+    align-items: flex-start;
   }
 
-  .invoice-row-period {
-    flex: 1;
-  }
-
-  .invoice-row-amount {
-    order: 5;
-  }
-
-  .invoice-row-arrow {
-    order: 6;
-  }
-
-  .invoice-row-status,
-  .invoice-row-overdue,
-  .invoice-row-due {
-    order: 10;
-  }
-
-  .invoice-row-due {
-    margin-left: auto;
+  .collect-actions {
+    margin-left: 0;
   }
 }
 
-@media (min-width: 641px) and (max-width: 900px) {
-  .invoice-row {
-    grid-template-columns: auto auto minmax(0, 1fr) auto 16px;
-    gap: 8px;
+@media (max-width: 560px) {
+  .money-strip {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .invoice-row-overdue {
-    display: none;
+  .month-switch {
+    align-self: flex-start;
   }
 }

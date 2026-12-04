@@ -686,6 +686,8 @@ class PostServiceImplTest {
                 "1 Lê Lợi",
                 null,
                 "TP. Hồ Chí Minh",
+                new BigDecimal("10.7769"),
+                new BigDecimal("106.7009"),
                 "Phòng 101",
                 new BigDecimal("2000000"),
                 new BigDecimal("1000000"),
@@ -726,6 +728,8 @@ class PostServiceImplTest {
                 "1 Lê Lợi",
                 null,
                 "TP. Hồ Chí Minh",
+                new BigDecimal("10.7769"),
+                new BigDecimal("106.7009"),
                 "Phòng 101",
                 new BigDecimal("2000000"),
                 new BigDecimal("1000000"),
@@ -1033,5 +1037,58 @@ class PostServiceImplTest {
         assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
         verify(postRepository).saveAndFlush(post);
         verifyNoInteractions(postMapper);
+    }
+
+    @Test
+    void getAdminPosts_returnsFilteredPostsPage() {
+        Post post = post();
+        Page<Post> page = new PageImpl<>(List.of(post), PageRequest.of(0, 10), 1);
+        when(postRepository.searchForAdmin(eq(OWNER_ID), eq(HOSTEL_ID), eq(PostStatus.PUBLISHED), eq("phòng"), any(Pageable.class)))
+                .thenReturn(page);
+        when(roomImageRepository.findCoverCandidatesByRoomIds(List.of(ROOM_ID)))
+                .thenReturn(List.of(roomImage(1L, "https://example.com/cover.jpg", 0)));
+
+        rentalhub_be.dto.posts.AdminPostResponse adminResponse = new rentalhub_be.dto.posts.AdminPostResponse(
+                POST_ID, "Phòng 101 giá tốt", "Mô tả", PostStatus.PUBLISHED,
+                LocalDateTime.now(), null, ROOM_ID, "Phòng 101",
+                new BigDecimal("2000000"), new BigDecimal("1000000"), new BigDecimal("18.5"),
+                RoomStatus.AVAILABLE, HOSTEL_ID, "Nhà trọ An", "1 Lê Lợi", null, "TP. Hồ Chí Minh",
+                OWNER_ID, "Nguyễn Văn Chủ", "owner@example.com", null, null,
+                "https://example.com/cover.jpg", List.of());
+        when(postMapper.toAdminResponse(eq(post), eq("https://example.com/cover.jpg"), any()))
+                .thenReturn(adminResponse);
+
+        PageResponse<rentalhub_be.dto.posts.AdminPostResponse> result = postService.getAdminPosts(
+                OWNER_ID, HOSTEL_ID, "PUBLISHED", " phòng ", PageRequest.of(0, 10));
+
+        assertEquals(1, result.content().size());
+        assertEquals(POST_ID, result.content().get(0).id());
+        assertEquals(1L, result.totalElements());
+    }
+
+    @Test
+    void updateAdminPostStatus_approvesPendingPost() {
+        Post post = post();
+        post.setStatus(PostStatus.PENDING_REVIEW);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.findByRoom_IdInOrderByCreatedAtDescIdDesc(List.of(ROOM_ID)))
+                .thenReturn(List.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+
+        rentalhub_be.dto.posts.AdminPostResponse adminResponse = new rentalhub_be.dto.posts.AdminPostResponse(
+                POST_ID, "Phòng 101 giá tốt", "Mô tả", PostStatus.PUBLISHED,
+                LocalDateTime.now(), null, ROOM_ID, "Phòng 101",
+                new BigDecimal("2000000"), new BigDecimal("1000000"), new BigDecimal("18.5"),
+                RoomStatus.AVAILABLE, HOSTEL_ID, "Nhà trọ An", "1 Lê Lợi", null, "TP. Hồ Chí Minh",
+                OWNER_ID, "Nguyễn Văn Chủ", "owner@example.com", null, null,
+                null, List.of());
+        when(postMapper.toAdminResponse(eq(post), any(), any())).thenReturn(adminResponse);
+
+        rentalhub_be.dto.posts.AdminPostResponse result = postService.updateAdminPostStatus(
+                POST_ID, new UpdatePostStatusRequest(PostStatus.PUBLISHED));
+
+        assertNotNull(result);
+        assertEquals(PostStatus.PUBLISHED, post.getStatus());
+        verify(postRepository).saveAndFlush(post);
     }
 }

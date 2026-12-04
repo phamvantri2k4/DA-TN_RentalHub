@@ -161,12 +161,11 @@ describe('AiSearchComponent', () => {
     const fixture = createComponent();
 
     expect(aiSearchOptions).toHaveBeenCalledTimes(1);
-    expect(fixture.nativeElement.querySelectorAll('.ai-example').length).toBe(1);
-    expect(fixture.nativeElement.textContent).toContain('Phòng gần Đại học Quy Nhơn dưới 2 triệu');
-    expect(aiSearchHistory).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).not.toContain('Chat mới');
+    expect(fixture.nativeElement.textContent).toContain('Xóa hết tin nhắn');
   });
 
-  it('opens saved conversations only when explicitly selected', () => {
+  it('resumes the latest conversation automatically as a single chat session', () => {
     const summary: AiSearchConversationSummary = {
       id: 7,
       title: 'Saved chat',
@@ -179,12 +178,28 @@ describe('AiSearchComponent', () => {
       { id: 1, role: 'USER', content: 'Search near campus', createdAt: '', criteria: null, resultCount: null, response: null },
       { id: 2, role: 'ASSISTANT', content: savedResponse.answer, createdAt: '', criteria: savedResponse.criteria, resultCount: 1, response: savedResponse }
     ];
-    aiSearchHistory.mockReturnValue(of(ok({ content: [summary], page: 0, size: 1, totalElements: 3, totalPages: 3 })));
+    aiSearchHistory.mockReturnValue(of(ok({ content: [summary], page: 0, size: 1, totalElements: 1, totalPages: 1 })));
+    aiSearchConversationHistory.mockReturnValue(of(ok({ id: 7, messages })));
+
+    const fixture = createComponent();
+
+    expect(aiSearchConversationHistory).toHaveBeenCalledWith(7);
+    expect(fixture.componentInstance.selectedConversationId()).toBe(7);
+    expect(fixture.nativeElement.querySelectorAll('.ai-row.is-user').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.ai-card').length).toBe(1);
+  });
+
+  it('re-opens the current conversation explicitly without refetching', () => {
+    const savedResponse = response();
+    const messages: AiSearchSavedMessage[] = [
+      { id: 1, role: 'USER', content: 'Search near campus', createdAt: '', criteria: null, resultCount: null, response: null },
+      { id: 2, role: 'ASSISTANT', content: savedResponse.answer, createdAt: '', criteria: savedResponse.criteria, resultCount: 1, response: savedResponse }
+    ];
+    aiSearchHistory.mockReturnValue(of(ok({ content: [], page: 0, size: 1, totalElements: 0, totalPages: 0 })));
     aiSearchConversationHistory.mockReturnValue(of(ok({ id: 7, messages })));
 
     const fixture = createComponent();
     expect(fixture.nativeElement.querySelectorAll('.ai-row').length).toBe(0);
-    expect(aiSearchConversationHistory).not.toHaveBeenCalled();
 
     fixture.componentInstance.openConversation(7);
     fixture.detectChanges();
@@ -196,12 +211,12 @@ describe('AiSearchComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.ai-card').length).toBe(1);
   });
 
-  it('does not show a saved-chat error when opening a fresh chat', () => {
+  it('falls back to a clean thread when resuming history fails', () => {
     aiSearchHistory.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
     const fixture = createComponent();
     expect(fixture.nativeElement.textContent).toContain('Trò chuyện để tinh chỉnh kết quả');
     expect(fixture.nativeElement.querySelector('.ai-retry-history')).toBeNull();
-    expect(aiSearchHistory).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.turns()).toEqual([]);
   });
 
   it('sends a natural-language query and renders the real listing card', () => {
@@ -475,7 +490,7 @@ describe('AiSearchComponent', () => {
     expect(aiRoomSearch).not.toHaveBeenCalled();
   });
 
-  it('starts a fresh chat instead of continuing the latest saved conversation automatically', () => {
+  it('continues the latest conversation for follow-up questions', () => {
     const summary: AiSearchConversationSummary = {
       id: 7,
       title: 'Saved chat',
@@ -484,31 +499,16 @@ describe('AiSearchComponent', () => {
       messageCount: 2
     };
     aiSearchHistory.mockReturnValue(of(ok({ content: [summary], page: 0, size: 1, totalElements: 1, totalPages: 1 })));
+    aiSearchConversationHistory.mockReturnValue(of(ok({ id: 7, messages: [] })));
 
     const fixture = createComponent();
-    expect(fixture.componentInstance.selectedConversationId()).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.ai-row').length).toBe(0);
+    expect(fixture.componentInstance.selectedConversationId()).toBe(7);
     askQuestion(fixture, 'follow-up search');
 
     expect(aiRoomSearch).toHaveBeenLastCalledWith(
-      expect.objectContaining({ conversationId: null })
+      expect.objectContaining({ conversationId: 7 })
     );
     expect(fixture.nativeElement.querySelector('.ai-history-item')).toBeNull();
-  });
-
-  it('starts a brand-new conversation from the "Chat mới" action', () => {
-    const fixture = createComponent();
-    askQuestion(fixture, 'câu hỏi 1');
-    expect(fixture.componentInstance.selectedConversationId()).toBe(7);
-
-    fixture.componentInstance.startNewChat();
-    fixture.detectChanges();
-    askQuestion(fixture, 'câu hỏi 2');
-
-    expect(aiRoomSearch).toHaveBeenLastCalledWith(
-      expect.objectContaining({ conversationId: null })
-    );
-    expect(fixture.componentInstance.selectedConversationId()).toBe(7);
   });
 
   it('falls back to a placeholder when the cover image fails', () => {

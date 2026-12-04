@@ -6,7 +6,7 @@
   [style.font-size.px]="fontSize"
 >
   @if (src && !failed) {
-  <img [src]="src" [alt]="'Ảnh đại diện của ' + (name || 'người dùng')" (error)="onImageError()" />
+  <img [src]="src" decoding="async" [alt]="'Ảnh đại diện của ' + (name || 'người dùng')" (error)="onImageError()" />
   } @else {
   {{ initials }}
   }

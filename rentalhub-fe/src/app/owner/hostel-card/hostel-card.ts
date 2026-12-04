@@ -7,6 +7,7 @@ import { Hostel } from '../../models/hostel.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { formatDate } from '../../utils/display/date-format';
+import { CaptureOriginDirective } from '../../utils/navigation/capture-origin.directive';
 import {
   formatHostelAddress,
   hostelStatusClass,
@@ -15,7 +16,7 @@ import {
 
 @Component({
   selector: 'app-hostel-card',
-  imports: [RouterLink],
+  imports: [RouterLink, CaptureOriginDirective],
   templateUrl: './hostel-card.html',
   styleUrl: './hostel-card.css'
 })

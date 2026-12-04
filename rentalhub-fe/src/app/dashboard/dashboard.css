@@ -681,6 +681,38 @@
   transition: all 0.15s ease;
 }
 
+button.app-row {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+button.app-row:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.app-action-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--rh-primary-soft, #e6f7f4);
+  color: var(--rh-primary, #007f73);
+  white-space: nowrap;
+}
+
+.spinner-tiny {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #cbd5e1;
+  border-top-color: var(--rh-primary, #007f73);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
 .app-row:hover {
   background: #f0fdf9;
   border-color: #a7f3d0;
@@ -831,6 +863,46 @@
 .trend-link:hover {
   text-decoration: underline;
 }
+
+/* analytics-head-info: right side of the analytics section header */
+.analytics-head-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* quad-label: label text under the number in a quad stat item */
+.quad-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* quad modifier classes — accent colors */
+.quad-renters .quad-num { color: var(--rh-primary); }
+.quad-owners  .quad-num { color: #7c3aed; }
+.quad-active  .quad-num { color: #059669; }
+.quad-locked  .quad-num { color: #dc2626; }
+.quad-collected .quad-num { color: #059669; }
+.quad-debt    .quad-num { color: #d97706; }
+.quad-rooms   .quad-num { color: var(--rh-primary); }
+.quad-available .quad-num { color: #059669; }
+
+/* pill-mint: mint-colored pastel pill */
+.pill-mint {
+  background: #d1fae5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+/* card modifier classes — layout hints for specific dash-card types */
+.card-donut-gauge  {}
+.card-applications {}
+.card-trend-wave   {}
 
 /* ===== Responsive ===== */
 @media (max-width: 1100px) {
@@ -1128,6 +1200,37 @@
   height: 132px;
 }
 
+.chart-data-list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart-data-list li {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--rh-border);
+  border-radius: 10px;
+  background: var(--rh-surface);
+  color: var(--rh-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-data-list strong {
+  color: var(--rh-ink);
+  font-size: 0.8125rem;
+}
+
+.chart-data-list span {
+  overflow-wrap: anywhere;
+}
+
 .chart-col {
   display: flex;
   flex-direction: column;
@@ -1217,5 +1320,21 @@
 
   .chart-bar {
     max-width: 12px;
+  }
+
+  .chart-data-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .chart-data-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-bar {
+    transition: none;
   }
 }

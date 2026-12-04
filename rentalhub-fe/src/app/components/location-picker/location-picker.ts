@@ -21,15 +21,11 @@ import {
   addUserLocationLayer,
   createHostelPinIcon
 } from '../../utils/map/leaflet-map';
+import { searchAddresses, type GeocodeAddress } from '../../utils/map/photon';
 
 export type { SelectedLocation } from '../../models/location.model';
 
-interface GeocodeResult {
-  place_id: number;
-  display_name: string;
-  lat: string;
-  lon: string;
-}
+type GeocodeResult = GeocodeAddress;
 
 /** Tâm Việt Nam, dùng khi nhà trọ chưa có tọa độ. */
 const VIETNAM_CENTER: [number, number] = [16.047079, 108.20623];
@@ -233,25 +229,9 @@ export class LocationPickerComponent implements AfterViewInit, OnDestroy {
     const timeout = window.setTimeout(() => controller.abort(), 10000);
 
     try {
-      const url = new URL('https://nominatim.openstreetmap.org/search');
-      url.searchParams.set('format', 'jsonv2');
-      url.searchParams.set('q', query);
-      url.searchParams.set('limit', '5');
-      url.searchParams.set('countrycodes', 'vn');
-      url.searchParams.set('accept-language', 'vi');
-
-      const response = await fetch(url, {
-        headers: { Accept: 'application/json' },
-        signal: controller.signal
-      });
-
-      if (!response.ok) {
-        throw new Error(`Geocoding failed: ${response.status}`);
-      }
-
-      const results = (await response.json()) as GeocodeResult[];
-      this.searchResults.set(Array.isArray(results) ? results : []);
-      if (!this.searchResults().length) {
+      const results = await searchAddresses(query, controller.signal, 5);
+      this.searchResults.set(results);
+      if (!results.length) {
         this.mapError.set('Không tìm thấy địa chỉ phù hợp. Hãy thử địa chỉ ngắn hơn hoặc chọn trực tiếp trên bản đồ.');
       }
     } catch {

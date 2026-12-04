@@ -161,7 +161,7 @@ describe('HttpService room search payloads', () => {
   });
 
   it('creates a rental request with the room, type and note', () => {
-    service.createRentalRequest({ roomId: 9, requestType: 'VIEWING', note: 'Xem cuối tuần' }).subscribe();
+    service.createRentalRequest({ roomId: 9, requestType: 'RENT', note: 'Muốn thuê phòng' }).subscribe();
 
     const request = httpMock.expectOne(
       (req) => req.url === 'http://localhost:8080/api/rental-requests'
@@ -169,8 +169,8 @@ describe('HttpService room search payloads', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       roomId: 9,
-      requestType: 'VIEWING',
-      note: 'Xem cuối tuần'
+      requestType: 'RENT',
+      note: 'Muốn thuê phòng'
     });
 
     request.flush({ status: 201, code: 'CREATED', message: 'OK', data: null });
@@ -212,7 +212,7 @@ describe('HttpService room search payloads', () => {
       status: 200,
       code: 'SUCCESS',
       message: 'OK',
-      data: { total: 2, rent: 0, viewing: 0, moveOut: 2 }
+      data: { total: 2, rent: 0, moveOut: 2 }
     });
   });
 
@@ -245,7 +245,7 @@ describe('HttpService room search payloads', () => {
     request.flush({ status: 200, code: 'SUCCESS', message: 'OK', data: null });
   });
 
-  it('confirms an accepted viewing request as rented', () => {
+  it('confirms an accepted rent request as rented', () => {
     service.confirmRentalRequest(11).subscribe();
 
     const request = httpMock.expectOne(

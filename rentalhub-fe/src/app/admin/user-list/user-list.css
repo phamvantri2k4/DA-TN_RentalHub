@@ -15,9 +15,9 @@
   flex: 1;
   min-height: 0;
   width: 100%;
-  max-width: 1040px;
+  max-width: 1560px;
   margin: 0 auto;
-  padding: 28px 24px 32px;
+  padding: 28px 32px 32px;
   display: flex;
   flex-direction: column;
 }
@@ -54,6 +54,167 @@
 .total-pill svg {
   width: 14px;
   height: 14px;
+}
+
+/* User Stats KPI Grid */
+.user-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.stat-kpi-card {
+  background: #ffffff;
+  border: 1px solid #eef3f0;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 4px 15px -8px rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+
+.stat-kpi-card[role="button"] {
+  cursor: pointer;
+}
+
+.stat-kpi-card[role="button"]:hover {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+}
+
+.stat-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.stat-kpi-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.stat-kpi-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.badge-green {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.badge-active {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.badge-locked {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.stat-kpi-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.stat-kpi-value small {
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.stat-kpi-sub {
+  font-size: 12px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-kpi-sub strong {
+  color: #1e293b;
+}
+
+/* Role Filter Tabs */
+.role-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.role-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.role-tab svg {
+  width: 14px;
+  height: 14px;
+}
+
+.role-tab:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.role-tab.active {
+  background: var(--rh-primary, #007f73);
+  border-color: var(--rh-primary, #007f73);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.tab-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.role-tab.active .tab-badge {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
 }
 
 .card {
@@ -146,6 +307,9 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
   transition: opacity 0.18s ease;
 }
 
@@ -157,7 +321,8 @@
 .user-table {
   width: 100%;
   min-width: 780px;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .user-table th {

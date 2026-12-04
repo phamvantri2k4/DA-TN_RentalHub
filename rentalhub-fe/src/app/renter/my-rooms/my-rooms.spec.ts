@@ -265,6 +265,20 @@ describe('MyRoomsComponent', () => {
     );
   });
 
+  it('moves focus into the move-out dialog and restores focus on close', () => {
+    const fixture = createFixture();
+    const trigger = findButton(fixture, 'Yêu cầu trả trọ')!;
+    trigger.focus();
+    trigger.click();
+    fixture.detectChanges();
+
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.dialog')!;
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fixture.componentInstance.closeMoveOutDialog();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('renders the review form inline on the card once the move-out is approved', () => {
     myContracts.mockReturnValue(of(success<RentalContract[]>([endedContract])));
     reviewableContracts.mockReturnValue(

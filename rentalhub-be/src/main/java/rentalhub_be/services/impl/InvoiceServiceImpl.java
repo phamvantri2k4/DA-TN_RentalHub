@@ -45,6 +45,8 @@ import rentalhub_be.dto.invoices.InvoiceEmailInfo;
 import rentalhub_be.dto.invoices.InvoicePaymentHistoryResponse;
 import rentalhub_be.dto.invoices.InvoicePaymentInfo;
 import rentalhub_be.dto.invoices.InvoicePaymentRecordResponse;
+import rentalhub_be.dto.invoices.InvoicePeriodOverviewResponse;
+import rentalhub_be.dto.invoices.InvoicePeriodRoomResponse;
 import rentalhub_be.dto.invoices.InvoiceResponse;
 import rentalhub_be.dto.invoices.RecordPaymentRequest;
 import rentalhub_be.dto.invoices.RoomInvoicePaymentHistoryResponse;
@@ -284,6 +286,141 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
 
         return PageResponse.of(invoices.map(invoiceMapper::toResponse));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InvoicePeriodOverviewResponse getPeriodOverview(
+            Long ownerId, Integer periodMonth, Integer periodYear) {
+        validatePeriodBasic(periodMonth, periodYear);
+
+        LocalDate monthStart = LocalDate.of(periodYear, periodMonth, 1);
+        LocalDateTime monthEnd = monthStart.plusMonths(1).atStartOfDay();
+
+        // Phòng đang thuê trong kỳ: hợp đồng hiện hành hoặc hợp đồng đã kết
+        // thúc nhưng còn phủ tháng này (có thể vẫn còn hóa đơn chưa thu).
+        Map<Long, RentalContract> contractByRoom = new LinkedHashMap<>();
+        for (RentalContract contract : rentalContractService
+                .findByOwner_IdAndStatusIn(ownerId, INVOICE_ELIGIBLE_CONTRACT_STATUSES)) {
+            LocalDateTime start = contract.getStartDate();
+            LocalDateTime end = contract.getEndDate();
+            boolean coversMonth = start != null && start.isBefore(monthEnd)
+                    && (end == null || !end.isBefore(monthStart.atStartOfDay()));
+            if (!coversMonth) {
+                continue;
+            }
+            RentalContract current = contractByRoom.get(contract.getRoom().getId());
+            if (current == null || start.isAfter(current.getStartDate())) {
+                contractByRoom.put(contract.getRoom().getId(), contract);
+            }
+        }
+
+        Map<Long, Invoice> invoiceByContract = new LinkedHashMap<>();
+        for (Invoice invoice : invoiceRepository
+                .findByRentalContract_Owner_IdAndBillingYearAndBillingMonth(
+                        ownerId, periodYear, periodMonth)) {
+            invoiceByContract.putIfAbsent(invoice.getRentalContract().getId(), invoice);
+        }
+
+        List<Long> unsettledInvoiceIds = invoiceByContract.values().stream()
+                .filter(invoice -> InvoiceStatus.UNPAID.equals(invoice.getStatus())
+                        || InvoiceStatus.OVERDUE.equals(invoice.getStatus()))
+                .map(Invoice::getId)
+                .toList();
+        Map<Long, BigDecimal> paidByInvoice = new LinkedHashMap<>();
+        if (!unsettledInvoiceIds.isEmpty()) {
+            for (Object[] row : paymentRepository
+                    .sumSuccessAmountByInvoiceIds(unsettledInvoiceIds)) {
+                paidByInvoice.put((Long) row[0], (BigDecimal) row[1]);
+            }
+        }
+
+        LocalDate today = LocalDate.now(clock);
+        BigDecimal paidTotal = BigDecimal.ZERO;
+        BigDecimal unpaidTotal = BigDecimal.ZERO;
+        BigDecimal overdueTotal = BigDecimal.ZERO;
+        long paidRooms = 0;
+        long unpaidRooms = 0;
+        long overdueRooms = 0;
+        long pendingRooms = 0;
+        long emptyRooms = 0;
+        List<InvoicePeriodRoomResponse> rooms = new ArrayList<>();
+
+        for (RentalContract contract : contractByRoom.values()) {
+            Room room = contract.getRoom();
+            Invoice invoice = invoiceByContract.get(contract.getId());
+            String status = invoice == null ? "NOT_CREATED" : invoice.getStatus();
+            BigDecimal total = invoice != null && invoice.getTotalAmount() != null
+                    ? invoice.getTotalAmount() : null;
+            BigDecimal paid = BigDecimal.ZERO;
+            if (invoice != null) {
+                paid = InvoiceStatus.PAID.equals(status)
+                        ? (total != null ? total : BigDecimal.ZERO)
+                        : paidByInvoice.getOrDefault(invoice.getId(), BigDecimal.ZERO);
+            }
+            BigDecimal outstanding = total != null
+                    ? total.subtract(paid).max(BigDecimal.ZERO) : BigDecimal.ZERO;
+            paidTotal = paidTotal.add(paid);
+
+            switch (status) {
+                case InvoiceStatus.PAID -> paidRooms++;
+                case InvoiceStatus.UNPAID -> {
+                    unpaidRooms++;
+                    unpaidTotal = unpaidTotal.add(outstanding);
+                }
+                case InvoiceStatus.OVERDUE -> {
+                    overdueRooms++;
+                    overdueTotal = overdueTotal.add(outstanding);
+                }
+                case InvoiceStatus.PENDING_UTILITY -> pendingRooms++;
+                default -> {
+                    if (invoice == null) {
+                        emptyRooms++;
+                    }
+                }
+            }
+
+            LocalDate dueDate = invoice != null && invoice.getDueDate() != null
+                    ? invoice.getDueDate().toLocalDate() : null;
+            long overdueDays = 0;
+            if (InvoiceStatus.OVERDUE.equals(status) && dueDate != null) {
+                overdueDays = Math.max(0, ChronoUnit.DAYS.between(dueDate, today));
+            }
+
+            rooms.add(new InvoicePeriodRoomResponse(
+                    room.getId(),
+                    room.getName(),
+                    room.getHostel().getId(),
+                    room.getHostel().getName(),
+                    contract.getId(),
+                    contract.getRenter().getId(),
+                    contract.getRenter().getFullName(),
+                    invoice != null ? invoice.getId() : null,
+                    status,
+                    total,
+                    paid,
+                    dueDate,
+                    overdueDays));
+        }
+
+        rooms.sort(Comparator
+                .comparing(InvoicePeriodRoomResponse::hostelName,
+                        String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(InvoicePeriodRoomResponse::roomName,
+                        String.CASE_INSENSITIVE_ORDER));
+
+        return new InvoicePeriodOverviewResponse(
+                periodMonth,
+                periodYear,
+                paidTotal,
+                unpaidTotal,
+                overdueTotal,
+                paidRooms,
+                unpaidRooms,
+                overdueRooms,
+                pendingRooms,
+                emptyRooms,
+                rooms);
     }
 
     @Override

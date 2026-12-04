@@ -150,7 +150,8 @@ export class TopbarComponent implements OnChanges, OnDestroy {
         { label: 'Quản lý trọ', route: '/owner/hostels' },
         { label: 'Tin đăng', route: '/owner/listings' },
         { label: 'Yêu cầu thuê', route: '/rental-requests', badge: this.rentalUnreadCount },
-        { label: 'Hóa đơn', route: '/invoices' }
+        { label: 'Hóa đơn', route: '/invoices' },
+        { label: 'Tin nhắn', route: '/chat' }
       ];
     }
 
@@ -158,7 +159,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
       return [
         { label: 'Tổng quan', route: '/dashboard', exact: true },
         { label: 'Quản lý người dùng', route: '/admin/users' },
-        { label: 'Hóa đơn', route: '/invoices' }
+        { label: 'Quản lý bài đăng', route: '/admin/posts' }
       ];
     }
 
@@ -169,7 +170,7 @@ export class TopbarComponent implements OnChanges, OnDestroy {
       { label: 'Phòng thuê', route: '/my-rooms', badge: this.rentalMoveOutCount },
       { label: 'Yêu cầu thuê', route: '/rental-requests', badge: this.rentalUnreadCount },
       { label: 'Hóa đơn', route: '/invoices' },
-      { label: 'Tin đã lưu', route: '/rooms/favorites' }
+      { label: 'Tin nhắn', route: '/chat' }
     ];
   }
 
@@ -318,11 +319,10 @@ export class TopbarComponent implements OnChanges, OnDestroy {
 
     for (const r of this.pendingRequests) {
       const isMoveOut = r.requestType === 'MOVE_OUT';
-      const isViewing = r.requestType === 'VIEWING';
       list.push({
         id: `req-${r.id}`,
         sourceType: 'RENTAL',
-        title: `${isMoveOut ? 'Yêu cầu trả trọ' : isViewing ? 'Yêu cầu xem phòng' : 'Yêu cầu thuê'}: ${r.roomName}`,
+        title: `${isMoveOut ? 'Yêu cầu trả trọ' : 'Yêu cầu thuê'}: ${r.roomName}`,
         subtitle: `${r.hostelName} · ${this.relativeTime(r.sentAt)}`,
         timestamp: r.sentAt ? new Date(r.sentAt).getTime() : 0,
         read: false,

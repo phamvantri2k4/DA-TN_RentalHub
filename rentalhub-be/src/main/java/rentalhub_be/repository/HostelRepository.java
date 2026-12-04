@@ -1,5 +1,6 @@
 package rentalhub_be.repository;
 
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,6 +11,10 @@ import rentalhub_be.entities.Hostel;
 public interface HostelRepository extends JpaRepository<Hostel, Long> {
 
     Page<Hostel> findByOwner_Id(Long ownerId, Pageable pageable);
+
+    List<Hostel> findByOwner_IdOrderByNameAsc(Long ownerId);
+
+    List<Hostel> findAllByOrderByNameAsc();
 
     long countByOwner_Id(Long ownerId);
 

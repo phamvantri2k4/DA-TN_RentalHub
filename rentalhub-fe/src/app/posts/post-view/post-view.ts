@@ -12,6 +12,7 @@ import { RentalRequestType } from '../../models/rental-request.model';
 import { AuthService } from '../../services/auth.service';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
+import { HostelMiniMapComponent } from '../../components/hostel-minimap/hostel-minimap';
 import { formatDateText } from '../../utils/display/date-format';
 import { formatRoomArea, formatRoomPrice, roomStatusLabel } from '../../utils/display/room-display';
 import { describeLoadError } from '../../utils/http/api-error';
@@ -21,7 +22,7 @@ import { ROOM_REVIEW_DEMO } from './room-review-demo';
 @Component({
   selector: 'app-post-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, HostelMiniMapComponent],
   templateUrl: './post-view.html',
   styleUrl: './post-view.css'
 })
@@ -160,6 +161,30 @@ export class PostViewComponent implements OnInit {
     return roomStatusLabel(status);
   }
 
+  addressOf(post: PostFeedItem): string {
+    return [post.hostelAddress, post.hostelWard, post.hostelProvince].filter(Boolean).join(', ');
+  }
+
+  hasMapLocation(post: PostFeedItem): boolean {
+    const latitude = post.hostelLatitude;
+    const longitude = post.hostelLongitude;
+    if (
+      typeof latitude === 'number' &&
+      typeof longitude === 'number' &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      longitude >= -180 &&
+      longitude <= 180
+    ) {
+      return true;
+    }
+
+    // Chưa có toạ độ vẫn hiện khu vực bằng cách tra từ địa chỉ.
+    return this.addressOf(post).trim().length > 0;
+  }
+
   goBack(): void {
     this.location.back();
   }
@@ -223,22 +248,19 @@ export class PostViewComponent implements OnInit {
     const post = this.post();
     if (!post || !this.isRenter || this.requestSubmitting()) return;
 
-    const requestType = this.requestType();
     this.requestSubmitting.set(true);
     this.requestError.set('');
 
     this.http.createRentalRequest({
       roomId: post.roomId,
-      requestType,
+      requestType: this.requestType(),
       note: this.requestNote.trim() || null
     }).subscribe({
       next: () => {
         this.requestSubmitting.set(false);
         this.requestOpen.set(false);
         this.requestNote = '';
-        this.toast.show(requestType === 'VIEWING'
-          ? 'Đã gửi yêu cầu xem phòng.'
-          : 'Đã gửi yêu cầu thuê phòng.');
+        this.toast.show('Đã gửi yêu cầu thuê phòng.');
       },
       error: (err: HttpErrorResponse) => {
         this.requestSubmitting.set(false);

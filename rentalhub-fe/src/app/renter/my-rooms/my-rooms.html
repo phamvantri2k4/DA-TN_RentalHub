@@ -1,5 +1,5 @@
 <div class="my-rooms-page">
-  <main class="content">
+  <main #pageContent class="content">
     <header class="page-head">
       <div>
         <p class="page-kicker">Không gian của bạn</p>
@@ -94,13 +94,11 @@
     </section>
 
     <section class="rental-section" aria-label="Danh sách phòng thuê">
-      <div class="room-tabs" role="tablist" aria-label="Phân loại phòng thuê">
+      <div class="room-tabs" role="group" aria-label="Lọc phòng thuê">
         <button
           type="button"
-          role="tab"
           id="tab-active"
-          aria-controls="panel-active"
-          [attr.aria-selected]="activeTab === 'active'"
+          [attr.aria-pressed]="activeTab === 'active'"
           [class.is-active]="activeTab === 'active'"
           (click)="selectTab('active')"
         >
@@ -116,10 +114,8 @@
         </button>
         <button
           type="button"
-          role="tab"
           id="tab-ended"
-          aria-controls="panel-ended"
-          [attr.aria-selected]="activeTab === 'ended'"
+          [attr.aria-pressed]="activeTab === 'ended'"
           [class.is-active]="activeTab === 'ended'"
           (click)="selectTab('ended')"
         >
@@ -147,9 +143,7 @@
       @if (visibleContracts.length === 0) {
       <div
         class="empty-inline"
-        role="tabpanel"
-        [id]="activeTab === 'active' ? 'panel-active' : 'panel-ended'"
-        [attr.aria-labelledby]="activeTab === 'active' ? 'tab-active' : 'tab-ended'"
+        aria-live="polite"
       >
         @if (activeTab === 'active') {
         <p>Hiện bạn không có phòng nào đang thuê.</p>
@@ -161,9 +155,7 @@
       } @else {
       <div
         class="rental-grid"
-        role="tabpanel"
-        [id]="activeTab === 'active' ? 'panel-active' : 'panel-ended'"
-        [attr.aria-labelledby]="activeTab === 'active' ? 'tab-active' : 'tab-ended'"
+        aria-live="polite"
       >
         @for (contract of visibleContracts; track contract.id) {
         <article
@@ -234,7 +226,7 @@
             }
 
             <footer class="rental-actions">
-              <a class="action-link" routerLink="/invoices">Hóa đơn</a>
+              <a class="action-link" routerLink="/invoices" appCaptureOrigin>Hóa đơn</a>
               <a class="action-link" routerLink="/rental-requests" title="Xem các yêu cầu thuê và trả trọ đã gửi">
                 Xem yêu cầu
               </a>
@@ -375,9 +367,11 @@
   @if (moveOutTarget) {
   <div class="overlay" (click)="closeMoveOutDialog()">
     <section
+      #moveOutDialog
       class="dialog"
       role="dialog"
       aria-modal="true"
+      tabindex="-1"
       aria-labelledby="move-out-title"
       (click)="$event.stopPropagation()"
     >

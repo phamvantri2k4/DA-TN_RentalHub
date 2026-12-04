@@ -33,6 +33,11 @@ public interface RentalContractRepository extends JpaRepository<RentalContract, 
      */
     Optional<RentalContract> findByRentalRequest_Id(Long rentalRequestId);
 
+    /** Hợp đồng của một chủ trọ theo các trạng thái (mới nhất trước). */
+    @EntityGraph(attributePaths = {"room", "room.hostel", "renter"})
+    List<RentalContract> findByOwner_IdAndStatusInOrderByCreatedAtDescIdDesc(
+            Long ownerId, Collection<String> statuses);
+
     Optional<RentalContract> findByRoom_IdAndStatus(Long roomId, String status);
 
     /** Toàn bộ hợp đồng của một người thuê (mọi trạng thái) — dùng cho đánh giá uy tín. */

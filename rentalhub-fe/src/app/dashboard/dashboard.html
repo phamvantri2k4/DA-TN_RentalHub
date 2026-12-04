@@ -34,118 +34,92 @@
   </div>
   } @else {
 
-    <!-- ==================== BÁO CÁO THEO KỲ (DÙNG CHUNG CHO ADMIN & CHỦ TRỌ) ==================== -->
-    <section class="report-section" aria-label="Báo cáo theo kỳ đang chọn">
-      <div class="report-toolbar">
-        <div class="report-heading">
-          <h2>Báo cáo</h2>
-          @if (periodLabel()) {
-          <span class="report-range">{{ periodLabel() }}</span>
-          }
-          <span class="report-rate-pill">Thu {{ reportCollectionRate() }}%</span>
-        </div>
-
-        <div class="report-filters">
-          <div class="period-presets" role="group" aria-label="Chọn nhanh kỳ báo cáo">
-            @for (option of periodOptions; track option.key) {
-            <button
-              type="button"
-              class="period-chip"
-              [class.is-active]="periodPreset() === option.key"
-              [attr.aria-pressed]="periodPreset() === option.key"
-              (click)="selectPeriod(option.key)"
-            >{{ option.label }}</button>
-            }
-          </div>
-          <div class="period-custom">
-            <input
-              type="date"
-              class="period-input"
-              aria-label="Từ ngày"
-              title="Từ ngày"
-              [value]="periodFrom()"
-              (change)="onPeriodFromChange($any($event.target).value)"
-            />
-            <span class="period-arrow" aria-hidden="true">→</span>
-            <input
-              type="date"
-              class="period-input"
-              aria-label="Đến ngày"
-              title="Đến ngày"
-              [value]="periodTo()"
-              (change)="onPeriodToChange($any($event.target).value)"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div class="report-grid">
-        <article class="report-kpi kpi-invoiced">
-          <span class="report-kpi-label">Phát sinh trong kỳ</span>
-          <strong class="report-kpi-value">{{ reportInvoiced() }}</strong>
-          <span class="report-kpi-delta" [class.is-up]="reportInvoicedDelta() > 0" [class.is-down]="reportInvoicedDelta() < 0">
-            {{ reportInvoicedDelta() > 0 ? '▲' : (reportInvoicedDelta() < 0 ? '▼' : '•') }} {{ reportInvoicedDelta() }}%
-            <em>· kỳ trước {{ money(report()?.previousInvoicedAmount) }}</em>
-          </span>
-        </article>
-
-        <article class="report-kpi kpi-collected">
-          <span class="report-kpi-label">Đã thu trong kỳ</span>
-          <strong class="report-kpi-value">{{ reportCollected() }}</strong>
-          <span class="report-kpi-delta" [class.is-up]="reportCollectedDelta() > 0" [class.is-down]="reportCollectedDelta() < 0">
-            {{ reportCollectedDelta() > 0 ? '▲' : (reportCollectedDelta() < 0 ? '▼' : '•') }} {{ reportCollectedDelta() }}%
-            <em>· kỳ trước {{ money(report()?.previousCollectedAmount) }}</em>
-          </span>
-        </article>
-
-        <article class="report-kpi kpi-contracts">
-          <span class="report-kpi-label">Hợp đồng mới</span>
-          <strong class="report-kpi-value">{{ reportNewContracts() }} <small>hợp đồng</small></strong>
-          <span class="report-kpi-delta" [class.is-up]="reportContractsDelta() > 0" [class.is-down]="reportContractsDelta() < 0">
-            {{ reportContractsDelta() > 0 ? '▲' : (reportContractsDelta() < 0 ? '▼' : '•') }} {{ reportContractsDelta() }}%
-            <em>· kỳ trước {{ report()?.previousNewContracts ?? 0 }}</em>
-          </span>
-        </article>
-
-        <article class="report-kpi kpi-requests">
-          <span class="report-kpi-label">Yêu cầu thuê mới</span>
-          <strong class="report-kpi-value">{{ reportNewRequests() }} <small>yêu cầu</small></strong>
-          <span class="report-kpi-delta" [class.is-up]="reportRequestsDelta() > 0" [class.is-down]="reportRequestsDelta() < 0">
-            {{ reportRequestsDelta() > 0 ? '▲' : (reportRequestsDelta() < 0 ? '▼' : '•') }} {{ reportRequestsDelta() }}%
-            <em>· kỳ trước {{ report()?.previousNewRentalRequests ?? 0 }}</em>
-          </span>
-        </article>
-      </div>
-
-      <div class="report-chart">
-        <div class="report-chart-head">
-          <h3>Doanh thu 12 tháng gần nhất</h3>
-          <div class="report-legend">
-            <span class="legend-item"><i class="legend-dot dot-invoiced"></i>Phát sinh</span>
-            <span class="legend-item"><i class="legend-dot dot-collected"></i>Đã thu</span>
-          </div>
-        </div>
-        <div class="report-chart-body">
-          @for (point of monthlyChart(); track point.month) {
-          <div
-            class="chart-col"
-            [title]="point.label + '/' + point.year + ' · Phát sinh: ' + point.invoicedLabel + ' · Đã thu: ' + point.collectedLabel"
-          >
-            <div class="chart-bars">
-              <div class="chart-bar bar-invoiced" [style.height.%]="point.invoicedHeight"></div>
-              <div class="chart-bar bar-collected" [style.height.%]="point.collectedHeight"></div>
-            </div>
-            <span class="chart-month">{{ point.label }}</span>
-          </div>
-          } @empty {
-          <p class="chart-empty">Chưa có dữ liệu doanh thu.</p>
-          }
-        </div>
-      </div>
-    </section>
-
     <!-- ==================== GIAO DIỆN DÀNH CHO QUẢN TRỊ VIÊN (ADMIN) ==================== -->
     @if (isAdmin) {
+      <!-- BÁO CÁO VẬN HÀNH & TĂNG TRƯỞNG TOÀN SÀN CHO ADMIN -->
+      <section class="report-section" aria-label="Báo cáo vận hành theo kỳ">
+        <div class="report-toolbar">
+          <div class="report-heading">
+            <h2>Báo cáo hệ thống</h2>
+            @if (periodLabel()) {
+            <span class="report-range">{{ periodLabel() }}</span>
+            }
+            <span class="report-rate-pill">Hoạt động {{ adminActiveUserRate() }}%</span>
+          </div>
+
+          <div class="report-filters">
+            <div class="period-presets" role="group" aria-label="Chọn nhanh kỳ báo cáo">
+              @for (option of periodOptions; track option.key) {
+              <button
+                type="button"
+                class="period-chip"
+                [class.is-active]="periodPreset() === option.key"
+                [attr.aria-pressed]="periodPreset() === option.key"
+                (click)="selectPeriod(option.key)"
+              >{{ option.label }}</button>
+              }
+            </div>
+            <div class="period-custom">
+              <input
+                type="date"
+                class="period-input"
+                aria-label="Từ ngày"
+                title="Từ ngày"
+                [value]="periodFrom()"
+                (change)="onPeriodFromChange($any($event.target).value)"
+              />
+              <span class="period-arrow" aria-hidden="true">→</span>
+              <input
+                type="date"
+                class="period-input"
+                aria-label="Đến ngày"
+                title="Đến ngày"
+                [value]="periodTo()"
+                (change)="onPeriodToChange($any($event.target).value)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <article class="report-kpi kpi-invoiced">
+            <span class="report-kpi-label">Thành viên mới trong kỳ</span>
+            <strong class="report-kpi-value">{{ reportNewUsers() }} <small>tài khoản</small></strong>
+            <span class="report-kpi-delta" [class.is-up]="reportUsersDelta() > 0" [class.is-down]="reportUsersDelta() < 0">
+              {{ reportUsersDelta() > 0 ? '▲' : (reportUsersDelta() < 0 ? '▼' : '•') }} {{ reportUsersDelta() }}%
+              <em>· kỳ trước {{ reportPreviousNewUsers() }}</em>
+            </span>
+          </article>
+
+          <article class="report-kpi kpi-collected">
+            <span class="report-kpi-label">Tài khoản hoạt động</span>
+            <strong class="report-kpi-value">{{ adminActiveUsers() }} <small>/ {{ adminTotalUsers() }}</small></strong>
+            <span class="report-kpi-delta is-up">
+              Tỷ lệ {{ adminActiveUserRate() }}%
+              <em>· {{ adminLockedUsers() }} tài khoản bị khóa</em>
+            </span>
+          </article>
+
+          <article class="report-kpi kpi-contracts">
+            <span class="report-kpi-label">Hợp đồng mới trong kỳ</span>
+            <strong class="report-kpi-value">{{ reportNewContracts() }} <small>hợp đồng</small></strong>
+            <span class="report-kpi-delta" [class.is-up]="reportContractsDelta() > 0" [class.is-down]="reportContractsDelta() < 0">
+              {{ reportContractsDelta() > 0 ? '▲' : (reportContractsDelta() < 0 ? '▼' : '•') }} {{ reportContractsDelta() }}%
+              <em>· kỳ trước {{ report()?.previousNewContracts ?? 0 }}</em>
+            </span>
+          </article>
+
+          <article class="report-kpi kpi-requests">
+            <span class="report-kpi-label">Yêu cầu thuê phát sinh</span>
+            <strong class="report-kpi-value">{{ reportNewRequests() }} <small>yêu cầu</small></strong>
+            <span class="report-kpi-delta" [class.is-up]="reportRequestsDelta() > 0" [class.is-down]="reportRequestsDelta() < 0">
+              {{ reportRequestsDelta() > 0 ? '▲' : (reportRequestsDelta() < 0 ? '▼' : '•') }} {{ reportRequestsDelta() }}%
+              <em>· kỳ trước {{ report()?.previousNewRentalRequests ?? 0 }}</em>
+            </span>
+          </article>
+        </div>
+      </section>
+
     <div class="dash-main-grid">
       <!-- Cột trái Admin: Phát triển người dùng & cơ cấu thành viên sàn -->
       <section class="card-hero-analytics" aria-label="Bức tranh người dùng toàn sàn">
@@ -213,38 +187,38 @@
         </div>
       </section>
 
-      <!-- Cột phải Admin: Widgets kiểm duyệt và tài chính sàn -->
+      <!-- Cột phải Admin: Widgets quản lý bài đăng và quy mô sàn -->
       <div class="dash-widgets-col">
-        <!-- Thẻ Blue: Tin đăng chờ kiểm duyệt -->
+        <!-- Thẻ Blue: Bài đăng đang hiển thị trên sàn -->
         <article class="widget-card widget-vibrant-blue">
           <div class="widget-top">
-            <span class="widget-label">Tin đăng chờ kiểm duyệt</span>
-            <span class="widget-badge-tag">{{ adminPendingReviewListings() > 0 ? 'Cần duyệt gấp' : 'Ổn định' }}</span>
+            <span class="widget-label">Bài đăng đang hiển thị</span>
+            <span class="widget-badge-tag">{{ adminPublishedListingRate() }}% trực tuyến</span>
           </div>
-          <div class="widget-value">{{ adminPendingReviewListings() }} <span class="unit-text">tin</span></div>
+          <div class="widget-value">{{ adminPublishedListings() }} <span class="unit-text">tin</span></div>
           <div class="widget-meta-info">
-            <span>Tổng số <strong>{{ adminTotalListings() }}</strong> tin trên hệ thống ({{ adminPublishedListings() }} đang hiển thị)</span>
+            <span>Tổng số <strong>{{ adminTotalListings() }}</strong> tin trên hệ thống ({{ adminHiddenListings() }} đang bị ẩn vi phạm)</span>
           </div>
-          <a class="widget-action-link" routerLink="/admin/users">
-            <span>Kiểm duyệt tin đăng ngay</span>
+          <a class="widget-action-link" routerLink="/admin/posts">
+            <span>Quản lý bài đăng toàn sàn</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
           </a>
         </article>
 
-        <!-- Thẻ Purple: Doanh thu giao dịch toàn hệ thống -->
+        <!-- Thẻ Purple: Quy mô phòng và lưu trú toàn sàn -->
         <article class="widget-card widget-vibrant-purple">
           <div class="widget-top">
-            <span class="widget-label">Doanh thu giao dịch trong kỳ</span>
-            <span class="widget-badge-tag">Đã thu thật</span>
+            <span class="widget-label">Quy mô phòng toàn sàn</span>
+            <span class="widget-badge-tag">{{ adminRoomOccupancyRatio() }}% đã thuê</span>
           </div>
-          <div class="widget-value">{{ adminCollected() }}</div>
+          <div class="widget-value">{{ adminTotalRooms() }} <span class="unit-text">phòng</span></div>
           <div class="widget-meta-info">
-            <span>Công nợ phát sinh trong kỳ: <strong>{{ adminOutstanding() }}</strong> · Hóa đơn đã thu: <strong>{{ adminPaidInvoices() }}</strong></span>
+            <span>Sẵn sàng cho thuê: <strong>{{ adminAvailableRooms() }}</strong> · Đang cho thuê: <strong>{{ adminRentedRooms() }}</strong></span>
           </div>
-          <a class="widget-action-link" routerLink="/invoices">
-            <span>Theo dõi hóa đơn toàn sàn</span>
+          <a class="widget-action-link" routerLink="/admin/posts">
+            <span>Quản lý danh sách bài đăng</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
@@ -268,7 +242,7 @@
               <span class="pastel-pill">{{ adminTotalListings() }} tổng</span>
             </div>
             <div class="pastel-value">{{ adminPublishedListings() }} <small>tin</small></div>
-            <div class="pastel-subtext">{{ adminHiddenListings() }} tin bị ẩn / từ chối</div>
+            <div class="pastel-subtext">{{ adminHiddenListings() }} tin đang bị ẩn vi phạm</div>
           </article>
 
           <article class="widget-pastel pastel-mint">
@@ -337,59 +311,87 @@
         </div>
       </article>
 
-      <!-- Card 2 Admin: Công cụ quản trị nhanh -->
+      <!-- Card 2 Admin: Công cụ quản trị hệ thống -->
       <article class="dash-card card-applications" aria-label="Công cụ quản trị hệ thống">
         <div class="card-head-row">
           <h3>Công cụ quản trị</h3>
           <span class="card-head-badge">Hệ thống</span>
         </div>
         <div class="applications-list">
-          @for (item of quickLinks; track item.route) {
-          <a class="app-row" [routerLink]="item.route">
-            <span class="app-icon-wrap" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path [attr.d]="item.icon" />
+          @for (tool of adminTools; track tool.label) {
+            @if (tool.isAction) {
+            <button
+              type="button"
+              class="app-row app-button"
+              (click)="tool.action?.()"
+              [disabled]="reindexingAi()"
+            >
+              <span class="app-icon-wrap" [class.is-spinning]="reindexingAi()" aria-hidden="true">
+                @if (reindexingAi()) {
+                <span class="spinner-tiny"></span>
+                } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path [attr.d]="tool.icon" />
+                </svg>
+                }
+              </span>
+              <div class="app-info">
+                <strong>{{ tool.label }}</strong>
+                <small>{{ reindexingAi() ? 'Đang đồng bộ cơ sở dữ liệu...' : tool.hint }}</small>
+              </div>
+              <span class="app-action-badge">{{ reindexingAi() ? 'Đang chạy' : 'Chạy ngay' }}</span>
+            </button>
+            } @else {
+            <a
+              class="app-row"
+              [routerLink]="tool.route" appCaptureOrigin
+              [queryParams]="tool.queryParams"
+            >
+              <span class="app-icon-wrap" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path [attr.d]="tool.icon" />
+                </svg>
+              </span>
+              <div class="app-info">
+                <strong>{{ tool.label }}</strong>
+                <small>{{ tool.hint }}</small>
+              </div>
+              <svg class="app-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6" />
               </svg>
-            </span>
-            <div class="app-info">
-              <strong>{{ item.label }}</strong>
-              <small>{{ item.hint }}</small>
-            </div>
-            <svg class="app-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9 18l6-6-6-6" />
-            </svg>
-          </a>
+            </a>
+            }
           }
         </div>
       </article>
 
-      <!-- Card 3 Admin: Tài chính và công nợ sàn -->
-      <article class="dash-card card-trend-wave" aria-label="Tài chính hệ thống">
+      <!-- Card 3 Admin: Tình trạng bài đăng toàn sàn -->
+      <article class="dash-card card-trend-wave" aria-label="Tình trạng bài đăng">
         <div class="card-head-row">
-          <h3>Thanh toán & Công nợ sàn</h3>
-          <span class="trend-growth-pill">Tỷ lệ trả {{ adminPaymentSuccessRate() }}%</span>
+          <h3>Tình trạng bài đăng toàn sàn</h3>
+          <span class="trend-growth-pill">Hiển thị {{ adminPublishedListingRate() }}%</span>
         </div>
         <div class="trend-metrics-summary">
           <div>
-            <span class="metric-tiny-label">Đã thu trong kỳ</span>
-            <strong class="metric-strong-value">{{ adminCollected() }}</strong>
+            <span class="metric-tiny-label">Đang hiển thị trên sàn</span>
+            <strong class="metric-strong-value">{{ adminPublishedListings() }} <small>tin</small></strong>
           </div>
           <div class="metric-divider"></div>
           <div>
-            <span class="metric-tiny-label">Công nợ phát sinh trong kỳ</span>
-            <strong class="metric-strong-value debt">{{ adminOutstanding() }}</strong>
+            <span class="metric-tiny-label">Tin đang bị ẩn</span>
+            <strong class="metric-strong-value" style="color: #64748b;">{{ adminHiddenListings() }} <small>tin</small></strong>
           </div>
         </div>
         <div class="trend-status-bars">
           <div class="status-bar-row">
-            <span>Hóa đơn đã trả: <strong>{{ adminPaidInvoices() }}</strong></span>
-            <span>Chưa trả: <strong>{{ adminUnpaidInvoices() }}</strong></span>
-            <span class="text-danger">Quá hạn: <strong>{{ adminOverdueInvoices() }}</strong></span>
+            <span>Đang hiển thị: <strong>{{ adminPublishedListings() }}</strong></span>
+            <span>Đang ẩn: <strong>{{ adminHiddenListings() }}</strong></span>
+            <span>Phòng sẵn sàng: <strong>{{ adminAvailableRooms() }}</strong></span>
           </div>
         </div>
         <div class="trend-footer">
-          <span class="trend-foot-text">Hợp đồng hiệu lực: <strong>{{ adminActiveContracts() }}</strong> / {{ adminTotalContracts() }}</span>
-          <a class="trend-link" routerLink="/invoices">Xem hóa đơn →</a>
+          <span class="trend-foot-text">Tổng cộng <strong>{{ adminTotalListings() }}</strong> tin trên hệ thống</span>
+          <a class="trend-link" routerLink="/admin/posts">Quản lý bài đăng →</a>
         </div>
       </article>
     </div>
@@ -397,6 +399,125 @@
 
     <!-- ==================== GIAO DIỆN DÀNH CHO CHỦ TRỌ (OWNER) ==================== -->
     @else {
+      <!-- BÁO CÁO TÀI CHÍNH & DOANH THU THEO KỲ DÀNH CHO CHỦ TRỌ -->
+      <section class="report-section" aria-label="Báo cáo theo kỳ đang chọn">
+        <div class="report-toolbar">
+          <div class="report-heading">
+            <h2>Báo cáo tài chính</h2>
+            @if (periodLabel()) {
+            <span class="report-range">{{ periodLabel() }}</span>
+            }
+            <span class="report-rate-pill">Thu {{ reportCollectionRate() }}%</span>
+          </div>
+
+          <div class="report-filters">
+            <div class="period-presets" role="group" aria-label="Chọn nhanh kỳ báo cáo">
+              @for (option of periodOptions; track option.key) {
+              <button
+                type="button"
+                class="period-chip"
+                [class.is-active]="periodPreset() === option.key"
+                [attr.aria-pressed]="periodPreset() === option.key"
+                (click)="selectPeriod(option.key)"
+              >{{ option.label }}</button>
+              }
+            </div>
+            <div class="period-custom">
+              <input
+                type="date"
+                class="period-input"
+                aria-label="Từ ngày"
+                title="Từ ngày"
+                [value]="periodFrom()"
+                (change)="onPeriodFromChange($any($event.target).value)"
+              />
+              <span class="period-arrow" aria-hidden="true">→</span>
+              <input
+                type="date"
+                class="period-input"
+                aria-label="Đến ngày"
+                title="Đến ngày"
+                [value]="periodTo()"
+                (change)="onPeriodToChange($any($event.target).value)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <article class="report-kpi kpi-invoiced">
+            <span class="report-kpi-label">Phát sinh trong kỳ</span>
+            <strong class="report-kpi-value">{{ reportInvoiced() }}</strong>
+            <span class="report-kpi-delta" [class.is-up]="reportInvoicedDelta() > 0" [class.is-down]="reportInvoicedDelta() < 0">
+              {{ reportInvoicedDelta() > 0 ? '▲' : (reportInvoicedDelta() < 0 ? '▼' : '•') }} {{ reportInvoicedDelta() }}%
+              <em>· kỳ trước {{ money(report()?.previousInvoicedAmount) }}</em>
+            </span>
+          </article>
+
+          <article class="report-kpi kpi-collected">
+            <span class="report-kpi-label">Đã thu trong kỳ</span>
+            <strong class="report-kpi-value">{{ reportCollected() }}</strong>
+            <span class="report-kpi-delta" [class.is-up]="reportCollectedDelta() > 0" [class.is-down]="reportCollectedDelta() < 0">
+              {{ reportCollectedDelta() > 0 ? '▲' : (reportCollectedDelta() < 0 ? '▼' : '•') }} {{ reportCollectedDelta() }}%
+              <em>· kỳ trước {{ money(report()?.previousCollectedAmount) }}</em>
+            </span>
+          </article>
+
+          <article class="report-kpi kpi-contracts">
+            <span class="report-kpi-label">Hợp đồng mới</span>
+            <strong class="report-kpi-value">{{ reportNewContracts() }} <small>hợp đồng</small></strong>
+            <span class="report-kpi-delta" [class.is-up]="reportContractsDelta() > 0" [class.is-down]="reportContractsDelta() < 0">
+              {{ reportContractsDelta() > 0 ? '▲' : (reportContractsDelta() < 0 ? '▼' : '•') }} {{ reportContractsDelta() }}%
+              <em>· kỳ trước {{ report()?.previousNewContracts ?? 0 }}</em>
+            </span>
+          </article>
+
+          <article class="report-kpi kpi-requests">
+            <span class="report-kpi-label">Yêu cầu thuê mới</span>
+            <strong class="report-kpi-value">{{ reportNewRequests() }} <small>yêu cầu</small></strong>
+            <span class="report-kpi-delta" [class.is-up]="reportRequestsDelta() > 0" [class.is-down]="reportRequestsDelta() < 0">
+              {{ reportRequestsDelta() > 0 ? '▲' : (reportRequestsDelta() < 0 ? '▼' : '•') }} {{ reportRequestsDelta() }}%
+              <em>· kỳ trước {{ report()?.previousNewRentalRequests ?? 0 }}</em>
+            </span>
+          </article>
+        </div>
+
+        <div class="report-chart">
+          <div class="report-chart-head">
+            <h3>Doanh thu 12 tháng gần nhất</h3>
+            <div class="report-legend">
+              <span class="legend-item"><i class="legend-dot dot-invoiced"></i>Phát sinh</span>
+              <span class="legend-item"><i class="legend-dot dot-collected"></i>Đã thu</span>
+            </div>
+          </div>
+          <div class="report-chart-body" role="presentation" aria-hidden="true">
+            @for (point of monthlyChart(); track point.month) {
+            <div
+              class="chart-col"
+              [title]="point.label + '/' + point.year + ' · Phát sinh: ' + point.invoicedLabel + ' · Đã thu: ' + point.collectedLabel"
+            >
+              <div class="chart-bars">
+                <div class="chart-bar bar-invoiced" [style.height.%]="point.invoicedHeight"></div>
+                <div class="chart-bar bar-collected" [style.height.%]="point.collectedHeight"></div>
+              </div>
+              <span class="chart-month">{{ point.label }}</span>
+            </div>
+            } @empty {
+            <p class="chart-empty">Chưa có dữ liệu doanh thu.</p>
+            }
+          </div>
+          <ul class="chart-data-list">
+            @for (point of monthlyChart(); track point.month) {
+            <li>
+              <strong>{{ point.label }}/{{ point.year }}</strong>
+              <span>Phát sinh: {{ point.invoicedLabel }}</span>
+              <span>Đã thu: {{ point.collectedLabel }}</span>
+            </li>
+            }
+          </ul>
+        </div>
+      </section>
+
     <div class="dash-main-grid">
       <!-- Cột trái Chủ trọ: Dòng tiền và Doanh thu thực tế -->
       <section class="card-hero-analytics" aria-label="Bức tranh doanh thu và dòng tiền">
@@ -493,7 +614,7 @@
           <div class="widget-meta-info">
             <span>Tương ứng <strong>{{ ownerRentedRooms() }}</strong> phòng đang có khách ở theo hợp đồng</span>
           </div>
-          <a class="widget-action-link" routerLink="/invoices">
+          <a class="widget-action-link" routerLink="/invoices" appCaptureOrigin>
             <span>Quản lý danh sách hợp đồng</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14M12 5l7 7-7 7" />
@@ -641,7 +762,7 @@
         </div>
         <div class="trend-footer">
           <span class="trend-foot-text">Đã lấp đầy <strong>{{ ownerOccupancyPercent() }}%</strong> tổng số phòng</span>
-          <a class="trend-link" routerLink="/invoices">Xem hóa đơn →</a>
+          <a class="trend-link" routerLink="/invoices" appCaptureOrigin>Xem hóa đơn →</a>
         </div>
       </article>
     </div>

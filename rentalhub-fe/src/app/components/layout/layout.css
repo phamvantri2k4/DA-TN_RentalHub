@@ -25,3 +25,7 @@
   width: 100%;
   overflow-y: auto;
 }
+
+router-outlet {
+  display: none !important;
+}

@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +13,7 @@ import { AdminResetUserPasswordComponent } from '../reset-user-password/reset-us
 import { AdminUpdateUserComponent } from '../update-user/update-user';
 import { AdminUserDetailComponent } from '../user-detail/user-detail';
 import { UserProfileDetail, UserRole, UserStatus, UserSummary } from '../../models/user.model';
+import { DashboardStats } from '../../models/stats.model';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { formatDate } from '../../utils/display/date-format';
@@ -51,10 +53,13 @@ export class AdminUserListComponent implements OnInit {
   resetTarget: UserProfileDetail | null = null;
   deleteTarget: UserProfileDetail | null = null;
 
+  userStats: DashboardStats['users'] | null = null;
+
   constructor(
     private http: HttpService,
     private toast: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private route: ActivatedRoute
   ) {
     this.keywordInput
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
@@ -66,7 +71,43 @@ export class AdminUserListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const qp = this.route.snapshot.queryParams;
+    if (qp['status']) {
+      this.status = qp['status'] as UserStatus;
+    }
+    if (qp['role']) {
+      this.role = qp['role'] as UserRole;
+    }
+    if (qp['keyword']) {
+      this.keyword = qp['keyword'];
+    }
+    if (qp['action'] === 'new') {
+      this.openCreateUser();
+    }
+    this.loadUserStats();
     this.loadUsers();
+  }
+
+  loadUserStats(): void {
+    this.http.adminStats().subscribe({
+      next: (res) => {
+        if (res.data?.users) {
+          this.userStats = res.data.users;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  filterByRole(role: UserRole | ''): void {
+    this.role = role;
+    this.applyFilters();
+  }
+
+  filterByStatus(status: UserStatus | ''): void {
+    this.status = status;
+    this.applyFilters();
   }
 
   applyFilters(): void {
@@ -99,14 +140,23 @@ export class AdminUserListComponent implements OnInit {
     this.applyFilters();
   }
 
-  onListScroll(event: Event): void {
-    const el = event.target as HTMLElement;
+  private scrollRafPending = false;
 
-    if (el.scrollHeight - el.scrollTop - el.clientHeight > 120) {
+  onListScroll(event: Event): void {
+    if (this.scrollRafPending) {
       return;
     }
-
-    this.loadMore();
+    this.scrollRafPending = true;
+    requestAnimationFrame(() => {
+      this.scrollRafPending = false;
+      const el = event.target as HTMLElement | null;
+      if (!el) {
+        return;
+      }
+      if (el.scrollHeight - el.scrollTop - el.clientHeight <= 120) {
+        this.loadMore();
+      }
+    });
   }
 
   loadMore(): void {

@@ -2,6 +2,7 @@ package rentalhub_be.mapper;
 
 import java.util.List;
 import org.springframework.stereotype.Component;
+import rentalhub_be.dto.posts.AdminPostResponse;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
@@ -10,6 +11,7 @@ import rentalhub_be.dto.rooms.RoomImageResponse;
 import rentalhub_be.entities.Hostel;
 import rentalhub_be.entities.Post;
 import rentalhub_be.entities.Room;
+import rentalhub_be.entities.User;
 
 @Component
 public class PostMapper {
@@ -45,6 +47,8 @@ public class PostMapper {
                 hostel.getAddress(),
                 hostel.getWard(),
                 hostel.getProvince(),
+                hostel.getLatitude(),
+                hostel.getLongitude(),
                 room.getName(),
                 room.getPrice(),
                 room.getDeposit(),
@@ -90,6 +94,8 @@ public class PostMapper {
                 hostel.getAddress(),
                 hostel.getWard(),
                 hostel.getProvince(),
+                hostel.getLatitude(),
+                hostel.getLongitude(),
                 room.getName(),
                 room.getPrice(),
                 room.getDeposit(),
@@ -101,5 +107,36 @@ public class PostMapper {
                 images,
                 post.getCreatedAt(),
                 post.getUpdatedAt());
+    }
+
+    public AdminPostResponse toAdminResponse(Post post, String coverImageUrl, List<RoomImageResponse> images) {
+        Room room = post.getRoom();
+        Hostel hostel = room.getHostel();
+        User owner = hostel.getOwner();
+        return new AdminPostResponse(
+                post.getId(),
+                post.getTitle(),
+                post.getDescription(),
+                post.getStatus(),
+                post.getCreatedAt(),
+                post.getUpdatedAt(),
+                room.getId(),
+                room.getName(),
+                room.getPrice(),
+                room.getDeposit(),
+                room.getArea(),
+                room.getStatus(),
+                hostel.getId(),
+                hostel.getName(),
+                hostel.getAddress(),
+                hostel.getWard(),
+                hostel.getProvince(),
+                owner != null ? owner.getId() : null,
+                owner != null ? owner.getFullName() : "",
+                owner != null ? owner.getEmail() : "",
+                owner != null ? owner.getPhone() : "",
+                owner != null ? owner.getAvatarUrl() : null,
+                coverImageUrl,
+                images != null ? images : List.of());
     }
 }

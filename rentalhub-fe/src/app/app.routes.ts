@@ -199,6 +199,12 @@ export const routes: Routes = [
         title: 'RentalHub — Quản lý người dùng'
       },
       {
+        path: 'admin/posts',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./admin/post-list/post-list').then((m) => m.AdminPostListComponent),
+        title: 'RentalHub — Quản lý bài đăng'
+      },
+      {
         path: 'invoices',
         canActivate: [invoiceAccessGuard],
         loadComponent: () => import('./invoices/invoice-list/invoice-list').then((m) => m.InvoiceListComponent),

@@ -20,6 +20,7 @@ import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.invoices.InvoiceDebtSummaryResponse;
 import rentalhub_be.dto.invoices.InvoiceDetailResponse;
 import rentalhub_be.dto.invoices.InvoicePaymentHistoryResponse;
+import rentalhub_be.dto.invoices.InvoicePeriodOverviewResponse;
 import rentalhub_be.dto.invoices.InvoiceResponse;
 import rentalhub_be.dto.invoices.PaymentQrResponse;
 import rentalhub_be.dto.invoices.RecordPaymentRequest;
@@ -55,9 +56,25 @@ public class InvoiceDetailController {
         return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách hóa đơn thành công", result));
     }
 
-    /** Chủ trọ xem phòng nào đang nợ tiền chưa trả (hóa đơn quá hạn), nợ lâu nhất trước. */
-    @GetMapping("/debts")
+    /**
+     * Bảng thu tiền một tháng: mỗi phòng đang thuê kèm trạng thái hóa đơn của
+     * kỳ, để chủ trọ thấy ngay phòng nào đã thu, chưa thu, quá hạn hay chưa lập.
+     */
+    @GetMapping("/overview")
     @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<SuccessResponse<InvoicePeriodOverviewResponse>> getPeriodOverview(
+            Authentication authentication,
+            @RequestParam("month") Integer month,
+            @RequestParam("year") Integer year) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        InvoicePeriodOverviewResponse result = invoiceService.getPeriodOverview(
+                principal.userId(), month, year);
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Lấy bảng thu tiền theo tháng thành công", result));
+    }
+
+    /** Chủ trọ xem phòng nào đang nợ tiền chưa trả (hóa đơn quá hạn), nợ lâu nhất trước. */
+    @GetMapping("/debts")    @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<SuccessResponse<List<InvoiceDebtSummaryResponse>>> getOwnerDebtSummary(
             Authentication authentication) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();

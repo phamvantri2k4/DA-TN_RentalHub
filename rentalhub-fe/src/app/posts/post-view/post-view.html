@@ -21,7 +21,7 @@
       <div class="post-media-column">
         <div class="post-media">
           @if (activeImage()) {
-            <img [src]="activeImage()" [alt]="'Ảnh ' + post.roomName" (error)="onImageError()" />
+            <img [src]="activeImage()" decoding="async" [alt]="'Ảnh ' + post.roomName" (error)="onImageError()" />
           } @else {
             <div class="post-media-fallback" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -50,7 +50,7 @@
                 <button type="button" class="media-thumb" [class.is-active]="$index === imageIndex()"
                   (click)="selectImage($index)" [attr.aria-label]="'Xem ảnh ' + ($index + 1)"
                   [attr.aria-current]="$index === imageIndex()">
-                  <img [src]="url" alt="" />
+                  <img [src]="url" alt="" loading="lazy" decoding="async" />
                 </button>
               }
             </div>
@@ -71,14 +71,30 @@
         <div class="post-heading">
           <span class="eyebrow"><span class="eyebrow-dot"></span> Tin đăng cho thuê</span>
           <h1 class="post-title">{{ post.title }}</h1>
-          <p class="post-hostel">
+        <p class="post-hostel">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
               <circle cx="12" cy="10" r="2.5" />
             </svg>
-            <span>{{ post.hostelAddress }}{{ post.hostelWard ? ', ' + post.hostelWard : '' }}, {{ post.hostelProvince }}</span>
-          </p>
-        </div>
+          <span>{{ post.hostelAddress }}{{ post.hostelWard ? ', ' + post.hostelWard : '' }}, {{ post.hostelProvince }}</span>
+        </p>
+        @if (hasMapLocation(post)) {
+          <section class="post-location" aria-labelledby="post-location-title">
+            <div class="post-location-heading">
+              <div>
+                <h2 id="post-location-title">Khu vực nhà trọ</h2>
+                <p>Bản đồ giúp bạn hình dung vị trí xung quanh.</p>
+              </div>
+            </div>
+            <app-hostel-minimap
+              [latitude]="post.hostelLatitude ?? null"
+              [longitude]="post.hostelLongitude ?? null"
+              [hostelName]="post.hostelName"
+              [address]="addressOf(post)"
+            ></app-hostel-minimap>
+          </section>
+        }
+      </div>
 
         <div class="price-row">
           <p class="post-price">{{ formatPrice(post.price) }}<small>/ tháng</small></p>
@@ -241,11 +257,10 @@
       </header>
 
       <form class="request-form" (ngSubmit)="submitRentalRequest()">
-        <label class="field-label" for="request-type">Bạn muốn</label>
-        <select id="request-type" name="requestType" autofocus [ngModel]="requestType()" (ngModelChange)="requestType.set($event)" [disabled]="requestSubmitting()">
-          <option value="RENT">Gửi yêu cầu thuê phòng</option>
-          <option value="VIEWING">Đặt lịch xem phòng</option>
-        </select>
+        <div class="field">
+          <span class="field-label">Bạn muốn</span>
+          <p class="field-value">Gửi yêu cầu thuê phòng</p>
+        </div>
 
         <label class="field-label" for="request-note">Lời nhắn <span>(không bắt buộc)</span></label>
         <textarea id="request-note" name="requestNote" rows="4" maxlength="1000" [(ngModel)]="requestNote" [disabled]="requestSubmitting()" placeholder="Ví dụ: Tôi muốn hỏi phòng còn trống và có thể xem vào cuối tuần không?"></textarea>

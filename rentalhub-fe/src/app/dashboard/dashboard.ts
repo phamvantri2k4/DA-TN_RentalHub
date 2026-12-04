@@ -7,7 +7,9 @@ import { UserProfile } from '../models/auth.model';
 import { DashboardStats, OwnerStats, ReportStats } from '../models/stats.model';
 import { AuthService } from '../services/auth.service';
 import { HttpService } from '../services/http-service';
+import { ToastService } from '../services/toast.service';
 import { describeLoadError } from '../utils/http/api-error';
+import { CaptureOriginDirective } from '../utils/navigation/capture-origin.directive';
 
 const PRICE_FORMATTER = new Intl.NumberFormat('vi-VN');
 /** Dashboard tự làm mới số liệu — badge/notice không cần reload trang. */
@@ -51,6 +53,16 @@ interface StatCard {
   tone: 'teal' | 'blue' | 'amber' | 'red' | 'green' | 'slate';
 }
 
+export interface AdminTool {
+  label: string;
+  hint: string;
+  route?: string;
+  queryParams?: Record<string, string>;
+  action?: () => void;
+  icon: string;
+  isAction?: boolean;
+}
+
 const DASH_ICONS = {
   users:
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
@@ -64,7 +76,17 @@ const DASH_ICONS = {
     'M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z',
   invoice:
     'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M9 13h6M9 17h6',
-  metric: 'M3 3v18h18M7 15v3M12 10v8M17 6v12'
+  metric: 'M3 3v18h18M7 15v3M12 10v8M17 6v12',
+  userAdd:
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M19 8v6M22 11h-6',
+  lock:
+    'M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2ZM7 11V7a5 5 0 0 1 10 0v4',
+  eyeOff:
+    'M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M2 2l20 20',
+  sync:
+    'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16M21 21v-5h-5',
+  bell:
+    'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0'
 } as const;
 
 /**
@@ -76,14 +98,17 @@ const DASH_ICONS = {
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, CaptureOriginDirective],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpService);
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
   private readonly destroy$ = new Subject<void>();
+
+  readonly reindexingAi = signal(false);
 
   readonly role: UserProfile['role'] = this.auth.getSession()?.user?.role ?? 'RENTER';
   readonly isAdmin = this.role === 'ADMIN';
@@ -114,6 +139,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   readonly reportNewContracts = computed(() => this.report()?.newContracts ?? 0);
   readonly reportNewRequests = computed(() => this.report()?.newRentalRequests ?? 0);
+  readonly reportNewUsers = computed(() => this.report()?.newUsers ?? 0);
+  readonly reportPreviousNewUsers = computed(() => this.report()?.previousNewUsers ?? 0);
+  readonly reportUsersDelta = computed(() =>
+    this.deltaPercent(this.reportNewUsers(), this.reportPreviousNewUsers())
+  );
 
   /** Nhãn kỳ đang xem, ví dụ "01/11/2026 – 18/11/2026". */
   readonly periodLabel = computed(() => {
@@ -243,12 +273,24 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.donutCircumference - (pct / 100) * this.donutCircumference;
   });
 
-  readonly adminPendingReviewListings = computed(() => this.adminStats()?.listings?.pendingReview ?? 0);
   readonly adminPublishedListings = computed(() => this.adminStats()?.listings?.published ?? 0);
   readonly adminHiddenListings = computed(
     () => (this.adminStats()?.listings?.hidden ?? 0) + (this.adminStats()?.listings?.rejected ?? 0)
   );
   readonly adminTotalListings = computed(() => this.adminStats()?.listings?.total ?? 0);
+  readonly adminPublishedListingRate = computed(() => {
+    const total = this.adminTotalListings();
+    const pub = this.adminPublishedListings();
+    if (!total) return 100;
+    return Math.min(100, Math.round((pub / total) * 100));
+  });
+
+  readonly adminActiveUserRate = computed(() => {
+    const total = this.adminTotalUsers();
+    const active = this.adminActiveUsers();
+    if (!total) return 100;
+    return Math.min(100, Math.round((active / total) * 100));
+  });
 
   readonly adminTotalRooms = computed(() => this.adminStats()?.rooms?.total ?? 0);
   readonly adminRentedRooms = computed(() => this.adminStats()?.rooms?.rented ?? 0);
@@ -302,7 +344,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.loadStats();
     interval(REFRESH_INTERVAL_MS)
       .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.loadStats());
+      .subscribe(() => { if (!document.hidden) this.loadStats(); });
   }
 
   ngOnDestroy(): void {
@@ -422,19 +464,69 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return `${PRICE_FORMATTER.format(value)} đ`;
   }
 
-  readonly quickLinks: ReadonlyArray<{ label: string; hint: string; route: string; icon: string }> =
-    this.isAdmin
-      ? [
-          { label: 'Quản lý người dùng', hint: 'Duyệt, xem danh sách và khoá tài khoản', route: '/admin/users', icon: DASH_ICONS.users },
-          { label: 'Hóa đơn toàn hệ thống', hint: 'Theo dõi thanh toán trên sàn', route: '/invoices', icon: DASH_ICONS.invoice },
-          { label: 'Yêu cầu phòng toàn sàn', hint: 'Xem các yêu cầu trong hệ thống', route: '/rental-requests', icon: DASH_ICONS.requests }
-        ]
-      : [
-          { label: 'Quản lý trọ', hint: 'Quản lý phòng và nhà trọ cho thuê', route: '/owner/hostels', icon: DASH_ICONS.hostel },
-          { label: 'Đăng tin cho thuê', hint: 'Đăng và chỉnh sửa tin phòng trọ', route: '/owner/listings', icon: DASH_ICONS.listings },
-          { label: 'Duyệt yêu cầu thuê', hint: 'Xem các yêu cầu đang chờ bạn xử lý', route: '/rental-requests', icon: DASH_ICONS.requests },
-          { label: 'Hóa đơn & Tiền phòng', hint: 'Thu tiền phòng và phí tiện ích định kỳ', route: '/invoices', icon: DASH_ICONS.invoice }
-        ];
+  reindexAi(): void {
+    if (this.reindexingAi()) return;
+    this.reindexingAi.set(true);
+    this.http.reindexAiSearch().subscribe({
+      next: (res) => {
+        this.reindexingAi.set(false);
+        const count = res.data ?? 0;
+        this.toast.show(`Đã đồng bộ hoá thành công ${count} tài liệu vào chỉ mục AI!`);
+      },
+      error: () => {
+        this.reindexingAi.set(false);
+        this.toast.show('Không thể đồng bộ chỉ mục AI. Vui lòng thử lại sau.');
+      }
+    });
+  }
+
+  readonly adminTools: ReadonlyArray<AdminTool> = [
+    {
+      label: 'Tạo tài khoản người dùng',
+      hint: 'Mở biểu mẫu thêm tài khoản mới ngay',
+      route: '/admin/users',
+      queryParams: { action: 'new' },
+      icon: DASH_ICONS.userAdd
+    },
+    {
+      label: 'Xử lý tài khoản bị khóa',
+      hint: 'Xem xét và mở khóa tài khoản vi phạm',
+      route: '/admin/users',
+      queryParams: { status: 'LOCKED' },
+      icon: DASH_ICONS.lock
+    },
+    {
+      label: 'Rà soát bài đăng bị ẩn',
+      hint: 'Kiểm tra các tin vi phạm đang bị ẩn',
+      route: '/admin/posts',
+      queryParams: { status: 'HIDDEN' },
+      icon: DASH_ICONS.eyeOff
+    },
+    {
+      label: 'Đồng bộ chỉ mục AI Search',
+      hint: 'Tái lập cơ sở dữ liệu cho chatbot AI',
+      isAction: true,
+      action: () => this.reindexAi(),
+      icon: DASH_ICONS.sync
+    },
+    {
+      label: 'Trung tâm thông báo',
+      hint: 'Theo dõi thông báo và cảnh báo toàn sàn',
+      route: '/notifications',
+      icon: DASH_ICONS.bell
+    }
+  ];
+
+  readonly ownerQuickLinks: ReadonlyArray<{ label: string; hint: string; route: string; icon: string }> = [
+    { label: 'Quản lý trọ', hint: 'Quản lý phòng và nhà trọ cho thuê', route: '/owner/hostels', icon: DASH_ICONS.hostel },
+    { label: 'Đăng tin cho thuê', hint: 'Đăng và chỉnh sửa tin phòng trọ', route: '/owner/listings', icon: DASH_ICONS.listings },
+    { label: 'Duyệt yêu cầu thuê', hint: 'Xem các yêu cầu đang chờ bạn xử lý', route: '/rental-requests', icon: DASH_ICONS.requests },
+    { label: 'Hóa đơn & Tiền phòng', hint: 'Thu tiền phòng và phí tiện ích định kỳ', route: '/invoices', icon: DASH_ICONS.invoice }
+  ];
+
+  get quickLinks(): ReadonlyArray<{ label: string; hint: string; route: string; icon: string }> {
+    return this.ownerQuickLinks;
+  }
 
   iconFor(label: string): string {
     switch (label) {
@@ -480,7 +572,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
       {
         label: 'Tin đăng',
         value: String(stats.listings.total),
-        hint: `${stats.listings.published} đang hiển thị · ${stats.listings.pendingReview} chờ duyệt · ${stats.listings.hidden} bị ẩn`,
+        hint: `${stats.listings.published} đang hiển thị · ${stats.listings.hidden} bị ẩn`,
+        route: '/admin/posts',
         tone: 'green'
       },
       {

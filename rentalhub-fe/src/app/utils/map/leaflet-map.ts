@@ -1,9 +1,16 @@
 import type { DivIcon, LayerGroup, Map as LeafletMap } from 'leaflet';
 
-export const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+/**
+ * Tile bản đồ dùng Esri World Street Map.
+ *
+ * Không dùng trực tiếp tile.openstreetmap.org vì tên miền này không phân giải
+ * được ở một số mạng; CARTO hiện yêu cầu API key nên tile chỉ hiện watermark.
+ */
+export const OSM_TILE_URL =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
 export const OSM_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-/** Thêm lớp tile OpenStreetMap dùng chung cho các bản đồ Leaflet. */
+  'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, DeLorme, NAVTEQ';
+/** Thêm lớp tile bản đồ dùng chung cho các bản đồ Leaflet. */
 export function addOsmTiles(leaflet: typeof import('leaflet'), map: LeafletMap): void {
   leaflet
     .tileLayer(OSM_TILE_URL, {

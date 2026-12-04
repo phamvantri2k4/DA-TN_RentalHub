@@ -732,27 +732,6 @@ class RentalContractServiceImplTest {
     }
 
     @Test
-    void updateContractStatus_activatesContractFromConfirmedViewingRequest() {
-        RentalContract contract = draftContract();
-        // Luồng xác nhận thuê sau khi xem phòng: hợp đồng từ yêu cầu VIEWING đã ACCEPTED.
-        contract.getRentalRequest().setRequestType(RentalRequestType.VIEWING);
-        contract.getRentalRequest().setStatus(RentalRequestStatus.ACCEPTED);
-        UpdateContractStatusRequest request =
-                new UpdateContractStatusRequest(RentalContractStatus.ACTIVE);
-
-        when(rentalContractRepository.findById(1L)).thenReturn(Optional.of(contract));
-        when(rentalContractRepository.findByRoom_IdAndStatus(9L, RentalContractStatus.ACTIVE))
-                .thenReturn(Optional.empty());
-        when(rentalContractRepository.saveAndFlush(anyContract()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-        when(rentalContractMapper.toResponse(anyContract())).thenReturn(expectedResponse());
-
-        rentalContractService.updateContractStatus(OWNER_ID, 1L, request);
-
-        assertEquals(RentalContractStatus.ACTIVE, contract.getStatus());
-    }
-
-    @Test
     void updateContractStatus_rejectsActivationForUnacceptedRequest() {
         RentalContract contract = draftContract();
         contract.getRentalRequest().setRequestType(RentalRequestType.RENT);

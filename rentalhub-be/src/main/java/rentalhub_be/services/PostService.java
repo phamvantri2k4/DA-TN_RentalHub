@@ -3,7 +3,10 @@ package rentalhub_be.services;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import rentalhub_be.common.response.PageResponse;
+import rentalhub_be.dto.posts.AdminPostResponse;
 import rentalhub_be.dto.posts.CreatePostRequest;
+import rentalhub_be.dto.posts.HostelOptionResponse;
+import rentalhub_be.dto.posts.OwnerOptionResponse;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
@@ -44,4 +47,13 @@ public interface PostService {
     void deletePost(Long ownerId, Long postId);
 
     PostResponse updatePostStatus(Long ownerId, Long postId, UpdatePostStatusRequest request);
+
+    PageResponse<AdminPostResponse> getAdminPosts(
+            Long ownerId, Long hostelId, String status, String keyword, Pageable pageable);
+
+    AdminPostResponse updateAdminPostStatus(Long postId, UpdatePostStatusRequest request);
+
+    List<OwnerOptionResponse> getAdminPostOwners();
+
+    List<HostelOptionResponse> getAdminPostHostels(Long ownerId);
 }

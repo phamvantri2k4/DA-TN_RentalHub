@@ -1,27 +1,11 @@
 <div class="search-page">
-  <main class="content" [class.owner-page]="isOwnerView && ownerLevel === 'hostels'">
+  <main class="content">
     <header class="page-head">
       <div>
-        <p class="page-kicker">{{ isOwnerView ? 'Yêu cầu nhận được' : 'Yêu cầu đã gửi' }}</p>
-        <h1 class="page-title">{{ isOwnerView ? 'Quản lý yêu cầu' : 'Yêu cầu của tôi' }}</h1>
-        <p class="page-subtitle">
-          @if (isOwnerView) {
-          Chọn nhà trọ rồi chọn phòng để xem yêu cầu theo từng loại (xem phòng, thuê phòng, trả phòng) và hóa đơn của phòng.
-          } @else {
-          Chọn phòng đang thuê để xem yêu cầu đã gửi theo từng loại và hóa đơn của phòng đó.
-          }
-        </p>
+        <h1 class="page-title">{{ isOwnerView ? 'Yêu cầu thuê' : 'Yêu cầu của tôi' }}</h1>
       </div>
       <div class="page-head-actions">
         @if (!isOwnerView) {
-        <a class="favorites-link" routerLink="/my-rooms">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 21h18" />
-            <path d="M5 21V7l7-4 7 4v14" />
-            <path d="M9 21v-6h6v6" />
-          </svg>
-          Phòng thuê
-        </a>
         <a class="favorites-link" routerLink="/">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
@@ -30,7 +14,6 @@
           Tìm thêm phòng
         </a>
         }
-        @if (isOwnerView && ownerLevel === 'requests') {
         <span class="total-pill">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 3h6l1 2h3v16H5V5h3l1-2Z" />
@@ -39,346 +22,46 @@
           </svg>
           {{ totalElements }} yêu cầu
         </span>
-        }
       </div>
     </header>
 
-    @if (isOwnerView && rentalBadge.count() > 0) {
-    <section class="pending-overview" aria-label="Yêu cầu thuê cần xử lý">
-      <span class="pending-overview-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 3h6l1 2h3v18H5V5h3l1-2Z" />
-          <path d="M9 12h6M9 16h6" />
-        </svg>
-      </span>
-      <span class="pending-overview-copy">
-        <strong>{{ rentalBadge.count() }} yêu cầu đang chờ xử lý</strong>
-        <small>Con số cập nhật tự động và chỉ giảm khi yêu cầu được chấp nhận hoặc từ chối.</small>
-      </span>
-      @if (ownerLevel !== 'requests') {
-      <button type="button" class="pending-overview-action" (click)="openAllOwnerPendingRequests()">
-        Xem yêu cầu
-        <span aria-hidden="true">→</span>
-      </button>
-      }
-    </section>
-    } @else if (!isOwnerView && rentalBadge.count() > 0) {
-    <section class="pending-overview" aria-label="Yêu cầu đang chờ chủ trọ xử lý">
-      <span class="pending-overview-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 3h6l1 2h3v18H5V5h3l1-2Z" />
-          <path d="M9 12h6M9 16h6" />
-        </svg>
-      </span>
-      <span class="pending-overview-copy">
-        <strong>{{ rentalBadge.count() }} yêu cầu đang chờ chủ trọ xử lý</strong>
-        <small>Bạn sẽ nhận thông báo ngay khi chủ trọ phản hồi yêu cầu.</small>
-      </span>
-    </section>
-    }
-
-    @if (!isOwnerView && renterLevel !== 'rooms') {
-    <nav class="crumb-nav" aria-label="Vị trí hiện tại">
-      <button type="button" class="crumb-link" (click)="backToRenterRooms()">Phòng của bạn</button>
-      @if (selectedRoom) {
-      <span class="crumb-sep" aria-hidden="true">/</span>
-      <span class="crumb-current">
-        {{ renterLevel === 'requests' ? 'Yêu cầu đã gửi — ' : 'Hóa đơn — ' }}{{ selectedRoom.name }}
-      </span>
-      }
-    </nav>
-    }
-
-    @if (isOwnerView) {
-    <nav class="crumb-nav" aria-label="Vị trí hiện tại">
-      <button type="button" class="crumb-link" (click)="backToHostels()">Nhà trọ của bạn</button>
-      @if (ownerLevel !== 'hostels') {
-      <span class="crumb-sep" aria-hidden="true">/</span>
-      <button type="button" class="crumb-link" (click)="backToRooms()" [disabled]="ownerLevel === 'rooms'">
-        {{ selectedHostel?.name }}
-      </button>
-      }
-      @if (ownerLevel === 'requests' && selectedRoom) {
-      <span class="crumb-sep" aria-hidden="true">/</span>
-      <span class="crumb-current">Yêu cầu — {{ selectedRoom.name }}</span>
-      }
-      @if (ownerLevel === 'invoices' && selectedRoom) {
-      <span class="crumb-sep" aria-hidden="true">/</span>
-      <span class="crumb-current">Hóa đơn — {{ selectedRoom.name }}</span>
-      }
-      @if (ownerLevel === 'rooms' && selectedHostel) {
-      <span class="crumb-sep" aria-hidden="true">/</span>
-      <span class="crumb-current">{{ selectedHostel.name }}</span>
-      }
-    </nav>
-    }
-
-    @if (isOwnerView && ownerLevel === 'hostels') {
-    <section class="owner-browse" aria-label="Danh sách nhà trọ">
-      @if (hostelsLoading) {
-      <div class="state-card card">
-        <span class="spinner spinner-dark" aria-hidden="true"></span>
-        <p class="state-text">Đang tải nhà trọ...</p>
-      </div>
-      } @else if (hostelsError) {
-      <div class="state-card card">
-        <h2 class="state-title">Không thể tải nhà trọ</h2>
-        <p class="state-text">{{ hostelsError }}</p>
-        <button type="button" class="btn-primary" (click)="loadHostels()">Thử lại</button>
-      </div>
-      } @else if (hostels.length === 0) {
-      <div class="state-card card">
-        <h2 class="state-title">Chưa có nhà trọ nào</h2>
-        <p class="state-text">Thêm nhà trọ để bắt đầu nhận yêu cầu thuê từ người thuê.</p>
-      </div>
-      } @else {
-      <div class="owner-list-panel">
-        <div class="owner-list-panel-head">
-          <div>
-            <h2>Nhà trọ của bạn</h2>
-            <p>{{ hostels.length }} nhà trọ · Chọn một nhà trọ để xem phòng</p>
-          </div>
-          <span class="owner-list-panel-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />
-            </svg>
-          </span>
-        </div>
-        <div class="owner-list-scroll" tabindex="0" aria-label="Danh sách nhà trọ, cuộn bên trong khung này">
-        <div class="hostel-grid">
-        @for (hostel of hostels; track hostel.id) {
+    <div class="filter-toolbar">
+      <nav class="type-tabs" aria-label="Phân loại yêu cầu theo loại">
+        @for (option of typeOptions; track option.value) {
         <button
           type="button"
-          class="hostel-card"
-          (click)="openHostel(hostel)"
-          [attr.aria-label]="'Mở danh sách phòng của ' + hostel.name"
+          class="type-tab"
+          [class.is-active]="typeFilter === option.value"
+          (click)="selectType(option.value)"
         >
-          <span class="hostel-card-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 21h18" />
-              <path d="M5 21V7l7-4 7 4v14" />
-              <path d="M9 21v-6h6v6" />
-            </svg>
-        </span>
-          <span class="hostel-card-body">
-            <strong class="hostel-card-name">{{ hostel.name }}</strong>
-            <span class="hostel-card-addr">{{ hostel.address }}</span>
+          {{ option.label }}
+          @if (typeCount(option.value) > 0) {
+          <span class="type-tab-count" aria-label="{{ typeCount(option.value) }} yêu cầu">
+            {{ typeCount(option.value) > 99 ? '99+' : typeCount(option.value) }}
           </span>
-          <span class="hostel-card-meta">
-            @if ((pendingByHostel.get(hostel.id) ?? 0) > 0) {
-            <span class="hostel-pending-badge" aria-label="{{ pendingByHostel.get(hostel.id) }} yêu cầu cần xử lý">
-              <span class="hostel-pending-dot" aria-hidden="true"></span>
-              {{ pendingByHostel.get(hostel.id) }} chờ xử lý
-            </span>
-            }
-            <span class="hostel-card-count">{{ hostel.roomCount }} phòng</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-          </span>
-        </button>
-        }
-        </div>
-      </div>
-      </div>
-      }
-    </section>
-    }
-
-    @if (isOwnerView && ownerLevel === 'rooms' && selectedHostel) {
-    <section class="owner-browse" aria-label="Danh sách phòng của nhà trọ">
-      @if (roomsLoading) {
-      <div class="state-card card">
-        <span class="spinner spinner-dark" aria-hidden="true"></span>
-        <p class="state-text">Đang tải phòng...</p>
-      </div>
-      } @else if (roomsError) {
-      <div class="state-card card">
-        <h2 class="state-title">Không thể tải phòng</h2>
-        <p class="state-text">{{ roomsError }}</p>
-        <button type="button" class="btn-primary" (click)="openHostel(selectedHostel)">Thử lại</button>
-      </div>
-      } @else if (rooms.length === 0) {
-      <div class="state-card card">
-        <h2 class="state-title">Trọ chưa có phòng</h2>
-        <p class="state-text">Thêm phòng trong trang chi tiết nhà trọ để nhận yêu cầu thuê.</p>
-      </div>
-      } @else {
-      <div class="owner-list-panel">
-        <div class="owner-list-panel-head">
-          <div>
-            <h2>{{ selectedHostel.name }}</h2>
-            <p>{{ rooms.length }} phòng · Badge đỏ cho biết số yêu cầu đang chờ xử lý</p>
-          </div>
-          <span class="owner-list-panel-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />
-            </svg>
-          </span>
-        </div>
-        <div class="owner-list-scroll" tabindex="0" aria-label="Danh sách phòng, cuộn bên trong khung này">
-        <div class="room-grid">
-        @for (room of rooms; track room.id) {
-        <article class="room-tile">
-          <div class="room-tile-head">
-            <h3 class="room-tile-name">{{ room.name }}</h3>
-            <span class="room-tile-indicators">
-              <span class="room-tile-status {{ roomStatusClassFn(room.status) }}">{{ roomStatusLabelFn(room.status) }}</span>
-              @if ((pendingByRoom.get(room.id) ?? 0) > 0) {
-              <span class="room-request-count" aria-label="{{ pendingByRoom.get(room.id) }} yêu cầu đang chờ xử lý">
-                {{ (pendingByRoom.get(room.id) ?? 0) > 99 ? '99+' : pendingByRoom.get(room.id) }}
-              </span>
-              }
-            </span>
-          </div>
-          <p class="room-tile-price">{{ formatPrice(room.price) }}/tháng</p>
-          <div class="room-tile-actions">
-            <button type="button" class="room-tile-btn room-tile-btn-requests" (click)="openRoomRequests(room)">
-              Yêu cầu
-            </button>
-            <button type="button" class="room-tile-btn room-tile-btn-invoices" (click)="openRoomInvoices(room)">
-              Hóa đơn
-            </button>
-  </div>
-        </article>
-        }
-        </div>
-      </div>
-      </div>
-      }
-    </section>
-    }
-
-    @if (isOwnerView && ownerLevel === 'invoices' && selectedRoom) {
-    <section class="owner-browse" aria-label="Hóa đơn của phòng">
-      @if (invoicesLoading) {
-      <div class="state-card card">
-        <span class="spinner spinner-dark" aria-hidden="true"></span>
-        <p class="state-text">Đang tải hóa đơn...</p>
-      </div>
-      } @else if (invoicesError) {
-      <div class="state-card card">
-        <h2 class="state-title">Không thể tải hóa đơn</h2>
-        <p class="state-text">{{ invoicesError }}</p>
-        <button type="button" class="btn-primary" (click)="openRoomInvoices(selectedRoom)">Thử lại</button>
-      </div>
-      } @else if (roomInvoices.length === 0) {
-      <div class="state-card card">
-        <h2 class="state-title">Chưa có hóa đơn</h2>
-        <p class="state-text">Hóa đơn theo kỳ sẽ xuất hiện tại đây sau khi phòng có hợp đồng active.</p>
-      </div>
-      } @else {
-      <div class="invoice-rows">
-        @for (invoice of roomInvoices; track invoice.invoiceId) {
-        <button
-          type="button"
-          class="invoice-row"
-          (click)="openInvoiceDetail(invoice.invoiceId)"
-          [attr.aria-label]="'Mở chi tiết hóa đơn kỳ ' + invoice.periodMonth + '/' + invoice.periodYear"
-        >
-          <span class="invoice-row-period">Kỳ {{ invoice.periodMonth }}/{{ invoice.periodYear }}</span>
-          <span class="invoice-row-amounts">
-            <strong>{{ formatPrice(invoice.totalAmount ?? 0) }}</strong>
-            @if (invoice.paidAmount > 0 && invoice.remainingAmount > 0) {
-            <span class="invoice-row-remaining">Còn nợ {{ formatPrice(invoice.remainingAmount) }}</span>
-            }
-          </span>
-          <span class="invoice-row-status invoice-row-status-{{ invoice.status.toLowerCase() }}">{{ invoiceStatusLabelFn(invoice.status) }}</span>
-          <svg class="invoice-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
-        }
-      </div>
-      }
-    </section>
-    }
-
-    @if (!isOwnerView && renterLevel === 'rooms') {
-    <section class="owner-browse" aria-label="Phòng đang thuê">
-      @if (activeContractsLoading) {
-      <div class="state-card card">
-        <span class="spinner spinner-dark" aria-hidden="true"></span>
-        <p class="state-text">Đang tải phòng đang thuê...</p>
-      </div>
-      } @else if (activeContracts.length === 0) {
-      <div class="state-card card">
-        <h2 class="state-title">Chưa thuê phòng nào</h2>
-        <p class="state-text">
-          Khi hợp đồng thuê của bạn có hiệu lực, phòng sẽ xuất hiện tại đây để bạn theo dõi yêu cầu và hóa đơn.
-        </p>
-        <a class="btn-primary" routerLink="/">Tìm phòng thuê</a>
-      </div>
-      } @else {
-      <div class="room-grid">
-        @for (contract of activeContracts; track contract.id) {
-        <article class="room-tile">
-          <div class="room-tile-head">
-            <h3 class="room-tile-name">{{ contract.roomName }}</h3>
-            <span class="room-tile-status room-status-rented">Đang thuê</span>
-          </div>
-          <p class="room-tile-hostel">{{ contract.hostelName }}</p>
-          <p class="room-tile-price">{{ formatPrice(contract.monthlyPrice) }}/tháng</p>
-          @if ((pendingByRoom.get(contract.roomId) ?? 0) > 0) {
-          <span class="pending-badge">{{ pendingByRoom.get(contract.roomId) }} yêu cầu chờ</span>
           }
-          <div class="room-tile-actions">
-            <button type="button" class="room-tile-btn room-tile-btn-requests" (click)="openRenterRoomRequests(contract)">
-              Yêu cầu đã gửi
-            </button>
-            <button type="button" class="room-tile-btn room-tile-btn-invoices" (click)="openRenterRoomInvoices(contract)">
-              Hóa đơn
-            </button>
-          </div>
-        </article>
-        }
-      </div>
-      <div class="renter-all-link-row">
-        <button type="button" class="renter-all-link" (click)="openAllRenterRequests()">
-          Xem tất cả yêu cầu đã gửi
         </button>
-      </div>
-      }
-    </section>
-    }
-
-    @if (isRequestListVisible) {
-
-    <nav class="type-tabs" aria-label="Phân loại yêu cầu theo loại">
-      @for (option of typeOptions; track option.value) {
-      <button
-        type="button"
-        class="type-tab"
-        [class.is-active]="typeFilter === option.value"
-        (click)="selectType(option.value)"
-      >
-        {{ option.label }}
-        @if (typeCount(option.value) > 0) {
-        <span class="type-tab-count" aria-label="{{ typeCount(option.value) }} yêu cầu">
-          {{ typeCount(option.value) > 99 ? '99+' : typeCount(option.value) }}
-        </span>
         }
-      </button>
-      }
-    </nav>
+      </nav>
 
-    <nav class="status-tabs" aria-label="Lọc yêu cầu theo trạng thái">
-      @for (option of statusOptions; track option.value) {
-      <button
-        type="button"
-        class="status-tab"
-        [class.is-active]="statusFilter === option.value"
-        (click)="selectStatus(option.value)"
-      >
-        {{ option.label }}
-        @if (option.value === 'PENDING' && rentalBadge.count() > 0) {
-        <span class="status-tab-count" aria-label="{{ rentalBadge.count() }} yêu cầu đang chờ xử lý">
-          {{ rentalBadge.count() > 99 ? '99+' : rentalBadge.count() }}
-        </span>
+      <nav class="status-tabs" aria-label="Lọc yêu cầu theo trạng thái">
+        @for (option of statusOptions; track option.value) {
+        <button
+          type="button"
+          class="status-tab"
+          [class.is-active]="statusFilter === option.value"
+          (click)="selectStatus(option.value)"
+        >
+          {{ option.label }}
+          @if (option.value === 'PENDING' && rentalBadge.count() > 0) {
+          <span class="status-tab-count" aria-label="{{ rentalBadge.count() }} yêu cầu đang chờ xử lý">
+            {{ rentalBadge.count() > 99 ? '99+' : rentalBadge.count() }}
+          </span>
+          }
+        </button>
         }
-      </button>
-      }
-    </nav>
+      </nav>
+    </div>
 
     @if (errorMessage) {
     <section class="card state-card" aria-live="polite">
@@ -465,15 +148,10 @@
 
         @if (request.note) {
         <p class="request-note">{{ request.note }}</p>
-        } @else {
-        <p class="request-note request-note-empty">Không có ghi chú.</p>
         }
 
         @if (!isOwnerView && request.status === 'PENDING') {
         <div class="request-actions">
-          <p class="request-action-hint">
-            Bạn có thể huỷ yêu cầu này trước khi chủ trọ xử lý.
-          </p>
           <div class="request-action-buttons">
             <button
               type="button"
@@ -500,11 +178,6 @@
 
         @if (isOwnerView && request.status === 'PENDING') {
         <div class="request-actions">
-          @if (request.requestType === 'RENT') {
-          <p class="request-action-hint">
-            Xác nhận thuê sẽ đánh dấu phòng đã thuê và tạm ẩn tin đăng.
-          </p>
-          }
           <div class="request-action-buttons">
             <button
               type="button"
@@ -521,7 +194,7 @@
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <path d="m9 11 3 3L22 4" />
               </svg>
-              {{ request.requestType === 'RENT' ? 'Xác nhận thuê' : request.requestType === 'MOVE_OUT' ? 'Duyệt trả phòng' : 'Chấp nhận xem phòng' }}
+              {{ request.requestType === 'RENT' ? 'Xác nhận thuê' : 'Duyệt trả phòng' }}
               }
             </button>
             <button
@@ -547,11 +220,8 @@
         </div>
         }
 
-        @if (isOwnerView && request.status === 'ACCEPTED' && request.requestType === 'VIEWING' && request.roomStatus === 'AVAILABLE') {
+        @if (isOwnerView && request.status === 'ACCEPTED' && request.requestType === 'RENT' && request.roomStatus === 'AVAILABLE') {
         <div class="request-actions">
-          <p class="request-action-hint">
-            Lịch xem đã được chấp nhận. Sau khi khách đồng ý thuê, xác nhận để đánh dấu phòng đã thuê và ẩn tin đăng.
-          </p>
           <div class="request-action-buttons">
             <button
               type="button"
@@ -575,11 +245,8 @@
         </div>
         }
 
-        @if (isOwnerView && request.status === 'ACCEPTED' && request.requestType === 'VIEWING' && request.roomStatus === 'RENTED') {
+        @if (request.status === 'ACCEPTED' && (isOwnerView || request.requestType !== 'MOVE_OUT')) {
         <div class="request-actions">
-          <p class="request-action-hint">
-            Đã xác nhận khách thuê. Hợp đồng nháp đang giữ phòng — mở để kích hoạt.
-          </p>
           <div class="request-action-buttons">
             <button
               type="button"
@@ -592,57 +259,6 @@
                 <path d="M14 2v6h6" />
                 <path d="M9 13h6" />
                 <path d="M9 17h6" />
-              </svg>
-              Hợp đồng
-            </button>
-          </div>
-        </div>
-        }
-
-        @if (isOwnerView && request.status === 'ACCEPTED' && request.requestType === 'RENT') {
-        <div class="request-actions">
-          <p class="request-action-hint">
-            @if (request.roomStatus === 'RENTED') {
-            Yêu cầu thuê đã được chấp nhận. Hợp đồng được tạo tự động từ mẫu chuẩn của hệ thống.
-            } @else {
-            Hợp đồng trước đó đã kết thúc. Mở hợp đồng để tạo bản nháp mới cho yêu cầu này.
-            }
-          </p>
-          <div class="request-action-buttons">
-            <button
-              type="button"
-              class="request-action request-action-view-contract"
-              (click)="openContract(request)"
-              [disabled]="loadingContract"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-                <path d="M14 2v6h6" />
-                <path d="M9 13h6" />
-                <path d="M9 17h6" />
-              </svg>
-              Hợp đồng
-            </button>
-          </div>
-        </div>
-        }
-
-        @if (!isOwnerView && request.status === 'ACCEPTED') {
-        <div class="request-actions">
-          <p class="request-action-hint">
-            Yêu cầu thuê đã được chấp nhận. Hợp đồng được tạo tự động từ mẫu chuẩn của hệ thống.
-          </p>
-          <div class="request-action-buttons">
-            <button
-              type="button"
-              class="request-action request-action-view-contract"
-              (click)="openContract(request)"
-              [disabled]="loadingContract"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2 6s1.5-2 5-2 5 2 5 2 1.5-2 5-2 5 2 5 2v11s-1.5-2-5-2-5 2-5 2-1.5-2-5-2-5 2-5 2Z" />
-                <path d="M2 6v11" />
-                <path d="M12 6v11" />
               </svg>
               Hợp đồng
             </button>
@@ -672,49 +288,6 @@
         </button>
       </div>
     </nav>
-    }
-    }
-
-    @if (!isOwnerView && renterLevel === 'invoices' && selectedRoom) {
-    <section class="owner-browse" aria-label="Hóa đơn của phòng">
-      @if (invoicesLoading) {
-      <div class="state-card card">
-        <span class="spinner spinner-dark" aria-hidden="true"></span>
-        <p class="state-text">Đang tải hóa đơn...</p>
-      </div>
-      } @else if (invoicesError) {
-      <div class="state-card card">
-        <h2 class="state-title">Không thể tải hóa đơn</h2>
-        <p class="state-text">{{ invoicesError }}</p>
-        <button type="button" class="btn-primary" (click)="loadRenterInvoices()">Thử lại</button>
-      </div>
-      } @else if (roomInvoices.length === 0) {
-      <div class="state-card card">
-        <h2 class="state-title">Chưa có hóa đơn</h2>
-        <p class="state-text">Hóa đơn theo kỳ sẽ xuất hiện tại đây sau khi chủ trọ phát hành.</p>
-      </div>
-      } @else {
-      <div class="invoice-rows">
-        @for (invoice of roomInvoices; track invoice.invoiceId) {
-        <button
-          type="button"
-          class="invoice-row"
-          (click)="openInvoiceDetail(invoice.invoiceId)"
-          [attr.aria-label]="'Mở chi tiết hóa đơn kỳ ' + invoice.periodMonth + '/' + invoice.periodYear"
-        >
-          <span class="invoice-row-period">Kỳ {{ invoice.periodMonth }}/{{ invoice.periodYear }}</span>
-          <span class="invoice-row-amounts">
-            <strong>{{ formatPrice(invoice.totalAmount ?? 0) }}</strong>
-          </span>
-          <span class="invoice-row-status invoice-row-status-{{ invoice.status.toLowerCase() }}">{{ invoiceStatusLabelFn(invoice.status) }}</span>
-          <svg class="invoice-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
-        }
-      </div>
-      }
-    </section>
     }
 
     @if (showContractDocument) {
