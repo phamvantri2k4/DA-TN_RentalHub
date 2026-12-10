@@ -40,3 +40,23 @@
     transition: none;
   }
 }
+
+.qr-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: inherit;
+}
+.qr-overlay-success {
+  background: rgba(236, 253, 245, 0.92);
+}
+.qr-overlay-text {
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.qr-overlay-text-success { color: #047857; }

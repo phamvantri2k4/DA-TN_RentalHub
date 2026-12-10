@@ -1,214 +1,263 @@
 <div class="invoice-page">
   <main class="invoice-content invoice-list-content">
     <header class="invoice-list-head">
-      <div>
-        <p class="invoice-eyebrow">{{ isOwner ? 'Quản lý thu tiền' : 'Hóa đơn của tôi' }}</p>
-        <h1 class="invoice-title">Hóa đơn theo phòng</h1>
-        <p class="invoice-subtitle">
-          @if (isOwner) {
-          Theo dõi hóa đơn thu hàng tháng và cập nhật trạng thái thanh toán.
-          } @else {
-          Theo dõi các hóa đơn tiền phòng và điện nước của bạn.
-          }
-        </p>
-      </div>
-      <span class="invoice-total-pill">{{ totalElements }} hóa đơn</span>
-    </header>
+      <h1 class="invoice-title">
+        {{ isOwner ? 'Thu tiền theo tháng' : 'Hóa đơn của tôi' }}
+      </h1>
 
-    <div class="invoice-filter-row">
-      <span class="invoice-filter-label">Lọc theo trạng thái</span>
+      @if (isOwner) {
+      <div class="month-switch" role="group" aria-label="Chọn kỳ thu tiền">
+        <button
+          type="button"
+          class="month-btn"
+          (click)="previousMonth()"
+          [disabled]="!canGoPreviousMonth"
+          aria-label="Tháng trước"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <span class="month-label">{{ monthLabel }}</span>
+        <button
+          type="button"
+          class="month-btn"
+          (click)="nextMonth()"
+          [disabled]="!canGoNextMonth"
+          aria-label="Tháng sau"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+        @if (!isCurrentMonth) {
+        <button type="button" class="month-today" (click)="goCurrentMonth()">Tháng này</button>
+        }
+      </div>
+      } @else {
       <app-dropdown
         [options]="statusOptions"
         [value]="statusFilter"
         (valueChange)="selectStatus($any($event))"
         ariaLabel="Lọc hóa đơn theo trạng thái"
       ></app-dropdown>
-    </div>
-
-    @if (isOwner && debts.length > 0) {
-    <section class="invoice-debt-card" aria-label="Phòng đang nợ tiền">
-      <header class="invoice-debt-head">
-        <div class="invoice-debt-heading">
-          <span class="invoice-debt-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 9v4" />
-              <path d="M12 17h.01" />
-              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-            </svg>
-          </span>
-          <div>
-            <h2 class="invoice-debt-title">Phòng đang nợ tiền</h2>
-            <p class="invoice-debt-sub">
-              {{ debts.length }} phòng chưa thanh toán hóa đơn quá hạn.
-            </p>
-          </div>
-        </div>
-        <div class="invoice-debt-total-wrap">
-          <span class="invoice-debt-total-label">Tổng công nợ</span>
-          <strong class="invoice-debt-total">{{ debtTotalText }}</strong>
-        </div>
-      </header>
-      <ul class="invoice-debt-list">
-        @for (debt of debts; track debt.contractId) {
-        <li class="invoice-debt-item">
-          <div class="invoice-debt-main">
-            <p class="invoice-debt-room">
-              {{ debt.roomName }}
-              <span class="invoice-debt-hostel">— {{ debt.hostelName }}</span>
-            </p>
-            <p class="invoice-debt-meta">
-              <span>{{ debt.renterName }}</span>
-              <span class="invoice-debt-dot" aria-hidden="true">·</span>
-              <span>{{ debt.overdueCount }} hóa đơn</span>
-              <span class="invoice-debt-dot" aria-hidden="true">·</span>
-              <span class="invoice-debt-late">quá hạn {{ debt.daysOverdue }} ngày</span>
-            </p>
-            <p class="invoice-debt-due">Nợ lâu nhất từ {{ dateText(debt.oldestDueDate) }}</p>
-          </div>
-          <span class="invoice-debt-amount">{{ formatPrice(debt.totalDue) }}</span>
-        </li>
-        }
-      </ul>
-    </section>
-    }
-
-    @if (errorMessage) {
-    <section class="invoice-card invoice-state" role="alert">
-      <span class="invoice-state-icon is-error" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 8v4" />
-          <path d="M12 16h.01" />
-        </svg>
-      </span>
-      <h2 class="invoice-state-title">Không thể tải hóa đơn</h2>
-      <p>{{ errorMessage }}</p>
-      <button type="button" class="btn-primary" (click)="retry()">Thử lại</button>
-    </section>
-    } @else if (loading && invoices.length === 0) {
-    <section class="invoice-card invoice-state" aria-live="polite">
-      <span class="spinner spinner-dark" aria-hidden="true"></span>
-      <p>Đang tải danh sách hóa đơn...</p>
-    </section>
-    } @else if (invoices.length === 0) {
-    <section class="invoice-card invoice-state" aria-live="polite">
-      <span class="invoice-state-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <path d="M14 2v6h6" />
-          <path d="M8 13h8" />
-          <path d="M8 17h5" />
-        </svg>
-      </span>
-      <h2 class="invoice-state-title">Chưa có hóa đơn</h2>
-      <p>
-        @if (isOwner) {
-        Hóa đơn sẽ xuất hiện tại đây sau khi bạn tạo cho phòng của mình.
-        } @else {
-        Hóa đơn tiền phòng sẽ xuất hiện tại đây khi chủ trọ phát hành.
-        }
-      </p>
-    </section>
-    } @else {
-    <div class="result-summary" aria-live="polite">
-      @if (loading) {
-      <span class="searching-label">
-        <span class="spinner spinner-dark" aria-hidden="true"></span>
-        Đang tải...
-      </span>
-      } @else {
-      <span>Hiển thị <strong>{{ invoices.length }}</strong> trong <strong>{{ totalElements }}</strong> hóa đơn</span>
       }
-      <span>{{ pageLabel }}</span>
-    </div>
+    </header>
 
-    <!-- Hóa đơn group 2 cấp: Trọ → Phòng → Hóa đơn -->
-    <section class="hostel-groups" aria-label="Danh sách hóa đơn theo nhà trọ">
-      @for (hostel of hostelGroups; track hostel.hostelId) {
-      <div class="hostel-group-card">
-        <!-- Hostel header -->
-        <div class="hostel-group-head">
-          <div class="hostel-group-info">
-            <span class="hostel-group-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                <polyline points="9 22 9 12 15 12 15 22" />
-              </svg>
+    @if (isOwner) {
+      <!-- ============ Bảng thu tiền theo tháng ============ -->
+      @if (overviewError) {
+      <section class="invoice-card invoice-state" role="alert">
+        <span class="invoice-state-icon is-error" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4" />
+            <path d="M12 16h.01" />
+          </svg>
+        </span>
+        <h2 class="invoice-state-title">Không thể tải bảng thu tiền</h2>
+        <p>{{ overviewError }}</p>
+        <button type="button" class="btn-primary" (click)="retry()">Thử lại</button>
+      </section>
+      } @else if (overviewLoading && !overview) {
+      <section class="invoice-card invoice-state" aria-live="polite">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        <p>Đang tải bảng thu tiền...</p>
+      </section>
+      } @else if (overview) {
+      <section class="money-strip" aria-label="Tổng kết thu tiền">
+        <article class="money-card is-paid">
+          <span class="money-label">Đã thu</span>
+          <strong class="money-value">{{ formatPrice(overview.paidTotal) }}</strong>
+          <span class="money-sub">{{ overview.paidRooms }} phòng</span>
+        </article>
+        <article class="money-card is-unpaid">
+          <span class="money-label">Cần thu</span>
+          <strong class="money-value">{{ formatPrice(overview.unpaidTotal) }}</strong>
+          <span class="money-sub">{{ overview.unpaidRooms }} phòng</span>
+        </article>
+        <article class="money-card is-overdue">
+          <span class="money-label">Quá hạn</span>
+          <strong class="money-value">{{ formatPrice(overview.overdueTotal) }}</strong>
+          <span class="money-sub">{{ overview.overdueRooms }} phòng</span>
+        </article>
+        <article class="money-card is-empty">
+          <span class="money-label">Chưa lập hóa đơn</span>
+          <strong class="money-value">{{ overview.emptyRooms }}</strong>
+          <span class="money-sub">phòng</span>
+        </article>
+      </section>
+
+      @if (overview.rooms.length === 0) {
+      <section class="invoice-card invoice-state" aria-live="polite">
+        <span class="invoice-state-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+        </span>
+        <h2 class="invoice-state-title">Không có phòng nào đang thuê</h2>
+        <p>Phòng có người thuê và đang trong kỳ thuê sẽ xuất hiện tại đây.</p>
+      </section>
+      } @else {
+      <section class="collect-boards" aria-label="Bảng thu tiền theo phòng">
+        @for (hostel of overviewHostels; track hostel.hostelId) {
+        <section class="collect-board">
+          <header class="collect-board-head">
+            <h2 class="collect-board-name">{{ hostel.hostelName }}</h2>
+            <span class="collect-board-progress" [class.is-done]="hostel.collectedRooms === hostel.rooms.length">
+              {{ hostel.collectedRooms }}/{{ hostel.rooms.length }} phòng đã thu
             </span>
-            <div class="hostel-group-text">
-              <h2 class="hostel-group-name">{{ hostel.hostelName }}</h2>
-              <span class="hostel-group-count">{{ hostel.rooms.length }} phòng</span>
-            </div>
-          </div>
-          @if (hostelUnpaidTotal(hostel); as unpaid) {
-          <span class="hostel-group-unpaid">
-            <span class="hostel-group-unpaid-label">Cần thu</span>
-            <strong class="hostel-group-unpaid-amount">{{ formatPrice(unpaid) }}</strong>
-          </span>
-          }
-        </div>
+            @if (hostel.outstandingTotal > 0) {
+            <span class="collect-board-outstanding">
+              Còn {{ formatPrice(hostel.outstandingTotal) }}
+            </span>
+            }
+          </header>
 
-        <!-- Room cards inside this hostel -->
-        <div class="hostel-rooms">
-          @for (group of hostel.rooms; track group.roomId) {
-          <div class="room-group-card">
-            <!-- Room header -->
-            <div class="room-group-head">
-              <div class="room-group-info">
-                <h3 class="room-group-name">{{ group.roomName }}</h3>
-                @if (isOwner && group.invoices[0]; as first) {
-                <p class="room-group-renter">{{ first.renterName }}</p>
+          <ul class="collect-list">
+            @for (room of hostel.rooms; track room.roomId) {
+            <li class="collect-row" [attr.data-status]="room.status">
+              <div class="collect-room">
+                <h3 class="collect-room-name">{{ room.roomName }}</h3>
+                <p class="collect-room-tenant">{{ room.renterName }}</p>
+              </div>
+
+              <div class="collect-amount">
+                <strong class="collect-amount-value">{{ price(room.totalAmount) }}</strong>
+                @if (room.dueDate) {
+                <span class="collect-amount-due">
+                  @if (room.status === 'OVERDUE') {
+                  Quá hạn {{ room.overdueDays }} ngày
+                  } @else {
+                  Hạn {{ dateText(room.dueDate) }}
+                  }
+                </span>
                 }
               </div>
-              @if (groupUnpaidTotal(group); as unpaid) {
-              <span class="room-group-unpaid">
-                <span class="room-group-unpaid-label">Nợ</span>
-                <strong class="room-group-unpaid-amount">{{ formatPrice(unpaid) }}</strong>
+
+              <span class="collect-badge" [attr.data-status]="room.status">
+                {{ periodStatusLabel(room.status) }}
               </span>
-              }
-            </div>
 
-            <!-- Invoice rows -->
-            <div class="room-group-invoices">
-              @for (invoice of group.invoices; track invoice.id) {
-              <a class="invoice-row" [routerLink]="['/invoices', invoice.id]">
-                <span class="invoice-row-period">Kỳ {{ invoice.periodMonth }}/{{ invoice.periodYear }}</span>
-                <span class="invoice-row-status" [attr.data-status]="invoice.status">
-                  {{ statusLabel(invoice.status) }}
-                </span>
-                @if (overdueDays(invoice.dueDate, invoice.status); as daysOverdue) {
-                <span class="invoice-row-overdue">Quá hạn {{ daysOverdue }} ngày</span>
+              <div class="collect-actions">
+                @if (room.invoiceId && (room.status === 'UNPAID' || room.status === 'OVERDUE')) {
+                <button
+                  type="button"
+                  class="collect-btn is-primary"
+                  (click)="markPaid(room)"
+                  [disabled]="payingRoomId !== null"
+                >
+                  @if (payingRoomId === room.roomId) {
+                  <span class="spinner spinner-tiny" aria-hidden="true"></span>
+                  }
+                  Đã thu đủ
+                </button>
                 }
-                <span class="invoice-row-due">Hạn thanh toán {{ dateText(invoice.dueDate) }}</span>
-                <strong class="invoice-row-amount">{{ price(invoice.totalAmount) }}</strong>
-                <svg class="invoice-row-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </a>
-              }
-            </div>
-          </div>
-          }
-        </div>
-      </div>
+                @if (room.invoiceId) {
+                <a class="collect-btn" [routerLink]="['/invoices', room.invoiceId]" appCaptureOrigin>Chi tiết</a>
+                } @else {
+                <button
+                  type="button"
+                  class="collect-btn"
+                  (click)="openCreateInvoice(room)"
+                >Lập hóa đơn</button>
+                }
+              </div>
+            </li>
+            }
+          </ul>
+        </section>
+        }
+      </section>
       }
-    </section>
-
-    <nav class="pager" aria-label="Phân trang hóa đơn">
-      <div class="pager-inner">
-        <button type="button" class="pager-btn" (click)="previousPage()" [disabled]="!canGoPrevious" aria-label="Trang trước">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" />
+      }
+    } @else {
+      <!-- ============ Danh sách hóa đơn của người thuê ============ -->
+      @if (errorMessage) {
+      <section class="invoice-card invoice-state" role="alert">
+        <span class="invoice-state-icon is-error" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4" />
+            <path d="M12 16h.01" />
           </svg>
-        </button>
-        <span class="pager-label">{{ pageLabel }}</span>
-        <button type="button" class="pager-btn" (click)="nextPage()" [disabled]="!canGoNext" aria-label="Trang sau">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        </span>
+        <h2 class="invoice-state-title">Không thể tải hóa đơn</h2>
+        <p>{{ errorMessage }}</p>
+        <button type="button" class="btn-primary" (click)="retry()">Thử lại</button>
+      </section>
+      } @else if (loading && invoices.length === 0) {
+      <section class="invoice-card invoice-state" aria-live="polite">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        <p>Đang tải danh sách hóa đơn...</p>
+      </section>
+      } @else if (invoices.length === 0) {
+      <section class="invoice-card invoice-state" aria-live="polite">
+        <span class="invoice-state-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path d="M14 2v6h6" />
+            <path d="M8 13h8" />
+            <path d="M8 17h5" />
+          </svg>
+        </span>
+        <h2 class="invoice-state-title">Chưa có hóa đơn</h2>
+        <p>Hóa đơn tiền phòng sẽ xuất hiện tại đây khi chủ trọ phát hành.</p>
+      </section>
+      } @else {
+      <div class="result-summary" aria-live="polite">
+        <span>{{ totalElements }} hóa đơn</span>
+        <span>{{ pageLabel }}</span>
+      </div>
+
+      <section class="renter-invoices">
+        @for (invoice of invoices; track invoice.id) {
+        <a class="invoice-row" [routerLink]="['/invoices', invoice.id]" appCaptureOrigin>
+          <span class="invoice-row-period">Kỳ {{ invoice.periodMonth }}/{{ invoice.periodYear }}</span>
+          <span class="invoice-row-status" [attr.data-status]="invoice.status">
+            {{ statusLabel(invoice.status) }}
+          </span>
+          @if (overdueDays(invoice.dueDate, invoice.status); as daysOverdue) {
+          <span class="invoice-row-overdue">Quá hạn {{ daysOverdue }} ngày</span>
+          }
+          <span class="invoice-row-due">Hạn thanh toán {{ dateText(invoice.dueDate) }}</span>
+          <strong class="invoice-row-amount">{{ price(invoice.totalAmount) }}</strong>
+          <svg class="invoice-row-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m9 18 6-6-6-6" />
           </svg>
-        </button>
-      </div>
-    </nav>
+        </a>
+        }
+      </section>
+
+      <nav class="pager" aria-label="Phân trang hóa đơn">
+        <div class="pager-inner">
+          <button type="button" class="pager-btn" (click)="previousPage()" [disabled]="!canGoPrevious" aria-label="Trang trước">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+          <span class="pager-label">{{ pageLabel }}</span>
+          <button type="button" class="pager-btn" (click)="nextPage()" [disabled]="!canGoNext" aria-label="Trang sau">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+      }
     }
   </main>
 </div>
+
+<!-- Hộp thoại tạo hóa đơn mở đè trên trang Hóa đơn: đóng/Hủy về đúng trang này. -->
+@if (createInvoiceRoom) {
+<app-invoice-create-dialog
+  [roomId]="createInvoiceRoom.roomId"
+  [roomName]="createInvoiceRoom.roomName"
+  [defaultMonth]="month"
+  [defaultYear]="year"
+  (closed)="closeCreateInvoice()"
+  (created)="onInvoiceCreatedFromDialog($event)"
+/>
+}

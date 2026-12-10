@@ -213,7 +213,7 @@
     <section class="dialog detail-dialog" role="dialog" aria-modal="true" aria-labelledby="favorite-detail-title" (click)="$event.stopPropagation()">
       <div class="detail-media">
         @if (coverFor(detailRoom) && !detailImageFailed) {
-        <img [src]="coverFor(detailRoom)" [alt]="'Ảnh phòng ' + detailRoom.name" (error)="detailImageFailed = true" />
+        <img [src]="coverFor(detailRoom)" decoding="async" [alt]="'Ảnh phòng ' + detailRoom.name" (error)="detailImageFailed = true" />
         } @else {
         <div class="room-media-empty" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">

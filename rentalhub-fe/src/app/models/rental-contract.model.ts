@@ -49,6 +49,8 @@ export interface RentalContract {
   paymentDueDay: number | null;
   terms: string;
   status: RentalContractStatus;
+  /** Thời điểm trả phòng thực tế (chỉ có khi hợp đồng đã kết thúc). */
+  endedAt?: string | null;
   createdAt: string;
   updatedAt: string | null;
 }

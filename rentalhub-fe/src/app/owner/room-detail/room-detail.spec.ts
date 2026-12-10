@@ -63,7 +63,8 @@ describe('OwnerRoomDetailComponent', () => {
 
   function createComponent(
     activeListingResponse: Observable<ApiSuccess<Listing>>,
-    tenantResponse: Observable<ApiSuccess<RoomTenant | null>> = of(success(null))
+    tenantResponse: Observable<ApiSuccess<RoomTenant | null>> = of(success(null)),
+    queryParams: Record<string, string> = {}
   ): { fixture: ComponentFixture<OwnerRoomDetailComponent>; http: Record<string, ReturnType<typeof vi.fn>> } {
     const http = {
       roomDetail: vi.fn(() => of(success(room))),
@@ -72,6 +73,39 @@ describe('OwnerRoomDetailComponent', () => {
       activeListingForRoom: vi.fn(() => activeListingResponse),
       roomImages: vi.fn(() => of(success([]))),
       roomPaymentHistory: vi.fn(() => of(success({ roomId: 9, roomName: 'Phòng 101', invoices: [] }))),
+      utilityBillHistory: vi.fn(() => of(success([]))),
+      rentalHistory: vi.fn(() => of(success({ content: [], page: 0, size: 9, totalElements: 0, totalPages: 0 }))),
+      utilityBillContext: vi.fn(() => of(success({ tenantCount: 0, lastIndex: null }))),
+      invoiceContext: vi.fn(
+        () =>
+          of(
+            success({
+              roomId: 9,
+              roomName: 'Phòng 101',
+              hostelId: 5,
+              hostelName: 'Nhà trọ An',
+              contractId: 2,
+              contractStatus: 'ACTIVE',
+              renterId: 21,
+              renterName: 'Nguyễn Văn Dev',
+              renterPhone: null,
+              renterEmail: null,
+              periodMonth: 12,
+              periodYear: 2026,
+              rentAmount: room.price,
+              electricityAmount: null,
+              waterAmount: null,
+              utilityBillId: null,
+              utilityCalculated: false,
+              noChargeConfirmed: false,
+              totalAmount: null,
+              dueDate: '',
+              dueDateSource: 'CONTRACT',
+              existingInvoiceId: null,
+              existingInvoiceStatus: null
+            })
+          )
+      ),
       deleteRoom: vi.fn(),
       updateRoomStatus: vi.fn(),
       assignTenant: vi.fn(),
@@ -86,7 +120,8 @@ describe('OwnerRoomDetailComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            paramMap: of(convertToParamMap({ hostelId: '5', roomId: '9' }))
+            paramMap: of(convertToParamMap({ hostelId: '5', roomId: '9' })),
+            snapshot: { queryParamMap: convertToParamMap(queryParams) }
           }
         },
         { provide: HttpService, useValue: http },
@@ -154,7 +189,7 @@ describe('OwnerRoomDetailComponent', () => {
     expect(ctaText(fixture)).toContain('Đăng tin');
   });
 
-  it('groups secondary room actions inside the "Thao tác khác" menu', () => {
+  it('groups only the rarely-used actions inside the "Thao tác khác" menu', () => {
     const { fixture } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
     const host = fixture.nativeElement as HTMLElement;
     const moreButton = host.querySelector('.room-more-btn') as HTMLButtonElement;
@@ -169,13 +204,76 @@ describe('OwnerRoomDetailComponent', () => {
     const menu = host.querySelector('.room-more-menu') as HTMLElement;
     expect(menu).toBeTruthy();
     expect(moreButton.getAttribute('aria-expanded')).toBe('true');
-    expect(menu.textContent).toContain('Lịch sử thuê');
-    expect(menu.textContent).toContain('Lịch sử thanh toán');
-    expect(menu.textContent).toContain('Tính điện nước');
-    expect(menu.textContent).toContain('Lịch sử điện nước');
     expect(menu.textContent).toContain('Xoá phòng');
-    expect(menu.querySelectorAll('.room-more-item')).toHaveLength(5);
+    expect(menu.textContent).not.toContain('Lịch sử thuê');
+    expect(menu.textContent).not.toContain('Lịch sử thanh toán');
+    expect(menu.textContent).not.toContain('Tính điện nước');
+    expect(menu.querySelectorAll('.room-more-item')).toHaveLength(1);
     expect(menu.querySelector('.room-more-item.is-danger')?.textContent).toContain('Xoá phòng');
+  });
+
+  it('shows the main feature tabs on the page and loads their content lazily', () => {
+    const { fixture } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+    const host = fixture.nativeElement as HTMLElement;
+
+    const tabs = host.querySelectorAll('.room-tab') as NodeListOf<HTMLButtonElement>;
+    expect(tabs.length).toBe(3);
+    expect(tabs[0].textContent).toContain('Điện nước');
+    expect(tabs[1].textContent).toContain('Lịch sử thanh toán');
+    expect(tabs[2].textContent).toContain('Lịch sử thuê');
+    expect(host.querySelector('.room-tab-panel')).toBeNull();
+  });
+
+  it('opens the utility tab with the calculation form and saved history', () => {
+    const { fixture, http } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+    const host = fixture.nativeElement as HTMLElement;
+
+    (host.querySelectorAll('.room-tab')[0] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeTab).toBe('utility');
+    expect(http['utilityBillContext']).toHaveBeenCalledWith(9);
+    expect(http['utilityBillHistory']).toHaveBeenCalledWith(9);
+    expect(host.querySelector('.utility-form')).toBeTruthy();
+    expect(host.querySelector('.room-tab-subsection')?.textContent).toContain('Lịch sử điện nước');
+  });
+
+  it('opens the payments tab and loads the room payment history', () => {
+    const { fixture, http } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+    const host = fixture.nativeElement as HTMLElement;
+
+    (host.querySelectorAll('.room-tab')[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeTab).toBe('payments');
+    expect(http['roomPaymentHistory']).toHaveBeenCalledWith(9);
+    expect(host.querySelector('.payment-history-summary')).toBeNull();
+  });
+
+  it('opens the rental-history tab with status filters', () => {
+    const { fixture, http } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+    const host = fixture.nativeElement as HTMLElement;
+
+    (host.querySelectorAll('.room-tab')[2] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeTab).toBe('history');
+    expect(http['rentalHistory']).toHaveBeenCalled();
+    expect(host.querySelector('.history-status-tabs')).toBeTruthy();
+  });
+
+  it('toggles the active tab closed when clicked again', () => {
+    const { fixture } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
+    const host = fixture.nativeElement as HTMLElement;
+
+    (host.querySelectorAll('.room-tab')[0] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.activeTab).toBe('utility');
+
+    (host.querySelectorAll('.room-tab')[0] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.activeTab).toBe('');
+    expect(host.querySelector('.room-tab-panel')).toBeNull();
   });
 
   it('opens the delete dialog from the more menu and closes the menu', () => {
@@ -312,7 +410,7 @@ describe('OwnerRoomDetailComponent', () => {
     additionalRent: null
   };
 
-  it('does not show the assign button when the room has no tenant', () => {
+  it('hides the assign button when the room has no tenant', () => {
     const { fixture } = createComponent(of({ status: 200, code: 'SUCCESS', message: 'OK' }));
 
     const card = fixture.nativeElement.querySelector('.tenant-card') as HTMLElement;
@@ -322,7 +420,7 @@ describe('OwnerRoomDetailComponent', () => {
     expect(assignButton).toBeNull();
   });
 
-  it('hides the assign button when the contract is not active', () => {
+  it('disables the assign button when the contract is not active', () => {
     const { fixture } = createComponent(
       of({ status: 200, code: 'SUCCESS', message: 'OK' }),
       of(success({ primaryTenant: { ...primaryTenantEntry, contractStatus: 'PENDING_SIGNATURE' as const }, coTenants: [] }))
@@ -330,7 +428,8 @@ describe('OwnerRoomDetailComponent', () => {
 
     const assignButton = (fixture.nativeElement.querySelector('.tenant-card') as HTMLElement)
       .querySelector('.tenant-assign-btn') as HTMLButtonElement;
-    expect(assignButton).toBeNull();
+    expect(assignButton).not.toBeNull();
+    expect(assignButton.disabled).toBe(true);
   });
 
   it('assigns a co-tenant when the room already has a primary tenant', () => {
@@ -544,5 +643,16 @@ describe('OwnerRoomDetailComponent', () => {
     expect(card.textContent).toContain('Lê Ở Chung Hai');
     expect(card.textContent).toContain('0987654321');
     expect(card.textContent).toContain('Ở chung phòng');
+  });
+
+  it('auto-opens the invoice dialog when navigated with ?tab=invoice', () => {
+    const { fixture } = createComponent(
+      of({ status: 200, code: 'SUCCESS', message: 'OK' }),
+      of(success(null)),
+      { tab: 'invoice' }
+    );
+
+    expect(fixture.componentInstance.showInvoiceDialog).toBe(true);
+    expect(fixture.nativeElement.querySelector('.utility-dialog')).toBeTruthy();
   });
 });

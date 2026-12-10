@@ -59,6 +59,8 @@ class PostMapperTest {
         assertEquals("1 Lê Lợi", result.hostelAddress());
         assertEquals("Phường Bến Nghé", result.hostelWard());
         assertEquals("TP. Hồ Chí Minh", result.hostelProvince());
+        assertEquals(new BigDecimal("10.7769"), result.hostelLatitude());
+        assertEquals(new BigDecimal("106.7009"), result.hostelLongitude());
         assertEquals("Phòng 101", result.roomName());
         assertEquals(new BigDecimal("2000000"), result.price());
         assertEquals(new BigDecimal("1000000"), result.deposit());
@@ -123,6 +125,8 @@ class PostMapperTest {
         assertEquals("1 Lê Lợi", result.hostelAddress());
         assertEquals("Phường Bến Nghé", result.hostelWard());
         assertEquals("TP. Hồ Chí Minh", result.hostelProvince());
+        assertEquals(new BigDecimal("10.7769"), result.hostelLatitude());
+        assertEquals(new BigDecimal("106.7009"), result.hostelLongitude());
         assertEquals("Phòng 101", result.roomName());
         assertEquals(new BigDecimal("2000000"), result.price());
         assertEquals(new BigDecimal("1000000"), result.deposit());
@@ -143,6 +147,8 @@ class PostMapperTest {
         hostel.setAddress("1 Lê Lợi");
         hostel.setWard("Phường Bến Nghé");
         hostel.setProvince("TP. Hồ Chí Minh");
+        hostel.setLatitude(new BigDecimal("10.7769"));
+        hostel.setLongitude(new BigDecimal("106.7009"));
         hostel.setStatus(HostelStatus.ACTIVE);
 
         Room room = new Room();

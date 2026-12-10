@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AddressFieldsComponent } from '../../components/address-fields/address-fields';
@@ -13,6 +13,7 @@ import { CreateHostelRequest, Hostel } from '../../models/hostel.model';
 import type { SelectedLocation } from '../../models/location.model';
 import { HttpService } from '../../services/http-service';
 import { AddressParts } from '../../utils/address/address';
+import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
 import { AddressService } from '../../utils/address/address.service';
 import { sessionErrorMessage } from '../../utils/http/api-error';
 import { reverseGeocodeAddress } from '../../utils/map/reverse-geocode';
@@ -60,8 +61,18 @@ export class CreateHostelComponent implements OnDestroy {
   constructor(
     private http: HttpService,
     private addressService: AddressService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private router: Router,
+    private originNav: OriginNavigationService
   ) {}
+
+  /**
+   * "Mở từ đâu → đóng quay về đó": back/huỷ về trang đã mở form tạo nhà trọ
+   * (mặc định là danh sách nhà trọ nếu truy cập trực tiếp).
+   */
+  get backLink(): string {
+    return this.originNav.peekOrigin() ?? '/owner/hostels';
+  }
 
   ngOnDestroy(): void {
     this.reverseGeocodeController?.abort();

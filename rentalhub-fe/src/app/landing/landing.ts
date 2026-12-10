@@ -1,4 +1,4 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal, type OnDestroy } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { PillNavComponent, PillNavItem } from '../components/pill-nav/pill-nav';
@@ -11,7 +11,7 @@ import { roleLandingRoute } from '../utils/navigation/role-landing';
   templateUrl: './landing.html',
   styleUrl: './landing.css'
 })
-export class LandingPageComponent {
+export class LandingPageComponent implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -38,9 +38,17 @@ export class LandingPageComponent {
     return role ? roleLandingRoute(role) : '/auth/login';
   }
 
+  private scrollFrame: number | null = null;
+
   @HostListener('window:scroll')
   onWindowScroll(): void {
-    this.updateActiveSection();
+    // Sự kiện scroll bắn ra rất dày; đọc layout cho từng sự kiện làm trang giật.
+    // Gộp lại, mỗi khung hình chỉ đo đúng một lần.
+    if (this.scrollFrame !== null) return;
+    this.scrollFrame = requestAnimationFrame(() => {
+      this.scrollFrame = null;
+      this.updateActiveSection();
+    });
   }
 
   /** Scroll-spy: xác định section đang hiển thị để làm nổi mục Active trên pill nav. */
@@ -60,6 +68,13 @@ export class LandingPageComponent {
     }
     if (this.activeSection() !== current) {
       this.activeSection.set(current);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.scrollFrame !== null) {
+      cancelAnimationFrame(this.scrollFrame);
+      this.scrollFrame = null;
     }
   }
 

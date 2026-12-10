@@ -9,6 +9,7 @@ import rentalhub_be.dto.invoices.InvoiceContextResponse;
 import rentalhub_be.dto.invoices.InvoiceDebtSummaryResponse;
 import rentalhub_be.dto.invoices.InvoiceDetailResponse;
 import rentalhub_be.dto.invoices.InvoicePaymentHistoryResponse;
+import rentalhub_be.dto.invoices.InvoicePeriodOverviewResponse;
 import rentalhub_be.dto.invoices.InvoiceResponse;
 import rentalhub_be.dto.invoices.RecordPaymentRequest;
 import rentalhub_be.dto.invoices.RoomPaymentHistoryResponse;
@@ -43,6 +44,13 @@ public interface InvoiceService {
      */
     PageResponse<InvoiceResponse> getInvoices(
             Long userId, String role, String status, Long roomId, Pageable pageable);
+
+    /**
+     * Bảng thu tiền một tháng của chủ trọ: mỗi phòng đang thuê một dòng kèm
+     * trạng thái hóa đơn của kỳ (đã thu / chưa thu / quá hạn / chưa lập).
+     */
+    InvoicePeriodOverviewResponse getPeriodOverview(
+            Long ownerId, Integer periodMonth, Integer periodYear);
 
     /** Chủ trọ đánh dấu hóa đơn UNPAID/OVERDUE là đã thanh toán. */
     InvoiceDetailResponse markInvoicePaid(Long ownerId, Long invoiceId);

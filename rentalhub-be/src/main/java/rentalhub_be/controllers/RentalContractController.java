@@ -153,4 +153,16 @@ public class RentalContractController {
         return ResponseEntity.ok(SuccessResponse.ok(
                 "Lấy danh sách phòng đang thuê thành công", result));
     }
+
+    /** Toàn bộ hợp đồng thuê của người thuê — trang "Phòng của tôi". */
+    @GetMapping("/my")
+    @PreAuthorize("hasRole('RENTER')")
+    public ResponseEntity<SuccessResponse<List<RentalContractResponse>>> listMyContracts(
+            Authentication authentication) {
+        AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
+        List<RentalContractResponse> result = rentalContractService
+                .getMyContractsForRenter(principal.userId());
+        return ResponseEntity.ok(SuccessResponse.ok(
+                "Lấy danh sách hợp đồng thuê của tôi thành công", result));
+    }
 }

@@ -1,6 +1,6 @@
 import { RoomStatus } from './room.model';
 
-export type RentalRequestType = 'RENT' | 'VIEWING' | 'MOVE_OUT';
+export type RentalRequestType = 'RENT' | 'MOVE_OUT';
 
 export type RentalRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'WITHDRAWN';
 
@@ -28,4 +28,17 @@ export interface RentalRequest {
   note: string | null;
   sentAt: string;
   updatedAt: string | null;
+}
+
+/** Số yêu cầu đang chờ xử lý của người dùng hiện tại (badge điều hướng). */
+export interface RentalRequestPendingSummary {
+  total: number;
+  moveOut: number;
+}
+
+/** Số yêu cầu theo từng loại trong phạm vi đang xem (tab phân loại). */
+export interface RentalRequestTypeSummary {
+  total: number;
+  rent: number;
+  moveOut: number;
 }

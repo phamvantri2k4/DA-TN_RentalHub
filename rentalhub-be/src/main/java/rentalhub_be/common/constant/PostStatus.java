@@ -15,6 +15,5 @@ public final class PostStatus {
     public static final String REJECTED = "REJECTED";
     public static final String ARCHIVED = "ARCHIVED";
 
-    /** Các trạng thái chiếm suất tin đăng đang hoạt động của một phòng. */
     public static final List<String> ACTIVE_STATUSES = List.of(PENDING_REVIEW, PUBLISHED, RENTED);
 }

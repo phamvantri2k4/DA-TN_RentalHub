@@ -8,15 +8,10 @@
           <small>Trò chuyện để tinh chỉnh kết quả</small>
         </span>
         <div class="ai-thread-actions">
-          <button type="button" class="ai-new-chat" (click)="startNewChat()"
-            [disabled]="submitting() || openingConversationId() !== null"
-            aria-label="Bắt đầu cuộc trò chuyện mới">
-            Chat mới
-          </button>
           <button type="button" class="ai-delete-history" (click)="deleteHistory()"
           [disabled]="deletingHistory() || submitting() || historyLoading()"
-          aria-label="Xóa toàn bộ lịch sử chat với trợ lý AI">
-          {{ deletingHistory() ? 'Đang xóa…' : 'Xóa lịch sử' }}
+          aria-label="Xóa hết tin nhắn với trợ lý AI">
+          {{ deletingHistory() ? 'Đang xóa…' : 'Xóa hết tin nhắn' }}
           </button>
         </div>
       </header>
@@ -85,9 +80,9 @@
                 <div class="ai-results">
                   @for (result of turn.results; track result.postId) {
                     <article class="ai-card">
-                      <a class="ai-card-cover" [routerLink]="['/posts', result.postId]" [attr.aria-label]="'Xem bài đăng ' + (result.title || result.roomName)">
+                      <a class="ai-card-cover" [routerLink]="['/posts', result.postId]" appCaptureOrigin [attr.aria-label]="'Xem bài đăng ' + (result.title || result.roomName)">
                         @if (hasCover(result)) {
-                          <img [src]="result.coverImageUrl" [alt]="result.roomName" loading="lazy" (load)="onCoverLoad()" (error)="onCoverError(result.postId)" />
+                          <img [src]="result.coverImageUrl" [alt]="result.roomName" loading="lazy" decoding="async" (load)="onCoverLoad()" (error)="onCoverError(result.postId)" />
                         } @else {
                           <span class="ai-cover-fallback" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -103,7 +98,7 @@
                       <div class="ai-card-body">
                         <div class="ai-card-head">
                           <h3>
-                            <a [routerLink]="['/posts', result.postId]">{{ result.title || result.roomName }}</a>
+                            <a [routerLink]="['/posts', result.postId]" appCaptureOrigin>{{ result.title || result.roomName }}</a>
                           </h3>
                           <button
                             type="button"
@@ -161,7 +156,7 @@
                           } @else if (result.ownerName) {
                             <span class="ai-owner">{{ result.ownerName }}</span>
                           }
-                          <a class="ai-detail-link" [routerLink]="['/posts', result.postId]">Xem chi tiết</a>
+                          <a class="ai-detail-link" [routerLink]="['/posts', result.postId]" appCaptureOrigin>Xem chi tiết</a>
                         </div>
                       </div>
                     </article>

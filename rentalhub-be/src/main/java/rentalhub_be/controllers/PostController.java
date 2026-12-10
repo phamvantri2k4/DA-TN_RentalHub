@@ -3,6 +3,7 @@ package rentalhub_be.controllers;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
+import rentalhub_be.dto.posts.AdminPostResponse;
 import rentalhub_be.dto.posts.CreatePostRequest;
+import rentalhub_be.dto.posts.HostelOptionResponse;
+import rentalhub_be.dto.posts.OwnerOptionResponse;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
 import rentalhub_be.dto.posts.PostResponse;
@@ -163,5 +167,43 @@ public class PostController {
         PostResponse result = postService.updatePostStatus(principal.userId(), postId, request);
         return ResponseEntity.ok(
                 SuccessResponse.ok("Cập nhật trạng thái tin đăng thành công", result));
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<PageResponse<AdminPostResponse>>> getAdminPosts(
+            @RequestParam(required = false) Long ownerId,
+            @RequestParam(required = false) Long hostelId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
+            @PageableDefault(size = 15, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        PageResponse<AdminPostResponse> result = postService.getAdminPosts(
+                ownerId, hostelId, status, keyword, pageable);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách bài đăng thành công", result));
+    }
+
+    @PatchMapping("/admin/{postId}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<AdminPostResponse>> updateAdminPostStatus(
+            @PathVariable Long postId,
+            @Valid @RequestBody UpdatePostStatusRequest request) {
+        AdminPostResponse result = postService.updateAdminPostStatus(postId, request);
+        return ResponseEntity.ok(
+                SuccessResponse.ok("Cập nhật trạng thái bài đăng thành công", result));
+    }
+
+    @GetMapping("/admin/owners")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<List<OwnerOptionResponse>>> getAdminPostOwners() {
+        List<OwnerOptionResponse> owners = postService.getAdminPostOwners();
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách chủ trọ thành công", owners));
+    }
+
+    @GetMapping("/admin/hostels")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<List<HostelOptionResponse>>> getAdminPostHostels(
+            @RequestParam(required = false) Long ownerId) {
+        List<HostelOptionResponse> hostels = postService.getAdminPostHostels(ownerId);
+        return ResponseEntity.ok(SuccessResponse.ok("Lấy danh sách nhà trọ thành công", hostels));
     }
 }

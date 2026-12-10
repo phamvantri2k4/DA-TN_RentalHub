@@ -13,6 +13,8 @@ public record PostDetailResponse(
         String hostelAddress,
         String hostelWard,
         String hostelProvince,
+        BigDecimal hostelLatitude,
+        BigDecimal hostelLongitude,
         String roomName,
         BigDecimal price,
         BigDecimal deposit,

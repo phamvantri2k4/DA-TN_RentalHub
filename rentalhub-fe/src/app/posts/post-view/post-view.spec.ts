@@ -20,6 +20,8 @@ describe('PostViewComponent', () => {
     hostelAddress: '26 Ngô Mây',
     hostelWard: 'Quy Nhơn Nam',
     hostelProvince: 'Gia Lai',
+    hostelLatitude: 13.782,
+    hostelLongitude: 109.219,
     roomName: 'Phòng 101',
     price: 2000000,
     deposit: 1000000,
@@ -59,7 +61,8 @@ describe('PostViewComponent', () => {
         { provide: HttpService, useValue: {
           postView: postViewFn,
           roomReviewSummary: roomSummaryFn,
-          refreshRoomReviewSummary: refreshSummaryFn
+          refreshRoomReviewSummary: refreshSummaryFn,
+          hostelDetail: vi.fn(() => of({ data: null }))
         } },
         { provide: AuthService, useValue: { getSession: () => ({ user: { role: 'RENTER' } }) } },
         { provide: ToastService, useValue: { show: vi.fn() } }
@@ -68,6 +71,8 @@ describe('PostViewComponent', () => {
   }
 
   beforeEach(() => {
+    // Bản đồ tự tra toạ độ từ địa chỉ khi thiếu lat/lon; chặn gọi mạng thật.
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) })));
     postId = '3';
     demoReviews = null;
     roomSummaryFn = vi.fn(() => of(summaryResponse(4, 4.3, 'Người thuê khen phòng sạch sẽ và vị trí thuận tiện.')));
@@ -77,6 +82,7 @@ describe('PostViewComponent', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
   });
@@ -129,6 +135,41 @@ describe('PostViewComponent', () => {
     fixture.componentInstance.refreshRoomReviewSummary();
     expect(refreshSummaryFn).toHaveBeenCalledWith(post.roomId);
     expect(fixture.componentInstance.reviewSummaryRefreshing()).toBe(false);
+  });
+
+  it('shows a simple area map on the post detail when coordinates are available', () => {
+    const fixture = TestBed.createComponent(PostViewComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Khu vực nhà trọ');
+    expect(fixture.nativeElement.querySelector('app-hostel-minimap')).not.toBeNull();
+  });
+
+  it('still shows the area map from the address when coordinates are missing', () => {
+    postViewFn = vi.fn(() => of({
+      status: 200, code: 'SUCCESS', message: 'OK', data: { ...post, hostelLatitude: null, hostelLongitude: null }
+    }));
+    TestBed.resetTestingModule();
+    configure();
+
+    const fixture = TestBed.createComponent(PostViewComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-hostel-minimap')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Khu vực nhà trọ');
+  });
+
+  it('hides the map when the post has neither coordinates nor an address', () => {
+    postViewFn = vi.fn(() => of({
+      status: 200, code: 'SUCCESS', message: 'OK',
+      data: { ...post, hostelLatitude: null, hostelLongitude: null, hostelAddress: '', hostelWard: '', hostelProvince: '' }
+    }));
+    TestBed.resetTestingModule();
+    configure();
+
+    const fixture = TestBed.createComponent(PostViewComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-hostel-minimap')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Khu vực nhà trọ');
   });
 
   it('falls back to UI-only demo reviews for a room without reviews in development', () => {

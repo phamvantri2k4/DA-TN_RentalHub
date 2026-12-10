@@ -41,6 +41,8 @@ export interface ListingDetail {
   hostelAddress: string;
   hostelWard: string | null;
   hostelProvince: string;
+  hostelLatitude?: number | null;
+  hostelLongitude?: number | null;
   roomName: string;
   price: number;
   deposit: number;
@@ -62,6 +64,8 @@ export interface PostFeedItem {
   hostelAddress: string;
   hostelWard: string | null;
   hostelProvince: string;
+  hostelLatitude?: number | null;
+  hostelLongitude?: number | null;
   roomName: string;
   price: number;
   deposit: number;

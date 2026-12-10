@@ -74,6 +74,41 @@ export interface InvoiceContext {
   existingInvoiceStatus: InvoiceStatus | null;
 }
 
+/** Trạng thái một phòng trong bảng thu tiền tháng của chủ trọ. */
+export type InvoicePeriodRoomStatus = InvoiceStatus | 'NOT_CREATED';
+
+/** Một phòng đang thuê trong bảng thu tiền tháng. */
+export interface InvoicePeriodRoom {
+  roomId: number;
+  roomName: string;
+  hostelId: number;
+  hostelName: string;
+  contractId: number;
+  renterId: number;
+  renterName: string;
+  invoiceId: number | null;
+  status: InvoicePeriodRoomStatus;
+  totalAmount: number | null;
+  paidAmount: number;
+  dueDate: string | null;
+  overdueDays: number;
+}
+
+/** Bảng thu tiền một tháng: mỗi phòng một dòng kèm trạng thái hóa đơn của kỳ. */
+export interface InvoicePeriodOverview {
+  month: number;
+  year: number;
+  paidTotal: number;
+  unpaidTotal: number;
+  overdueTotal: number;
+  paidRooms: number;
+  unpaidRooms: number;
+  overdueRooms: number;
+  pendingRooms: number;
+  emptyRooms: number;
+  rooms: InvoicePeriodRoom[];
+}
+
 /** Hóa đơn trong danh sách/kết quả tạo. */
 export interface Invoice {
   id: number;

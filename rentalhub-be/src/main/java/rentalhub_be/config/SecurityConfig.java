@@ -46,6 +46,7 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password", "/api/auth/verify-reset-otp",
                                 "/api/auth/resend-reset-otp", "/api/auth/reset-password").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/api/webhooks/sepay").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(restAuthenticationEntryPoint)

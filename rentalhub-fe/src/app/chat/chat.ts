@@ -128,14 +128,22 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.state.sendMessage();
   }
 
+  private threadScrollRafPending = false;
+
   /** Cuộn khung tin nhắn; gần đáy thì tự tắt nút "Tin nhắn mới". */
   onThreadScroll(event: Event): void {
-    const el = event.target as HTMLElement;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    this.nearBottom = distance < 96;
-    if (this.nearBottom && this.state.unseenIncoming()) {
-      this.state.clearUnseenIncoming();
-    }
+    if (this.threadScrollRafPending) return;
+    this.threadScrollRafPending = true;
+    requestAnimationFrame(() => {
+      this.threadScrollRafPending = false;
+      const el = event.target as HTMLElement | null;
+      if (!el) return;
+      const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+      this.nearBottom = distance < 96;
+      if (this.nearBottom && this.state.unseenIncoming()) {
+        this.state.clearUnseenIncoming();
+      }
+    });
   }
 
   scrollToLatest(): void {
@@ -198,6 +206,29 @@ export class ChatComponent implements OnInit, OnDestroy {
       .join(' · ');
   }
 
+  /** Kiểm tra tin nhắn có phải tin đầu tiên trong cụm tin của cùng người gửi */
+  isFirstInGroup(index: number, message: ChatMessage): boolean {
+    if (index === 0) return true;
+    const prev = this.state.messages()[index - 1];
+    if (!prev) return true;
+    if (prev.senderId !== message.senderId) return true;
+    if (this.dateSeparator(index, message)) return true;
+    if (this.postContextChanged(index, message)) return true;
+    return false;
+  }
+
+  /** Kiểm tra tin nhắn có phải tin cuối cùng trong cụm tin của cùng người gửi (để hiện avatar ở đáy cụm) */
+  isLastInGroup(index: number, message: ChatMessage): boolean {
+    const messages = this.state.messages();
+    if (index === messages.length - 1) return true;
+    const next = messages[index + 1];
+    if (!next) return true;
+    if (next.senderId !== message.senderId) return true;
+    if (this.dateSeparator(index + 1, next)) return true;
+    if (this.postContextChanged(index + 1, next)) return true;
+    return false;
+  }
+
   openMessagePost(message: ChatMessage): void {
     if (message.postId) this.router.navigate(['/posts', message.postId]);
   }
@@ -207,7 +238,32 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   lastMessageTime(conversation: Conversation): string {
-    return conversation.lastMessage ? formatDateTimeText(conversation.lastMessage.sentAt) : '';
+    const iso = conversation.lastMessage?.sentAt;
+    if (!iso) return '';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    const today = new Date();
+    const isToday =
+      date.getDate() === today.getDate() &&
+      date.getMonth() === today.getMonth() &&
+      date.getFullYear() === today.getFullYear();
+    if (isToday) {
+      return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+    }
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const isYesterday =
+      date.getDate() === yesterday.getDate() &&
+      date.getMonth() === yesterday.getMonth() &&
+      date.getFullYear() === yesterday.getFullYear();
+    if (isYesterday) {
+      return 'Hôm qua';
+    }
+    const pad = (v: number) => v.toString().padStart(2, '0');
+    if (date.getFullYear() === today.getFullYear()) {
+      return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
+    }
+    return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
   }
 
   messageTime(message: { sentAt: string }): string {

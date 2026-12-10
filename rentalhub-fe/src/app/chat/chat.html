@@ -64,7 +64,7 @@
           >
             <span class="partner-avatar-wrap">
               @if (partnerAvatarUrl(conversation)) {
-              <img class="partner-avatar" [src]="partnerAvatarUrl(conversation)" alt="" />
+              <img class="partner-avatar" [src]="partnerAvatarUrl(conversation)" alt="" loading="lazy" decoding="async" />
               } @else {
               <span class="partner-avatar" aria-hidden="true">{{ partnerInitial(conversation) }}</span>
               }
@@ -74,13 +74,15 @@
                 <span class="conversation-partner">{{ conversation.partnerName }}</span>
                 <span class="conversation-time">{{ lastMessageTime(conversation) }}</span>
               </span>
-              <span class="conversation-preview" [title]="lastMessageText(conversation)">{{ lastMessageText(conversation) }}</span>
+              <span class="conversation-preview-row">
+                <span class="conversation-preview" [title]="lastMessageText(conversation)">{{ lastMessageText(conversation) }}</span>
+                @if (conversation.unreadCount > 0) {
+                <span class="unread-badge" aria-label="{{ conversation.unreadCount }} tin nhắn chưa đọc">
+                  {{ conversation.unreadCount > 99 ? '99+' : conversation.unreadCount }}
+                </span>
+                }
+              </span>
             </span>
-            @if (conversation.unreadCount > 0) {
-            <span class="unread-badge" aria-label="{{ conversation.unreadCount }} tin nhắn chưa đọc">
-              {{ conversation.unreadCount > 99 ? '99+' : conversation.unreadCount }}
-            </span>
-            }
           </button>
           }
         }
@@ -106,7 +108,7 @@
             </svg>
           </button>
           @if (partnerAvatarUrl(state.selectedConversation()!)) {
-          <img class="partner-avatar partner-avatar-lg" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" />
+          <img class="partner-avatar partner-avatar-lg" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" decoding="async" />
           } @else {
           <span class="partner-avatar partner-avatar-lg" aria-hidden="true">{{ partnerInitial(state.selectedConversation()!) }}</span>
           }
@@ -143,18 +145,24 @@
         <!-- Thanh ngữ cảnh tin đăng: bấm để mở trang bài đăng -->
         @if (state.selectedConversation()!.postId) {
         <button type="button" class="thread-post-bar" (click)="openListing(state.selectedConversation()!)" title="Mở trang bài đăng">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 10.5 12 3l9 7.5" />
-            <path d="M5 9.5V21h14V9.5" />
-            <path d="M10 21v-6h4v6" />
-          </svg>
+          <span class="thread-post-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5 12 3l9 7.5" />
+              <path d="M5 9.5V21h14V9.5" />
+              <path d="M10 21v-6h4v6" />
+            </svg>
+          </span>
           <span class="thread-post-bar-text">
-            Thảo luận về tin đăng: <strong>{{ state.selectedConversation()!.postTitle }}</strong>
+            <span class="thread-post-tag">ĐANG TRAO ĐỔI</span>
+            <strong>{{ state.selectedConversation()!.postTitle }}</strong>
             <span class="thread-post-hostel">· {{ state.selectedConversation()!.hostelName }}{{ state.selectedConversation()!.roomName ? ' · ' + state.selectedConversation()!.roomName : '' }}</span>
           </span>
-          <svg class="thread-post-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m9 6 6 6-6 6" />
-          </svg>
+          <span class="thread-post-action">
+            <span>Xem tin</span>
+            <svg class="thread-post-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </span>
         </button>
         } @else {
         <div class="thread-post-bar is-missing">
@@ -197,12 +205,20 @@
                   <span class="post-context-line" aria-hidden="true"></span>
                 </div>
               }
-              <div class="message-row" [class.is-mine]="isMine(message)">
+              <div class="message-row"
+                [class.is-mine]="isMine(message)"
+                [class.is-first]="isFirstInGroup($index, message)"
+                [class.is-last]="isLastInGroup($index, message)"
+                [class.is-single]="isFirstInGroup($index, message) && isLastInGroup($index, message)">
                 @if (!isMine(message)) {
-                  @if (partnerAvatarUrl(state.selectedConversation()!)) {
-                  <img class="bubble-avatar" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" />
+                  @if (isLastInGroup($index, message)) {
+                    @if (partnerAvatarUrl(state.selectedConversation()!)) {
+                    <img class="bubble-avatar" [src]="partnerAvatarUrl(state.selectedConversation()!)" alt="" loading="lazy" decoding="async" />
+                    } @else {
+                    <span class="bubble-avatar" aria-hidden="true">{{ partnerInitial(state.selectedConversation()!) }}</span>
+                    }
                   } @else {
-                  <span class="bubble-avatar" aria-hidden="true">{{ partnerInitial(state.selectedConversation()!) }}</span>
+                    <span class="bubble-avatar-spacer" aria-hidden="true"></span>
                   }
                 }
                 <div class="message-bubble">

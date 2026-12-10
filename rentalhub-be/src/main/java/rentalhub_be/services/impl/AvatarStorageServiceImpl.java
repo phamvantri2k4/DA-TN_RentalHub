@@ -29,27 +29,42 @@ public class AvatarStorageServiceImpl implements AvatarStorageService {
     private static final long SAFE_DECODE_PIXELS = 16_000_000L;
     private static final Set<String> SUPPORTED_CONTENT_TYPES = Set.of("image/jpeg", "image/jpg", "image/png");
 
+    private final SupabaseStorageClient supabaseStorageClient;
     private final ImgBbClient imgBbClient;
+    private final LocalImageStorageClient localStorageClient;
 
-    public AvatarStorageServiceImpl(ImgBbClient imgBbClient) {
+    public AvatarStorageServiceImpl(SupabaseStorageClient supabaseStorageClient, ImgBbClient imgBbClient,
+            LocalImageStorageClient localStorageClient) {
+        this.supabaseStorageClient = supabaseStorageClient;
         this.imgBbClient = imgBbClient;
+        this.localStorageClient = localStorageClient;
     }
 
     @Override
     public AvatarUploadResult uploadAvatar(Long userId, MultipartFile file) {
         byte[] jpeg = normalizeToJpeg(file);
 
-        if (!imgBbClient.isConfigured()) {
-            logger.error("[Avatar] Chưa cấu hình IMGBB_API_KEY trong .env — không thể tải ảnh lên ImgBB");
-            throw storageUnavailable();
+        if (supabaseStorageClient.isConfigured()) {
+            try {
+                SupabaseStorageClient.StoredObject uploaded = supabaseStorageClient.upload(
+                        "avatar/" + userId, "avatar-" + userId + ".jpg", jpeg, "image/jpeg");
+                logger.info("[Avatar] Đã tải ảnh đại diện của user {} lên Supabase Storage", userId);
+                return new AvatarUploadResult(uploaded.url(), uploaded.deleteReference());
+            } catch (SupabaseStorageClient.SupabaseStorageException exception) {
+                logger.warn("[Avatar] Supabase Storage lỗi ({}), chuyển sang lưu cục bộ",
+                        exception.getMessage());
+            }
+        } else {
+            logger.warn("[Avatar] Chưa cấu hình Supabase Storage, lưu ảnh đại diện cục bộ");
         }
 
         try {
-            ImgBbClient.UploadedImage uploaded = imgBbClient.upload(jpeg, "avatar-" + userId + ".jpg");
-            logger.info("[Avatar] Đã tải ảnh đại diện của user {} lên ImgBB: {}", userId, uploaded.url());
-            return new AvatarUploadResult(uploaded.url(), uploaded.deleteUrl());
-        } catch (ImgBbClient.ImgBbException exception) {
-            logger.error("[Avatar] Gọi ImgBB thất bại: {}", exception.getMessage());
+            LocalImageStorageClient.StoredObject stored = localStorageClient.upload(
+                    "avatar/" + userId, "avatar-" + userId + ".jpg", jpeg, "image/jpeg");
+            logger.info("[Avatar] Đã lưu ảnh đại diện của user {} vào thư mục cục bộ", userId);
+            return new AvatarUploadResult(stored.url(), stored.deleteReference());
+        } catch (IOException exception) {
+            logger.error("[Avatar] Lưu ảnh cục bộ thất bại: {}", exception.getMessage());
             throw storageFailed();
         }
     }
@@ -62,7 +77,16 @@ public class AvatarStorageServiceImpl implements AvatarStorageService {
         }
 
         try {
-            imgBbClient.delete(deleteUrl);
+            if (deleteUrl.startsWith("supabase-storage://")) {
+                supabaseStorageClient.delete(deleteUrl);
+            } else if (deleteUrl.startsWith("local-storage://")) {
+                localStorageClient.delete(deleteUrl);
+            } else if (deleteUrl.startsWith("http://") || deleteUrl.startsWith("https://")) {
+                // Hỗ trợ dọn avatar ImgBB cũ sau khi thay avatar bằng ảnh Supabase mới.
+                imgBbClient.delete(deleteUrl);
+            }
+        } catch (SupabaseStorageClient.SupabaseStorageException exception) {
+            logger.warn("[Avatar] Không xoá được ảnh cũ trên Supabase Storage: {}", exception.getMessage());
         } catch (ImgBbClient.ImgBbException exception) {
             logger.warn("[Avatar] Không xoá được ảnh cũ trên ImgBB ({}): {}",
                     ImgBbClient.maskToken(deleteUrl), exception.getMessage());
@@ -72,7 +96,7 @@ public class AvatarStorageServiceImpl implements AvatarStorageService {
     @Override
     @Async
     public void prewarm() {
-        imgBbClient.prewarm();
+        // Supabase Storage không yêu cầu prewarm; giữ phương thức để tương thích với luồng gọi hiện có.
     }
 
     private byte[] normalizeToJpeg(MultipartFile file) {
@@ -141,7 +165,7 @@ public class AvatarStorageServiceImpl implements AvatarStorageService {
 
     private AppException storageUnavailable() {
         return new AppException(ErrorCode.AVATAR_STORAGE_UNAVAILABLE,
-                "Dịch vụ lưu ảnh chưa được cấu hình. Vui lòng thử lại sau.", HttpStatus.SERVICE_UNAVAILABLE);
+                "Supabase Storage chưa được cấu hình. Vui lòng thử lại sau.", HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     private AppException storageFailed() {

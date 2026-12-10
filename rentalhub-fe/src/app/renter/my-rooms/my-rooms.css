@@ -1,0 +1,1142 @@
+:host {
+  display: block;
+  min-height: 100%;
+}
+
+.my-rooms-page {
+  min-height: 100%;
+  background: var(--rh-page);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 24px 32px 44px;
+}
+
+/* ---------- Tiêu đề trang ---------- */
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-kicker {
+  color: var(--rh-primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.page-title {
+  margin-top: 3px;
+  color: #1c2e28;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.page-subtitle {
+  max-width: 600px;
+  margin-top: 5px;
+  color: #6b7a74;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.page-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ghost-btn,
+.browse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.ghost-btn {
+  border: 1px solid #d9eee5;
+  background: #ffffff;
+  color: var(--rh-primary);
+}
+
+.ghost-btn:hover:not(:disabled) {
+  border-color: #bfe5da;
+  background: #f2f9f7;
+}
+
+.ghost-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ghost-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.browse-btn {
+  border: 1px solid var(--rh-primary);
+  background: var(--rh-primary);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.browse-btn:hover {
+  border-color: var(--rh-primary-dark);
+  background: var(--rh-primary-dark);
+}
+
+/* ---------- Trạng thái ---------- */
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 300px;
+  padding: 42px 24px;
+  border: 1px dashed #d9e8e2;
+  border-radius: 20px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.state-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 12px;
+  border: 1px solid #d9eee5;
+  border-radius: 16px;
+  background: #effaf6;
+  color: var(--rh-primary);
+}
+
+.state-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.state-icon-error {
+  border-color: #fde8cf;
+  background: #fffaf2;
+  color: #b45309;
+}
+
+.state-title {
+  color: #1c2e28;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.state-text {
+  max-width: 460px;
+  margin-top: 6px;
+  color: #6b7a74;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.state-card .btn-primary {
+  margin-top: 16px;
+}
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 10px;
+  border: 3px solid rgba(15, 118, 110, 0.18);
+  border-top-color: var(--rh-primary);
+  border-radius: 50%;
+  animation: my-rooms-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .overlay,
+  .dialog,
+  .rental-card,
+  .ghost-btn,
+  .browse-btn,
+  .room-tabs button,
+  .move-out-btn,
+  .btn-primary,
+  .btn-secondary,
+  .star-btn {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+
+  .overlay {
+    opacity: 1;
+  }
+
+  .dialog {
+    opacity: 1;
+  }
+}
+
+@keyframes my-rooms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .overlay,
+  .dialog,
+  .rental-card,
+  .ghost-btn,
+  .browse-btn,
+  .room-tabs button,
+  .move-out-btn,
+  .btn-primary,
+  .btn-secondary,
+  .star-btn {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}
+
+/* ---------- Thống kê nhanh ---------- */
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px 18px;
+  border: 1px solid var(--rh-border);
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px -44px rgba(13, 63, 49, 0.35);
+}
+
+.stat-icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+}
+
+.stat-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.stat-active .stat-icon {
+  background: #e6f7f4;
+  color: #007f73;
+}
+
+.stat-pending .stat-icon {
+  background: #fff4dc;
+  color: #b45309;
+}
+
+.stat-review .stat-icon {
+  background: #fff7e6;
+  color: #d97706;
+}
+
+.stat-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.stat-copy strong {
+  color: #122b3a;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.stat-copy small {
+  color: #6b7a74;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* ---------- Khu vực danh sách ---------- */
+
+.rental-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pending-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #f4d28d;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #7c5310;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.pending-banner-count {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* ---------- Tab Đang thuê / Đã thuê ---------- */
+
+.room-tabs {
+  display: inline-flex;
+  gap: 4px;
+  width: fit-content;
+  padding: 4px;
+  border: 1px solid var(--rh-border);
+  border-radius: 999px;
+  background: #f3f8f6;
+}
+
+.room-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #5b6b65;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.room-tabs button:hover {
+  color: var(--rh-primary);
+}
+
+.room-tabs button.is-active {
+  background: #ffffff;
+  color: var(--rh-primary);
+  box-shadow: 0 2px 8px -4px rgba(13, 63, 49, 0.45);
+}
+
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e3f0eb;
+  color: #0f766e;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.room-tabs button.is-active .tab-count {
+  background: var(--rh-primary);
+  color: #ffffff;
+}
+
+.tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+.tab-dot-pending {
+  background: #0f766e;
+}
+
+.rental-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 16px;
+}
+
+.rental-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--rh-border);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.16s ease-out, box-shadow 0.16s ease-out, transform 0.16s ease-out;
+}
+
+@media (hover: hover) {
+  .rental-card:hover {
+    border-color: #cfe8e0;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px -16px rgba(13, 63, 49, 0.2);
+  }
+}
+
+.active-card {
+  border-top: 3px solid #0f9f8d;
+}
+
+.history-card {
+  border-top: 3px solid #cbd5e1;
+}
+
+.rental-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rental-title {
+  min-width: 0;
+}
+
+.rental-room {
+  color: #122b3a;
+  font-size: 16.5px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rental-hostel {
+  margin-top: 2px;
+  color: #5e736b;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.rental-address {
+  color: #7b8b84;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.status-pill {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.status-active {
+  background: #e6f7f4;
+  color: #007f73;
+}
+
+.status-pending {
+  background: #fff4dc;
+  color: #a16207;
+}
+
+.status-ended {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.rental-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 14px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8fbfa;
+  border: 1px solid #eef5f2;
+}
+
+.rental-meta div {
+  min-width: 0;
+}
+
+.rental-meta dt {
+  color: #7b8b84;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.rental-meta dd {
+  margin: 2px 0 0;
+  color: #263a34;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.rental-meta .price {
+  color: #007f73;
+  font-weight: 750;
+}
+
+.pending-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #f4d28d;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #7c5310;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.pending-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+}
+
+.rental-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid #d9eee5;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #007f73;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.action-link:hover {
+  border-color: #bfe5da;
+  background: #f2f9f7;
+}
+
+.move-out-btn {
+  height: 34px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 1px solid #f2c6a0;
+  border-radius: 9px;
+  background: #fff7f0;
+  color: #b45309;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.move-out-btn:hover:not(:disabled) {
+  border-color: #eba86f;
+  background: #ffeedd;
+}
+
+.move-out-btn:disabled {
+  border-color: #e2e8f0;
+  background: #f1f5f9;
+  color: #94a3b8;
+  cursor: default;
+}
+
+.empty-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border: 1px dashed #d9e8e2;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.empty-inline a {
+  color: var(--rh-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.empty-inline a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Khối đánh giá ---------- */
+
+.review-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #e2ece8;
+  border-radius: 14px;
+  background: #fbfdfc;
+}
+
+.review-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.review-stars-static {
+  color: #f59e0b;
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.review-comment {
+  margin: 0;
+  color: #33463f;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.review-edit-btn {
+  padding: 4px 10px;
+  border: 1px solid #d9eee5;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #007f73;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.review-edit-btn:hover {
+  border-color: #bfe5da;
+  background: #f2f9f7;
+}
+
+
+.review-locked {
+  border-style: dashed;
+  background: #f8fafc;
+}
+
+.review-locked strong {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.review-locked p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* ---------- Form đánh giá ngay trong thẻ phòng ---------- */
+
+.review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #bce3d9;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #effaf7 0%, #f8fdfb 100%);
+}
+
+.review-form-title {
+  margin: 0;
+  color: #0f4d43;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.review-form-hint {
+  margin: -4px 0 0;
+  color: #5e736b;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.review-form .review-stars {
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.review-form .star-btn {
+  font-size: 26px;
+}
+
+.review-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.review-loading {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  color: #6b7a74;
+  font-size: 12px;
+}
+
+.review-loading .spinner {
+  width: 18px;
+  height: 18px;
+  margin-bottom: 0;
+  border-width: 2px;
+}
+
+.review-loading p {
+  margin: 0;
+}
+
+/* ---------- Hộp thoại ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 36, 32, 0.5);
+  animation: my-rooms-fade-in 0.2s ease;
+}
+
+@keyframes my-rooms-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px -12px rgba(15, 36, 32, 0.3);
+  animation: my-rooms-scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes my-rooms-scale-in {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--rh-border);
+}
+
+.dialog-kicker {
+  color: var(--rh-primary);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dialog-title {
+  margin: 3px 0 0;
+  color: var(--rh-ink);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.dialog-subtitle {
+  margin: 3px 0 0;
+  color: var(--rh-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dialog-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dialog-close:hover:not(:disabled) {
+  background: #e2e8f0;
+  color: var(--rh-ink);
+}
+
+.dialog-close:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dialog-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px 24px;
+}
+
+.dialog-note {
+  padding: 12px 14px;
+  border: 1px solid #f4d28d;
+  border-radius: 12px;
+  background: #fffaf0;
+}
+
+.dialog-note strong {
+  display: block;
+  color: #7c5310;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.dialog-note p {
+  margin: 4px 0 0;
+  color: #8a6a2f;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  color: var(--rh-text-secondary, #475569);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--rh-border);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--rh-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.field textarea::placeholder {
+  color: #9aa8a2;
+}
+
+.field textarea:focus {
+  border-color: var(--rh-primary);
+  box-shadow: 0 0 0 3px rgba(0, 127, 115, 0.1);
+}
+
+.field textarea:focus-visible,
+.review-edit-btn:focus-visible,
+.star-btn:focus-visible,
+.dialog-close:focus-visible,
+.room-tabs button:focus-visible,
+.action-link:focus-visible,
+.move-out-btn:focus-visible,
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.ghost-btn:focus-visible,
+.browse-btn:focus-visible {
+  outline: 2px solid var(--rh-primary-dark);
+  outline-offset: 3px;
+}
+
+.form-error {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.btn-primary {
+  border: 1px solid var(--rh-primary);
+  background: var(--rh-primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--rh-primary-dark);
+  background: var(--rh-primary-dark);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-secondary {
+  border: 1px solid var(--rh-border);
+  background: #ffffff;
+  color: #475569;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.review-stars {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.star-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 32px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.star-btn.filled {
+  color: #f59e0b;
+}
+
+.star-btn:hover {
+  transform: scale(1.15);
+  color: #f59e0b;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 860px) {
+  .rental-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stats-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: 16px 12px 32px;
+  }
+
+  .page-title {
+    font-size: 22px;
+  }
+
+  .stats-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stat-card {
+    padding: 13px 15px;
+  }
+
+  .rental-card {
+    padding: 15px;
+  }
+
+  .rental-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rental-actions {
+    align-items: stretch;
+  }
+
+  .move-out-btn {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .review-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .dialog-head,
+  .dialog-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .dialog-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .content {
+    padding-inline: 10px;
+  }
+
+  .page-head-actions {
+    width: 100%;
+  }
+
+  .page-head-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .room-tabs {
+    width: 100%;
+  }
+
+  .room-tabs button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}

@@ -279,13 +279,10 @@
           }
         </section>
 
-        <label class="field">
+        <div class="field">
           <span class="field-label">Loại yêu cầu</span>
-          <select name="requestType" [(ngModel)]="requestType" [disabled]="requestSubmitting">
-            <option value="RENT">Thuê phòng</option>
-            <option value="VIEWING">Đặt lịch xem phòng</option>
-          </select>
-        </label>
+          <p class="field-value">Thuê phòng</p>
+        </div>
 
         <label class="field">
           <span class="field-label">Ghi chú (không bắt buộc)</span>

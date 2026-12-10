@@ -1,20 +1,20 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { CaptureOriginDirective } from '../../../utils/navigation/capture-origin.directive';
 
 export type OwnerCollectionVariant = 'hostel' | 'listing';
 
 /** Shared presentation shell for the owner hostel and listing collection pages. */
 @Component({
   selector: 'app-owner-collection-shell',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, CaptureOriginDirective],
   templateUrl: './owner-collection-shell.html',
   styleUrls: ['../../hostel-list/hostel-list.css', './owner-collection-shell.css']
 })
 export class OwnerCollectionShellComponent {
   @Input({ required: true }) pageTitle!: string;
   @Input({ required: true }) itemNoun!: string;
-  @Input({ required: true }) heroSubtitle!: string;
   @Input({ required: true }) ctaLink!: string;
   @Input({ required: true }) ctaLabel!: string;
   @Input({ required: true }) searchPlaceholder!: string;

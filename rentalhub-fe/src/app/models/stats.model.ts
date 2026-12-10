@@ -1,3 +1,36 @@
+/** Kỳ báo cáo dashboard: `to` là ngày cuối cùng được tính (bao gồm). */
+export interface ReportPeriod {
+  from: string;
+  to: string;
+}
+
+/** Một cột doanh thu theo tháng (`month` dạng yyyy-MM). */
+export interface MonthlyRevenuePoint {
+  month: string;
+  collected: number;
+  invoiced: number;
+}
+
+/** Số liệu dashboard chỉ tính trong kỳ báo cáo đang chọn. */
+export interface ReportStats {
+  period: ReportPeriod;
+  collectedAmount: number;
+  invoicedAmount: number;
+  outstandingAmount: number;
+  paidInvoices: number;
+  unpaidInvoices: number;
+  overdueInvoices: number;
+  newContracts: number;
+  newRentalRequests: number;
+  newUsers: number;
+  previousCollectedAmount: number;
+  previousInvoicedAmount: number;
+  previousNewContracts: number;
+  previousNewRentalRequests: number;
+  previousNewUsers: number;
+  monthlyRevenue: MonthlyRevenuePoint[];
+}
+
 /** Bộ chỉ số dashboard admin — trả về từ GET /api/stats/admin. */
 export interface DashboardStats {
   users: {
@@ -7,6 +40,7 @@ export interface DashboardStats {
     admins: number;
     owners: number;
     renters: number;
+    newThisMonth?: number;
   };
   rooms: {
     total: number;
@@ -39,6 +73,7 @@ export interface DashboardStats {
     collectedAmount: number;
     outstandingAmount: number;
   };
+  report?: ReportStats;
 }
 
 /** Bộ chỉ số dashboard chủ trọ — trả về từ GET /api/stats/owner. */
@@ -53,4 +88,5 @@ export interface OwnerStats {
   pendingRentalRequests: number;
   outstandingInvoices: number;
   collectedPayments: number;
+  report?: ReportStats;
 }

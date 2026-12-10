@@ -42,7 +42,7 @@
       <h3 class="feedback-title title-error">{{ feedback.state().title || 'Thất bại' }}</h3>
       <p class="feedback-msg">{{ feedback.state().message || 'Có lỗi xảy ra, vui lòng thử lại.' }}</p>
 
-      <button type="button" class="feedback-action-btn" (click)="feedback.retry()">
+      <button #actionButton type="button" class="feedback-action-btn" (click)="feedback.retry()">
         <span>{{ feedback.state().retryLabel || 'Thử lại' }}</span>
       </button>
       }

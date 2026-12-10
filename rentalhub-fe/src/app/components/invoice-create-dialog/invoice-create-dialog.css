@@ -1,0 +1,378 @@
+/* Hộp thoại tạo hóa đơn tháng — dùng chung (room-detail, invoice-list).
+   Copy các style dialog từ rental-history-dialog.css + room-detail.css
+   để component tự chứa, không phụ thuộc CSS của trang gọi. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(9, 32, 26, 0.45);
+  animation: rh-fade 0.18s ease both;
+}
+
+.utility-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: min(84vh, 720px);
+  margin: auto;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  border: 1px solid #dcebe4;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 64px -32px rgba(13, 63, 49, 0.42);
+  animation: rh-rise 0.24s ease both;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  background: #feecec;
+  color: var(--rh-danger, #dc2626);
+}
+
+.dialog-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.dialog-icon-utility {
+  background: #fef9ec;
+  color: #b45309;
+}
+
+.dialog-copy {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.dialog-title {
+  color: #1c2e28;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.dialog-subtitle {
+  margin-top: 2px;
+  color: #75847f;
+  font-size: 12.5px;
+}
+
+.dialog-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: none;
+  border-radius: 50%;
+  background: #f1f6f4;
+  color: #5c6d67;
+  cursor: pointer;
+}
+
+.dialog-close:focus-visible {
+  outline: 2px solid var(--rh-primary, #0f766e);
+  outline-offset: 2px;
+}
+
+.dialog-close:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dialog-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- Form ---------- */
+
+.utility-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.utility-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.utility-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.utility-field span {
+  color: #4b5b54;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.utility-field input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #dcebe4;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1c2e28;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.utility-field input:focus {
+  outline: none;
+  border-color: var(--rh-primary, #0f766e);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+}
+
+.utility-field input:disabled {
+  background: #f3f7f5;
+  color: #8b9992;
+}
+
+.utility-tenant-note {
+  margin: 0;
+  color: #6b7a74;
+  font-size: 12.5px;
+}
+
+.utility-tenant-note strong {
+  color: #1c2e28;
+}
+
+/* ---------- Tóm tắt kỳ ---------- */
+
+.history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e9f1ee;
+}
+
+.history-meta-item dt {
+  color: #6b7a74;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.history-meta-item dd {
+  margin: 3px 0 0;
+  color: #1c2e28;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.history-meta-item.utility-total dd {
+  color: var(--rh-primary, #0f766e);
+  font-size: 15px;
+  font-weight: 750;
+}
+
+/* ---------- Nhập điện nước ngay trong dialog ---------- */
+
+.invoice-utility-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px dashed #cfe3da;
+  border-radius: 14px;
+  background: #f7fbf9;
+}
+
+.invoice-utility-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #1c2e28;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.invoice-utility-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--rh-primary, #0f766e);
+}
+
+.invoice-utility-preview-btn {
+  align-self: flex-start;
+}
+
+/* ---------- Trạng thái + footer ---------- */
+
+/* Biến ngữ nghĩa dùng chung với room-detail (component tự chứa). */
+:host {
+  --room-text: #1c2e28;
+  --room-muted: #6b7a74;
+}
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 32px 24px;
+  text-align: center;
+  animation: rh-rise 0.3s ease both;
+}
+
+.state-card p {
+  margin-top: 10px;
+  color: var(--room-muted);
+  font-size: 13.5px;
+}
+
+.state-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border-radius: 17px;
+  background: #eaf5f0;
+  color: var(--rh-primary, #0f766e);
+}
+
+.state-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.state-icon-error {
+  background: #fff4e8;
+  color: #b45309;
+}
+
+.state-title {
+  color: var(--room-text);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.state-text {
+  max-width: 480px;
+  margin-top: 6px;
+  color: var(--room-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.invoice-dialog-state {
+  flex: 1;
+  min-height: 220px;
+  margin-top: 14px;
+}
+
+.invoice-dialog-state .btn-primary,
+.invoice-dialog-state .btn-outline {
+  width: auto;
+  margin-top: 14px;
+  padding: 9px 16px;
+  font-size: 13px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.dialog-actions .btn-outline,
+.dialog-actions .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  height: 40px;
+  margin-top: 0;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: none;
+}
+
+.dialog-actions .btn-outline {
+  border-color: #e3ebe7;
+  color: #2c3a34;
+}
+
+.dialog-actions .btn-primary {
+  border: 1px solid var(--rh-primary, #0f766e);
+  background: var(--rh-primary, #0f766e);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.dialog-actions .btn-primary:hover:not(:disabled) {
+  background: var(--rh-primary-dark, #00665c);
+  border-color: var(--rh-primary-dark, #00665c);
+}
+
+.dialog-actions .btn-primary:focus-visible {
+  outline: 2px solid var(--rh-primary, #0f766e);
+  outline-offset: 2px;
+}
+
+.dialog-actions .btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.dialog-actions .spinner {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 560px) {
+  .utility-dialog {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .utility-field-grid {
+    grid-template-columns: 1fr;
+  }
+}

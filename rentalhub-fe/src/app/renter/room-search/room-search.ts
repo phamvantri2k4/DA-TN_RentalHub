@@ -50,7 +50,8 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
   formError = '';
 
   requestRoom: RoomSearchResult | null = null;
-  requestType: RentalRequestType = 'RENT';
+  /** Luôn gửi yêu cầu thuê phòng — loại yêu cầu xem phòng đã bị loại bỏ. */
+  readonly requestType: RentalRequestType = 'RENT';
   requestNote = '';
   requestError = '';
   requestSubmitting = false;
@@ -297,7 +298,6 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
 
   openRequestDialog(room: RoomSearchResult): void {
     this.requestRoom = room;
-    this.requestType = 'RENT';
     this.requestNote = '';
     this.requestError = '';
     this.requestSubmitting = false;
@@ -359,14 +359,13 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
     if (!this.requestRoom || this.requestSubmitting) return;
 
     const room = this.requestRoom;
-    const requestType = this.requestType;
     this.requestSubmitting = true;
     this.requestError = '';
     this.cdr.markForCheck();
 
     this.http.createRentalRequest({
       roomId: room.id,
-      requestType,
+      requestType: this.requestType,
       note: this.requestNote.trim() || null
     }).subscribe({
       next: () => {
@@ -374,9 +373,7 @@ export class RoomSearchComponent implements OnInit, OnDestroy {
         this.renterProfileSeq += 1;
         this.requestRoom = null;
         this.requestNote = '';
-        this.toast.show(requestType === 'VIEWING'
-          ? 'Đã gửi yêu cầu xem phòng.'
-          : 'Đã gửi yêu cầu thuê phòng.');
+        this.toast.show('Đã gửi yêu cầu thuê phòng.');
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {

@@ -46,6 +46,8 @@ describe('RentalRequestListComponent', () => {
   let authGetSession: ReturnType<typeof vi.fn>;
   let toastShow: ReturnType<typeof vi.fn>;
   let markAllRentalRequestsRead: ReturnType<typeof vi.fn>;
+  let rentalRequestPendingSummary: ReturnType<typeof vi.fn>;
+  let rentalRequestTypeSummary: ReturnType<typeof vi.fn>;
 
   function page(
     content: RentalRequest[],
@@ -81,27 +83,7 @@ describe('RentalRequestListComponent', () => {
   function createComponent(): ComponentFixture<RentalRequestListComponent> {
     const fixture = TestBed.createComponent(RentalRequestListComponent);
     fixture.detectChanges();
-    // Owner view: điều hướng trọ → phòng. Test đưa thẳng tới cấp yêu cầu
-    // của phòng 9 để kiểm tra hành vi xử lý yêu cầu như trước.
-    if (fixture.componentInstance.isOwnerView) {
-      enterOwnerRequestsLevel(fixture);
-    } else {
-      // Renter view: mặc định là cấp phòng; test yêu cầu xem danh sách phẳng.
-      fixture.componentInstance.openAllRenterRequests();
-      fixture.detectChanges();
-    }
     return fixture;
-  }
-
-  function enterOwnerRequestsLevel(
-    fixture: ComponentFixture<RentalRequestListComponent>
-  ): void {
-    const component = fixture.componentInstance;
-    // Mock trả of() nên các subscription chạy đồng bộ — có thể điều hướng trực tiếp.
-    component.openHostel(component.hostels[0]);
-    fixture.detectChanges();
-    component.openRoomRequests(component.rooms[0]);
-    fixture.detectChanges();
   }
 
   beforeEach(() => {
@@ -166,7 +148,6 @@ describe('RentalRequestListComponent', () => {
         success(
           {
             ...rentalRequest,
-            requestType: 'VIEWING',
             status: 'ACCEPTED',
             roomStatus: 'RENTED'
           },
@@ -186,6 +167,17 @@ describe('RentalRequestListComponent', () => {
     toastShow = vi.fn();
     markAllRentalRequestsRead = vi.fn(() =>
       of({ status: 200, code: 'SUCCESS', message: 'OK', data: 0 })
+    );
+    rentalRequestPendingSummary = vi.fn(() =>
+      of({ status: 200, code: 'SUCCESS', message: 'OK', data: { total: 1, moveOut: 0 } })
+    );
+    rentalRequestTypeSummary = vi.fn(() =>
+      of({
+        status: 200,
+        code: 'SUCCESS',
+        message: 'OK',
+        data: { total: 1, rent: 1, moveOut: 0 }
+      })
     );
     activeContracts = vi.fn(() => of({ status: 200, code: 'OK', message: 'OK', data: [] }));
     contractByRentalRequest = vi.fn(() =>
@@ -302,7 +294,9 @@ describe('RentalRequestListComponent', () => {
             contractByRentalRequest,
             updateContract,
             updateContractStatus,
-            markAllRentalRequestsRead
+            markAllRentalRequestsRead,
+            rentalRequestPendingSummary,
+            rentalRequestTypeSummary
           }
         },
         { provide: AuthService, useValue: { getSession: authGetSession } },
@@ -318,8 +312,8 @@ describe('RentalRequestListComponent', () => {
   it('loads the renter requests and renders their room, type, status and note', () => {
     const fixture = createComponent();
 
-    expect(rentalRequests).toHaveBeenCalledWith(0, 9, '', null);
-    expect(fixture.nativeElement.textContent).toContain('Yêu cầu thuê của tôi');
+    expect(rentalRequests).toHaveBeenCalledWith(0, 9, '', null, '');
+    expect(fixture.nativeElement.textContent).toContain('Yêu cầu của tôi');
     expect(fixture.nativeElement.textContent).toContain('Phòng 101');
     expect(fixture.nativeElement.textContent).toContain('Nhà trọ An');
     expect(fixture.nativeElement.textContent).toContain('Thuê phòng');
@@ -333,16 +327,18 @@ describe('RentalRequestListComponent', () => {
 
     const fixture = createComponent();
 
-    expect(fixture.nativeElement.textContent).toContain('Yêu cầu nhận được');
+    expect(rentalRequests).toHaveBeenCalledWith(0, 9, '', null, '');
+    expect(fixture.nativeElement.textContent).toContain('Yêu cầu thuê');
     expect(fixture.nativeElement.textContent).toContain('Nguyễn Văn An');
   });
 
-  it('marks rental requests as read when the owner opens the page', () => {
+  it('refreshes pending count without marking requests as read when owner opens page', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
 
     createComponent();
 
-    expect(markAllRentalRequestsRead).toHaveBeenCalledTimes(1);
+    expect(rentalRequestPendingSummary).toHaveBeenCalled();
+    expect(markAllRentalRequestsRead).not.toHaveBeenCalled();
   });
 
   it('does not mark requests as read for a renter', () => {
@@ -362,7 +358,46 @@ describe('RentalRequestListComponent', () => {
     fixture.detectChanges();
 
     expect(component.statusFilter).toBe('PENDING');
-    expect(rentalRequests).toHaveBeenLastCalledWith(0, 9, 'PENDING', null);
+    expect(rentalRequests).toHaveBeenLastCalledWith(0, 9, 'PENDING', null, '');
+  });
+
+  it('classifies requests by type and reloads from the first page', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.page = 2;
+
+    const typeButtons = fixture.nativeElement.querySelectorAll(
+      '.type-tab'
+    ) as NodeListOf<HTMLButtonElement>;
+
+    expect(typeButtons.length).toBe(3);
+    expect(typeButtons[0].textContent).toContain('Tất cả');
+    expect(typeButtons[1].textContent).toContain('Thuê phòng');
+    expect(typeButtons[2].textContent).toContain('Trả phòng');
+    expect(typeButtons[1].querySelector('.type-tab-count')?.textContent?.trim()).toBe('1');
+
+    typeButtons[1].click();
+    fixture.detectChanges();
+
+    expect(component.typeFilter).toBe('RENT');
+    expect(rentalRequests).toHaveBeenLastCalledWith(0, 9, '', null, 'RENT');
+  });
+
+  it('shows the move-out type count from the type summary', () => {
+    rentalRequestTypeSummary.mockReturnValue(
+      of({
+        status: 200,
+        code: 'SUCCESS',
+        message: 'OK',
+        data: { total: 3, rent: 1, moveOut: 2 }
+      })
+    );
+
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    expect(component.typeCount('MOVE_OUT')).toBe(2);
+    expect(component.typeCount('')).toBe(3);
   });
 
   it('requests the next page with the active filter', () => {
@@ -373,7 +408,7 @@ describe('RentalRequestListComponent', () => {
     component.nextPage();
     fixture.detectChanges();
 
-    expect(rentalRequests).toHaveBeenLastCalledWith(1, 9, '', null);
+    expect(rentalRequests).toHaveBeenLastCalledWith(1, 9, '', null, '');
   });
 
   it('renders the renter empty state with a link to room search', () => {
@@ -419,9 +454,6 @@ describe('RentalRequestListComponent', () => {
 
     expect(approve.textContent).toContain('Xác nhận thuê');
     expect(reject.textContent).toContain('Từ chối');
-    expect(fixture.nativeElement.textContent).toContain(
-      'Xác nhận thuê sẽ đánh dấu phòng đã thuê và tạm ẩn tin đăng.'
-    );
     expect(fixture.nativeElement.querySelector('.request-action-cancel')).toBeNull();
   });
 
@@ -432,9 +464,6 @@ describe('RentalRequestListComponent', () => {
     ) as HTMLButtonElement;
 
     expect(cancel.textContent).toContain('Huỷ yêu cầu');
-    expect(fixture.nativeElement.textContent).toContain(
-      'Bạn có thể huỷ yêu cầu này trước khi chủ trọ xử lý.'
-    );
     expect(fixture.nativeElement.querySelector('.request-action-approve')).toBeNull();
     expect(fixture.nativeElement.querySelector('.request-action-reject')).toBeNull();
   });
@@ -450,8 +479,7 @@ describe('RentalRequestListComponent', () => {
 
     expect(cancelRentalRequest).toHaveBeenCalledWith(11);
     expect(toastShow).toHaveBeenCalledWith('Đã huỷ yêu cầu thuê phòng');
-    // 1 lần mở danh sách phẳng + 1 lần refresh sau khi huỷ.
-    expect(rentalRequests).toHaveBeenCalledTimes(3);
+    expect(rentalRequests).toHaveBeenCalledTimes(2);
   });
 
   it('hides the cancel action when the request is no longer pending', () => {
@@ -485,8 +513,7 @@ describe('RentalRequestListComponent', () => {
       'Chỉ có thể huỷ yêu cầu đang chờ xử lý.'
     );
     expect(toastShow).not.toHaveBeenCalled();
-    // 1 lần mở danh sách phẳng; lỗi huỷ không refresh.
-    expect(rentalRequests).toHaveBeenCalledTimes(2);
+    expect(rentalRequests).toHaveBeenCalledTimes(1);
   });
 
   it('approves a pending request and refreshes the list', () => {
@@ -502,8 +529,7 @@ describe('RentalRequestListComponent', () => {
 
     expect(updateRentalRequestStatus).toHaveBeenCalledWith(11, 'ACCEPTED');
     expect(toastShow).toHaveBeenCalledWith('Đã xác nhận thuê phòng và tạm ẩn tin đăng');
-    // 1 lần khi mở phòng + 1 lần refresh sau khi duyệt.
-    expect(rentalRequests).toHaveBeenCalledTimes(3);
+    expect(rentalRequests).toHaveBeenCalledTimes(2);
   });
 
   it('auto-opens the contract document after accepting a rent request', () => {
@@ -563,34 +589,34 @@ describe('RentalRequestListComponent', () => {
       'Phòng không còn trống nên không thể xác nhận thuê.'
     );
     expect(toastShow).not.toHaveBeenCalled();
-    // Chỉ 1 lần khi mở phòng; lỗi quyết định không refresh.
-    expect(rentalRequests).toHaveBeenCalledTimes(2);
+    expect(rentalRequests).toHaveBeenCalledTimes(1);
   });
 
   it('hides decision actions for requests that are no longer pending', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
-    rentalRequests.mockReturnValue(of(page([{ ...rentalRequest, status: 'ACCEPTED' }])));
+    rentalRequests.mockReturnValue(
+      of(page([{ ...rentalRequest, status: 'ACCEPTED', roomStatus: 'RENTED' }]))
+    );
 
     const fixture = createComponent();
 
-    // Yêu cầu đã xử lý không còn nút duyệt/từ chối; chỉ có thể có nút "Hợp đồng".
     expect(fixture.nativeElement.querySelectorAll('.request-action-approve').length).toBe(0);
     expect(fixture.nativeElement.querySelectorAll('.request-action-reject').length).toBe(0);
   });
 
-  it('labels the approve action for viewing requests', () => {
+  it('labels the approve action for rent requests', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
-    rentalRequests.mockReturnValue(of(page([{ ...rentalRequest, requestType: 'VIEWING' }])));
+    rentalRequests.mockReturnValue(of(page([{ ...rentalRequest, requestType: 'RENT' }])));
 
     const fixture = createComponent();
 
-    expect(fixture.nativeElement.textContent).toContain('Chấp nhận xem phòng');
+    expect(fixture.nativeElement.textContent).toContain('Xác nhận thuê');
   });
 
-  it('offers a confirm-rental action for accepted viewing requests while the room is available', () => {
+  it('offers a confirm-rental action for accepted rent requests while the room is available', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
     rentalRequests.mockReturnValue(
-      of(page([{ ...rentalRequest, requestType: 'VIEWING', status: 'ACCEPTED' }]))
+      of(page([{ ...rentalRequest, requestType: 'RENT', status: 'ACCEPTED' }]))
     );
 
     const fixture = createComponent();
@@ -599,15 +625,12 @@ describe('RentalRequestListComponent', () => {
     ) as HTMLButtonElement;
 
     expect(confirm.textContent).toContain('Xác nhận đã thuê');
-    expect(fixture.nativeElement.textContent).toContain(
-      'Sau khi khách đồng ý thuê, xác nhận để đánh dấu phòng đã thuê và ẩn tin đăng.'
-    );
   });
 
-  it('confirms an accepted viewing request and refreshes the list', () => {
+  it('confirms an accepted rent request and refreshes the list', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
     rentalRequests.mockReturnValue(
-      of(page([{ ...rentalRequest, requestType: 'VIEWING', status: 'ACCEPTED' }]))
+      of(page([{ ...rentalRequest, requestType: 'RENT', status: 'ACCEPTED' }]))
     );
 
     const fixture = createComponent();
@@ -620,14 +643,13 @@ describe('RentalRequestListComponent', () => {
 
     expect(confirmRentalRequest).toHaveBeenCalledWith(11);
     expect(toastShow).toHaveBeenCalledWith('Đã xác nhận thuê phòng và ẩn tin đăng');
-    // 1 lần khi mở phòng + 1 lần refresh sau khi xác nhận.
-    expect(rentalRequests).toHaveBeenCalledTimes(3);
+    expect(rentalRequests).toHaveBeenCalledTimes(2);
   });
 
-  it('auto-opens the contract document after confirming a viewing rental', () => {
+  it('auto-opens the contract document after confirming a rent request', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
     rentalRequests.mockReturnValue(
-      of(page([{ ...rentalRequest, requestType: 'VIEWING', status: 'ACCEPTED' }]))
+      of(page([{ ...rentalRequest, requestType: 'RENT', status: 'ACCEPTED' }]))
     );
 
     const fixture = createComponent();
@@ -649,7 +671,7 @@ describe('RentalRequestListComponent', () => {
         page([
           {
             ...rentalRequest,
-            requestType: 'VIEWING',
+            requestType: 'RENT',
             status: 'ACCEPTED',
             roomStatus: 'RENTED'
           }
@@ -665,7 +687,7 @@ describe('RentalRequestListComponent', () => {
   it('shows an inline error when confirming a rental fails', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
     rentalRequests.mockReturnValue(
-      of(page([{ ...rentalRequest, requestType: 'VIEWING', status: 'ACCEPTED' }]))
+      of(page([{ ...rentalRequest, requestType: 'RENT', status: 'ACCEPTED' }]))
     );
     confirmRentalRequest.mockReturnValue(
       throwError(
@@ -689,8 +711,7 @@ describe('RentalRequestListComponent', () => {
       'Phòng không còn trống nên không thể xác nhận thuê.'
     );
     expect(toastShow).not.toHaveBeenCalled();
-    // Chỉ 1 lần khi mở phòng; lỗi xác nhận không refresh.
-    expect(rentalRequests).toHaveBeenCalledTimes(2);
+    expect(rentalRequests).toHaveBeenCalledTimes(1);
   });
 
   it('offers a contract action for accepted rent requests with a rented room', () => {
@@ -714,9 +735,6 @@ describe('RentalRequestListComponent', () => {
     ) as HTMLButtonElement;
 
     expect(view.textContent).toContain('Hợp đồng');
-    expect(fixture.nativeElement.textContent).toContain(
-      'Yêu cầu thuê đã được chấp nhận. Hợp đồng được tạo tự động từ mẫu chuẩn của hệ thống.'
-    );
   });
 
   it('offers a contract action for accepted rent requests whose room went back to available', () => {
@@ -740,19 +758,16 @@ describe('RentalRequestListComponent', () => {
     ) as HTMLButtonElement;
 
     expect(view.textContent).toContain('Hợp đồng');
-    expect(fixture.nativeElement.textContent).toContain(
-      'Hợp đồng trước đó đã kết thúc. Mở hợp đồng để tạo bản nháp mới cho yêu cầu này.'
-    );
   });
 
-  it('offers a contract action for confirmed viewing requests holding the room', () => {
+  it('offers a contract action for confirmed rent requests holding the room', () => {
     authGetSession.mockReturnValue({ user: { role: 'OWNER' } });
     rentalRequests.mockReturnValue(
       of(
         page([
           {
             ...rentalRequest,
-            requestType: 'VIEWING',
+            requestType: 'RENT',
             status: 'ACCEPTED',
             roomStatus: 'RENTED'
           }
@@ -766,9 +781,6 @@ describe('RentalRequestListComponent', () => {
     ) as HTMLButtonElement;
 
     expect(view.textContent).toContain('Hợp đồng');
-    expect(fixture.nativeElement.textContent).toContain(
-      'Đã xác nhận khách thuê. Hợp đồng nháp đang giữ phòng — mở để kích hoạt.'
-    );
   });
 
   it('shows an inline error when opening a contract fails', () => {
@@ -992,7 +1004,6 @@ describe('RentalRequestListComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.showEditContractDialog).toBe(true);
-    // Giá/cọc được điền sẵn từ hợp đồng hiện có.
     expect(fixture.componentInstance.editMonthlyPriceInput).toBe(3500000);
     expect(fixture.componentInstance.editDepositInput).toBe(7000000);
 
@@ -1016,7 +1027,7 @@ describe('RentalRequestListComponent', () => {
         paymentDueDay: 10
       })
     );
-    // Tài liệu hiển thị dữ liệu mới ngay sau khi lưu.
+
     expect(fixture.componentInstance.selectedContract?.monthlyPrice).toBe(4000000);
     expect(toastShow).toHaveBeenCalledWith('Cập nhật hợp đồng thuê thành công');
   });
@@ -1144,7 +1155,7 @@ describe('RentalRequestListComponent', () => {
       fixture.nativeElement.querySelectorAll('.contract-status-actions button')
     ) as HTMLButtonElement[];
     const labels = actions.map((button) => button.textContent?.trim());
-    // Hợp đồng nháp chỉ cho huỷ — kích hoạt là tự động khi chấp nhận thuê.
+
     expect(labels).toEqual(['Huỷ hợp đồng']);
   });
 
@@ -1268,7 +1279,7 @@ describe('RentalRequestListComponent', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Chỉ có thể cập nhật hợp đồng đang hiện hành.'
     );
-    // Hợp đồng giữ nguyên trạng thái cũ khi lỗi.
+
     expect(fixture.componentInstance.selectedContract?.status).toBe('DRAFT');
   });
 });

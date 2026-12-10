@@ -39,8 +39,13 @@
     </span>
     }
     @if (item.route === '/rental-requests' && rentalBadge.count() > 0) {
-    <span class="nav-badge" aria-label="{{ rentalBadge.count() }} yêu cầu thuê chưa đọc">
+    <span class="nav-badge" aria-label="{{ rentalBadge.count() }} yêu cầu thuê đang chờ xử lý">
       {{ rentalBadge.count() > 9 ? '9+' : rentalBadge.count() }}
+    </span>
+    }
+    @if (item.route === '/my-rooms' && rentalBadge.moveOutCount() > 0) {
+    <span class="nav-badge" aria-label="{{ rentalBadge.moveOutCount() }} yêu cầu trả trọ đang chờ duyệt">
+      {{ rentalBadge.moveOutCount() > 9 ? '9+' : rentalBadge.moveOutCount() }}
     </span>
     }
   </a>

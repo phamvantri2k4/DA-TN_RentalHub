@@ -8,7 +8,7 @@
     (click)="select(item.id)"
   >
     @if (item.avatarUrl) {
-    <img class="pill-avatar" [src]="item.avatarUrl" alt="" aria-hidden="true" />
+    <img class="pill-avatar" [src]="item.avatarUrl" alt="" aria-hidden="true" decoding="async" />
     } @else {
     <span class="pill-icon" aria-hidden="true">
       @if (item.paths) {

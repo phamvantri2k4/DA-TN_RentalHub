@@ -8,6 +8,7 @@ import { listingStatusClass, listingStatusLabel } from '../../utils/display/list
 import { formatRoomArea, formatRoomPrice, roomStatusClass, roomStatusLabel } from '../../utils/display/room-display';
 import { OwnerCollectionListBase } from '../shared/owner-collection-list-base';
 import { OwnerCollectionShellComponent } from '../shared/owner-collection-shell/owner-collection-shell';
+import { CaptureOriginDirective } from '../../utils/navigation/capture-origin.directive';
 
 const PAGE_SIZE = 10;
 
@@ -29,7 +30,7 @@ export interface ListingRoomGroup {
 
 @Component({
   selector: 'app-owner-listing-list',
-  imports: [OwnerCollectionShellComponent, RouterLink],
+  imports: [OwnerCollectionShellComponent, RouterLink, CaptureOriginDirective],
   styleUrls: ['../shared/listing-status.css', './listing-list.css'],
   templateUrl: './listing-list.html'
 })

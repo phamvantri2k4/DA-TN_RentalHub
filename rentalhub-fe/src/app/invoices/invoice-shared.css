@@ -317,6 +317,19 @@
   letter-spacing: -0.01em;
 }
 
+.invoice-total-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--rh-primary-soft, #e6f7f4);
+  color: var(--rh-primary, #007f73);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
 .invoice-reference {
   margin: 8px 0 0;
   color: #4b5b54;

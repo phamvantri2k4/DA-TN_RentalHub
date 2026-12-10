@@ -12,6 +12,7 @@ import { listingStatusClass, listingStatusLabel } from '../../utils/display/list
 import { emptyListingForm, ListingFormValue, validateListingForm } from '../../utils/form/listing-form';
 import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-error';
 import { parsePositiveId } from '../../utils/route/route-id';
+import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
 import { RoomImageGalleryComponent } from '../room-detail/room-image-gallery/room-image-gallery';
 
 @Component({
@@ -44,7 +45,8 @@ export class ListingEditComponent implements OnInit, OnDestroy {
     private router: Router,
     private http: HttpService,
     private toast: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private originNav: OriginNavigationService
   ) {}
 
   ngOnInit(): void {
@@ -79,12 +81,18 @@ export class ListingEditComponent implements OnInit, OnDestroy {
   }
 
   get backLink(): string {
+    // "Mở từ đâu → đóng quay về đó": nguồn được ghi nhận khi bấm nút sửa tin.
+    return this.originNav.peekOrigin() ?? this.fallbackBackLink;
+  }
+
+  private get fallbackBackLink(): string {
     return this.listing && this.listingId !== null
       ? `/owner/listings/${this.listingId}`
       : '/owner/listings';
   }
 
   get backLabel(): string {
+    if (this.backLink !== this.fallbackBackLink) return 'Quay lại trang trước';
     return this.listing ? 'Về chi tiết tin đăng' : 'Về danh sách tin đăng';
   }
 

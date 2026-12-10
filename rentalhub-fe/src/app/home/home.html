@@ -92,45 +92,6 @@
       }
     </section>
 
-    <!-- BANNER ĐÁNH GIÁ (RENTER) -->
-    @if (isRenter && (reviewables.length > 0 || reviewablesLoading)) {
-    <section class="review-banner" aria-label="Đánh giá trải nghiệm thuê phòng">
-      <header class="review-banner-head">
-        <h2 class="review-banner-title">Đánh giá phòng sau khi trả trọ</h2>
-        <p class="review-banner-sub">Chỉ người thuê đã xác minh qua hợp đồng và ở thực tế tối thiểu 3 tháng mới có thể đánh giá phòng và trải nghiệm kỳ thuê.</p>
-      </header>
-
-      @if (reviewablesLoading) {
-      <p class="review-banner-loading">Đang tải...</p>
-      }
-
-      @for (item of reviewables; track item.contractId) {
-      <div class="review-banner-item">
-        <div class="review-banner-info">
-          <strong>{{ item.roomName }}</strong>
-          <span>{{ item.hostelName }} · Đã ở {{ item.monthsRented }} tháng · Chủ trọ: {{ item.ownerName }}</span>
-        </div>
-        <button type="button" class="review-cta" (click)="openReviewForm(item)">
-          {{ item.alreadyReviewed ? 'Sửa đánh giá phòng' : 'Đánh giá phòng' }}
-        </button>
-      </div>
-      }
-
-      @if (myReviews.length > 0) {
-      <div class="my-reviews">
-        <h3 class="my-reviews-title">Đánh giá bạn đã gửi</h3>
-        @for (review of myReviews; track review.id) {
-        <div class="my-review-item">
-          <span class="my-review-stars">{{ starsText(review.rating) }}</span>
-          <span class="my-review-text">{{ review.comment }}</span>
-          <button type="button" class="my-review-edit" (click)="startEditReview(review)">Sửa</button>
-        </div>
-        }
-      </div>
-      }
-    </section>
-    }
-
     <!-- KHU VỰC BỐ CỤC CHÍNH (LISTING LAYOUT) -->
     <div class="listing-layout" [class.filters-open]="filtersOpen">
       <!-- SIDEBAR BỘ LỌC NÂNG CAO (CHO DESKTOP SIDEBAR & MODAL CẢ HAI ĐỀU THÂN THIỆN) -->
@@ -472,13 +433,14 @@
   @if (detailRoom) {
   <div class="overlay" (click)="closeDetail()">
     <section class="dialog detail-dialog" role="dialog" aria-modal="true" aria-labelledby="room-detail-title" (click)="$event.stopPropagation()">
+      <!-- Cột Trái: Ảnh phòng & Thư viện ảnh -->
       <div class="detail-media">
         @if (detailImagesLoading) {
         <div class="detail-media-loading" aria-hidden="true">
           <span class="loading-mark"></span>
         </div>
         } @else if (activeDetailImage()) {
-        <img [src]="activeDetailImage()" [alt]="'Ảnh phòng ' + detailRoom.name"
+        <img [src]="activeDetailImage()" decoding="async" [alt]="'Ảnh phòng ' + detailRoom.name"
           (error)="onDetailImageError()" />
         } @else {
         <div class="detail-media-empty" aria-hidden="true">
@@ -496,13 +458,6 @@
             <span class="status-dot" aria-hidden="true"></span>
             {{ statusText(detailRoom.status) }}
           </span>
-
-          <button type="button" class="dialog-close detail-close" (click)="closeDetail()" aria-label="Đóng chi tiết phòng">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
         </div>
 
         @if (detailImages.length > 1) {
@@ -522,122 +477,242 @@
           <button type="button" class="detail-thumb" [class.is-active]="$index === detailImageIndex"
             (click)="selectDetailImage($index)" [attr.aria-label]="'Xem ảnh ' + ($index + 1)"
             [attr.aria-current]="$index === detailImageIndex">
-            <img [src]="url" alt="" />
+            <img [src]="url" alt="" loading="lazy" decoding="async" />
           </button>
           }
         </div>
         }
       </div>
 
+      <!-- Cột Phải: Nội dung & Tổng hợp AI -->
       <div class="detail-panel">
-      <div class="detail-body">
-        <header class="detail-heading">
-          <div>
-            <p class="dialog-kicker">Chi tiết phòng</p>
-            <h2 id="room-detail-title" class="detail-title">{{ titleFor(detailRoom) }}</h2>
-            <p class="detail-hostel">{{ detailRoom.hostelName }}</p>
+        <header class="detail-panel-header">
+          <div class="detail-kicker-wrap">
+            <span class="detail-kicker">{{ detailRoom.hostelName }}</span>
+            <span class="detail-kicker-sep">·</span>
+            <span class="detail-room-badge">{{ detailRoom.name }}</span>
           </div>
-          <p class="detail-price">{{ formatPrice(detailRoom.price) }}<small>/tháng</small></p>
+          <button type="button" class="detail-close-btn" (click)="closeDetail()" aria-label="Đóng chi tiết phòng">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
         </header>
 
-        <p class="detail-address">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
-            <circle cx="12" cy="10" r="3" />
-          </svg>
-          {{ addressOf(detailRoom) }}
-        </p>
+        <div class="detail-body">
+          <div class="detail-intro">
+            <h2 id="room-detail-title" class="detail-title">{{ titleFor(detailRoom) }}</h2>
+            <p class="detail-address">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>{{ addressOf(detailRoom) }}</span>
+            </p>
+          </div>
 
-        <div class="detail-facts">
-          <div class="detail-fact">
-            <span>Phòng</span>
-            <strong>{{ detailRoom.name }}</strong>
+          <!-- Dải thông số nhanh gọn gàng thay thế 5 card cồng kềnh -->
+          <div class="detail-specs-bar detail-facts">
+            <div class="detail-price-box">
+              <span class="detail-price-num">{{ formatPrice(detailRoom.price) }}</span>
+              <span class="detail-price-period">/ tháng</span>
+            </div>
+            <div class="detail-spec-chips">
+              <div class="detail-chip" title="Phòng">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 21h18M3 7v14M21 7v14M6 21V10h12v11" />
+                </svg>
+                <span>Phòng {{ detailRoom.name }}</span>
+              </div>
+              <div class="detail-chip" title="Diện tích">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 3H3v18h18V3Z" />
+                  <path d="M3 9h18M9 21V3" />
+                </svg>
+                <span>{{ formatArea(detailRoom.area) }}</span>
+              </div>
+              <div class="detail-chip" title="Tiền cọc">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v10M9 9h6" />
+                </svg>
+                <span>Cọc {{ formatPrice(detailRoom.deposit) }}</span>
+              </div>
+              <div class="detail-chip is-status" [class.is-avail]="isAvailable(detailRoom)">
+                <span class="chip-status-dot"></span>
+                <span>{{ statusText(detailRoom.status) }}</span>
+              </div>
+            </div>
           </div>
-          <div class="detail-fact">
-            <span>Diện tích</span>
-            <strong>{{ formatArea(detailRoom.area) }}</strong>
-          </div>
-          <div class="detail-fact">
-            <span>Tiền cọc</span>
-            <strong>{{ formatPrice(detailRoom.deposit) }}</strong>
-          </div>
-          <div class="detail-fact">
-            <span>Trạng thái</span>
-            <strong>{{ statusText(detailRoom.status) }}</strong>
-          </div>
-          <div class="detail-fact">
-            <span>Nhà trọ</span>
-            <strong>{{ detailRoom.hostelName }}</strong>
-          </div>
-        </div>
 
-        <div class="owner-reputation">
-          <div class="owner-reputation-head">
-            <div class="owner-reputation-score-wrap">
-              <p class="dialog-kicker">Uy tín chủ trọ</p>
-              @if (ownerSummaryOf(detailRoom); as summary) {
-              <p class="owner-reputation-score">
-                {{ summary.averageRating }}
-                <span class="owner-reputation-stars">{{ starsText(filledStars(summary.averageRating)) }}</span>
-                <small>({{ summary.totalReviews }} đánh giá đã xác minh)</small>
-              </p>
+          @if (hasMapLocation(detailRoom)) {
+          <section class="detail-location" aria-labelledby="detail-location-title">
+            <div class="detail-location-heading">
+              <h3 id="detail-location-title">Khu vực nhà trọ</h3>
+              <p>Bản đồ giúp bạn hình dung vị trí xung quanh.</p>
+            </div>
+            <app-hostel-minimap
+              [latitude]="detailRoom.hostelLatitude ?? null"
+              [longitude]="detailRoom.hostelLongitude ?? null"
+              [hostelName]="detailRoom.hostelName"
+              [address]="addressOf(detailRoom)"
+            ></app-hostel-minimap>
+          </section>
+          }
+
+          <!-- KHỐI TỔNG HỢP ĐÁNH GIÁ BẰNG AI (NẰM NGAY PHÍA TRÊN, NỔI BẬT) -->
+          <section class="room-ai-summary" aria-labelledby="room-ai-summary-title" aria-live="polite">
+            <div class="room-ai-summary-heading">
+              <div class="room-ai-brand">
+                <span class="room-ai-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42" />
+                    <path d="M12 8.5 13.2 11l2.8 1-2.8 1L12 15.5 10.8 13 8 12l2.8-1L12 8.5Z" />
+                  </svg>
+                </span>
+                <div>
+                  <h3 id="room-ai-summary-title">AI tổng hợp đánh giá phòng</h3>
+                  <p class="room-ai-subtitle">Trích xuất khách quan từ bình luận người thuê thực tế</p>
+                </div>
+              </div>
+              @if (detailRoomReviewSummaryDemo) {
+              <span class="owner-review-demo-badge">Bản xem trước · dữ liệu demo</span>
+              } @else if (detailRoomReviewSummary && detailRoomReviewSummary.totalReviews > 0) {
+              <span class="room-ai-score-badge">
+                ★ {{ detailRoomReviewSummary.averageRating || '5.0' }}
+                <small>({{ detailRoomReviewSummary.totalReviews }} đánh giá)</small>
+              </span>
               }
             </div>
-            <button type="button" class="owner-reviews-toggle" (click)="detailOwnerReviewsOpen ? closeOwnerReviews() : loadOwnerReviews(false)">
-              {{ detailOwnerReviewsOpen ? 'Ẩn đánh giá' : 'Xem tất cả đánh giá' }}
-            </button>
-          </div>
-
-          @if (detailOwnerReviewsOpen) {
-          <div class="owner-reviews-list">
-            @if (detailOwnerReviewsLoading) {
-            <p class="owner-reviews-loading">Đang tải đánh giá...</p>
-            }
-            @for (review of detailOwnerReviews; track review.id) {
-            <div class="owner-review-item">
-              <div class="owner-review-head">
-                <strong>{{ review.tenantName }}</strong>
-                <span class="owner-review-stars">{{ starsText(review.rating) }}</span>
+            @if (detailRoomReviewSummaryLoading) {
+            <div class="room-ai-loading">
+              <span class="loading-mark"></span>
+              <p>Đang đọc và tổng hợp bình luận bằng AI…</p>
+            </div>
+            } @else if (detailRoomReviewSummaryError) {
+            <p class="room-ai-summary-state error">{{ detailRoomReviewSummaryError }}</p>
+            } @else if (detailRoomReviewSummary; as summary) {
+            @if (summary.totalReviews > 0) {
+            <div class="room-ai-summary-content">
+              <blockquote class="room-ai-summary-text">“{{ summary.summary || 'Chưa có phần nhận xét tổng quan.' }}”</blockquote>
+              @if (summary.positiveAspects.length || summary.negativeAspects.length) {
+              <div class="room-ai-signals">
+                @if (summary.positiveAspects.length) {
+                <div class="room-ai-signal is-positive">
+                  <span class="signal-icon" aria-hidden="true">✓</span>
+                  <div class="signal-text">
+                    <strong>ĐIỂM CỘNG</strong>
+                    <p>{{ summary.positiveAspects.join(' · ') }}</p>
+                  </div>
+                </div>
+                }
+                @if (summary.negativeAspects.length) {
+                <div class="room-ai-signal is-note">
+                  <span class="signal-icon" aria-hidden="true">!</span>
+                  <div class="signal-text">
+                    <strong>LƯU Ý</strong>
+                    <p>{{ summary.negativeAspects.join(' · ') }}</p>
+                  </div>
+                </div>
+                }
               </div>
-              <p class="owner-review-comment">{{ review.comment }}</p>
-              <small class="owner-review-meta">Kỳ thuê đã xác minh · {{ review.roomName }} · {{ formatDate(review.createdAt) }}</small>
+              }
+            </div>
+            } @else {
+            <div class="room-ai-empty">
+              <p>Chưa có đánh giá đã xác minh từ hợp đồng thuê để AI tổng hợp.</p>
             </div>
             }
-            @if (!detailOwnerReviewsLoading && detailOwnerReviews.length === 0) {
-            <p class="owner-reviews-empty">Chưa có đánh giá nào cho chủ trọ này.</p>
             }
-            @if (detailOwnerReviewsPage + 1 < detailOwnerReviewsTotalPages) {
-            <button type="button" class="owner-reviews-more" (click)="loadOwnerReviews(true)">
-              {{ detailOwnerReviewsLoading ? 'Đang tải...' : 'Xem thêm đánh giá' }}
-            </button>
+          </section>
+
+          <!-- Mô tả phòng -->
+          <div class="detail-description-section">
+            <h4 class="section-title">Mô tả phòng</h4>
+            <p class="detail-desc">{{ descriptionFor(detailRoom) }}</p>
+          </div>
+
+          <!-- Uy tín chủ trọ gọn gàng -->
+          <div class="owner-reputation">
+            <div class="owner-reputation-head">
+              <div class="owner-reputation-info">
+                <div class="owner-avatar-placeholder" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </div>
+                <div>
+                  <span class="owner-sub">Chủ nhà trọ</span>
+                  @if (ownerSummaryOf(detailRoom); as summary) {
+                  <div class="owner-rating-row">
+                    @if (summary.totalReviews > 0) {
+                    <strong class="owner-rating-num">{{ summary.averageRating }}</strong>
+                    <span class="owner-reputation-stars">{{ starsText(filledStars(summary.averageRating)) }}</span>
+                    <span class="owner-review-count">({{ summary.totalReviews }} đánh giá chủ trọ)</span>
+                    } @else {
+                    <span class="owner-no-review">Chưa có đánh giá nào</span>
+                    }
+                  </div>
+                  } @else {
+                  <span class="owner-no-review">Chưa có đánh giá nào</span>
+                  }
+                </div>
+              </div>
+              <button type="button" class="owner-reviews-toggle" (click)="detailOwnerReviewsOpen ? closeOwnerReviews() : loadOwnerReviews(false)">
+                {{ detailOwnerReviewsOpen ? 'Ẩn đánh giá' : 'Xem đánh giá chủ trọ' }}
+              </button>
+            </div>
+
+            @if (detailOwnerReviewsOpen) {
+            <div class="owner-reviews-list">
+              @if (detailOwnerReviewsLoading) {
+              <p class="owner-reviews-loading">Đang tải đánh giá...</p>
+              }
+              @for (review of detailOwnerReviews; track review.id) {
+              <div class="owner-review-item">
+                <div class="owner-review-head">
+                  <strong>{{ review.tenantName }}</strong>
+                  <span class="owner-review-stars">{{ starsText(review.rating) }}</span>
+                </div>
+                <p class="owner-review-comment">{{ review.comment }}</p>
+                <small class="owner-review-meta">Kỳ thuê đã xác minh · {{ review.roomName }} · {{ formatDate(review.createdAt) }}</small>
+              </div>
+              }
+              @if (!detailOwnerReviewsLoading && detailOwnerReviews.length === 0) {
+              <p class="owner-reviews-empty">Chưa có đánh giá nào đã xác minh cho chủ trọ này.</p>
+              }
+              @if (detailOwnerReviewsPage + 1 < detailOwnerReviewsTotalPages) {
+              <button type="button" class="owner-reviews-more" (click)="loadOwnerReviews(true)">
+                {{ detailOwnerReviewsLoading ? 'Đang tải...' : 'Xem thêm đánh giá' }}
+              </button>
+              }
+            </div>
             }
           </div>
-          }
         </div>
 
-        <p class="detail-desc">{{ descriptionFor(detailRoom) }}</p>
-      </div>
-
-      <footer class="detail-foot">
-        <button type="button" class="btn-secondary" (click)="closeDetail()">Đóng</button>
-        @if (isRenter && hasPostForRoom(detailRoom)) {
-        <button type="button" class="btn-secondary detail-chat-btn" (click)="openChat(detailRoom)">
-          Nhắn tin
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-        </button>
-        }
-        @if (isRenter && isAvailable(detailRoom)) {
-        <button type="button" class="btn-primary-local detail-request-btn" (click)="openRequestDialog(detailRoom)">
-          Gửi yêu cầu thuê
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m22 2-7 20-4-9-9-4Z" />
-            <path d="M22 2 11 13" />
-          </svg>
-        </button>
-        }
-      </footer>
+        <footer class="detail-foot">
+          <button type="button" class="btn-secondary" (click)="closeDetail()">Đóng</button>
+          @if (isRenter && hasPostForRoom(detailRoom)) {
+          <button type="button" class="btn-secondary detail-chat-btn" (click)="openChat(detailRoom)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            Nhắn tin
+          </button>
+          }
+          @if (isRenter && isAvailable(detailRoom)) {
+          <button type="button" class="btn-primary-local detail-request-btn" (click)="openRequestDialog(detailRoom)">
+            Gửi yêu cầu thuê
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m22 2-7 20-4-9-9-4Z" />
+              <path d="M22 2 11 13" />
+            </svg>
+          </button>
+          }
+        </footer>
       </div>
     </section>
   </div>
@@ -700,13 +775,10 @@
           }
         </section>
 
-        <label class="field">
+        <div class="field">
           <span class="field-label">Loại yêu cầu</span>
-          <select name="requestType" [(ngModel)]="requestType" [disabled]="requestSubmitting">
-            <option value="RENT">Thuê phòng</option>
-            <option value="VIEWING">Đặt lịch xem phòng</option>
-          </select>
-        </label>
+          <p class="field-value">Thuê phòng</p>
+        </div>
 
         <label class="field">
           <span class="field-label">Ghi chú (không bắt buộc)</span>
@@ -730,69 +802,6 @@
           </button>
           <button type="submit" class="btn-primary-local" [disabled]="requestSubmitting">
             {{ requestSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu' }}
-          </button>
-        </div>
-      </form>
-    </section>
-  </div>
-  }
-
-  <!-- ================= DIALOG ĐÁNH GIÁ PHÒNG ================= -->
-  @if (reviewTarget) {
-  <div class="overlay" (click)="closeReviewForm()">
-    <section class="dialog review-dialog" role="dialog" aria-modal="true" aria-labelledby="review-title" (click)="$event.stopPropagation()">
-      <header class="dialog-head">
-        <div>
-          <p class="dialog-kicker">Đánh giá phòng và kỳ thuê</p>
-          <h2 id="review-title" class="dialog-title">Chia sẻ trải nghiệm tại {{ reviewTarget.roomName }}</h2>
-          <p class="dialog-subtitle">{{ reviewTarget.hostelName }} · Đã ở {{ reviewTarget.monthsRented }} tháng · Chủ trọ: {{ reviewTarget.ownerName }}</p>
-        </div>
-        <button type="button" class="dialog-close" (click)="closeReviewForm()" [disabled]="reviewSaving" aria-label="Đóng">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
-      </header>
-
-      <form class="dialog-body review-form" (ngSubmit)="submitReview()">
-        <div class="review-stars" role="radiogroup" aria-label="Chọn số sao đánh giá">
-          @for (star of [1, 2, 3, 4, 5]; track star) {
-          <button
-            type="button"
-            class="star-btn"
-            [class.filled]="star <= reviewRating"
-            (click)="reviewRating = star"
-            [attr.aria-pressed]="star <= reviewRating"
-            [attr.aria-label]="star + ' sao'"
-          >
-            ★
-          </button>
-          }
-        </div>
-
-        <label class="field">
-          <span class="field-label">Nội dung đánh giá</span>
-          <textarea
-            name="reviewComment"
-            rows="4"
-            maxlength="2000"
-            [(ngModel)]="reviewComment"
-            [disabled]="reviewSaving"
-            placeholder="Chia sẻ trải nghiệm thực tế về phòng, tiện nghi và kỳ thuê của bạn..."
-          ></textarea>
-        </label>
-
-        @if (reviewError) {
-        <p class="form-error" role="alert">{{ reviewError }}</p>
-        }
-
-        <div class="dialog-foot">
-          <button type="button" class="btn-secondary" (click)="closeReviewForm()" [disabled]="reviewSaving">
-            Huỷ
-          </button>
-          <button type="submit" class="btn-primary-local" [disabled]="reviewSaving">
-            {{ reviewSaving ? 'Đang gửi...' : (reviewEditingId ? 'Cập nhật đánh giá' : 'Gửi đánh giá') }}
           </button>
         </div>
       </form>

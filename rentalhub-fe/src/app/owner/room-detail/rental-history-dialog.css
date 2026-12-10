@@ -54,8 +54,10 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 2px;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
 }
 
 .rental-history-summary {
@@ -175,6 +177,9 @@
   margin: auto;
   padding: 20px;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
   border: 1px solid #dcebe4;
   border-radius: 20px;
   background: #ffffff;
@@ -454,6 +459,8 @@
   align-items: flex-start;
   justify-content: center;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 24px 12px;
   background: rgba(13, 42, 33, 0.45);
 }
@@ -564,6 +571,10 @@
   grid-template-columns: 1fr 1fr;
   gap: 16px;
   align-items: start;
+}
+
+.contract-paper-head {
+  margin: 0 0 14px;
 }
 
 .contract-paper-state {

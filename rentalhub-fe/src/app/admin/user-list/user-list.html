@@ -22,7 +22,106 @@
       </div>
     </header>
 
+    <!-- 4 Thẻ KPI thống kê người dùng -->
+    @if (userStats) {
+    <div class="user-stats-grid">
+      <div class="stat-kpi-card stat-total" (click)="filterByRole('')" role="button" tabindex="0">
+        <div class="stat-kpi-head">
+          <span class="stat-kpi-label">Tổng người dùng</span>
+          <span class="stat-kpi-pill">Toàn hệ thống</span>
+        </div>
+        <div class="stat-kpi-value">{{ userStats.total }} <small>tài khoản</small></div>
+        <div class="stat-kpi-sub">
+          <strong>{{ userStats.renters }}</strong> Người thuê · <strong>{{ userStats.owners }}</strong> Chủ trọ
+        </div>
+      </div>
+
+      <div class="stat-kpi-card stat-new">
+        <div class="stat-kpi-head">
+          <span class="stat-kpi-label">Đăng ký mới tháng này</span>
+          <span class="stat-kpi-badge badge-green">Tháng này</span>
+        </div>
+        <div class="stat-kpi-value">+{{ userStats.newThisMonth ?? 0 }} <small>thành viên</small></div>
+        <div class="stat-kpi-sub">Tài khoản mới gia nhập RentalHub</div>
+      </div>
+
+      <div class="stat-kpi-card stat-active" (click)="filterByStatus('ACTIVE')" role="button" tabindex="0">
+        <div class="stat-kpi-head">
+          <span class="stat-kpi-label">Đang hoạt động</span>
+          <span class="stat-kpi-badge badge-active">ACTIVE</span>
+        </div>
+        <div class="stat-kpi-value">{{ userStats.active }} <small>tài khoản</small></div>
+        <div class="stat-kpi-sub">Đang sử dụng hệ thống bình thường</div>
+      </div>
+
+      <div class="stat-kpi-card stat-locked" (click)="filterByStatus('LOCKED')" role="button" tabindex="0">
+        <div class="stat-kpi-head">
+          <span class="stat-kpi-label">Đang bị khóa</span>
+          <span class="stat-kpi-badge badge-locked">LOCKED</span>
+        </div>
+        <div class="stat-kpi-value">{{ userStats.locked }} <small>tài khoản</small></div>
+        <div class="stat-kpi-sub">Cần xem xét hoặc mở khóa vi phạm</div>
+      </div>
+    </div>
+    }
+
     <section class="card">
+      <!-- Thanh chuyển nhanh vai trò người dùng -->
+      <div class="role-filter-tabs">
+        <button
+          type="button"
+          class="role-tab"
+          [class.active]="role === ''"
+          (click)="filterByRole('')"
+        >
+          Tất cả người dùng
+        </button>
+        <button
+          type="button"
+          class="role-tab tab-renter"
+          [class.active]="role === 'RENTER'"
+          (click)="filterByRole('RENTER')"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          Người thuê
+          @if (userStats) {
+          <span class="tab-badge">{{ userStats.renters }}</span>
+          }
+        </button>
+        <button
+          type="button"
+          class="role-tab tab-owner"
+          [class.active]="role === 'OWNER'"
+          (click)="filterByRole('OWNER')"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+          Chủ trọ
+          @if (userStats) {
+          <span class="tab-badge">{{ userStats.owners }}</span>
+          }
+        </button>
+        <button
+          type="button"
+          class="role-tab tab-admin"
+          [class.active]="role === 'ADMIN'"
+          (click)="filterByRole('ADMIN')"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          Quản trị viên
+          @if (userStats) {
+          <span class="tab-badge">{{ userStats.admins }}</span>
+          }
+        </button>
+      </div>
+
       <div class="toolbar">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

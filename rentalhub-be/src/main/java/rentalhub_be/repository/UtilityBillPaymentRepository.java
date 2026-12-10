@@ -1,5 +1,6 @@
 package rentalhub_be.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -44,4 +45,39 @@ public interface UtilityBillPaymentRepository
     @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
             + "WHERE p.status = 'SUCCESS' AND p.invoice.rentalContract.owner.id = :ownerId")
     java.math.BigDecimal sumSuccessAmountByOwnerId(@Param("ownerId") Long ownerId);
+
+    /** Tổng tiền thanh toán thành công của các hóa đơn chưa thanh toán đủ (thanh toán một phần toàn sàn). */
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
+            + "WHERE p.status = 'SUCCESS' AND p.invoice.status != 'PAID'")
+    java.math.BigDecimal sumPartialSuccessAmount();
+
+    /** Tổng tiền thanh toán thành công của các hóa đơn chưa thanh toán đủ (thanh toán một phần của chủ trọ). */
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
+            + "WHERE p.status = 'SUCCESS' AND p.invoice.status != 'PAID' AND p.invoice.rentalContract.owner.id = :ownerId")
+    java.math.BigDecimal sumPartialSuccessAmountByOwnerId(@Param("ownerId") Long ownerId);
+
+    /**
+     * Tiền thanh toán một phần (hóa đơn chưa PAID) trong kỳ, cộng vào "đã thu".
+     * ownerId = null là toàn hệ thống (dashboard admin).
+     */
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM UtilityBillPayment p "
+            + "WHERE p.status = 'SUCCESS' AND p.invoice.status <> 'PAID' "
+            + "AND (:ownerId IS NULL OR p.invoice.rentalContract.owner.id = :ownerId) "
+            + "AND p.paidAt >= :from AND p.paidAt < :to")
+    java.math.BigDecimal sumPartialSuccessInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    /** Tiền thanh toán một phần trong kỳ, gộp theo năm/tháng — biểu đồ 12 tháng. */
+    @Query("SELECT YEAR(p.paidAt), MONTH(p.paidAt), COALESCE(SUM(p.amount), 0) "
+            + "FROM UtilityBillPayment p "
+            + "WHERE p.status = 'SUCCESS' AND p.invoice.status <> 'PAID' "
+            + "AND (:ownerId IS NULL OR p.invoice.rentalContract.owner.id = :ownerId) "
+            + "AND p.paidAt >= :from AND p.paidAt < :to "
+            + "GROUP BY YEAR(p.paidAt), MONTH(p.paidAt)")
+    List<Object[]> monthlyPartialSuccessInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
 }

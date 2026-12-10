@@ -1,14 +1,15 @@
-import { ChangeDetectorRef, Component, DestroyRef, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, HostListener, OnDestroy, OnInit, isDevMode } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { DropdownOption } from '../components/dropdown/dropdown';
+import { HostelMiniMapComponent } from '../components/hostel-minimap/hostel-minimap';
 import { ApiSuccess, UserProfile } from '../models/auth.model';
 import { PostFeedItem } from '../models/listing.model';
 import { PageData } from '../models/paging.model';
-import { ContractReviewEligibility, OwnerReviewSummary, Review } from '../models/review.model';
+import { OwnerReviewSummary, Review, RoomReviewSummary } from '../models/review.model';
 import { RentalRequestType } from '../models/rental-request.model';
 import { RoomSearchQuery, RoomSearchResult, RoomSearchSort, RoomStatus } from '../models/room.model';
 import { UserProfileDetail } from '../models/user.model';
@@ -23,13 +24,14 @@ import {
 } from '../utils/display/room-display';
 import { describeLoadError } from '../utils/http/api-error';
 import { createDebouncedSearch } from '../utils/search/live-search';
+import { ROOM_REVIEW_DEMO } from '../posts/post-view/room-review-demo';
 
 const PAGE_SIZE = 9;
 const FEED_IMAGE_PAGE_SIZE = 50;
 
 @Component({
   selector: 'app-home',
-  imports: [FormsModule],
+  imports: [FormsModule, HostelMiniMapComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
@@ -62,16 +64,10 @@ export class HomeComponent implements OnInit, OnDestroy {
   feedByRoomId = new Map<number, PostFeedItem>();
 
   ownerSummaries = new Map<number, OwnerReviewSummary>();
-  reviewables: ContractReviewEligibility[] = [];
-  reviewablesLoading = false;
-  myReviews: Review[] = [];
-  myReviewsLoading = false;
-  reviewTarget: ContractReviewEligibility | null = null;
-  reviewRating = 5;
-  reviewComment = '';
-  reviewEditingId: number | null = null;
-  reviewSaving = false;
-  reviewError = '';
+  detailRoomReviewSummary: RoomReviewSummary | null = null;
+  detailRoomReviewSummaryLoading = false;
+  detailRoomReviewSummaryError = '';
+  detailRoomReviewSummaryDemo = false;
   detailOwnerReviews: Review[] = [];
   detailOwnerReviewsPage = 0;
   detailOwnerReviewsTotalPages = 0;
@@ -85,7 +81,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   detailImagesLoading = false;
   private detailImagesSeq = 0;
   requestRoom: RoomSearchResult | null = null;
-  requestType: RentalRequestType = 'RENT';
+  /** Luôn gửi yêu cầu thuê phòng — loại yêu cầu xem phòng đã bị loại bỏ. */
+  readonly requestType: RentalRequestType = 'RENT';
   requestNote = '';
   requestError = '';
   requestSubmitting = false;
@@ -132,10 +129,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.loadRooms();
     this.loadFavoriteRoomIds();
     this.loadFeed();
-    if (this.isRenter) {
-      this.loadReviewables();
-      this.loadMyReviews();
-    }
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const keyword = (params.get('keyword') ?? '').trim();
@@ -264,6 +257,28 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   addressOf(room: RoomSearchResult): string {
     return [room.hostelAddress, room.hostelWard, room.hostelProvince].filter(Boolean).join(', ');
+  }
+
+  hasMapLocation(room: RoomSearchResult | null): boolean {
+    if (!room) return false;
+
+    const latitude = room.hostelLatitude;
+    const longitude = room.hostelLongitude;
+    if (
+      typeof latitude === 'number' &&
+      typeof longitude === 'number' &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      longitude >= -180 &&
+      longitude <= 180
+    ) {
+      return true;
+    }
+
+    // Nhà trọ chưa lưu toạ độ: vẫn hiện khu vực bằng cách tra từ địa chỉ.
+    return this.addressOf(room).trim().length > 0;
   }
 
   titleFor(room: RoomSearchResult): string {
@@ -428,10 +443,14 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   openDetail(room: RoomSearchResult): void {
     this.detailRoom = room;
+    this.detailRoomReviewSummary = null;
+    this.detailRoomReviewSummaryError = '';
+    this.detailRoomReviewSummaryDemo = false;
     this.detailImages = [];
     this.detailImageIndex = 0;
     this.closeOwnerReviews();
     this.loadDetailImages(room);
+    this.loadDetailRoomReviewSummary(room.id);
     this.cdr.markForCheck();
   }
 
@@ -441,6 +460,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.detailImages = [];
     this.detailImageIndex = 0;
     this.detailImagesLoading = false;
+    this.detailRoomReviewSummaryLoading = false;
     this.cdr.markForCheck();
   }
 
@@ -531,7 +551,6 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     this.detailRoom = null;
     this.requestRoom = room;
-    this.requestType = 'RENT';
     this.requestNote = '';
     this.requestError = '';
     this.requestSubmitting = false;
@@ -593,14 +612,13 @@ export class HomeComponent implements OnInit, OnDestroy {
     if (!this.requestRoom || this.requestSubmitting) return;
 
     const room = this.requestRoom;
-    const requestType = this.requestType;
     this.requestSubmitting = true;
     this.requestError = '';
     this.cdr.markForCheck();
 
     this.http.createRentalRequest({
       roomId: room.id,
-      requestType,
+      requestType: this.requestType,
       note: this.requestNote.trim() || null
     }).subscribe({
       next: () => {
@@ -609,9 +627,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.requestRoom = null;
         this.detailRoom = null;
         this.requestNote = '';
-        this.toast.show(requestType === 'VIEWING'
-          ? 'Đã gửi yêu cầu xem phòng.'
-          : 'Đã gửi yêu cầu thuê phòng.');
+        this.toast.show('Đã gửi yêu cầu thuê phòng.');
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -624,10 +640,6 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.reviewTarget) {
-      this.closeReviewForm();
-      return;
-    }
     if (this.detailOwnerReviewsOpen) {
       this.closeOwnerReviews();
       return;
@@ -776,88 +788,29 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadReviewables(): void {
-    this.reviewablesLoading = true;
-    this.cdr.markForCheck();
-
-    this.http.reviewableContracts().subscribe({
+  private loadDetailRoomReviewSummary(roomId: number): void {
+    this.detailRoomReviewSummaryLoading = true;
+    this.http.roomReviewSummary(roomId).subscribe({
       next: (res) => {
-        this.reviewablesLoading = false;
-        this.reviewables = res.data ?? [];
+        if (this.detailRoom?.id !== roomId) return;
+        if (isDevMode() && (res.data?.totalReviews ?? 0) === 0) {
+          this.detailRoomReviewSummary = { ...ROOM_REVIEW_DEMO, roomId };
+          this.detailRoomReviewSummaryDemo = true;
+        } else {
+          this.detailRoomReviewSummary = res.data ?? null;
+        }
+        this.detailRoomReviewSummaryLoading = false;
         this.cdr.markForCheck();
       },
       error: () => {
-        this.reviewablesLoading = false;
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  private loadMyReviews(): void {
-    this.myReviewsLoading = true;
-    this.cdr.markForCheck();
-
-    this.http.myReviews(0, 20).subscribe({
-      next: (res) => {
-        this.myReviewsLoading = false;
-        this.myReviews = res.data?.content ?? [];
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.myReviewsLoading = false;
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  submitReview(): void {
-    if (!this.reviewTarget || this.reviewSaving) return;
-
-    if (this.reviewRating < 1) {
-      this.reviewError = 'Vui lòng chọn số sao đánh giá.';
-      this.cdr.markForCheck();
-      return;
-    }
-    if (!this.reviewComment.trim()) {
-      this.reviewError = 'Vui lòng nhập nội dung đánh giá.';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    this.reviewSaving = true;
-    this.reviewError = '';
-    this.cdr.markForCheck();
-
-    const editingId = this.reviewEditingId;
-    const request = editingId
-      ? this.http.updateReview(editingId, {
-          rating: this.reviewRating,
-          comment: this.reviewComment.trim()
-        })
-      : this.http.createReview({
-          rentalContractId: this.reviewTarget.contractId,
-          rating: this.reviewRating,
-          comment: this.reviewComment.trim()
-        });
-
-    request.subscribe({
-      next: () => {
-        this.reviewSaving = false;
-        this.toast.show(editingId
-          ? 'Đã cập nhật đánh giá của bạn.'
-          : 'Cảm ơn bạn đã đánh giá trải nghiệm thuê phòng!');
-        this.reviewTarget = null;
-        this.reviewEditingId = null;
-        this.reviewComment = '';
-        this.ownerSummaries.clear();
-        this.loadOwnerSummaries();
-        this.loadReviewables();
-        this.loadMyReviews();
-        this.cdr.markForCheck();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.reviewSaving = false;
-        this.reviewError = describeLoadError(err, 'Không thể gửi đánh giá. Vui lòng thử lại.');
+        if (this.detailRoom?.id !== roomId) return;
+        if (isDevMode()) {
+          this.detailRoomReviewSummary = { ...ROOM_REVIEW_DEMO, roomId };
+          this.detailRoomReviewSummaryDemo = true;
+        } else {
+          this.detailRoomReviewSummaryError = 'Chưa thể tải tổng hợp đánh giá.';
+        }
+        this.detailRoomReviewSummaryLoading = false;
         this.cdr.markForCheck();
       }
     });
@@ -895,51 +848,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.detailOwnerReviews = [];
     this.detailOwnerReviewsPage = 0;
     this.detailOwnerReviewsTotalPages = 0;
-    this.cdr.markForCheck();
-  }
-
-  openReviewForm(target: ContractReviewEligibility): void {
-    const existing = this.myReviews.find(
-      (review) => review.rentalContractId === target.contractId
-    );
-
-    this.reviewTarget = target;
-    this.reviewEditingId = existing?.id ?? target.existingReviewId;
-    this.reviewRating = existing?.rating ?? 5;
-    this.reviewComment = existing?.comment ?? '';
-    this.reviewError = '';
-    this.cdr.markForCheck();
-  }
-
-  startEditReview(review: Review): void {
-    this.reviewTarget = {
-      contractId: review.rentalContractId,
-      eligible: true,
-      roomName: review.roomName ?? 'Phòng đã thuê',
-      hostelName: '',
-      ownerId: review.ownerId,
-      ownerName: '',
-      startDate: '',
-      endDate: null,
-      endedAt: null,
-      monthsRented: 0,
-      minMonthsRequired: 3,
-      alreadyReviewed: true,
-      existingReviewId: review.id,
-      reasons: []
-    };
-    this.reviewEditingId = review.id;
-    this.reviewRating = review.rating;
-    this.reviewComment = review.comment;
-    this.reviewError = '';
-    this.cdr.markForCheck();
-  }
-
-  closeReviewForm(): void {
-    if (this.reviewSaving) return;
-    this.reviewTarget = null;
-    this.reviewEditingId = null;
-    this.reviewError = '';
     this.cdr.markForCheck();
   }
 

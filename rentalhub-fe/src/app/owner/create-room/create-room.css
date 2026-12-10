@@ -371,6 +371,9 @@ app-room-amenity-picker {
   line-height: 1.45;
 }
 
+.field-price   { flex: 1 1 180px; }
+.field-deposit { flex: 1 1 180px; }
+
 /* Unit inside number inputs */
 
 .input-wrap {

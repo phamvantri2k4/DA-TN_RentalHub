@@ -13,20 +13,16 @@ import {
   signal
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import type { LayerGroup, Map as LeafletMap, Marker } from 'leaflet';
+import type { Map as LeafletMap, Marker } from 'leaflet';
 
-import {
-  addOsmTiles,
-  addUserLocationLayer,
-  createHostelPinIcon,
-  distanceKm
-} from '../../utils/map/leaflet-map';
+import { addOsmTiles, createHostelPinIcon } from '../../utils/map/leaflet-map';
+import { searchAddresses } from '../../utils/map/photon';
 
 /**
  * Bản đồ thu nhỏ chỉ đọc của nhà trọ.
  *
- * Tự lấy vị trí hiện tại của người dùng (nếu được cấp quyền), hiển thị cả hai
- * điểm trên bản đồ và mở Google Maps chỉ đường từ vị trí người dùng tới nhà trọ.
+ * Chỉ hiển thị vị trí nhà trọ để người xem hình dung khu vực; không lấy vị trí
+ * hiện tại, không chỉ đường và không yêu cầu quyền truy cập vị trí.
  */
 @Component({
   selector: 'app-hostel-minimap',
@@ -37,21 +33,18 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
   @Input() latitude: number | null = null;
   @Input() longitude: number | null = null;
   @Input() hostelName = '';
+  /** Địa chỉ dùng làm phương án dự phòng khi nhà trọ chưa có toạ độ. */
+  @Input() address = '';
   @Input() fillHeight = false;
 
   @ViewChild('mapContainer', { static: true }) private mapContainer!: ElementRef<HTMLDivElement>;
 
   readonly mapLoading = signal(true);
   readonly mapError = signal('');
-  readonly locating = signal(false);
-  readonly locationMessage = signal('');
-  readonly userLatitude = signal<number | null>(null);
-  readonly userLongitude = signal<number | null>(null);
 
   private leaflet: typeof import('leaflet') | null = null;
   private map: LeafletMap | null = null;
   private hostelMarker: Marker | null = null;
-  private userLocationLayer: LayerGroup | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private destroyed = false;
 
@@ -60,59 +53,62 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
     private cdr: ChangeDetectorRef
   ) {}
 
-  get hasUserLocation(): boolean {
-    return this.userLatitude() !== null && this.userLongitude() !== null;
-  }
-
-  get distanceText(): string {
-    const userLatitude = this.userLatitude();
-    const userLongitude = this.userLongitude();
+  get mapsUrl(): string {
     const latitude = this.latitude;
     const longitude = this.longitude;
-
-    if (userLatitude === null || userLongitude === null || latitude === null || longitude === null) {
-      return '';
+    if (latitude !== null && longitude !== null) {
+      return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
     }
 
-    const kilometers = distanceKm(userLatitude, userLongitude, latitude, longitude);
-
-    if (kilometers < 1) {
-      return `${Math.round(kilometers * 1000)} m`;
-    }
-
-    if (kilometers < 100) {
-      return `${kilometers.toFixed(1).replace('.', ',')} km`;
-    }
-
-    return `${Math.round(kilometers).toLocaleString('vi-VN')} km`;
-  }
-
-  get directionsUrl(): string {
-    const latitude = this.latitude;
-    const longitude = this.longitude;
-    if (latitude === null || longitude === null) return '';
-
-    const userLatitude = this.userLatitude();
-    const userLongitude = this.userLongitude();
-    const origin =
-      userLatitude !== null && userLongitude !== null
-        ? `&origin=${userLatitude},${userLongitude}`
-        : '';
-
-    return `https://www.google.com/maps/dir/?api=1${origin}&destination=${latitude},${longitude}&travelmode=driving`;
-  }
-
-  get directionsLabel(): string {
-    return this.hasUserLocation ? 'Chỉ đường từ vị trí của tôi' : 'Chỉ đường tới nhà trọ';
+    const address = this.address.trim();
+    if (!address) return '';
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
   }
 
   async ngAfterViewInit(): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
 
-    const latitude = this.latitude;
-    const longitude = this.longitude;
-    if (latitude === null || longitude === null) return;
-    if (!this.validCoordinates(latitude, longitude)) return;
+    let latitude = this.latitude;
+    let longitude = this.longitude;
+
+    // Nhà trọ cũ có thể chưa được lưu toạ độ (ví dụ lúc tạo dịch vụ tra địa chỉ
+    // gặp lỗi mạng). Khi đó tự tra toạ độ từ địa chỉ để vẫn hiện được khu vực.
+    if (!this.validCoordinates(latitude, longitude)) {
+      const address = this.address.trim();
+      if (!address) {
+        this.mapLoading.set(false);
+        return;
+      }
+
+      try {
+        const results = await searchAddresses(address, undefined, 1);
+        const first = results[0];
+        if (!first) {
+          this.mapLoading.set(false);
+          this.mapError.set('Chưa xác định được vị trí khu vực nhà trọ.');
+          this.cdr.markForCheck();
+          return;
+        }
+        latitude = Number(first.lat);
+        longitude = Number(first.lon);
+      } catch {
+        this.mapLoading.set(false);
+        this.mapError.set('Không thể tải bản đồ vị trí.');
+        this.cdr.markForCheck();
+        return;
+      }
+
+      if (this.destroyed) return;
+      this.latitude = latitude;
+      this.longitude = longitude;
+    }
+
+    if (latitude === null || longitude === null || !this.validCoordinates(latitude, longitude)) {
+      this.mapLoading.set(false);
+      this.mapError.set('Chưa xác định được vị trí khu vực nhà trọ.');
+      this.cdr.markForCheck();
+      return;
+    }
 
     try {
       const leaflet = await import('leaflet');
@@ -139,7 +135,6 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
         this.resizeObserver.observe(this.mapContainer.nativeElement);
       }
 
-      this.locateUser();
       this.cdr.markForCheck();
     } catch {
       this.mapLoading.set(false);
@@ -155,7 +150,7 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
     this.placeHostelMarker();
 
     if (changes['latitude'] || changes['longitude']) {
-      this.fitToHostelAndUser();
+      this.fitToHostel();
     }
 
     this.cdr.markForCheck();
@@ -168,45 +163,6 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
     this.map?.remove();
     this.map = null;
     this.hostelMarker = null;
-    this.userLocationLayer = null;
-  }
-
-  private locateUser(): void {
-    if (!isPlatformBrowser(this.platformId) || !navigator.geolocation) {
-      this.locationMessage.set('Trình duyệt không hỗ trợ định vị.');
-      return;
-    }
-
-    this.locating.set(true);
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        this.locating.set(false);
-
-        if (this.destroyed || !this.map || !this.leaflet) return;
-
-        const { latitude, longitude } = position.coords;
-        if (!this.validCoordinates(latitude, longitude)) {
-          this.locationMessage.set('Không xác định được vị trí của bạn.');
-          this.cdr.markForCheck();
-          return;
-        }
-
-        this.userLatitude.set(latitude);
-        this.userLongitude.set(longitude);
-        this.locationMessage.set('');
-        this.userLocationLayer?.remove();
-        this.userLocationLayer = addUserLocationLayer(this.leaflet, this.map, latitude, longitude);
-        this.fitToHostelAndUser();
-        this.cdr.markForCheck();
-      },
-      () => {
-        this.locating.set(false);
-        this.locationMessage.set('Không lấy được vị trí hiện tại của bạn.');
-        this.cdr.markForCheck();
-      },
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 }
-    );
   }
 
   private placeHostelMarker(): void {
@@ -231,30 +187,18 @@ export class HostelMiniMapComponent implements AfterViewInit, OnChanges, OnDestr
     });
   }
 
-  private fitToHostelAndUser(): void {
+  private fitToHostel(): void {
     const latitude = this.latitude;
     const longitude = this.longitude;
-    if (!this.map || !this.leaflet || latitude === null || longitude === null) return;
+    if (!this.map || latitude === null || longitude === null) return;
 
-    const userLatitude = this.userLatitude();
-    const userLongitude = this.userLongitude();
-
-    if (userLatitude === null || userLongitude === null) {
-      this.map.setView([latitude, longitude], Math.max(this.map.getZoom(), 16), {
-        animate: true
-      });
-      return;
-    }
-
-    const bounds = this.leaflet.latLngBounds([
-      [latitude, longitude],
-      [userLatitude, userLongitude]
-    ]);
-
-    this.map.fitBounds(bounds.pad(0.28), { maxZoom: 15, animate: true });
+    this.map.setView([latitude, longitude], Math.max(this.map.getZoom(), 16), {
+      animate: true
+    });
   }
 
-  private validCoordinates(latitude: number, longitude: number): boolean {
+  private validCoordinates(latitude: number | null, longitude: number | null): boolean {
+    if (latitude === null || longitude === null) return false;
     return (
       Number.isFinite(latitude) &&
       Number.isFinite(longitude) &&

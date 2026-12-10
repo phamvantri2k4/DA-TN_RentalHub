@@ -13,6 +13,7 @@ import { emptyRoomForm, RoomFormValue, validateRoomForm } from '../../utils/form
 import { describeAmenityLoadError, describeAmenitySaveError } from '../../utils/http/amenity-error';
 import { describeLoadError, sessionErrorMessage } from '../../utils/http/api-error';
 import { parsePositiveId } from '../../utils/route/route-id';
+import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
 import { RoomAmenityPickerComponent } from '../shared/room-amenity-picker/room-amenity-picker';
 
 @Component({
@@ -51,6 +52,7 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
     private toast: ToastService,
     private router: Router,
     private cdr: ChangeDetectorRef,
+    private originNav: OriginNavigationService,
   ) {}
 
   ngOnInit(): void {
@@ -165,6 +167,11 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
   }
 
   get backLink(): string {
+    // "Mở từ đâu → đóng quay về đó": nguồn được ghi nhận khi bấm nút sửa phòng.
+    return this.originNav.peekOrigin() ?? this.fallbackBackLink;
+  }
+
+  private get fallbackBackLink(): string {
     if (this.hostelId !== null && this.roomId !== null) {
       return `/owner/hostels/${this.hostelId}/rooms/${this.roomId}`;
     }
@@ -175,6 +182,7 @@ export class OwnerRoomEditComponent implements OnInit, OnDestroy {
   }
 
   get backLabel(): string {
+    if (this.backLink !== this.fallbackBackLink) return 'Quay lại trang trước';
     if (this.hostelId !== null && this.roomId !== null) return 'Về chi tiết phòng';
     if (this.hostelId !== null) return 'Về chi tiết nhà trọ';
     return 'Về danh sách nhà trọ';

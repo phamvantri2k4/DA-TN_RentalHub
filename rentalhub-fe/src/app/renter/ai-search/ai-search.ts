@@ -25,6 +25,7 @@ import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
 import { formatRoomArea, formatRoomPrice } from '../../utils/display/room-display';
 import { describeLoadError } from '../../utils/http/api-error';
+import { CaptureOriginDirective } from '../../utils/navigation/capture-origin.directive';
 
 const PAGE_SIZE = 6;
 const PRICE_CHIP_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -60,7 +61,7 @@ type Turn = UserTurn | AssistantTurn;
 @Component({
   selector: 'app-ai-search',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, CaptureOriginDirective],
   templateUrl: './ai-search.html',
   styleUrl: './ai-search.css'
 })
@@ -101,10 +102,30 @@ export class AiSearchComponent implements OnInit {
   ngOnInit(): void {
     this.loadOptions();
     this.loadFavoriteRoomIds();
-    // Always open a blank thread; do not restore the first/latest saved exchange automatically.
-    this.conversationId = null;
-    this.selectedConversationId.set(null);
-    this.turns.set([]);
+    // Single-session model like modern chatbots: resume the latest conversation
+    // automatically so the user sees one continuous thread.
+    this.resumeLatestConversation();
+  }
+
+  /** Mở lại hội thoại gần nhất (nếu có) để giữ một luồng chat duy nhất. */
+  private resumeLatestConversation(): void {
+    this.historyLoading.set(true);
+    this.http.aiSearchHistory(0, 1).subscribe({
+      next: (res) => {
+        const latest = res.data?.content?.[0];
+        this.historyLoading.set(false);
+        if (latest) {
+          this.openConversation(latest.id);
+        } else {
+          // Chưa có hội thoại nào: hiển thị màn chào với các câu mẫu.
+          this.turns.set([]);
+        }
+      },
+      error: () => {
+        this.historyLoading.set(false);
+        this.turns.set([]);
+      }
+    });
   }
 
   /** Gửi câu hỏi mới trong cùng hội thoại (giữ ngữ cảnh các lượt trước). */
@@ -132,19 +153,6 @@ export class AiSearchComponent implements OnInit {
     this.turns.update((turns) => [...turns, { kind: 'user', text: message }, turn]);
     this.question.set('');
     this.runSearch(message, 0, turn, false);
-    this.scrollToEnd(true);
-  }
-
-  /** Bắt đầu một cuộc trò chuyện mới, giữ nguyên lịch sử đã lưu ở cột bên. */
-  startNewChat(): void {
-    if (this.submitting() || this.openingConversationId() !== null) return;
-    this.seq++;
-    this.conversationId = null;
-    this.selectedConversationId.set(null);
-    this.conversationError.set('');
-    this.turns.set([]);
-    this.question.set('');
-    this.focusComposer();
     this.scrollToEnd(true);
   }
 
@@ -183,7 +191,7 @@ export class AiSearchComponent implements OnInit {
 
   deleteHistory(): void {
     if (this.deletingHistory() || this.submitting()) return;
-    if (!window.confirm('Xóa toàn bộ lịch sử chat với trợ lý AI? Thao tác này không thể hoàn tác.')) return;
+    if (!window.confirm('Xóa hết tin nhắn với trợ lý AI? Thao tác này không thể hoàn tác.')) return;
     this.deletingHistory.set(true);
     this.http.deleteAiSearchHistory().subscribe({
       next: () => {
@@ -193,12 +201,12 @@ export class AiSearchComponent implements OnInit {
         this.turns.set([]);
         this.question.set('');
         this.deletingHistory.set(false);
-        this.toast.show('Đã xóa lịch sử chat với trợ lý AI.');
+        this.toast.show('Đã xóa hết tin nhắn với trợ lý AI.');
         this.scrollToEnd(true);
       },
       error: (err: HttpErrorResponse) => {
         this.deletingHistory.set(false);
-        this.toast.show(describeLoadError(err, 'Không thể xóa lịch sử chat. Vui lòng thử lại.'));
+        this.toast.show(describeLoadError(err, 'Không thể xóa tin nhắn. Vui lòng thử lại.'));
       }
     });
   }

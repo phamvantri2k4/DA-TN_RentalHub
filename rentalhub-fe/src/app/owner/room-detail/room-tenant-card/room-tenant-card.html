@@ -12,8 +12,16 @@
       <h2 id="room-tenant-title">Người thuê phòng</h2>
       <p>Người thuê chính và người ở chung.</p>
     </div>
-    @if (!loading && !errorMessage && canAssign) {
-      <button type="button" class="tenant-assign-btn" (click)="assign.emit()">
+    @if (!loading && !errorMessage && tenant) {
+      <button
+        type="button"
+        class="tenant-assign-btn"
+        (click)="assign.emit()"
+        [disabled]="!canAssign"
+        [title]="canAssign
+          ? 'Thêm người ở chung vào phòng'
+          : 'Chỉ có thể thêm người ở chung khi hợp đồng đang hiệu lực'"
+      >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 5v14" />
           <path d="M5 12h14" />

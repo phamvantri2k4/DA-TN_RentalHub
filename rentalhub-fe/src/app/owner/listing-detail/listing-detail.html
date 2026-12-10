@@ -61,7 +61,7 @@
             </div>
 
             <div class="hero-hostel">
-              <a class="hostel-link" [routerLink]="['/owner/hostels', l.hostelId]" [title]="'Mở ' + (l.hostelName || 'nhà trọ')">
+              <a class="hostel-link" [routerLink]="['/owner/hostels', l.hostelId]" appCaptureOrigin [title]="'Mở ' + (l.hostelName || 'nhà trọ')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3 21h18" />
                   <path d="M5 21V7l8-4v18" />
@@ -180,7 +180,7 @@
         @if (activeImage) {
         <div class="gallery-body">
           <div class="gallery-cover">
-            <img [src]="activeImage" [alt]="'Ảnh tin đăng ' + l.title" />
+            <img [src]="activeImage" decoding="async" [alt]="'Ảnh tin đăng ' + l.title" />
             <span class="gallery-position">{{ activeImagePosition }}</span>
           </div>
 
@@ -196,7 +196,7 @@
               [attr.aria-label]="'Xem ảnh ' + (index + 1) + ' trên ' + imageCount"
               (click)="selectImage(index)"
             >
-              <img [src]="image.imageUrl" [alt]="'Ảnh tin đăng ' + (index + 1)" loading="lazy" />
+              <img [src]="image.imageUrl" [alt]="'Ảnh tin đăng ' + (index + 1)" loading="lazy" decoding="async" />
             </button>
             }
           </div>

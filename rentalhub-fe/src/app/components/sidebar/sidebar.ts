@@ -55,6 +55,19 @@ const MENU_ITEMS: MenuItem[] = [
     circles: []
   },
   {
+    label: 'Phòng thuê',
+    route: '/my-rooms',
+    roles: ['RENTER'],
+    paths: [
+      'M3 21h18',
+      'M5 21V7l7-4 7 4v14',
+      'M9 21v-6h6v6',
+      'M9 10h.01',
+      'M15 10h.01'
+    ],
+    circles: []
+  },
+  {
     label: 'Yêu cầu thuê',
     route: '/rental-requests',
     roles: ['RENTER'],
@@ -62,7 +75,7 @@ const MENU_ITEMS: MenuItem[] = [
     circles: []
   },
   {
-    label: 'Nhà trọ của tôi',
+    label: 'Quản lý trọ',
     route: '/owner/hostels',
     roles: ['OWNER'],
     paths: ['M3 21h18', 'M5 21V7l8-4v18', 'M19 21V11l-6-4', 'M9 9h.01', 'M9 13h.01', 'M9 17h.01'],
@@ -105,6 +118,13 @@ const MENU_ITEMS: MenuItem[] = [
       'M16 3.13a4 4 0 0 1 0 7.75'
     ],
     circles: [{ cx: 9, cy: 7, r: 4 }]
+  },
+  {
+    label: 'Quản lý bài đăng',
+    route: '/admin/posts',
+    roles: ['ADMIN'],
+    paths: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'],
+    circles: []
   },
   {
     label: 'Tin nhắn',

@@ -85,7 +85,9 @@ export class ChatStateService implements OnDestroy {
   ensurePolling(): void {
     if (this.pollStarted) return;
     this.pollStarted = true;
-    interval(POLL_INTERVAL_MS).pipe(takeUntil(this.destroy$)).subscribe(() => this.refreshQuietly());
+    interval(POLL_INTERVAL_MS).pipe(takeUntil(this.destroy$)).subscribe(() => {
+      if (!document.hidden) this.refreshQuietly();
+    });
   }
 
   ngOnDestroy(): void {

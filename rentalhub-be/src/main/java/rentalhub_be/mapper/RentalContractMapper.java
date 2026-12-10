@@ -35,6 +35,7 @@ public class RentalContractMapper {
                 contract.getPaymentDueDay(),
                 contract.getTerms(),
                 contract.getStatus(),
+                contract.getEndedAt(),
                 contract.getCreatedAt(),
                 contract.getUpdatedAt());
     }

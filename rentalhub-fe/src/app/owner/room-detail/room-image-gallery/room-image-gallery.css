@@ -54,6 +54,11 @@
   height: 16px;
 }
 
+.spinner-dark {
+  border-color: #d7e8e1;
+  border-top-color: var(--gallery-primary, #0f766e);
+}
+
 .gallery-copy {
   min-width: 0;
 }
@@ -205,12 +210,16 @@
 
 /* ---------- Four-image mosaic ---------- */
 
+/* Giới hạn chiều cao mosaic: ảnh dọc không được kéo card cao quá trang.
+   flex:1 giúp mosaic lấp đầy card khi card stretch theo cột phải,
+   max-height chặn ảnh dọc phóng đại chiều cao. */
 .gallery-showcase {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr);
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 auto;
+  min-height: 260px;
+  max-height: 380px;
   gap: 6px;
   margin-top: 8px;
 }
@@ -300,7 +309,6 @@
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
-  backdrop-filter: blur(4px);
 }
 
 .cover-badge svg {
@@ -320,7 +328,6 @@
   background: rgba(5, 24, 17, 0.74);
   color: #ffffff;
   pointer-events: none;
-  backdrop-filter: blur(6px);
 }
 
 .showcase-more strong {
@@ -402,8 +409,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(4, 16, 12, 0.92);
-  backdrop-filter: blur(5px);
+  background: rgba(4, 16, 12, 0.95);
   animation: rh-fade 0.18s ease both;
 }
 
@@ -577,8 +583,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(11, 31, 25, 0.55);
-  backdrop-filter: blur(3px);
+  background: rgba(11, 31, 25, 0.62);
   animation: rh-fade 0.18s ease both;
 }
 
@@ -701,7 +706,8 @@
   }
 
   .gallery-showcase {
-    min-height: 300px;
+    max-height: none;
+    min-height: 260px;
   }
 }
 
@@ -726,7 +732,8 @@
 
   .gallery-showcase {
     min-height: 0;
-    aspect-ratio: 4 / 3;
+    max-height: none;
+    aspect-ratio: 16 / 10;
   }
 
   .cover-actions {

@@ -33,6 +33,11 @@ public interface RentalContractRepository extends JpaRepository<RentalContract, 
      */
     Optional<RentalContract> findByRentalRequest_Id(Long rentalRequestId);
 
+    /** Hợp đồng của một chủ trọ theo các trạng thái (mới nhất trước). */
+    @EntityGraph(attributePaths = {"room", "room.hostel", "renter"})
+    List<RentalContract> findByOwner_IdAndStatusInOrderByCreatedAtDescIdDesc(
+            Long ownerId, Collection<String> statuses);
+
     Optional<RentalContract> findByRoom_IdAndStatus(Long roomId, String status);
 
     /** Toàn bộ hợp đồng của một người thuê (mọi trạng thái) — dùng cho đánh giá uy tín. */
@@ -93,4 +98,15 @@ public interface RentalContractRepository extends JpaRepository<RentalContract, 
     long countByStatus(String status);
 
     long countByOwner_IdAndStatus(Long ownerId, String status);
+
+    /** Số hợp đồng được tạo trong kỳ (ownerId = null: toàn hệ thống). */
+    @Query("""
+            SELECT COUNT(c) FROM RentalContract c
+            WHERE (:ownerId IS NULL OR c.owner.id = :ownerId)
+              AND c.createdAt >= :from AND c.createdAt < :to
+            """)
+    long countCreatedInRange(
+            @Param("ownerId") Long ownerId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
 }

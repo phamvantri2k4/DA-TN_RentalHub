@@ -26,27 +26,32 @@ class RoomImageStorageServiceImplTest {
 
     private static final Long ROOM_ID = 9L;
 
+    private SupabaseStorageClient supabaseStorageClient;
     private ImgBbClient imgBbClient;
+    private LocalImageStorageClient localStorageClient;
     private RoomImageStorageServiceImpl storageService;
 
     @BeforeEach
     void setUp() {
+        supabaseStorageClient = mock(SupabaseStorageClient.class);
         imgBbClient = mock(ImgBbClient.class);
-        storageService = new RoomImageStorageServiceImpl(imgBbClient);
+        localStorageClient = mock(LocalImageStorageClient.class);
+        storageService = new RoomImageStorageServiceImpl(supabaseStorageClient, imgBbClient, localStorageClient);
     }
 
     @Test
     void upload_uploadsNormalizedImage() throws IOException {
-        when(imgBbClient.isConfigured()).thenReturn(true);
-        when(imgBbClient.upload(any(byte[].class), anyString()))
-                .thenReturn(new ImgBbClient.UploadedImage("https://i.ibb.co/room.jpg",
-                        "https://ibb.co/delete/room"));
+        when(supabaseStorageClient.isConfigured()).thenReturn(true);
+        when(supabaseStorageClient.upload(anyString(), anyString(), any(byte[].class), anyString()))
+                .thenReturn(new SupabaseStorageClient.StoredObject(
+                        "https://project.supabase.co/storage/v1/object/public/img_rental_hub/rooms/9/room.jpg",
+                        "supabase-storage://img_rental_hub/rooms/9/room.jpg"));
 
         RoomImageStorageService.StoredImage result = storageService.upload(ROOM_ID, pngFile(100, 50));
 
-        assertEquals("https://i.ibb.co/room.jpg", result.url());
-        assertEquals("https://ibb.co/delete/room", result.deleteUrl());
-        verify(imgBbClient).upload(any(byte[].class), anyString());
+        assertEquals("https://project.supabase.co/storage/v1/object/public/img_rental_hub/rooms/9/room.jpg", result.url());
+        assertEquals("supabase-storage://img_rental_hub/rooms/9/room.jpg", result.deleteUrl());
+        verify(supabaseStorageClient).upload(anyString(), anyString(), any(byte[].class), anyString());
     }
 
     @Test
@@ -93,21 +98,40 @@ class RoomImageStorageServiceImplTest {
     }
 
     @Test
-    void upload_reportsUnavailableWhenStorageIsNotConfigured() throws IOException {
-        when(imgBbClient.isConfigured()).thenReturn(false);
+    void upload_fallsBackToLocalStorageWhenSupabaseIsNotConfigured() throws IOException {
+        when(supabaseStorageClient.isConfigured()).thenReturn(false);
+        when(localStorageClient.upload(anyString(), anyString(), any(byte[].class), anyString()))
+                .thenReturn(new LocalImageStorageClient.StoredObject(
+                        "http://localhost:8080/uploads/rooms/9/room.jpg",
+                        "local-storage://rooms/9/room.jpg"));
 
-        AppException exception = assertThrows(AppException.class,
-                () -> storageService.upload(ROOM_ID, pngFile(20, 20)));
+        RoomImageStorageService.StoredImage result = storageService.upload(ROOM_ID, pngFile(20, 20));
 
-        assertEquals(ErrorCode.ROOM_IMAGE_STORAGE_UNAVAILABLE, exception.getErrorCode());
-        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exception.getHttpStatus());
+        assertEquals("http://localhost:8080/uploads/rooms/9/room.jpg", result.url());
+        assertEquals("local-storage://rooms/9/room.jpg", result.deleteUrl());
     }
 
     @Test
-    void upload_mapsImgBbFailureToStorageFailure() throws IOException {
-        when(imgBbClient.isConfigured()).thenReturn(true);
-        when(imgBbClient.upload(any(byte[].class), anyString()))
-                .thenThrow(new ImgBbClient.ImgBbException("network down"));
+    void upload_fallsBackToLocalStorageWhenSupabaseFails() throws IOException {
+        when(supabaseStorageClient.isConfigured()).thenReturn(true);
+        when(supabaseStorageClient.upload(anyString(), anyString(), any(byte[].class), anyString()))
+                .thenThrow(new SupabaseStorageClient.SupabaseStorageException("network down"));
+        when(localStorageClient.upload(anyString(), anyString(), any(byte[].class), anyString()))
+                .thenReturn(new LocalImageStorageClient.StoredObject(
+                        "http://localhost:8080/uploads/rooms/9/room.jpg",
+                        "local-storage://rooms/9/room.jpg"));
+
+        RoomImageStorageService.StoredImage result = storageService.upload(ROOM_ID, pngFile(20, 20));
+
+        assertEquals("http://localhost:8080/uploads/rooms/9/room.jpg", result.url());
+        assertEquals("local-storage://rooms/9/room.jpg", result.deleteUrl());
+    }
+
+    @Test
+    void upload_mapsLocalStorageFailureToStorageFailure() throws IOException {
+        when(supabaseStorageClient.isConfigured()).thenReturn(false);
+        when(localStorageClient.upload(anyString(), anyString(), any(byte[].class), anyString()))
+                .thenThrow(new IOException("disk full"));
 
         AppException exception = assertThrows(AppException.class,
                 () -> storageService.upload(ROOM_ID, pngFile(20, 20)));
@@ -117,10 +141,25 @@ class RoomImageStorageServiceImplTest {
     }
 
     @Test
-    void delete_delegatesToImgBbClient() {
-        storageService.delete("https://ibb.co/delete/room");
+    void delete_delegatesToSupabaseForNewImages() {
+        storageService.delete("supabase-storage://img_rental_hub/rooms/9/room.jpg");
 
-        verify(imgBbClient).delete("https://ibb.co/delete/room");
+        verify(supabaseStorageClient).delete("supabase-storage://img_rental_hub/rooms/9/room.jpg");
+    }
+
+    @Test
+    void delete_delegatesToLocalStorageForLocalImages() {
+        storageService.delete("local-storage://rooms/9/room.jpg");
+
+        verify(localStorageClient).delete("local-storage://rooms/9/room.jpg");
+    }
+
+    @Test
+    void delete_doesNotDeleteLegacyImgBbImages() {
+        storageService.delete("https://ibb.co/delete/old-room");
+
+        verify(imgBbClient).delete("https://ibb.co/delete/old-room");
+        org.mockito.Mockito.verifyNoInteractions(supabaseStorageClient);
     }
 
     private MockMultipartFile pngFile(int width, int height) throws IOException {

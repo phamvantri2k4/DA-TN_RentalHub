@@ -2,7 +2,6 @@
   pageTitle="Tin đăng"
   itemNoun="phòng"
   variant="listing"
-  heroSubtitle="Quản lý theo từng phòng: trạng thái phòng, tin đang hiển thị và thao tác đăng tin ngay tại đây."
   ctaLink="/owner/listings/create"
   ctaLabel="Đăng tin"
   searchPlaceholder="Tìm phòng, nhà trọ hoặc tiêu đề tin..."
@@ -46,7 +45,7 @@
           <h3 [title]="group.hostelName">{{ group.hostelName || 'Nhà trọ' }}</h3>
           <span>{{ group.rooms.length }} phòng</span>
         </div>
-        <a class="listing-group-link" [routerLink]="['/owner/hostels', group.hostelId]">
+        <a class="listing-group-link" [routerLink]="['/owner/hostels', group.hostelId]" appCaptureOrigin>
           Quản lý nhà trọ
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m9 18 6-6-6-6" />
@@ -65,13 +64,14 @@
                 [attr.src]="room.listing?.coverImageUrl"
                 alt=""
                 loading="lazy"
+                decoding="async"
                 (error)="hideBrokenImage($event)"
               />
               }
             </span>
             <div class="room-copy">
               <h4>
-                <a class="room-name" [routerLink]="['/owner/hostels', room.hostelId, 'rooms', room.roomId]" [title]="room.roomName">
+                <a class="room-name" [routerLink]="['/owner/hostels', room.hostelId, 'rooms', room.roomId]" appCaptureOrigin [title]="room.roomName">
                   {{ room.roomName }}
                 </a>
                 <span [class]="'room-status-chip ' + roomStatusTone(room.roomStatus)">
@@ -116,13 +116,14 @@
 
           <div class="room-actions">
             @if (room.listing) {
-            <a class="room-action is-ghost" [routerLink]="['/owner/listings', room.listing.id]">Xem tin</a>
-            <a class="room-action is-primary" [routerLink]="['/owner/listings', room.listing.id, 'edit']">Sửa tin</a>
+            <a class="room-action is-ghost" [routerLink]="['/owner/listings', room.listing.id]" appCaptureOrigin>Xem tin</a>
+            <a class="room-action is-primary" [routerLink]="['/owner/listings', room.listing.id, 'edit']" appCaptureOrigin>Sửa tin</a>
             } @else if (canCreateListing(room)) {
             <a
               class="room-action is-primary"
               [routerLink]="['/owner/listings/create']"
               [queryParams]="{ hostelId: room.hostelId, roomId: room.roomId }"
+              appCaptureOrigin
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14" />

@@ -50,8 +50,6 @@ export function rentalRequestTypeLabel(type: RentalRequestType | string): string
   switch (type) {
     case 'RENT':
       return 'Thuê phòng';
-    case 'VIEWING':
-      return 'Xem phòng';
     case 'MOVE_OUT':
       return 'Trả phòng';
     default:

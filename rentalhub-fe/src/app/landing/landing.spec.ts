@@ -177,6 +177,6 @@ describe('LandingPageComponent', () => {
 
     const text = authedFixture.nativeElement.textContent as string;
     expect(text).toContain('Vào trang quản lý');
-    expect(authedFixture.componentInstance.dashboardUrl).toBe('/owner/hostels');
+    expect(authedFixture.componentInstance.dashboardUrl).toBe('/dashboard');
   });
 });

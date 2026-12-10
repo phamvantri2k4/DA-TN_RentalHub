@@ -1,0 +1,448 @@
+<div class="admin-page">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">Quản lý bài đăng</h1>
+        <p class="page-desc">Theo dõi, phân loại và quản lý hiển thị tin đăng theo từng chủ trọ và khu trọ.</p>
+      </div>
+
+      <div class="head-actions">
+        <span class="total-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M3 9h18" />
+            <path d="M9 21V9" />
+          </svg>
+          {{ totalElements }} bài đăng
+        </span>
+      </div>
+    </header>
+
+    <!-- Thẻ Bộ lọc & Bảng dữ liệu -->
+    <section class="card">
+      <!-- Thanh lọc nhanh theo trạng thái -->
+      <div class="quick-status-tabs" role="tablist">
+        <button
+          type="button"
+          class="status-tab"
+          [class.active]="selectedStatus === ''"
+          (click)="filterByQuickStatus('')"
+        >
+          Tất cả bài đăng
+        </button>
+        <button
+          type="button"
+          class="status-tab tab-published"
+          [class.active]="selectedStatus === 'PUBLISHED'"
+          (click)="filterByQuickStatus('PUBLISHED')"
+        >
+          <span class="status-dot dot-published" aria-hidden="true"></span>
+          Đang hiển thị
+        </button>
+        <button
+          type="button"
+          class="status-tab tab-hidden"
+          [class.active]="selectedStatus === 'HIDDEN'"
+          (click)="filterByQuickStatus('HIDDEN')"
+        >
+          <span class="status-dot dot-hidden" aria-hidden="true"></span>
+          Đang bị ẩn
+        </button>
+        <button
+          type="button"
+          class="status-tab tab-rented"
+          [class.active]="selectedStatus === 'RENTED'"
+          (click)="filterByQuickStatus('RENTED')"
+        >
+          <span class="status-dot dot-rented" aria-hidden="true"></span>
+          Đã thuê
+        </button>
+      </div>
+
+      <!-- Toolbar bộ lọc nâng cao -->
+      <div class="toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            name="keyword"
+            [(ngModel)]="keyword"
+            (ngModelChange)="onKeywordChange($event)"
+            placeholder="Tìm theo tiêu đề, phòng, khu trọ, tên chủ trọ..."
+            aria-label="Tìm kiếm bài đăng"
+          />
+        </div>
+
+        <!-- Lọc theo chủ trọ -->
+        <app-dropdown
+          class="filter-dropdown"
+          [options]="ownerOptions"
+          [value]="ownerIdValue"
+          (valueChange)="onOwnerChange($event)"
+          ariaLabel="Lọc theo chủ trọ"
+        ></app-dropdown>
+
+        <!-- Lọc theo khu trọ -->
+        <app-dropdown
+          class="filter-dropdown"
+          [options]="hostelOptions"
+          [value]="hostelIdValue"
+          (valueChange)="onHostelChange($event)"
+          ariaLabel="Lọc theo khu trọ"
+        ></app-dropdown>
+
+        <button
+          type="button"
+          class="btn-ghost"
+          (click)="resetFilters()"
+          [disabled]="loading || !hasFilters"
+        >
+          Xoá bộ lọc
+        </button>
+      </div>
+
+      <!-- State blocks -->
+      @if (loadError) {
+      <div class="state-block">
+        <span class="state-icon state-icon-error">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </span>
+        <p class="state-title">Không thể tải danh sách bài đăng</p>
+        <p class="state-hint">{{ loadError }}</p>
+        <button type="button" class="btn-retry" (click)="loadPosts()">Thử lại</button>
+      </div>
+      } @else if (loading && posts.length === 0) {
+      <div class="state-block">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        <p class="state-hint">Đang tải danh sách bài đăng…</p>
+      </div>
+      } @else if (posts.length === 0) {
+      <div class="state-block">
+        <span class="state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M3 9h18" />
+            <path d="M9 21V9" />
+          </svg>
+        </span>
+        <p class="state-title">Không tìm thấy bài đăng nào</p>
+        <p class="state-hint">Thử thay đổi từ khoá, chủ trọ hoặc bộ lọc trạng thái để tìm kiếm.</p>
+        @if (hasFilters) {
+        <button type="button" class="btn-retry" (click)="resetFilters()">Xoá bộ lọc</button>
+        }
+      </div>
+      } @else {
+      <!-- Bảng danh sách bài đăng -->
+      <div class="table-wrap" #listScroll [class.is-loading]="loading" (scroll)="onListScroll($event)">
+        <table class="post-table">
+          <thead>
+            <tr>
+              <th>Bài đăng & Phòng</th>
+              <th>Chủ trọ</th>
+              <th>Khu trọ & Địa chỉ</th>
+              <th>Trạng thái</th>
+              <th>Ngày đăng</th>
+              <th class="cell-action">Hành động</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (post of posts; track post.id) {
+            <tr (click)="openPostDetail(post)">
+              <!-- Cột Bài đăng & Phòng -->
+              <td class="col-post">
+                <div class="post-preview">
+                  <div class="post-thumb">
+                    @if (post.coverImageUrl) {
+                    <img [src]="post.coverImageUrl" [alt]="post.title" loading="lazy" />
+                    } @else {
+                    <div class="thumb-placeholder" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                        <polyline points="9 22 9 12 15 12 15 22" />
+                      </svg>
+                    </div>
+                    }
+                  </div>
+                  <div class="post-info">
+                    <span class="post-title" [title]="post.title">{{ post.title }}</span>
+                    <div class="post-meta">
+                      <span class="room-tag">{{ post.roomName }}</span>
+                      <span class="price-text">{{ formatMoney(post.price) }}/tháng</span>
+                      @if (post.area) {
+                      <span class="area-text">· {{ post.area }} m²</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Cột Chủ trọ -->
+              <td class="col-owner">
+                <div class="owner-cell">
+                  <div class="owner-avatar">
+                    @if (post.ownerAvatarUrl) {
+                    <img [src]="post.ownerAvatarUrl" [alt]="post.ownerName" />
+                    } @else {
+                    <span>{{ (post.ownerName || 'C')[0] }}</span>
+                    }
+                  </div>
+                  <div class="owner-info">
+                    <strong class="owner-name">{{ post.ownerName }}</strong>
+                    @if (post.ownerPhone) {
+                    <span class="owner-contact">SĐT: {{ post.ownerPhone }}</span>
+                    }
+                    <span class="owner-email">{{ post.ownerEmail }}</span>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Cột Khu trọ & Địa chỉ -->
+              <td class="col-hostel">
+                <div class="hostel-info">
+                  <strong class="hostel-name">{{ post.hostelName }}</strong>
+                  <span class="hostel-address" [title]="post.hostelAddress">{{ post.hostelAddress }}</span>
+                  <span class="hostel-province">{{ post.hostelProvince }}</span>
+                </div>
+              </td>
+
+              <!-- Cột Trạng thái -->
+              <td class="col-status">
+                <span class="status-badge" [ngClass]="statusBadgeClass(post.status)">
+                  {{ statusLabel(post.status) }}
+                </span>
+              </td>
+
+              <!-- Cột Ngày đăng -->
+              <td class="col-date">
+                <span class="date-text">{{ formatDateStr(post.createdAt) }}</span>
+              </td>
+
+              <!-- Cột Hành động -->
+              <td class="col-action" (click)="$event.stopPropagation()">
+                <div class="action-buttons">
+                  <button
+                    type="button"
+                    class="btn-action btn-view"
+                    (click)="openPostDetail(post)"
+                    title="Xem chi tiết bài đăng"
+                  >
+                    Xem
+                  </button>
+
+                  @if (post.status === 'PUBLISHED') {
+                  <button
+                    type="button"
+                    class="btn-action btn-hide"
+                    [disabled]="updatingPostId === post.id"
+                    (click)="updatePostStatus(post, 'HIDDEN', $event)"
+                    title="Ẩn bài đăng này khỏi sàn"
+                  >
+                    Ẩn tin
+                  </button>
+                  }
+
+                  @if (post.status === 'HIDDEN') {
+                  <button
+                    type="button"
+                    class="btn-action btn-approve"
+                    [disabled]="updatingPostId === post.id"
+                    (click)="updatePostStatus(post, 'PUBLISHED', $event)"
+                    title="Mở lại hiển thị bài đăng trên sàn"
+                  >
+                    Hiện lại
+                  </button>
+                  }
+                </div>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (loadingMore) {
+        <div class="loading-more">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          <span>Đang tải thêm bài đăng…</span>
+        </div>
+        }
+      </div>
+      }
+    </section>
+  </main>
+</div>
+
+<!-- ==================== MODAL XEM CHI TIẾT BÀI ĐĂNG ==================== -->
+@if (selectedPost) {
+<div class="modal-backdrop" (click)="closePostDetail()">
+  <div class="modal-dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="modalPostTitle">
+    <header class="modal-header">
+      <div class="modal-header-left">
+        <span class="status-badge" [ngClass]="statusBadgeClass(selectedPost.status)">
+          {{ statusLabel(selectedPost.status) }}
+        </span>
+        <h2 id="modalPostTitle" class="modal-title">{{ selectedPost.title }}</h2>
+      </div>
+      <button type="button" class="btn-close" (click)="closePostDetail()" aria-label="Đóng">✕</button>
+    </header>
+
+    <div class="modal-body">
+      <!-- Gallery ảnh -->
+      @if (selectedPost.images && selectedPost.images.length > 0) {
+      <div class="detail-gallery">
+        <div class="main-image">
+          <img [src]="selectedPost.images[activeImageIndex].imageUrl" [alt]="selectedPost.title" />
+        </div>
+        @if (selectedPost.images.length > 1) {
+        <div class="image-thumbs">
+          @for (img of selectedPost.images; track img.id; let idx = $index) {
+          <button
+            type="button"
+            class="thumb-btn"
+            [class.is-active]="activeImageIndex === idx"
+            (click)="activeImageIndex = idx"
+          >
+            <img [src]="img.imageUrl" alt="" />
+          </button>
+          }
+        </div>
+        }
+      </div>
+      } @else if (selectedPost.coverImageUrl) {
+      <div class="detail-gallery">
+        <div class="main-image">
+          <img [src]="selectedPost.coverImageUrl" [alt]="selectedPost.title" />
+        </div>
+      </div>
+      }
+
+      <!-- Grid chi tiết -->
+      <div class="detail-grid">
+        <!-- Thông tin phòng -->
+        <div class="detail-card">
+          <h3 class="detail-card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg>
+            Thông tin phòng
+          </h3>
+          <div class="detail-rows">
+            <div class="detail-row">
+              <span class="detail-label">Tên phòng:</span>
+              <strong class="detail-value">{{ selectedPost.roomName }}</strong>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Giá thuê:</span>
+              <strong class="detail-value price-highlight">{{ formatMoney(selectedPost.price) }}/tháng</strong>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Tiền cọc:</span>
+              <span class="detail-value">{{ formatMoney(selectedPost.deposit) }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Diện tích:</span>
+              <span class="detail-value">{{ selectedPost.area }} m²</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thông tin khu trọ -->
+        <div class="detail-card">
+          <h3 class="detail-card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            Khu nhà trọ
+          </h3>
+          <div class="detail-rows">
+            <div class="detail-row">
+              <span class="detail-label">Tên nhà trọ:</span>
+              <strong class="detail-value">{{ selectedPost.hostelName }}</strong>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Địa chỉ:</span>
+              <span class="detail-value">{{ selectedPost.hostelAddress }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Tỉnh / Thành phố:</span>
+              <span class="detail-value">{{ selectedPost.hostelProvince }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thông tin chủ trọ -->
+        <div class="detail-card">
+          <h3 class="detail-card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+            </svg>
+            Chủ trọ sở hữu
+          </h3>
+          <div class="detail-rows">
+            <div class="detail-row">
+              <span class="detail-label">Họ và tên:</span>
+              <strong class="detail-value">{{ selectedPost.ownerName }}</strong>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Số điện thoại:</span>
+              <span class="detail-value">{{ selectedPost.ownerPhone || 'Chưa cung cấp' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Email:</span>
+              <span class="detail-value">{{ selectedPost.ownerEmail }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mô tả bài đăng -->
+      <div class="detail-description">
+        <h3 class="detail-card-title">Nội dung bài đăng</h3>
+        <p class="description-text">{{ selectedPost.description }}</p>
+      </div>
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <footer class="modal-footer">
+      <div class="footer-left">
+        <span class="date-hint">Đăng lúc: {{ formatDateStr(selectedPost.createdAt) }}</span>
+      </div>
+      <div class="footer-right">
+        @if (selectedPost.status === 'PUBLISHED') {
+        <button
+          type="button"
+          class="btn-modal btn-hide"
+          [disabled]="updatingPostId === selectedPost.id"
+          (click)="updatePostStatus(selectedPost, 'HIDDEN')"
+        >
+          Ẩn bài đăng này
+        </button>
+        }
+
+        @if (selectedPost.status === 'HIDDEN') {
+        <button
+          type="button"
+          class="btn-modal btn-approve"
+          [disabled]="updatingPostId === selectedPost.id"
+          (click)="updatePostStatus(selectedPost, 'PUBLISHED')"
+        >
+          ✓ Mở lại hiển thị bài đăng
+        </button>
+        }
+
+        <button type="button" class="btn-modal btn-close-modal" (click)="closePostDetail()">
+          Đóng
+        </button>
+      </div>
+    </footer>
+  </div>
+</div>
+}

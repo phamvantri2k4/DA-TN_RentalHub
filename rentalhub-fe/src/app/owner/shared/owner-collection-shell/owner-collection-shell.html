@@ -1,62 +1,26 @@
 <div class="hostel-page">
   <main class="content">
-    <section class="hero" aria-labelledby="owner-collection-hero-title">
-      <span class="hero-orb hero-orb-one" aria-hidden="true"></span>
-      <span class="hero-orb hero-orb-two" aria-hidden="true"></span>
-      <div class="hero-copy">
-        <span class="hero-kicker"><span class="hero-kicker-dot"></span>Không gian quản lý</span>
-        <h1 id="owner-collection-hero-title">{{ pageTitle }} <em>của tôi</em></h1>
-        <p class="hero-subtitle">{{ heroSubtitle }}</p>
-      </div>
-      <div class="hero-actions">
-        <div class="hero-count">
-          <strong>{{ totalElements }}</strong>
-          <span>{{ itemNoun }}<br />đang quản lý</span>
-        </div>
-        <a class="hero-cta" [routerLink]="ctaLink">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 5v14" />
-            <path d="M5 12h14" />
-          </svg>
-          <span>{{ ctaLabel }}</span>
-        </a>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <span class="hero-art-ring"></span>
-        <span class="hero-art-building">
-          @if (variant === 'listing') {
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m3 11 18-5v12L3 13v-2Z" />
-            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-          </svg>
-          } @else {
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 21h18" />
-            <path d="M5 21V7l8-4v18" />
-            <path d="M19 21V11l-6-4" />
-            <path d="M9 9h.01" />
-            <path d="M9 13h.01" />
-            <path d="M9 17h.01" />
-          </svg>
-          }
-        </span>
-        <span class="hero-art-pin">{{ variant === 'listing' ? '✦' : '⌖' }}</span>
-      </div>
-    </section>
-
     <section class="hostel-board" aria-labelledby="owner-collection-title">
       <header class="board-head">
         <div class="board-title">
           <span class="board-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 7h16" />
-              <path d="M4 12h16" />
-              <path d="M4 17h10" />
+              @if (variant === 'listing') {
+              <path d="m3 11 18-5v12L3 13v-2Z" />
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+              } @else {
+              <path d="M3 21h18" />
+              <path d="M5 21V7l8-4v18" />
+              <path d="M19 21V11l-6-4" />
+              <path d="M9 9h.01" />
+              <path d="M9 13h.01" />
+              <path d="M9 17h.01" />
+              }
             </svg>
           </span>
           <div>
-            <span class="board-kicker">Bộ sưu tập của bạn</span>
-            <h2 id="owner-collection-title">Danh sách {{ itemNoun }}</h2>
+            <h1 id="owner-collection-title">{{ pageTitle }} <em>của tôi</em></h1>
+            <span class="board-count"><strong>{{ totalElements }}</strong> {{ itemNoun }}</span>
           </div>
         </div>
 
@@ -83,27 +47,20 @@
           }
         </label>
 
-        <div class="owner-scope" [attr.aria-label]="'Danh sách ' + itemNoun + ' của bạn'">
-          <span class="owner-scope-icon" aria-hidden="true">
-            @if (variant === 'listing') {
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m3 11 18-5v12L3 13v-2Z" />
-              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-            </svg>
-            } @else {
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 21h18" />
-              <path d="M5 21V7l8-4v18" />
-              <path d="M19 21V11l-6-4" />
-              <path d="M9 9h.01M9 13h.01M9 17h.01" />
-            </svg>
-            }
-          </span>
-          <span class="owner-scope-copy">
-            <strong>Không gian của bạn</strong>
-            <span>Quản lý tập trung</span>
-          </span>
-        </div>
+        <a class="hero-cta board-cta" [routerLink]="ctaLink" appCaptureOrigin>
+          @if (variant === 'listing') {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 11 18-5v12L3 13v-2Z" />
+            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+          </svg>
+          } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg>
+          }
+          <span>{{ ctaLabel }}</span>
+        </a>
       </header>
 
       @if (filterOptions.length > 0) {

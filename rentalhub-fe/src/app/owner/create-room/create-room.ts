@@ -8,6 +8,7 @@ import {
 import { HttpErrorResponse, HttpEvent, HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
 import { Subject, takeUntil } from 'rxjs';
 
 import { ApiError, ApiSuccess } from '../../models/auth.model';
@@ -68,8 +69,14 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private http: HttpService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private originNav: OriginNavigationService
   ) {}
+
+  /** "Mở từ đâu → đóng quay về đó": back về trang đã mở form (fallback: chi tiết nhà trọ). */
+  get backLink(): string {
+    return this.originNav.peekOrigin() ?? (this.hostel ? `/owner/hostels/${this.hostel.id}` : '/owner/hostels');
+  }
 
   ngOnInit(): void {
     this.loadAmenities();

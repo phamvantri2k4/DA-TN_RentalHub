@@ -29,28 +29,42 @@ public class RoomImageStorageServiceImpl implements RoomImageStorageService {
     private static final long SAFE_DECODE_PIXELS = 16_000_000L;
     private static final Set<String> SUPPORTED_CONTENT_TYPES = Set.of("image/jpeg", "image/jpg", "image/png");
 
+    private final SupabaseStorageClient supabaseStorageClient;
     private final ImgBbClient imgBbClient;
+    private final LocalImageStorageClient localStorageClient;
 
-    public RoomImageStorageServiceImpl(ImgBbClient imgBbClient) {
+    public RoomImageStorageServiceImpl(SupabaseStorageClient supabaseStorageClient, ImgBbClient imgBbClient,
+            LocalImageStorageClient localStorageClient) {
+        this.supabaseStorageClient = supabaseStorageClient;
         this.imgBbClient = imgBbClient;
+        this.localStorageClient = localStorageClient;
     }
 
     @Override
     public StoredImage upload(Long roomId, MultipartFile file) {
         byte[] jpeg = normalizeToJpeg(file);
 
-        if (!imgBbClient.isConfigured()) {
-            logger.error("[RoomImage] Chưa cấu hình IMGBB_API_KEY trong .env — không thể tải ảnh lên ImgBB");
-            throw storageUnavailable();
+        if (supabaseStorageClient.isConfigured()) {
+            try {
+                SupabaseStorageClient.StoredObject uploaded = supabaseStorageClient.upload(
+                        "rooms/" + roomId, "room-" + roomId + ".jpg", jpeg, "image/jpeg");
+                logger.info("[RoomImage] Đã tải ảnh cho phòng {} lên Supabase Storage", roomId);
+                return new StoredImage(uploaded.url(), uploaded.deleteReference());
+            } catch (SupabaseStorageClient.SupabaseStorageException exception) {
+                logger.warn("[RoomImage] Supabase Storage lỗi ({}), chuyển sang lưu cục bộ",
+                        exception.getMessage());
+            }
+        } else {
+            logger.warn("[RoomImage] Chưa cấu hình Supabase Storage, lưu ảnh phòng cục bộ");
         }
 
         try {
-            ImgBbClient.UploadedImage uploaded = imgBbClient.upload(
-                    jpeg, "room-" + roomId + "-" + System.currentTimeMillis() + ".jpg");
-            logger.info("[RoomImage] Đã tải ảnh cho phòng {} lên ImgBB: {}", roomId, uploaded.url());
-            return new StoredImage(uploaded.url(), uploaded.deleteUrl());
-        } catch (ImgBbClient.ImgBbException exception) {
-            logger.error("[RoomImage] Gọi ImgBB thất bại: {}", exception.getMessage());
+            LocalImageStorageClient.StoredObject stored = localStorageClient.upload(
+                    "rooms/" + roomId, "room-" + roomId + ".jpg", jpeg, "image/jpeg");
+            logger.info("[RoomImage] Đã lưu ảnh cho phòng {} vào thư mục cục bộ", roomId);
+            return new StoredImage(stored.url(), stored.deleteReference());
+        } catch (IOException exception) {
+            logger.error("[RoomImage] Lưu ảnh cục bộ thất bại: {}", exception.getMessage());
             throw storageFailed();
         }
     }
@@ -63,9 +77,18 @@ public class RoomImageStorageServiceImpl implements RoomImageStorageService {
         }
 
         try {
-            imgBbClient.delete(deleteUrl);
+            if (deleteUrl.startsWith("supabase-storage://")) {
+                supabaseStorageClient.delete(deleteUrl);
+            } else if (deleteUrl.startsWith("local-storage://")) {
+                localStorageClient.delete(deleteUrl);
+            } else if (deleteUrl.startsWith("http://") || deleteUrl.startsWith("https://")) {
+                // Tương thích với các ảnh ImgBB đã lưu trước khi chuyển sang Supabase.
+                imgBbClient.delete(deleteUrl);
+            }
+        } catch (SupabaseStorageClient.SupabaseStorageException exception) {
+            logger.warn("[RoomImage] Không xoá được ảnh trên Supabase Storage: {}", exception.getMessage());
         } catch (ImgBbClient.ImgBbException exception) {
-            logger.warn("[RoomImage] Không xoá được ảnh trên ImgBB ({}): {}",
+            logger.warn("[RoomImage] Không xoá được ảnh cũ trên ImgBB ({}): {}",
                     ImgBbClient.maskToken(deleteUrl), exception.getMessage());
         }
     }
@@ -137,7 +160,7 @@ public class RoomImageStorageServiceImpl implements RoomImageStorageService {
 
     private AppException storageUnavailable() {
         return new AppException(ErrorCode.ROOM_IMAGE_STORAGE_UNAVAILABLE,
-                "Dịch vụ lưu ảnh chưa được cấu hình. Vui lòng thử lại sau.", HttpStatus.SERVICE_UNAVAILABLE);
+                "Supabase Storage chưa được cấu hình. Vui lòng thử lại sau.", HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     private AppException storageFailed() {

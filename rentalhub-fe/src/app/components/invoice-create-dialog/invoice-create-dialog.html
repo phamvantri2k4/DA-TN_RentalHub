@@ -1,0 +1,279 @@
+<div class="overlay" (click)="close()">
+  <section
+    class="utility-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="invoice-create-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="dialog-head">
+      <span class="dialog-icon dialog-icon-utility" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+          <path d="M14 2v6h6" />
+          <path d="M9 13h6" />
+          <path d="M9 17h4" />
+        </svg>
+      </span>
+      <div class="dialog-copy">
+        <h2 id="invoice-create-title" class="dialog-title">Tạo hóa đơn tháng</h2>
+        <p class="dialog-subtitle">
+          Chọn kỳ, kiểm tra tiền thuê và điện nước của phòng {{ roomName() }}, sau đó khởi tạo hóa đơn.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="dialog-close"
+        (click)="close()"
+        aria-label="Đóng hộp thoại tạo hóa đơn"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </header>
+
+    @if (contextError) {
+    <section class="card state-card rental-history-state invoice-dialog-state" aria-live="polite">
+      <span class="state-icon state-icon-error" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+      </span>
+      <h3 class="state-title">Không thể tải thông tin tạo hóa đơn</h3>
+      <p class="state-text">{{ contextError }}</p>
+      <button type="button" class="btn-primary" (click)="reloadContext()">Thử lại</button>
+    </section>
+    } @else {
+    <form class="utility-form" (ngSubmit)="create()" novalidate>
+      <div class="utility-field-grid">
+        <label class="utility-field">
+          <span>Kỳ thanh toán (tháng)</span>
+          <input
+            type="number"
+            min="1"
+            max="12"
+            [(ngModel)]="form.periodMonth"
+            name="invoicePeriodMonth"
+            [disabled]="creating"
+            (change)="reloadContext()"
+          />
+        </label>
+        <label class="utility-field">
+          <span>Năm</span>
+          <input
+            type="number"
+            min="2000"
+            max="2999"
+            [(ngModel)]="form.periodYear"
+            name="invoicePeriodYear"
+            [disabled]="creating"
+            (change)="reloadContext()"
+          />
+        </label>
+      </div>
+
+      @if (contextLoading) {
+      <p class="utility-tenant-note">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        Đang tải dữ liệu kỳ thanh toán...
+      </p>
+      } @else if (context) {
+      <dl class="history-meta">
+        <div class="history-meta-item">
+          <dt>Người thuê</dt>
+          <dd>{{ context.renterName }}</dd>
+        </div>
+        <div class="history-meta-item">
+          <dt>Tiền thuê</dt>
+          <dd>{{ price(context.rentAmount) }}</dd>
+        </div>
+        <div class="history-meta-item">
+          <dt>Tiền điện</dt>
+          <dd>{{ priceText(electricityDisplay()) }}</dd>
+        </div>
+        <div class="history-meta-item">
+          <dt>Tiền nước</dt>
+          <dd>{{ priceText(waterDisplay()) }}</dd>
+        </div>
+        <div class="history-meta-item">
+          <dt>Hạn thanh toán</dt>
+          <dd>{{ context.dueDate }}</dd>
+        </div>
+        <div class="history-meta-item utility-total">
+          <dt>Tổng cộng</dt>
+          <dd>{{ totalText() }}</dd>
+        </div>
+      </dl>
+
+      @if (hasExistingInvoice()) {
+      <div class="alert" role="status">
+        Kỳ này đã có hóa đơn. Mở chi tiết để xem hoặc gửi lại email.
+      </div>
+      } @else if (isZeroTotalUnconfirmed()) {
+      <p class="utility-tenant-note">
+        Bản ghi điện nước của kỳ tổng 0 nhưng chưa xác nhận. Hãy xác nhận
+        không phát sinh trước khi tạo hóa đơn.
+      </p>
+      } @else if (!context.utilityCalculated) {
+      <!-- Kỳ chưa có điện nước: cho nhập ngay tại đây, hoặc để trống tạo bill chờ. -->
+      <div class="invoice-utility-block">
+        <label class="invoice-utility-toggle">
+          <input
+            type="checkbox"
+            [checked]="utilityEnabled"
+            (change)="toggleUtility()"
+            [disabled]="creating || confirmingNoCharge"
+          />
+          <span>Nhập chỉ số điện nước kỳ này và tính luôn</span>
+        </label>
+        <p class="utility-tenant-note">
+          Không nhập thì hóa đơn ở trạng thái <strong>chờ điện nước</strong> và tự
+          phát hành khi bạn ghi chỉ số hoặc xác nhận không phát sinh sau.
+        </p>
+
+        @if (utilityEnabled) {
+        <div class="utility-field-grid">
+          <label class="utility-field">
+            <span>Chỉ số điện tháng trước</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              [(ngModel)]="utilityForm.previousElectricityIndex"
+              [placeholder]="utilityLastIndex === null ? 'Nhập chỉ số đầu kỳ' : 'Tự động: ' + utilityLastIndex"
+              name="invoicePrevElectricity"
+              [disabled]="creating"
+            />
+          </label>
+          <label class="utility-field">
+            <span>Chỉ số điện tháng này</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              [(ngModel)]="utilityForm.currentElectricityIndex"
+              name="invoiceCurrElectricity"
+              [disabled]="creating"
+            />
+          </label>
+          <label class="utility-field">
+            <span>Đơn giá điện (VNĐ/kWh)</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="utilityForm.electricityUnitPrice"
+              name="invoiceElectricityPrice"
+              [disabled]="creating"
+            />
+          </label>
+          <label class="utility-field">
+            <span>Đơn giá nước (VNĐ/người)</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="utilityForm.waterUnitPrice"
+              name="invoiceWaterPrice"
+              [disabled]="creating"
+            />
+          </label>
+        </div>
+
+        <p class="utility-tenant-note">
+          Số người tính tiền nước: <strong>{{ utilityTenantCount }}</strong>
+          @if (utilityContextLoading) {
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          }
+        </p>
+
+        <button
+          type="button"
+          class="btn-outline invoice-utility-preview-btn"
+          (click)="previewUtility()"
+          [disabled]="creating || utilityPreviewing"
+        >
+          @if (utilityPreviewing) {
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Đang tính...</span>
+          } @else {
+          <span>Kiểm tra kết quả</span>
+          }
+        </button>
+        }
+      </div>
+      }
+
+      <label class="utility-field">
+        <span>Ghi chú (không bắt buộc)</span>
+        <input
+          type="text"
+          maxlength="500"
+          [(ngModel)]="form.note"
+          name="invoiceNote"
+          [disabled]="creating"
+        />
+      </label>
+      }
+
+      @if (fieldErrors.length > 0) {
+      <div class="alert alert-error" role="alert">
+        @for (message of fieldErrors; track message) {
+        <p>{{ message }}</p>
+        }
+      </div>
+      }
+
+      <footer class="dialog-actions">
+        <button
+          type="button"
+          class="btn-outline"
+          (click)="close()"
+          [disabled]="creating || confirmingNoCharge"
+        >
+          Đóng
+        </button>
+        @if (hasExistingInvoice()) {
+        <button type="button" class="btn-primary" (click)="openExisting()">
+          Xem hóa đơn
+        </button>
+        } @else {
+        @if (canConfirmNoCharge()) {
+        <button
+          type="button"
+          class="btn-outline"
+          (click)="confirmNoCharge()"
+          [disabled]="creating || confirmingNoCharge"
+        >
+          @if (confirmingNoCharge) {
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Đang xác nhận...</span>
+          } @else {
+          <span>Xác nhận không phát sinh</span>
+          }
+        </button>
+        }
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="creating || confirmingNoCharge || contextLoading || !context || isZeroTotalUnconfirmed()"
+        >
+          @if (creating) {
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Đang xử lý...</span>
+          } @else if (utilityEnabled && !context?.utilityCalculated) {
+          <span>Lưu điện nước &amp; tạo hóa đơn</span>
+          } @else {
+          <span>Tạo hóa đơn</span>
+          }
+        </button>
+        }
+      </footer>
+    </form>
+    }
+  </section>
+</div>

@@ -33,6 +33,8 @@ public class RoomMapper {
                 hostel.getAddress(),
                 hostel.getWard(),
                 hostel.getProvince(),
+                hostel.getLatitude(),
+                hostel.getLongitude(),
                 hostel.getOwner().getId(),
                 room.getName(),
                 room.getDescription(),

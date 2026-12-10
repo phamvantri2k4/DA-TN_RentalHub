@@ -2,6 +2,8 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
+import { CaptureOriginDirective } from '../../utils/navigation/capture-origin.directive';
 import { Subject, forkJoin, takeUntil } from 'rxjs';
 
 import { ApiError } from '../../models/auth.model';
@@ -27,7 +29,7 @@ const HOSTEL_OPTIONS_SIZE = 100;
 
 @Component({
   selector: 'app-create-listing',
-  imports: [FormsModule, RouterLink, DropdownComponent],
+  imports: [FormsModule, RouterLink, DropdownComponent, CaptureOriginDirective],
   templateUrl: './create-listing.html',
   styleUrls: ['../create-room/create-room.css', '../shared/listing-status.css', './create-listing.css']
 })
@@ -73,8 +75,14 @@ export class CreateListingComponent implements OnInit, OnDestroy {
     private router: Router,
     private http: HttpService,
     private toast: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private originNav: OriginNavigationService
   ) {}
+
+  /** "Mở từ đâu → đóng quay về đó": back/huỷ về trang đã mở form (fallback: danh sách tin đăng). */
+  get backLink(): string {
+    return this.originNav.peekOrigin() ?? '/owner/listings';
+  }
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;

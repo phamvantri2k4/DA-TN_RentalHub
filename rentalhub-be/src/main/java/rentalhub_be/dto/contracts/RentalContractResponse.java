@@ -25,6 +25,7 @@ public record RentalContractResponse(
         Integer paymentDueDay,
         String terms,
         String status,
+        LocalDateTime endedAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 }

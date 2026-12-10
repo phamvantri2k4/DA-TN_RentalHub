@@ -16,5 +16,6 @@ public record OwnerStatsResponse(
         long activeContracts,
         long pendingRentalRequests,
         BigDecimal outstandingInvoices,
-        BigDecimal collectedPayments) {
+        BigDecimal collectedPayments,
+        ReportStats report) {
 }

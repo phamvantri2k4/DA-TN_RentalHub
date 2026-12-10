@@ -1,5 +1,21 @@
 @import 'leaflet/dist/leaflet.css';
 
+router-outlet {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 :root {
   --rh-primary: #007f73;
   --rh-primary-dark: #00665c;
@@ -439,11 +455,38 @@ a:focus-visible {
   overflow: hidden;
 }
 
+/*
+ * The admin user directory is a viewport-sized workspace too: the page header
+ * and toolbar stay in place and only the table scrolls inside its card.
+ */
+.layout:has(.admin-page) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.layout:has(.admin-page) .layout-main,
+.layout:has(.admin-page) .layout-content {
+  min-height: 0;
+}
+
+.layout:has(.admin-page) .layout-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.layout:has(.admin-page) .layout-content > :not(router-outlet) {
+  flex: 1;
+  min-height: 0;
+}
+
 .listing-page .results-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 14px 16px 18px;
   scrollbar-gutter: stable;
 }
@@ -485,12 +528,10 @@ a:focus-visible {
   background: #ffffff;
 }
 
-/* Shared glass treatment for content cards inside the authenticated app. */
+/* Shared solid card styling: keep backgrounds opaque so the browser avoids
+   expensive per-pixel alpha compositing on every scroll frame. */
 .layout-content :is([class~="card"], [class$="-card"], [class*="-card "]):not(.skeleton-card):not([class*="skeleton"]) {
-  background-color: rgba(255, 255, 255, 0.76) !important;
-  border-color: rgba(255, 255, 255, 0.72) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
+  background-color: #ffffff;
 }
 
 .listing-page .results-loading {
@@ -684,8 +725,7 @@ a:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(9, 32, 26, 0.52);
-  backdrop-filter: blur(3px);
+  background: rgba(9, 32, 26, 0.58);
   animation: lp-fade-in 0.15s ease;
 }
 
@@ -693,7 +733,11 @@ a:focus-visible {
   width: 100%;
   max-width: 560px;
   max-height: calc(100vh - 40px);
-  overflow: auto;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
   border-radius: 18px;
   background: #ffffff;
   box-shadow: 0 30px 80px -30px rgba(9, 32, 26, 0.55);
@@ -1178,5 +1222,39 @@ a:focus-visible {
 
   .listing-page .detail-media {
     border-radius: 16px 16px 0 0;
+  }
+}
+
+/* ---------- Scroll performance (áp dụng chung mọi danh sách cuộn trong card) ----------
+   - Tách vùng cuộn thành lớp GPU riêng (translateZ(0)) để tránh repaint toàn trang.
+   - contain: paint giới hạn vùng vẽ lại trong chính vùng cuộn.
+   - Chrome + bảng: border-collapse: collapse khiến bảng bị repaint cả bảng mỗi khung
+     cuộn khi thead sticky → chuyển sang separate + border-spacing 0. */
+.table-wrap,
+.board-body,
+.rental-history-body,
+.detail-body,
+.thread-messages,
+.conversation-scroll,
+.scroll-area {
+  transform: translateZ(0);
+  contain: paint;
+}
+
+.post-table,
+.user-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-wrap,
+  .board-body,
+  .rental-history-body,
+  .detail-body,
+  .thread-messages,
+  .conversation-scroll,
+  .scroll-area {
+    transform: none;
   }
 }

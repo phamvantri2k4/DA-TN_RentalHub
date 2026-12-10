@@ -32,7 +32,7 @@ export class ChatBadgeService implements OnDestroy {
     this.stopPolling();
     interval(this.pollIntervalMs)
       .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.refresh());
+      .subscribe(() => { if (!document.hidden) this.refresh(); });
   }
 
   stopPolling(): void {

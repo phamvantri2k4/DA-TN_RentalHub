@@ -67,9 +67,7 @@
   overflow: hidden;
   border: 1px solid rgba(18, 43, 58, 0.1);
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.97);
   box-shadow: 0 24px 60px -24px rgba(9, 32, 26, 0.45);
   animation: widget-pop 0.16s ease;
 }
@@ -191,4 +189,7 @@
     border-radius: 16px;
   }
 }
+
+
+.glass-panel { }
 
