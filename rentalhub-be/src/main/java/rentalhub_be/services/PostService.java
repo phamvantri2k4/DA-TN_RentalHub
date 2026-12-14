@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.dto.posts.AdminPostResponse;
+import rentalhub_be.dto.posts.AdminPostStatusRequest;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.HostelOptionResponse;
 import rentalhub_be.dto.posts.OwnerOptionResponse;
@@ -51,7 +52,17 @@ public interface PostService {
     PageResponse<AdminPostResponse> getAdminPosts(
             Long ownerId, Long hostelId, String status, String keyword, Pageable pageable);
 
-    AdminPostResponse updateAdminPostStatus(Long postId, UpdatePostStatusRequest request);
+    /**
+     * Admin kiểm duyệt bài đăng: duyệt ({@code PUBLISHED}), từ chối ({@code REJECTED}),
+     * ẩn ({@code HIDDEN}) hoặc trả về chờ duyệt ({@code PENDING_REVIEW}).
+     */
+    AdminPostResponse updateAdminPostStatus(Long postId, AdminPostStatusRequest request);
+
+    /** Admin duyệt bài đăng đang chờ — tương đương {@code updateAdminPostStatus(postId, PUBLISHED)}. */
+    AdminPostResponse approvePost(Long postId);
+
+    /** Admin từ chối bài đăng — tương đương {@code updateAdminPostStatus(postId, REJECTED)}. */
+    AdminPostResponse rejectPost(Long postId);
 
     List<OwnerOptionResponse> getAdminPostOwners();
 

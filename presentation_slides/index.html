@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RentalHub — Bộ slide bảo vệ Đồ án tốt nghiệp</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="progress"><div class="progress__bar"></div></div>
+
+<div class="deck">
+
+  <!-- ==================== 01 · TRANG BÌA ==================== -->
+  <section class="slide cover is-active" data-slide="1">
+    <div class="cover__bg">
+      <div class="cover__lines"></div>
+      <div class="cover__blob1"></div>
+      <div class="cover__blob2"></div>
+    </div>
+    <div class="cover__logo cover__logo--l"><img src="assets/branding/logo-dh-quy-nhon.png" alt="Logo Trường Đại học Quy Nhơn"></div>
+    <div class="cover__logo cover__logo--r"><img src="assets/branding/logo-khoa-cntt.png" alt="Logo Khoa Công nghệ thông tin"></div>
+
+    <div class="cover__content">
+      <div class="cover__org">TRƯỜNG ĐẠI HỌC QUY NHƠN · KHOA CÔNG NGHỆ THÔNG TIN</div>
+      <div class="cover__tag">ĐỒ ÁN TỐT NGHIỆP</div>
+      <h1 class="cover__title">Xây dựng hệ thống hỗ trợ kết nối đăng bài cho thuê và quản lý phòng trọ thông minh</h1>
+      <div class="cover__brand">RENTALHUB</div>
+    </div>
+
+    <div class="cover__info">
+      <div class="cover__box">
+        <div class="cover__k">Sinh viên thực hiện</div>
+        <div class="cover__v">Phạm Văn Tri</div>
+        <div class="cover__k">Mã số sinh viên</div>
+        <div class="cover__v">4551190060</div>
+      </div>
+      <div class="cover__box">
+        <div class="cover__k">Lớp</div>
+        <div class="cover__v">KTPM K45</div>
+        <div class="cover__k">Chuyên ngành</div>
+        <div class="cover__v">Kỹ thuật phần mềm</div>
+      </div>
+      <div class="cover__box">
+        <div class="cover__k">Giảng viên hướng dẫn</div>
+        <div class="cover__v">TS. Hồ Văn Lâm</div>
+        <div class="cover__k">Thời gian &amp; địa điểm</div>
+        <div class="cover__v">Gia Lai, tháng 9 / 2026</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 02 · MỤC LỤC ==================== -->
+  <section class="slide" data-slide="2">
+    <header class="hdr">
+      <div class="eyebrow">Nội dung trình bày</div>
+      <h2 class="title">Mục lục</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="toc">
+        <div class="toc-item"><div class="toc-n">01</div><div class="toc-t">Giới thiệu đề tài</div></div>
+        <div class="toc-item"><div class="toc-n">02</div><div class="toc-t">Phân tích &amp; thiết kế hệ thống</div></div>
+        <div class="toc-item"><div class="toc-n">03</div><div class="toc-t">Cơ chế nghiệp vụ &amp; tự động hóa</div></div>
+        <div class="toc-item"><div class="toc-n">04</div><div class="toc-t">Tích hợp Trí tuệ nhân tạo (AI)</div></div>
+        <div class="toc-item"><div class="toc-n">05</div><div class="toc-t">Kết quả giao diện sản phẩm</div></div>
+        <div class="toc-item"><div class="toc-n">06</div><div class="toc-t">Kiểm thử &amp; đánh giá hệ thống</div></div>
+        <div class="toc-item"><div class="toc-n">07</div><div class="toc-t">Kết luận &amp; đóng góp</div></div>
+        <div class="toc-item"><div class="toc-n">08</div><div class="toc-t">Hạn chế &amp; hướng phát triển</div></div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>02</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 03 · BỐI CẢNH ==================== -->
+  <section class="slide" data-slide="3">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 01 · Giới thiệu đề tài</div>
+      <h2 class="title">Bối cảnh và đặt vấn đề</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="g2">
+        <div class="card card--tint">
+          <div class="card-title card-title--bar">Vì sao vấn đề đáng quan tâm?</div>
+          <div class="stat-stack">
+            <div class="stat"><div class="stat__n">+3,06<span> %/năm</span></div><div class="stat__l">Tốc độ tăng dân số khu vực thành thị giai đoạn 2019–2024</div></div>
+            <div class="stat"><div class="stat__n">~4<span> triệu</span></div><div class="stat__l">Người di cư trên cả nước theo Điều tra dân số và nhà ở 2024</div></div>
+            <div class="stat"><div class="stat__n">39,9<span> %</span></div><div class="stat__l">Chuyển nơi ở để tìm việc hoặc bắt đầu công việc mới</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title card-title--bar">Khó khăn hiện tại</div>
+          <ul class="ul">
+            <li>Thông tin cho thuê nằm <b>rải rác trên nhiều kênh</b>, người thuê phải tự đối chiếu giá, vị trí và tiện ích.</li>
+            <li>Chủ trọ theo dõi tin đăng, phòng, người thuê bằng các phương thức rời rạc, dễ phân tán dữ liệu.</li>
+            <li>Hợp đồng, hóa đơn và giao dịch chưa được quản lý tập trung, minh bạch.</li>
+            <li>Nhu cầu tìm nơi ở gắn chặt với quá trình học tập, làm việc và dịch chuyển dân cư.</li>
+          </ul>
+          <div class="hl hl--pin">
+            <div class="hl__i">!</div>
+            <div class="hl__t"><b>Định hướng:</b> xây dựng RentalHub — nền tảng tập trung hỗ trợ người thuê tra cứu và chủ trọ quản lý trọn vẹn nghiệp vụ cho thuê.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>03</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 04 · MỤC TIÊU & PHẠM VI ==================== -->
+  <section class="slide" data-slide="4">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 01 · Giới thiệu đề tài</div>
+      <h2 class="title">Mục tiêu và phạm vi nghiên cứu</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="g2">
+        <div class="card">
+          <div class="card-title card-title--bar">Mục tiêu của đồ án</div>
+          <ul class="ul">
+            <li>Xây dựng nền tảng trực tuyến hỗ trợ <b>kết nối đăng bài cho thuê</b> và <b>quản lý phòng trọ</b>.</li>
+            <li>Tin học hóa trọn quy trình: tìm phòng → yêu cầu thuê → hợp đồng → hóa đơn → thanh toán.</li>
+            <li>Tích hợp AI hỗ trợ tìm phòng bằng ngôn ngữ tự nhiên và tổng hợp đánh giá.</li>
+            <li>Phân quyền rõ ràng theo ba vai trò người dùng.</li>
+          </ul>
+          <div class="pin"><b>Kỳ vọng:</b> một sản phẩm web hoàn chỉnh, có kiểm thử cho từng nhóm chức năng.</div>
+        </div>
+        <div class="card">
+          <div class="card-title card-title--bar">Phạm vi nghiên cứu</div>
+          <ul class="ul">
+            <li><b>Người thuê:</b> tìm kiếm, lưu phòng, gửi yêu cầu, theo dõi hợp đồng — hóa đơn, nhắn tin, đánh giá.</li>
+            <li><b>Chủ trọ:</b> quản lý nhà trọ, phòng, tin đăng, người thuê, hợp đồng, hóa đơn và doanh thu.</li>
+            <li><b>Quản trị viên:</b> quản lý tài khoản, kiểm duyệt nội dung và giám sát toàn hệ thống.</li>
+          </ul>
+          <div class="pin"><b>Ngoài phạm vi:</b> ứng dụng di động chuyên biệt và thanh toán quốc tế.</div>
+        </div>
+      </div>
+      <div class="minis">
+        <div class="mini"><div class="mini__t">Tập trung &amp; thống nhất</div><div class="mini__d">Một nền tảng duy nhất cho toàn bộ vòng đời thuê phòng.</div></div>
+        <div class="mini"><div class="mini__t">Tự động hóa</div><div class="mini__d">Sinh hợp đồng, hóa đơn và nhắc nợ theo lịch, giảm thao tác thủ công.</div></div>
+        <div class="mini"><div class="mini__t">Hỗ trợ bởi AI</div><div class="mini__d">Tìm phòng bằng câu tiếng Việt; tóm tắt đánh giá theo khía cạnh.</div></div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>04</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 05 · CÔNG NGHỆ ==================== -->
+  <section class="slide" data-slide="5">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 02 · Phân tích &amp; thiết kế</div>
+      <h2 class="title">Công nghệ và công cụ sử dụng</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr><th style="width:24%">Thành phần</th><th style="width:32%">Công nghệ</th><th>Vai trò trong hệ thống</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="k">Backend</td><td>Java · Spring Boot</td><td>Phát triển RESTful API và xử lý nghiệp vụ phía máy chủ.</td></tr>
+            <tr><td class="k">Frontend</td><td>Angular · TypeScript</td><td>Xây dựng giao diện và logic tương tác phía người dùng.</td></tr>
+            <tr><td class="k">Cơ sở dữ liệu</td><td>MySQL · JPA/Hibernate</td><td>Lưu trữ và ánh xạ 28 thực thể nghiệp vụ.</td></tr>
+            <tr><td class="k">Bảo mật</td><td>Spring Security · JWT</td><td>Xác thực phiên và phân quyền theo vai trò.</td></tr>
+            <tr><td class="k">Trí tuệ nhân tạo</td><td>LLM openai/gpt-oss-120b (Groq)</td><td>Trích xuất tiêu chí và sinh câu trả lời RAG.</td></tr>
+            <tr><td class="k">Thanh toán</td><td>VietQR · SePay Webhook</td><td>Sinh mã QR và đối soát giao dịch tự động.</td></tr>
+            <tr><td class="k">Quản lý lược đồ</td><td>Flyway</td><td>Quản lý phiên bản và migration cơ sở dữ liệu.</td></tr>
+            <tr><td class="k">Kiểm thử &amp; mã nguồn</td><td>JUnit · Swagger · GitHub</td><td>Kiểm thử API, tài liệu hóa và quản lý phiên bản.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tbl-note">Ghi chú: hệ thống dùng mô hình ngôn ngữ tương thích OpenAI API qua Groq; embedding mặc định là Local Hash 256 chiều, kèm bộ luật tiếng Việt làm phương án dự phòng.</div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>05</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 06 · PHÂN CẤP CHỨC NĂNG ==================== -->
+  <section class="slide" data-slide="6">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 02 · Phân tích &amp; thiết kế</div>
+      <h2 class="title">Sơ đồ phân cấp chức năng</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="card card--tint band">
+        <div class="chips chips--flush">
+          <span class="chip">Đăng ký &amp; xác thực OTP</span>
+          <span class="chip">Đăng nhập / quên mật khẩu</span>
+          <span class="chip">Hồ sơ cá nhân &amp; ảnh đại diện</span>
+          <span class="chip">Thông báo trong ứng dụng</span>
+        </div>
+      </div>
+      <div class="g3 fill">
+        <div class="role">
+          <div class="role__head"><b>Người thuê</b><span>RENTER</span></div>
+          <div class="role__body">
+            <ul class="ul ul--tight">
+              <li>Tìm kiếm &amp; lọc bài đăng</li>
+              <li>Tìm phòng bằng ngôn ngữ tự nhiên</li>
+              <li>Phòng yêu thích</li>
+              <li>Gửi yêu cầu thuê / trả phòng</li>
+              <li>Theo dõi hợp đồng, hóa đơn</li>
+              <li>Nhắn tin &amp; đánh giá phòng</li>
+            </ul>
+            <div class="pin">Trọng tâm: trải nghiệm tìm phòng và theo dõi quá trình thuê minh bạch.</div>
+          </div>
+        </div>
+        <div class="role">
+          <div class="role__head"><b>Chủ trọ</b><span>OWNER</span></div>
+          <div class="role__body">
+            <ul class="ul ul--tight">
+              <li>Quản lý nhà trọ &amp; phòng</li>
+              <li>Đăng tin cho thuê</li>
+              <li>Duyệt yêu cầu thuê / trả phòng</li>
+              <li>Quản lý hợp đồng &amp; người thuê</li>
+              <li>Chốt điện nước, phát hành hóa đơn</li>
+              <li>Nhận thanh toán &amp; thống kê doanh thu</li>
+            </ul>
+            <div class="pin">Trọng tâm: quản lý tài sản và dòng tiền cho thuê theo từng kỳ.</div>
+          </div>
+        </div>
+        <div class="role">
+          <div class="role__head"><b>Quản trị viên</b><span>ADMIN</span></div>
+          <div class="role__body">
+            <ul class="ul ul--tight">
+              <li>Quản lý tài khoản người dùng</li>
+              <li>Kiểm duyệt bài đăng cho thuê</li>
+              <li>Kiểm duyệt đánh giá vi phạm</li>
+              <li>Giám sát nhà trọ, chủ trọ</li>
+              <li>Xem thống kê tổng quan hệ thống</li>
+            </ul>
+            <div class="pin">Trọng tâm: giữ nền tảng minh bạch, an toàn và ổn định.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>06</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 07 · KIẾN TRÚC ==================== -->
+  <section class="slide" data-slide="7">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 02 · Phân tích &amp; thiết kế</div>
+      <h2 class="title">Kiến trúc tổng thể hệ thống</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="arch">
+        <div class="arch__main">
+          <div class="tier">
+            <div class="tier__label"><b>Presentation</b><span>LỚP GIAO DIỆN</span></div>
+            <div class="tier__items">
+              <span class="pill">Angular</span><span class="pill">TypeScript</span>
+              <span class="pill">Components</span><span class="pill">Services</span><span class="pill">HttpService</span>
+            </div>
+          </div>
+          <div class="tier-arrow">▼</div>
+          <div class="tier">
+            <div class="tier__label"><b>Business Logic</b><span>LỚP NGHIỆP VỤ</span></div>
+            <div class="tier__items">
+              <span class="pill">Spring Boot</span><span class="pill">Controllers</span><span class="pill">Services</span>
+              <span class="pill">DTOs</span><span class="pill">Entities</span><span class="pill">Mappers</span>
+              <span class="pill">Validation</span>
+            </div>
+          </div>
+          <div class="tier-arrow">▼</div>
+          <div class="tier">
+            <div class="tier__label"><b>Data Access</b><span>LỚP DỮ LIỆU</span></div>
+            <div class="tier__items">
+              <span class="pill">Spring Data JPA</span><span class="pill">Hibernate</span>
+              <span class="pill">Repositories</span><span class="pill">MySQL</span><span class="pill">Flyway</span>
+            </div>
+          </div>
+        </div>
+        <div class="arch__side">
+          <div class="side-card"><b>Bảo mật</b><span>Spring Security + JWT, phiên không trạng thái, phân quyền theo vai trò.</span></div>
+          <div class="side-card"><b>Dịch vụ AI</b><span>Groq API (gpt-oss-120b), tìm kiếm lai và sinh câu trả lời RAG.</span></div>
+          <div class="side-card"><b>Thanh toán</b><span>VietQR + SePay Webhook, đối soát và ghi nhận giao dịch.</span></div>
+          <div class="side-card"><b>Tác vụ định kỳ</b><span>Scheduler phát hành hóa đơn tháng và gửi email nhắc nợ.</span></div>
+        </div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>07</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 08 · THIẾT KẾ CSDL ==================== -->
+  <section class="slide" data-slide="8">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 02 · Phân tích &amp; thiết kế</div>
+      <h2 class="title">Thiết kế cơ sở dữ liệu — 28 thực thể</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="stack--center">
+        <div class="egrid">
+          <div class="ent"><div class="ent__h"><i></i>A · Tài khoản &amp; xác thực</div><div class="ent__d">Hồ sơ, vai trò và phiên đăng nhập.</div><div class="ent__tags"><span>Accounts</span><span>Users</span><span>RefreshTokens</span><span>LoginOtpTokens</span></div></div>
+          <div class="ent"><div class="ent__h"><i></i>B · Địa điểm &amp; phòng</div><div class="ent__d">Nhà trọ, phòng, ảnh, tiện ích và người ở.</div><div class="ent__tags"><span>Hostels</span><span>Rooms</span><span>RoomImages</span><span>Amenities</span><span>RoomAmenities</span><span>FavoriteRooms</span><span>RoomTenantAssignments</span></div></div>
+          <div class="ent"><div class="ent__h"><i></i>C · Bài đăng</div><div class="ent__d">Tin cho thuê gắn với một phòng.</div><div class="ent__tags"><span>Posts</span></div></div>
+          <div class="ent"><div class="ent__h"><i></i>D · Yêu cầu thuê &amp; hợp đồng</div><div class="ent__d">Yêu cầu thuê/trả phòng và hợp đồng hiệu lực.</div><div class="ent__tags"><span>RentalRequests</span><span>RentalContracts</span></div></div>
+          <div class="ent"><div class="ent__h"><i></i>E · Đánh giá &amp; tổng hợp AI</div><div class="ent__d">Đánh giá và bản tóm tắt AI theo phòng.</div><div class="ent__tags"><span>Reviews</span><span>RoomReviewSummaryStates</span></div></div>
+          <div class="ent"><div class="ent__h"><i></i>F · Hóa đơn &amp; thanh toán</div><div class="ent__d">Điện nước, hóa đơn, giao dịch và nhắc nợ.</div><div class="ent__tags"><span>RoomUtilityBills</span><span>UtilityBills</span><span>UtilityBillPayments</span><span>PaymentReminderEmailLogs</span><span>UserBankAccounts</span></div></div>
+          <div class="ent"><div class="ent__h"><i></i>G · Thông báo</div><div class="ent__d">Sự kiện thông báo gửi tới người dùng.</div><div class="ent__tags"><span>Notifications</span></div></div>
+          <div class="ent"><div class="ent__h"><i></i>H · Trò chuyện</div><div class="ent__d">Hội thoại và tin nhắn giữa hai bên.</div><div class="ent__tags"><span>ChatConversations</span><span>ChatMessages</span></div></div>
+          <div class="ent"><div class="ent__h"><i></i>I · Tìm kiếm AI</div><div class="ent__d">Tài liệu embedding, phiên và lượt hỏi–đáp.</div><div class="ent__tags"><span>PostSearchDocuments</span><span>GeocodingCache</span><span>AiSearchConversations</span><span>AiSearchMessages</span></div></div>
+        </div>
+        <div class="card card--tint">
+          <div class="card-text"><b>Quan hệ tiêu biểu:</b> Accounts 1–1 Users · Users 1–N Hostels · Rooms N–N Amenities (qua RoomAmenities) · RentalContracts 1–1 Reviews · Posts 1–1 PostSearchDocuments. <b>Ràng buộc:</b> mỗi phòng tối đa một tin đang hoạt động và một hợp đồng đang hiệu lực.</div>
+        </div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>08</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 09 · NGHIỆP VỤ & TỰ ĐỘNG HÓA ==================== -->
+  <section class="slide" data-slide="9">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 03 · Cơ chế nghiệp vụ</div>
+      <h2 class="title">Tin đăng, hợp đồng và thanh toán tự động</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="stack--center">
+        <div class="flow-block">
+          <div class="flow-head"><span class="dot"></span>Vòng đời tin đăng &amp; hợp đồng thuê</div>
+          <div class="flowline">
+            <div class="node"><div class="node__n">1</div><div class="node__t">Tạo nhà trọ &amp; phòng</div><div class="node__s">Kèm ảnh, tiện nghi và vị trí trên bản đồ.</div></div>
+            <div class="fa">→</div>
+            <div class="node"><div class="node__n">2</div><div class="node__t">Đăng tin cho thuê</div><div class="node__s">Vòng đời: dự thảo → chờ duyệt → đăng tải.</div></div>
+            <div class="fa">→</div>
+            <div class="node"><div class="node__n">3</div><div class="node__t">Người thuê gửi yêu cầu</div><div class="node__s">Yêu cầu lưu ở trạng thái PENDING.</div></div>
+            <div class="fa">→</div>
+            <div class="node"><div class="node__n">4</div><div class="node__t">Chủ trọ duyệt yêu cầu</div><div class="node__s">Phòng sang RENTED, từ chối yêu cầu cạnh tranh.</div></div>
+            <div class="fa">→</div>
+            <div class="node node--end"><div class="node__n">5</div><div class="node__t">Hợp đồng ACTIVE tự động</div><div class="node__s">Sinh từ mẫu chuẩn khi yêu cầu được chấp nhận.</div></div>
+          </div>
+        </div>
+        <div class="flow-block">
+          <div class="flow-head"><span class="dot"></span>Hóa đơn &amp; thanh toán qua mã QR</div>
+          <div class="flowline">
+            <div class="node"><div class="node__n">1</div><div class="node__t">Chốt chỉ số điện nước</div><div class="node__s">Chủ trọ nhập chỉ số theo kỳ.</div></div>
+            <div class="fa">→</div>
+            <div class="node"><div class="node__n">2</div><div class="node__t">Phát hành hóa đơn tháng</div><div class="node__s">Tính tiền phòng và tiện ích theo định mức.</div></div>
+            <div class="fa">→</div>
+            <div class="node"><div class="node__n">3</div><div class="node__t">Email nhắc nợ theo lịch</div><div class="node__s">Cảnh báo khi sắp đến hạn hoặc quá hạn.</div></div>
+            <div class="fa">→</div>
+            <div class="node"><div class="node__n">4</div><div class="node__t">Quét QR (VietQR) để trả</div><div class="node__s">Mã QR kèm đúng số tiền và nội dung chuyển khoản.</div></div>
+            <div class="fa">→</div>
+            <div class="node node--end"><div class="node__n">5</div><div class="node__t">Webhook SePay đối soát → PAID</div><div class="node__s">Polling dự phòng khi webhook đến chậm.</div></div>
+          </div>
+        </div>
+        <div class="card card--tint">
+          <div class="card-text"><b>Trạng thái nghiệp vụ trọng tâm:</b> bài đăng <b>DRAFT → PENDING_REVIEW → PUBLISHED → RENTED → HIDDEN/ARCHIVED</b>; hóa đơn <b>PENDING_UTILITY → UNPAID → PAID/OVERDUE/CANCELLED</b>; hợp đồng <b>DRAFT → PENDING_SIGNATURE → ACTIVE → COMPLETED/TERMINATED</b>.</div>
+        </div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>09</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 10 · TÌM KIẾM AI ==================== -->
+  <section class="slide" data-slide="10">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 04 · Tích hợp AI</div>
+      <h2 class="title">Tìm kiếm phòng bằng ngôn ngữ tự nhiên (RAG)</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="stack--center">
+        <div class="pipe">
+          <div class="step"><div class="step__n">1</div><div class="step__t">Tiếp nhận yêu cầu</div><div class="step__s">API <b>POST /api/ai/room-search</b>, nạp ngữ cảnh hội thoại từ MySQL.</div></div>
+          <div class="step"><div class="step__n">2</div><div class="step__t">Hiểu câu hỏi (NLU)</div><div class="step__s">LLM trích xuất địa điểm, giá, diện tích, tiện ích, sắp xếp.</div></div>
+          <div class="step"><div class="step__n">3</div><div class="step__t">Kiểm chứng tiêu chí</div><div class="step__s">Loại bỏ giá trị do LLM suy diễn, không có bằng chứng.</div></div>
+          <div class="step"><div class="step__n">4</div><div class="step__t">Lọc &amp; xếp hạng</div><div class="step__s">Lọc cứng MySQL + vector 256 chiều, hợp nhất RRF, rerank.</div></div>
+          <div class="step step--end"><div class="step__n">5</div><div class="step__t">Sinh câu trả lời (RAG)</div><div class="step__s">Trả lời bám sát dữ liệu và lưu lịch sử hội thoại.</div></div>
+        </div>
+        <div class="card card--tint">
+          <div class="card-text"><b>Ví dụ:</b> “Tìm phòng gần Đại học Quy Nhơn, giá dưới 4 triệu, có máy lạnh” →</div>
+          <div class="chips">
+            <span class="chip">Ý định: SEARCH_ROOM</span>
+            <span class="chip">Địa điểm: Đại học Quy Nhơn</span>
+            <span class="chip">Giá tối đa: 4.000.000 đ</span>
+            <span class="chip">Tiện ích: Máy lạnh</span>
+          </div>
+        </div>
+        <div class="minis">
+          <div class="mini mini--vc"><div class="mini__t">Truy xuất lai</div><div class="mini__d">HybridRetriever kết hợp lọc có cấu trúc và tìm kiếm vector, RrfFusion hợp nhất thứ hạng rồi Reranker chấm lại.</div></div>
+          <div class="mini mini--vc"><div class="mini__t">Chống suy diễn</div><div class="mini__d">Câu trả lời bị đối chiếu với dữ liệu truy xuất; mã tin đăng, giá hoặc địa điểm sai sẽ bị loại bỏ.</div></div>
+          <div class="mini mini--vc"><div class="mini__t">Dự phòng khi LLM lỗi</div><div class="mini__d">Chuyển sang bộ luật tiếng Việt và embedding cục bộ, hoặc mẫu câu trả lời có sẵn.</div></div>
+        </div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>10</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 11 · ABSA ==================== -->
+  <section class="slide" data-slide="11">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 04 · Tích hợp AI</div>
+      <h2 class="title">Tổng hợp đánh giá phòng theo khía cạnh (ABSA)</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="stack fill">
+        <div class="pipe">
+          <div class="step"><div class="step__n">1</div><div class="step__t">Đánh dấu DIRTY</div><div class="step__s">Khi đánh giá được thêm, sửa hoặc kiểm duyệt.</div></div>
+          <div class="step"><div class="step__n">2</div><div class="step__t">Lấy đánh giá hợp lệ</div><div class="step__s">Đọc nội dung và số sao đang hiển thị.</div></div>
+          <div class="step"><div class="step__n">3</div><div class="step__t">Phân tích khía cạnh</div><div class="step__s">Từ điển + luật trích xuất cảm xúc và dẫn chứng.</div></div>
+          <div class="step"><div class="step__n">4</div><div class="step__t">Tổng hợp bằng chứng</div><div class="step__s">Chỉ ghi nhận khía cạnh có ≥ 2 dẫn chứng cùng chiều.</div></div>
+          <div class="step step--end"><div class="step__n">5</div><div class="step__t">Sinh &amp; kiểm chứng tóm tắt</div><div class="step__s">Lưu READY / FAILED vào bảng trạng thái.</div></div>
+        </div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-title card-title--bar">Ví dụ phân tích một đánh giá</div>
+            <div class="card-text">“Phòng sạch sẽ, vị trí thuận tiện nhưng wifi khá yếu.”</div>
+            <table class="tbl" style="margin-top:14px">
+              <thead><tr><th style="width:34%">Khía cạnh</th><th>Nội dung dẫn chứng</th><th class="ctr" style="width:26%">Cảm xúc</th></tr></thead>
+              <tbody>
+                <tr><td class="k">Vệ sinh</td><td>Phòng sạch sẽ</td><td class="ok ctr">POSITIVE</td></tr>
+                <tr><td class="k">Vị trí</td><td>Vị trí thuận tiện</td><td class="ok ctr">POSITIVE</td></tr>
+                <tr><td class="k">Tiện ích</td><td>Wifi khá yếu</td><td class="bad ctr">NEGATIVE</td></tr>
+              </tbody>
+            </table>
+            <div class="pin">Kết quả phân tích lưu kèm dẫn chứng để đối chiếu với nội dung đánh giá gốc.</div>
+          </div>
+          <div class="card card--tint">
+            <div class="card-title card-title--bar">Đặc điểm phương pháp</div>
+            <ul class="ul">
+              <li>Phân tích <b>10 khía cạnh</b>: vị trí, vệ sinh, không gian, giá, an ninh, tiếng ồn…</li>
+              <li>Ưu điểm/hạn chế chỉ nêu khi có <b>tối thiểu 2 dẫn chứng</b> và một chiều cảm xúc chiếm ưu thế.</li>
+              <li>Trạng thái tổng hợp: <b>DIRTY → READY / FAILED</b>, tự làm mới khi đánh giá thay đổi.</li>
+              <li>Bản tóm tắt luôn bám theo dẫn chứng đã trích xuất, hạn chế thông tin không có căn cứ.</li>
+            </ul>
+            <div class="pin">Giúp người thuê nắm nhanh chất lượng phòng mà không cần đọc toàn bộ bình luận.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>11</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 12 · GIAO DIỆN NGƯỜI THUÊ ==================== -->
+  <section class="slide" data-slide="12">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 05 · Kết quả sản phẩm</div>
+      <h2 class="title">Giao diện Người thuê &amp; trợ lý AI</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="shots">
+        <div class="shot">
+          <div class="shot__img"><img src="assets/ui/renter-home.png" alt="Trang chủ tìm phòng"></div>
+          <div class="shot__cap">Trang chủ &amp; tìm kiếm phòng</div>
+        </div>
+        <div class="shot">
+          <div class="shot__img"><img src="assets/ui/room-detail.png" alt="Chi tiết phòng"></div>
+          <div class="shot__cap">Chi tiết phòng &amp; tiện ích</div>
+        </div>
+        <div class="shot">
+          <div class="shot__img"><img src="assets/ui/renter-ai-search.png" alt="Tìm phòng bằng AI"></div>
+          <div class="shot__cap">Trợ lý AI tìm phòng</div>
+        </div>
+      </div>
+      <div class="minis">
+        <div class="mini"><div class="mini__t">Tìm kiếm trực quan</div><div class="mini__d">Lọc theo giá, diện tích, tiện nghi và vị trí trên bản đồ.</div></div>
+        <div class="mini"><div class="mini__t">Thông tin đầy đủ</div><div class="mini__d">Ảnh phòng, tiện nghi, đánh giá và vị trí trên cùng một trang.</div></div>
+        <div class="mini"><div class="mini__t">Trợ lý AI</div><div class="mini__d">Nhập câu tiếng Việt tự nhiên, nhận gợi ý kèm lý do phù hợp.</div></div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>12</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 13 · THANH TOÁN & QUẢN TRỊ ==================== -->
+  <section class="slide" data-slide="13">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 05 · Kết quả sản phẩm</div>
+      <h2 class="title">Thanh toán QR &amp; phân hệ Quản trị viên</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="shots">
+        <div class="shot">
+          <div class="shot__img"><img src="assets/ui/renter-invoice.png" alt="Hóa đơn và thanh toán VietQR"></div>
+          <div class="shot__cap">Hóa đơn &amp; thanh toán VietQR</div>
+        </div>
+        <div class="shot">
+          <div class="shot__img"><img src="assets/ui/renter-contracts.png" alt="Quản lý hợp đồng thuê"></div>
+          <div class="shot__cap">Quản lý hợp đồng thuê</div>
+        </div>
+        <div class="shot">
+          <div class="shot__img"><img src="assets/ui/admin-dashboard.png" alt="Bảng điều khiển quản trị"></div>
+          <div class="shot__cap">Bảng điều khiển quản trị</div>
+        </div>
+      </div>
+      <div class="minis">
+        <div class="mini"><div class="mini__t">Thanh toán tự động</div><div class="mini__d">Mã VietQR kèm số tiền và nội dung; SePay đối soát và cập nhật PAID.</div></div>
+        <div class="mini"><div class="mini__t">Nhắc nợ chủ động</div><div class="mini__d">Email nhắc tự động theo lịch, giảm việc nhắc nhở thủ công.</div></div>
+        <div class="mini"><div class="mini__t">Quản trị &amp; kiểm duyệt</div><div class="mini__d">Quản lý tài khoản, kiểm duyệt tin đăng và giám sát hoạt động.</div></div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>13</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 14 · KIỂM THỬ ==================== -->
+  <section class="slide" data-slide="14">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 06 · Kiểm thử &amp; đánh giá</div>
+      <h2 class="title">Kết quả kiểm thử hệ thống</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="stack fill">
+        <div class="g3">
+          <div class="stat stat--grow"><div class="stat__n">25<span>/25</span></div><div class="stat__l">Kịch bản kiểm thử chức năng theo vai trò đều đạt.</div></div>
+          <div class="stat stat--grow"><div class="stat__n">221</div><div class="stat__l">Kiểm thử nhóm AI và tổng hợp đánh giá đạt (198 + 4 + 19).</div></div>
+          <div class="stat stat--grow"><div class="stat__n">0</div><div class="stat__l">Kiểm thử thất bại được ghi nhận trong các bộ đã chạy.</div></div>
+        </div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-title card-title--bar">Nhóm nội dung đã kiểm thử</div>
+            <ul class="ul ul--tight">
+              <li>Đăng ký, đăng nhập và quản lý tài khoản (kể cả trường hợp trùng dữ liệu).</li>
+              <li>Quản lý nhà trọ, phòng, tiện ích và phân quyền theo chủ sở hữu.</li>
+              <li>Đăng tin, tìm kiếm phòng và gửi/duyệt yêu cầu thuê.</li>
+              <li>Chốt điện nước, phát hành hóa đơn và webhook thanh toán SePay.</li>
+              <li>Trích xuất tiêu chí AI, kiểm chứng dữ liệu và các phương án dự phòng.</li>
+            </ul>
+            <div class="pin"><b>Kết quả:</b> toàn bộ kịch bản đã xây dựng đều đạt; chưa đo chỉ số định lượng cho mô hình AI.</div>
+          </div>
+          <div class="card card--tint card--vc">
+            <div class="donut-wrap">
+              <div class="donut"><b>100%</b></div>
+              <div>
+                <div class="card-title" style="margin-bottom:6px">Tỉ lệ đạt kiểm thử</div>
+                <div class="card-text">Toàn bộ kịch bản đã xây dựng vượt qua kiểm thử theo kết quả mong đợi.</div>
+              </div>
+            </div>
+            <div class="hl">
+              <div class="hl__i">i</div>
+              <div class="hl__t">Đồ án <b>chưa đo Precision/Recall/F1</b> cho mô hình AI do chưa có tập dữ liệu gán nhãn độc lập; kết quả phản ánh đúng hành vi đã thiết kế.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>14</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 15 · KẾT LUẬN ==================== -->
+  <section class="slide" data-slide="15">
+    <header class="hdr">
+      <div class="eyebrow">Chặng 07 &amp; 08 · Kết luận &amp; hướng phát triển</div>
+      <h2 class="title">Kết quả, hạn chế và hướng phát triển</h2>
+      <div class="hdr-accent"></div>
+    </header>
+    <div class="body">
+      <div class="g3 fill">
+        <div class="card">
+          <div class="card-title card-title--bar">Kết quả đạt được</div>
+          <ul class="ul ul--tight">
+            <li>Hoàn thiện nền tảng Client–Server: Angular – Spring Boot – MySQL.</li>
+            <li>Quản lý trọn vẹn nhà trọ, phòng, tin đăng, yêu cầu thuê và hợp đồng.</li>
+            <li>Tự động hóa hóa đơn, thanh toán VietQR và nhắc nợ qua email.</li>
+            <li>Hai chức năng AI: tìm phòng ngôn ngữ tự nhiên và tổng hợp đánh giá.</li>
+          </ul>
+          <div class="pin"><b>Điểm nhấn:</b> nền tảng quản lý phòng trọ tích hợp AI trong khuôn khổ đồ án.</div>
+        </div>
+        <div class="card card--tint">
+          <div class="card-title card-title--bar">Hạn chế</div>
+          <ul class="ul ul--tight">
+            <li>Chưa đánh giá định lượng chất lượng các chức năng AI.</li>
+            <li>Xử lý ngôn ngữ dự phòng còn phụ thuộc bộ quy tắc.</li>
+            <li>Embedding Local Hash 256 chiều còn hạn chế về ngữ nghĩa sâu.</li>
+            <li>Dữ liệu địa điểm, tiện ích chưa được chuẩn hóa đầy đủ.</li>
+            <li>Hiệu năng và trải nghiệm người dùng chưa đo lường toàn diện.</li>
+          </ul>
+          <div class="pin">Phần lớn hạn chế xuất phát từ dữ liệu và cấu hình AI hiện tại.</div>
+        </div>
+        <div class="card">
+          <div class="card-title card-title--bar">Hướng phát triển</div>
+          <ul class="ul ul--tight">
+            <li>Xây dựng bộ dữ liệu gán nhãn để đo Precision / Recall / F1.</li>
+            <li>Mở rộng từ điển và xử lý câu phủ định, nhiều điều kiện.</li>
+            <li>Thử nghiệm embedding chuyên dụng cho tiếng Việt.</li>
+            <li>Ứng dụng chỉ mục vector (ANN) để tối ưu truy xuất.</li>
+            <li>Đo hiệu năng, chi phí LLM và đánh giá với người dùng thật.</li>
+          </ul>
+          <div class="pin">Ưu tiên: chuẩn hóa dữ liệu và đo lường chất lượng AI.</div>
+        </div>
+      </div>
+    </div>
+    <footer class="ftr">
+      <div class="ftr-name">Phạm Văn Tri · KTPM K45</div>
+      <div class="ftr-page"><b>15</b></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 16 · CẢM ƠN ==================== -->
+  <section class="slide thanks" data-slide="16">
+    <div class="thanks__ring thanks__ring--a"></div>
+    <div class="thanks__ring thanks__ring--b"></div>
+    <div class="thanks__ring thanks__ring--c"></div>
+    <div class="thanks__logos">
+      <div class="thanks__logo"><img src="assets/branding/logo-dh-quy-nhon.png" alt="Logo Trường Đại học Quy Nhơn"></div>
+      <div class="thanks__logo"><img src="assets/branding/logo-khoa-cntt.png" alt="Logo Khoa Công nghệ thông tin"></div>
+    </div>
+    <div class="thanks__content">
+      <div class="thanks__tag">RENTALHUB · ĐỒ ÁN TỐT NGHIỆP</div>
+      <div class="thanks__title">Em xin chân thành cảm ơn Quý Thầy Cô và Hội đồng đã lắng nghe!</div>
+      <div class="thanks__sub">Kính mong nhận được ý kiến đóng góp từ Quý Thầy Cô</div>
+    </div>
+    <div class="thanks__sig">Phạm Văn Tri · KTPM K45 · Khoa Công nghệ thông tin</div>
+  </section>
+
+</div>
+
+<div class="hint">← → / Space để chuyển slide · F toàn màn hình · Ctrl+P in 16:9</div>
+
+<script src="script.js"></script>
+</body>
+</html>

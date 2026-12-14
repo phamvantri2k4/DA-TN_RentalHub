@@ -70,8 +70,13 @@ public class AiChatPlanner {
             - OTHER: khác.
 
             QUY TẮC PHẠM VI:
-            - Chỉ hỗ trợ thuê phòng. Nếu ngoài phạm vi: inScope = false, intent = "OUT_OF_SCOPE",
-              reply là câu từ chối lịch sự + mời quay lại tìm phòng.
+            - CHỈ coi là trong phạm vi khi người dùng thực sự muốn TÌM/THUÊ phòng trọ, nhà trọ,
+              căn hộ, chung cư, ký túc xá hoặc ở ghép.
+            - Ngoài phạm vi (inScope = false, intent = "OUT_OF_SCOPE"): thuê/đặt KHÁCH SẠN, resort,
+              nhà nghỉ, homestay, phòng nghỉ qua đêm; đi học, ăn uống/ăn cơm, mua sắm, du lịch,
+              vé máy bay, thuê xe, việc làm, sức khỏe, giải trí, lập trình, thời tiết...
+              KHÔNG được trả về SEARCH_ROOM dù câu có số tiền hay địa danh.
+            - Khi ngoài phạm vi: reply là câu từ chối lịch sự + mời quay lại tìm phòng.
             - Với GREETING / GENERAL_QUESTION / ASK_ROOM_INFO / COMPARE_ROOMS:
               inScope = true, reply là câu trả lời tự nhiên 2-3 câu, không cần tìm kiếm.
             - Với SEARCH_ROOM / MODIFY_SEARCH: reply = null (hệ thống sẽ tìm và trả lời).
@@ -116,8 +121,15 @@ public class AiChatPlanner {
 
     /**
      * Lập kế hoạch cho một lượt chat. Tự động rơi về rule parser khi LLM chưa cấu hình/không khả dụng.
+     * Kế hoạch sau cùng luôn đi qua {@link ChatScopeGuard}: câu ngoài phạm vi thuê phòng bị ép về
+     * {@code OUT_OF_SCOPE} kể cả khi LLM trả nhầm {@code SEARCH_ROOM}.
      */
     public ChatPlan plan(String message, SearchCriteria prior, List<String> recentTurns,
+            Set<String> amenityCodes) {
+        return ChatScopeGuard.enforce(message, planWithinKnownScope(message, prior, recentTurns, amenityCodes));
+    }
+
+    private ChatPlan planWithinKnownScope(String message, SearchCriteria prior, List<String> recentTurns,
             Set<String> amenityCodes) {
         if (!properties.llmCriteriaEnabled() || !llmProvider.available()) {
             return fallback(message, prior);
@@ -317,12 +329,10 @@ public class AiChatPlanner {
     private static final List<String> GREETING_PHRASES = List.of(
             "xin chao", "chao ban", "chao", "hello", "hi", "hey", "alo");
 
-    /** Chủ đề rõ ràng ngoài phạm vi thuê phòng — chỉ dùng khi không có LLM. */
-    private static final List<String> OUT_OF_SCOPE_PHRASES = List.of(
-            "lap trinh", "viet code", "code python", "python", "javascript", "java",
-            "thoi tiet", "du bao thoi tiet", "bong da", "chinh tri", "tong thong",
-            "bitcoin", "chung khoan", "gia vang", "dich thuat", "bai hat", "phim",
-            "game", "toan hoc", "phuong trinh");
+    /** Chủ đề rõ ràng ngoài phạm vi thuê phòng — dùng chung logic với {@link ChatScopeGuard}. */
+    private boolean isObviouslyOutOfScope(String message) {
+        return ChatScopeGuard.isOutOfScope(message);
+    }
 
     private ChatPlan fallback(String message, SearchCriteria prior) {
         if (isObviouslyOutOfScope(message)) {
@@ -365,12 +375,6 @@ public class AiChatPlanner {
         }
         return VietnameseTextNormalizer.tokens(remaining).stream()
                 .allMatch(token -> token.length() < 2);
-    }
-
-    private boolean isObviouslyOutOfScope(String message) {
-        String normalized = VietnameseTextNormalizer.normalize(message);
-        return OUT_OF_SCOPE_PHRASES.stream()
-                .anyMatch(phrase -> VietnameseTextNormalizer.containsPhrase(normalized, phrase));
     }
 
     private boolean hasCriteria(SearchCriteria criteria) {

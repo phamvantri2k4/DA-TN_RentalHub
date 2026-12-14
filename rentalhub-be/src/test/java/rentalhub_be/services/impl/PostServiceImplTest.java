@@ -36,6 +36,7 @@ import rentalhub_be.common.exception.AppException;
 import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.util.PageRequestUtils;
+import rentalhub_be.dto.posts.AdminPostStatusRequest;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.PostDetailResponse;
 import rentalhub_be.dto.posts.PostFeedResponse;
@@ -69,6 +70,7 @@ class PostServiceImplTest {
     private RoomImageRepository roomImageRepository;
     private RoomRepository roomRepository;
     private PostMapper postMapper;
+    private rentalhub_be.ai.index.AiSearchIndexPublisher aiSearchIndexPublisher;
     private PostServiceImpl postService;
     private Room room;
 
@@ -80,9 +82,10 @@ class PostServiceImplTest {
         roomImageRepository = mock(RoomImageRepository.class);
         roomRepository = mock(RoomRepository.class);
         postMapper = mock(PostMapper.class);
+        aiSearchIndexPublisher = mock(rentalhub_be.ai.index.AiSearchIndexPublisher.class);
         postService = new PostServiceImpl(postRepository, roomService, roomImageService,
                 roomImageRepository, roomRepository, postMapper,
-                mock(rentalhub_be.ai.index.AiSearchIndexPublisher.class));
+                aiSearchIndexPublisher);
 
         room = room(RoomStatus.AVAILABLE);
         when(roomService.getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString())).thenReturn(room);
@@ -91,7 +94,7 @@ class PostServiceImplTest {
     }
 
     @Test
-    void createPost_publishesListingForAvailableOwnedRoom() {
+    void createPost_submitsListingForAdminReview() {
         CreatePostRequest request = new CreatePostRequest(
                 ROOM_ID,
                 " Phòng 101 giá tốt ",
@@ -114,7 +117,8 @@ class PostServiceImplTest {
         assertSame(room, saved.getRoom());
         assertEquals("Phòng 101 giá tốt", saved.getTitle());
         assertEquals("Phòng thoáng mát, gần trung tâm", saved.getDescription());
-        assertEquals(PostStatus.PUBLISHED, saved.getStatus());
+        // Tạo tin không được công khai ngay mà phải chờ Admin duyệt.
+        assertEquals(PostStatus.PENDING_REVIEW, saved.getStatus());
         verify(postRepository).existsByRoom_IdAndStatusIn(ROOM_ID, PostStatus.ACTIVE_STATUSES);
     }
 
@@ -214,6 +218,66 @@ class PostServiceImplTest {
         verify(roomService).getOwnedRoom(eq(OWNER_ID), eq(ROOM_ID), anyString());
         verify(postRepository).saveAndFlush(post);
         verify(postMapper).toResponse(post);
+    }
+
+    @Test
+    void updatePost_sendsPublishedListingBackForReview() {
+        Post post = post();
+        post.setStatus(PostStatus.PUBLISHED);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(postMapper.toResponse(post)).thenReturn(postResponse());
+
+        postService.updatePost(OWNER_ID, POST_ID,
+                new UpdatePostRequest("Tiêu đề mới", "Mô tả mới cho tin đăng"));
+
+        // Sửa nội dung tin đã công khai → rời sàn và chờ Admin duyệt lại.
+        assertEquals(PostStatus.PENDING_REVIEW, post.getStatus());
+        verify(postRepository).saveAndFlush(post);
+        verify(aiSearchIndexPublisher).postChanged(POST_ID);
+    }
+
+    @Test
+    void updatePost_sendsHiddenListingBackForReview() {
+        Post post = post();
+        post.setStatus(PostStatus.HIDDEN);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(postMapper.toResponse(post)).thenReturn(postResponse());
+
+        postService.updatePost(OWNER_ID, POST_ID,
+                new UpdatePostRequest("Tiêu đề mới", "Mô tả mới cho tin đăng"));
+
+        assertEquals(PostStatus.PENDING_REVIEW, post.getStatus());
+    }
+
+    @Test
+    void updatePost_sendsRejectedListingBackForReview() {
+        Post post = post();
+        post.setStatus(PostStatus.REJECTED);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(postMapper.toResponse(post)).thenReturn(postResponse());
+
+        postService.updatePost(OWNER_ID, POST_ID,
+                new UpdatePostRequest("Tiêu đề mới", "Mô tả mới cho tin đăng"));
+
+        // Chủ trọ sửa tin bị từ chối → gửi lại để Admin duyệt.
+        assertEquals(PostStatus.PENDING_REVIEW, post.getStatus());
+    }
+
+    @Test
+    void updatePost_keepsPendingListingInReview() {
+        Post post = post();
+        post.setStatus(PostStatus.PENDING_REVIEW);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(postMapper.toResponse(post)).thenReturn(postResponse());
+
+        postService.updatePost(OWNER_ID, POST_ID,
+                new UpdatePostRequest("Tiêu đề mới", "Mô tả mới cho tin đăng"));
+
+        assertEquals(PostStatus.PENDING_REVIEW, post.getStatus());
     }
 
     @Test
@@ -1085,10 +1149,46 @@ class PostServiceImplTest {
         when(postMapper.toAdminResponse(eq(post), any(), any())).thenReturn(adminResponse);
 
         rentalhub_be.dto.posts.AdminPostResponse result = postService.updateAdminPostStatus(
-                POST_ID, new UpdatePostStatusRequest(PostStatus.PUBLISHED));
+                POST_ID, new AdminPostStatusRequest(PostStatus.PUBLISHED));
 
         assertNotNull(result);
         assertEquals(PostStatus.PUBLISHED, post.getStatus());
         verify(postRepository).saveAndFlush(post);
+    }
+
+    @Test
+    void updateAdminPostStatus_rejectsPendingPost() {
+        Post post = post();
+        post.setStatus(PostStatus.PENDING_REVIEW);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        when(postRepository.saveAndFlush(post)).thenReturn(post);
+        when(postMapper.toAdminResponse(eq(post), any(), any()))
+                .thenReturn(new rentalhub_be.dto.posts.AdminPostResponse(
+                        POST_ID, "Phòng 101 giá tốt", "Mô tả", PostStatus.REJECTED,
+                        LocalDateTime.now(), null, ROOM_ID, "Phòng 101",
+                        new BigDecimal("2000000"), new BigDecimal("1000000"), new BigDecimal("18.5"),
+                        RoomStatus.AVAILABLE, HOSTEL_ID, "Nhà trọ An", "1 Lê Lợi", null, "TP. Hồ Chí Minh",
+                        OWNER_ID, "Nguyễn Văn Chủ", "owner@example.com", null, null,
+                        null, List.of()));
+
+        rentalhub_be.dto.posts.AdminPostResponse result = postService.rejectPost(POST_ID);
+
+        assertEquals(PostStatus.REJECTED, post.getStatus());
+        assertEquals(PostStatus.REJECTED, result.status());
+        verify(postRepository).saveAndFlush(post);
+    }
+
+    @Test
+    void updateAdminPostStatus_rejectsUnsupportedStatus() {
+        Post post = post();
+        post.setStatus(PostStatus.PENDING_REVIEW);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+
+        AppException exception = assertThrows(AppException.class,
+                () -> postService.updateAdminPostStatus(POST_ID,
+                        new AdminPostStatusRequest("ARCHIVED")));
+
+        assertEquals(ErrorCode.VALIDATION_FAILED, exception.getErrorCode());
+        verify(postRepository, never()).saveAndFlush(any(Post.class));
     }
 }

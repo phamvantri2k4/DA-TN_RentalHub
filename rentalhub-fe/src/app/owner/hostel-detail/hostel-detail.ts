@@ -46,6 +46,7 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
 
   rooms: Room[] = [];
   roomsLoading = true;
+  roomsLoadingMore = false;
   roomsError = '';
 
   /** Số yêu cầu PENDING theo roomId — hiện badge cho chủ trọ biết phòng nào đang được yêu cầu. */
@@ -108,6 +109,7 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
         this.roomTotalPages = 0;
         this.loading = false;
         this.roomsLoading = false;
+        this.roomsLoadingMore = false;
         this.roomsError = '';
         this.errorMessage = 'Mã nhà trọ không hợp lệ.';
         this.cdr.markForCheck();
@@ -122,6 +124,7 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
       this.roomPage = 0;
       this.roomTotalElements = 0;
       this.roomTotalPages = 0;
+      this.roomsLoadingMore = false;
       this.loadHostel();
       this.loadRooms();
       this.loadPendingCounts();
@@ -142,16 +145,19 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
     return !!(this.roomKeyword.trim() || this.roomStatus);
   }
 
-  get roomPageLabel(): string {
-    return `Trang ${this.roomPage + 1} / ${Math.max(this.roomTotalPages, 1)}`;
+  get hasMoreRooms(): boolean {
+    return this.roomPage + 1 < this.roomTotalPages;
   }
 
-  get canGoPreviousRoomPage(): boolean {
-    return this.roomPage > 0 && !this.roomsLoading;
-  }
+  /** Cuộn gần cuối danh sách phòng → nạp tiếp trang kế tiếp. */
+  onRoomsScroll(event: Event): void {
+    const element = event.target as HTMLElement | null;
+    if (!element || this.roomsLoading || this.roomsLoadingMore) return;
 
-  get canGoNextRoomPage(): boolean {
-    return this.roomPage + 1 < this.roomTotalPages && !this.roomsLoading;
+    const remaining = element.scrollHeight - element.scrollTop - element.clientHeight;
+    if (remaining <= 160) {
+      this.loadMoreRooms();
+    }
   }
 
   onRoomKeywordInput(): void {
@@ -190,21 +196,54 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
     this.loadRooms();
   }
 
-  previousRoomPage(): void {
+  /** Nạp thêm phòng khi cuộn gần cuối danh sách (không dùng phân trang). */
+  loadMoreRooms(): void {
+    if (this.hostelId === null) return;
     if (this.flushPendingRoomSearch()) return;
-    if (!this.canGoPreviousRoomPage) return;
-    this.roomPage -= 1;
-    this.loadRooms();
+    if (this.roomsLoading || this.roomsLoadingMore || !this.hasMoreRooms) return;
+
+    const nextPage = this.roomPage + 1;
+    const requestSeq = ++this.roomsRequestSeq;
+    this.roomsLoadingMore = true;
+    this.cdr.markForCheck();
+
+    this.http
+      .searchHostelRooms(this.hostelId, {
+        keyword: this.roomKeyword,
+        status: this.roomStatus,
+        sort: this.roomSort,
+        page: nextPage,
+        size: this.roomPageSize
+      })
+      .subscribe({
+        next: (res) => {
+          if (requestSeq !== this.roomsRequestSeq) return;
+
+          this.roomsLoadingMore = false;
+          if (!res.data) {
+            this.cdr.markForCheck();
+            return;
+          }
+
+          const existingIds = new Set(this.rooms.map((item) => item.id));
+          const nextRooms = (res.data.content ?? []).filter((item) => !existingIds.has(item.id));
+          this.rooms = [...this.rooms, ...nextRooms];
+          this.roomTotalElements = res.data.totalElements ?? this.roomTotalElements;
+          this.roomTotalPages = res.data.totalPages ?? this.roomTotalPages;
+          this.roomPage = res.data.page ?? nextPage;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          if (requestSeq !== this.roomsRequestSeq) return;
+
+          // Giữ nguyên trang hiện tại để lần cuộn sau thử lại, không xoá phòng đã tải.
+          this.roomsLoadingMore = false;
+          this.cdr.markForCheck();
+        }
+      });
   }
 
-  nextRoomPage(): void {
-    if (this.flushPendingRoomSearch()) return;
-    if (!this.canGoNextRoomPage) return;
-    this.roomPage += 1;
-    this.loadRooms();
-  }
-
-  /** Pager phải áp dụng từ khoá mới từ trang 1 thay vì huỷ mất lần tìm đang chờ. */
+  /** Phải áp dụng từ khoá mới từ trang 1 thay vì huỷ mất lần tìm đang chờ. */
   private flushPendingRoomSearch(): boolean {
     if (!this.liveRoomSearch.isPending()) return false;
     this.liveRoomSearch.flush();
@@ -376,6 +415,7 @@ export class OwnerHostelDetailComponent implements OnInit, OnDestroy {
 
     const requestSeq = ++this.roomsRequestSeq;
     this.roomsLoading = true;
+    this.roomsLoadingMore = false;
     this.roomsError = '';
     this.cdr.markForCheck();
 

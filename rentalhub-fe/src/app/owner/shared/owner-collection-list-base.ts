@@ -13,7 +13,7 @@ export interface OwnerCollectionListOptions {
   loadErrorMessage: string;
 }
 
-/** Shared search, pagination and request-state logic for owner collection list pages. */
+/** Shared search, incremental loading and request-state logic for owner collection list pages. */
 @Directive()
 export abstract class OwnerCollectionListBase<T> implements OnInit {
   keyword = '';
@@ -23,6 +23,7 @@ export abstract class OwnerCollectionListBase<T> implements OnInit {
   page = 0;
 
   loading = true;
+  loadingMore = false;
   errorMessage = '';
 
   protected readonly pageSize: number;
@@ -52,16 +53,8 @@ export abstract class OwnerCollectionListBase<T> implements OnInit {
     this.loadItems();
   }
 
-  get pageLabel(): string {
-    return `Trang ${this.page + 1} / ${Math.max(this.totalPages, 1)}`;
-  }
-
-  get canGoPrevious(): boolean {
-    return this.page > 0 && !this.loading;
-  }
-
-  get canGoNext(): boolean {
-    return this.page + 1 < this.totalPages && !this.loading;
+  get hasMore(): boolean {
+    return this.page + 1 < this.totalPages;
   }
 
   onKeywordChange(value: string): void {
@@ -75,16 +68,40 @@ export abstract class OwnerCollectionListBase<T> implements OnInit {
     this.keywordInput.next('');
   }
 
-  previousPage(): void {
-    if (!this.canGoPrevious) return;
-    this.page -= 1;
-    this.loadItems();
-  }
+  /** Cuộn gần cuối danh sách → nạp tiếp trang kế tiếp (không dùng nút phân trang). */
+  loadMore(): void {
+    if (this.loading || this.loadingMore || !this.hasMore) return;
 
-  nextPage(): void {
-    if (!this.canGoNext) return;
-    this.page += 1;
-    this.loadItems();
+    const requestSeq = ++this.requestSeq;
+    const nextPage = this.page + 1;
+    this.page = nextPage;
+    this.loadingMore = true;
+
+    this.fetchPage(this.keyword.trim()).subscribe({
+      next: (res) => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.loadingMore = false;
+        if (!res.data) {
+          this.page = nextPage - 1;
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.items = [...this.items, ...(res.data.content ?? [])];
+        this.totalElements = res.data.totalElements ?? this.totalElements;
+        this.totalPages = res.data.totalPages ?? this.totalPages;
+        this.page = res.data.page ?? nextPage;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (requestSeq !== this.requestSeq) return;
+
+        this.loadingMore = false;
+        this.page = nextPage - 1;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   retry(): void {
@@ -110,6 +127,7 @@ export abstract class OwnerCollectionListBase<T> implements OnInit {
   protected loadItems(): void {
     const requestSeq = ++this.requestSeq;
     this.loading = true;
+    this.loadingMore = false;
     this.errorMessage = '';
 
     this.fetchPage(this.keyword.trim()).subscribe({

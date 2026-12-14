@@ -1,23 +1,58 @@
 import type { DivIcon, LayerGroup, Map as LeafletMap } from 'leaflet';
 
 /**
- * Tile bản đồ dùng Esri World Street Map.
+ * Tile nền bản đồ dùng OpenStreetMap (tile.openstreetmap.de).
  *
- * Không dùng trực tiếp tile.openstreetmap.org vì tên miền này không phân giải
- * được ở một số mạng; CARTO hiện yêu cầu API key nên tile chỉ hiện watermark.
+ * Dữ liệu OSM đã cập nhật đơn vị hành chính Việt Nam sau sáp nhập 07/2025
+ * (tên tỉnh/phường mới), trong khi tile Esri World Street Map cũ vẫn hiển thị
+ * phường/xã cũ. Không dùng trực tiếp tile.openstreetmap.org vì tên miền này
+ * không phân giải được ở một số mạng.
+ *
+ * Nếu tile OSM lỗi liên tiếp (mạng chặn, server quá tải), tự động chuyển sang
+ * tile CyclOSM dự phòng — cũng dùng dữ liệu OSM đã cập nhật đơn vị hành chính
+ * mới, tránh quay về tile Esri hiển thị phường/xã cũ.
  */
-export const OSM_TILE_URL =
-  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
-export const OSM_ATTRIBUTION =
-  'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, DeLorme, NAVTEQ';
+export const MAP_TILE_URL = 'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
+export const MAP_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+export const FALLBACK_TILE_URL =
+  'https://a.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png';
+export const FALLBACK_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &mdash; CyclOSM';
+
 /** Thêm lớp tile bản đồ dùng chung cho các bản đồ Leaflet. */
 export function addOsmTiles(leaflet: typeof import('leaflet'), map: LeafletMap): void {
-  leaflet
-    .tileLayer(OSM_TILE_URL, {
+  const primary = leaflet
+    .tileLayer(MAP_TILE_URL, {
       maxZoom: 19,
-      attribution: OSM_ATTRIBUTION
+      attribution: MAP_ATTRIBUTION
     })
     .addTo(map);
+
+  let consecutiveErrors = 0;
+  let usingFallback = false;
+
+  primary.on('tileload', () => {
+    consecutiveErrors = 0;
+  });
+
+  primary.on('tileerror', () => {
+    if (usingFallback) return;
+
+    consecutiveErrors += 1;
+    // Bản đồ nạp nhiều tile song song; chờ đủ lỗi để tránh đổi nguồn chỉ vì
+    // một vài tile lỗi tạm thời.
+    if (consecutiveErrors < 6) return;
+
+    usingFallback = true;
+    map.removeLayer(primary);
+    leaflet
+      .tileLayer(FALLBACK_TILE_URL, {
+        maxZoom: 19,
+        attribution: FALLBACK_ATTRIBUTION
+      })
+      .addTo(map);
+  });
 }
 
 /** Ghim xanh đánh dấu vị trí nhà trọ. */

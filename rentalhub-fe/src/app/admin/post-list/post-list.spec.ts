@@ -62,7 +62,9 @@ describe('AdminPostListComponent', () => {
     getAdminPostOwners: vi.fn(),
     getAdminPostHostels: vi.fn(),
     getAdminPosts: vi.fn(),
-    updateAdminPostStatus: vi.fn()
+    updateAdminPostStatus: vi.fn(),
+    approveAdminPost: vi.fn(),
+    rejectAdminPost: vi.fn()
   };
 
   const toastServiceMock = {
@@ -84,6 +86,12 @@ describe('AdminPostListComponent', () => {
     );
     httpServiceMock.updateAdminPostStatus.mockReturnValue(
       of({ status: 200, code: 'SUCCESS', message: 'OK', data: { ...samplePost, status: 'PUBLISHED' } } as ApiSuccess<AdminPost>)
+    );
+    httpServiceMock.approveAdminPost.mockReturnValue(
+      of({ status: 200, code: 'SUCCESS', message: 'OK', data: { ...samplePost, status: 'PUBLISHED' } } as ApiSuccess<AdminPost>)
+    );
+    httpServiceMock.rejectAdminPost.mockReturnValue(
+      of({ status: 200, code: 'SUCCESS', message: 'OK', data: { ...samplePost, status: 'REJECTED' } } as ApiSuccess<AdminPost>)
     );
 
     await TestBed.configureTestingModule({
@@ -132,6 +140,24 @@ describe('AdminPostListComponent', () => {
     expect(httpServiceMock.updateAdminPostStatus).toHaveBeenCalledWith(101, 'PUBLISHED');
     expect(toastServiceMock.show).toHaveBeenCalledWith('Đã mở lại hiển thị bài đăng thành công!');
     expect(component.posts[0].status).toBe('PUBLISHED');
+  });
+
+  it('approves a pending post via the moderation endpoint', () => {
+    fixture.detectChanges();
+
+    component.updatePostStatus({ ...samplePost, status: 'PENDING_REVIEW' }, 'PUBLISHED');
+
+    expect(httpServiceMock.approveAdminPost).toHaveBeenCalledWith(101);
+    expect(toastServiceMock.show).toHaveBeenCalledWith('Đã duyệt và công khai bài đăng thành công!');
+  });
+
+  it('rejects a post via the moderation endpoint', () => {
+    fixture.detectChanges();
+
+    component.updatePostStatus({ ...samplePost, status: 'PENDING_REVIEW' }, 'REJECTED');
+
+    expect(httpServiceMock.rejectAdminPost).toHaveBeenCalledWith(101);
+    expect(toastServiceMock.show).toHaveBeenCalledWith('Đã từ chối bài đăng thành công!');
   });
 
   it('opens and closes post detail modal', () => {

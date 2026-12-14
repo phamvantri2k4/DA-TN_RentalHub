@@ -43,8 +43,10 @@ export class AdminPostListComponent implements OnInit {
   hostelOptions: DropdownOption[] = [{ value: '', label: 'Tất cả khu trọ' }];
   statusOptions: DropdownOption[] = [
     { value: '', label: 'Tất cả trạng thái' },
+    { value: 'PENDING_REVIEW', label: 'Chờ duyệt' },
     { value: 'PUBLISHED', label: 'Đang hiển thị' },
     { value: 'HIDDEN', label: 'Đang bị ẩn' },
+    { value: 'REJECTED', label: 'Bị từ chối' },
     { value: 'RENTED', label: 'Đã thuê' }
   ];
 
@@ -266,7 +268,16 @@ export class AdminPostListComponent implements OnInit {
     if (this.updatingPostId != null) return;
 
     this.updatingPostId = post.id;
-    this.http.updateAdminPostStatus(post.id, newStatus).subscribe({
+
+    // Duyệt / từ chối dùng endpoint kiểm duyệt riêng; ẩn–hiện dùng endpoint trạng thái chung.
+    const request$ =
+      newStatus === 'REJECTED'
+        ? this.http.rejectAdminPost(post.id)
+        : newStatus === 'PUBLISHED' && post.status === 'PENDING_REVIEW'
+        ? this.http.approveAdminPost(post.id)
+        : this.http.updateAdminPostStatus(post.id, newStatus);
+
+    request$.subscribe({
       next: (res) => {
         this.updatingPostId = null;
         const updated = res.data;
@@ -279,13 +290,7 @@ export class AdminPostListComponent implements OnInit {
             this.selectedPost = { ...this.selectedPost, ...updated };
           }
         }
-        const actionText =
-          newStatus === 'PUBLISHED'
-            ? 'Đã mở lại hiển thị bài đăng thành công!'
-            : newStatus === 'HIDDEN'
-            ? 'Đã ẩn bài đăng thành công!'
-            : 'Đã cập nhật trạng thái bài đăng!';
-        this.toast.show(actionText);
+        this.toast.show(this.statusActionText(post, newStatus));
         this.cdr.markForCheck();
       },
       error: (err: { error?: { message?: string } }) => {
@@ -294,6 +299,21 @@ export class AdminPostListComponent implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  private statusActionText(post: AdminPost, newStatus: string): string {
+    if (newStatus === 'REJECTED') {
+      return 'Đã từ chối bài đăng thành công!';
+    }
+    if (newStatus === 'PUBLISHED') {
+      return post.status === 'PENDING_REVIEW'
+        ? 'Đã duyệt và công khai bài đăng thành công!'
+        : 'Đã mở lại hiển thị bài đăng thành công!';
+    }
+    if (newStatus === 'HIDDEN') {
+      return 'Đã ẩn bài đăng thành công!';
+    }
+    return 'Đã cập nhật trạng thái bài đăng!';
   }
 
   openPostDetail(post: AdminPost): void {
@@ -318,8 +338,12 @@ export class AdminPostListComponent implements OnInit {
     switch (status) {
       case 'PUBLISHED':
         return 'badge-published';
+      case 'PENDING_REVIEW':
+        return 'badge-pending';
       case 'HIDDEN':
         return 'badge-hidden';
+      case 'REJECTED':
+        return 'badge-rejected';
       case 'RENTED':
         return 'badge-rented';
       default:
@@ -331,8 +355,12 @@ export class AdminPostListComponent implements OnInit {
     switch (status) {
       case 'PUBLISHED':
         return 'Đang hiển thị';
+      case 'PENDING_REVIEW':
+        return 'Chờ duyệt';
       case 'HIDDEN':
         return 'Đang bị ẩn';
+      case 'REJECTED':
+        return 'Bị từ chối';
       case 'RENTED':
         return 'Đã thuê';
       default:

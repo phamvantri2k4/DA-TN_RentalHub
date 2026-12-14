@@ -1,0 +1,85 @@
+{
+  "description": "Bộ dữ liệu đánh giá AI Room Search. Corpus nhỏ, có kiểm soát để biết chắc đáp án đúng (ground truth) cho từng câu hỏi. Địa chỉ lưu dạng không dấu để mô phỏng collation accent-insensitive của MySQL khi chạy trên H2.",
+  "amenities": [
+    { "id": 1, "code": "AIR_CONDITIONER", "name": "Máy lạnh", "category": "Tiện nghi" },
+    { "id": 2, "code": "PARKING", "name": "Chỗ để xe", "category": "Tiện nghi" },
+    { "id": 3, "code": "COOKING_ALLOWED", "name": "Nấu ăn", "category": "Tiện nghi" }
+  ],
+  "hostels": [
+    { "label": "h1", "name": "Nhà trọ An", "address": "12 Le Loi", "ward": "Phuong Quy Nhon Trung", "province": "Tinh Gia Lai", "lat": 13.7663, "lng": 109.2196 },
+    { "label": "h2", "name": "Nhà trọ Bình", "address": "45 Ngo May", "ward": "Phuong Quy Nhon Nam", "province": "Tinh Gia Lai", "lat": 13.7600, "lng": 109.2150 },
+    { "label": "h3", "name": "Căn hộ Sài Gòn", "address": "88 Nguyen Van Troi", "ward": "Phuong 8", "province": "TP. Ho Chi Minh", "lat": 10.7769, "lng": 106.7009 }
+  ],
+  "corpus": [
+    { "label": "p1", "postId": 101, "roomId": 201, "hostel": "h1", "roomName": "Phòng 101", "title": "Phòng trọ có máy lạnh gần trung tâm Quy Nhơn", "description": "Phòng thoáng mát, có máy lạnh, gần trung tâm thành phố Quy Nhơn.", "price": 1800000, "deposit": 1800000, "area": 25, "amenities": ["AIR_CONDITIONER"] },
+    { "label": "p2", "postId": 201, "roomId": 202, "hostel": "h2", "roomName": "Phòng 201", "title": "Phòng trọ rộng rãi có chỗ để xe Quy Nhơn", "description": "Phòng rộng rãi, có chỗ để xe máy, thuận tiện đi lại.", "price": 1500000, "deposit": 1500000, "area": 20, "amenities": ["PARKING"] },
+    { "label": "p3", "postId": 202, "roomId": 203, "hostel": "h2", "roomName": "Phòng 202", "title": "Phòng có máy lạnh và nấu ăn Quy Nhơn", "description": "Phòng có máy lạnh, khu vực nấu ăn riêng, phù hợp người đi làm.", "price": 2500000, "deposit": 2500000, "area": 30, "amenities": ["AIR_CONDITIONER", "COOKING_ALLOWED"] },
+    { "label": "p4", "postId": 301, "roomId": 204, "hostel": "h3", "roomName": "Phòng 301", "title": "Căn hộ trung tâm Sài Gòn có máy lạnh", "description": "Căn hộ trung tâm Sài Gòn, có máy lạnh, gần chợ và trường học.", "price": 3000000, "deposit": 3000000, "area": 20, "amenities": ["AIR_CONDITIONER"] },
+    { "label": "p5", "postId": 302, "roomId": 205, "hostel": "h3", "roomName": "Phòng 302", "title": "Căn hộ cao cấp Sài Gòn có máy lạnh", "description": "Căn hộ cao cấp, có máy lạnh, nội thất đầy đủ.", "price": 5000000, "deposit": 5000000, "area": 40, "amenities": ["AIR_CONDITIONER"] },
+    { "label": "p6", "postId": 102, "roomId": 206, "hostel": "h1", "roomName": "Phòng 102", "title": "Phòng trọ giá rẻ cho sinh viên Quy Nhơn", "description": "Phòng giá rẻ dành cho sinh viên, gần trường đại học.", "price": 1200000, "deposit": 1200000, "area": 18, "amenities": [] },
+    { "label": "p7", "postId": 203, "roomId": 207, "hostel": "h2", "roomName": "Phòng 203", "title": "Phòng có máy lạnh Quy Nhơn", "description": "Phòng có máy lạnh, sạch sẽ, gần chợ Ngô Mây.", "price": 2200000, "deposit": 2200000, "area": 28, "amenities": ["AIR_CONDITIONER"] },
+    { "label": "p8", "postId": 303, "roomId": 208, "hostel": "h3", "roomName": "Phòng 303", "title": "Căn hộ view đẹp Sài Gòn", "description": "Căn hộ view đẹp, có máy lạnh và chỗ để xe, ban công thoáng.", "price": 4000000, "deposit": 4000000, "area": 35, "amenities": ["AIR_CONDITIONER", "PARKING"] }
+  ],
+  "cases": [
+    {
+      "id": "s01",
+      "question": "phòng trọ dưới 2 triệu",
+      "ground_truth": "Có 3 phòng dưới 2 triệu đồng: Phòng 101 giá 1.800.000đ, Phòng 201 giá 1.500.000đ và Phòng 102 giá 1.200.000đ.",
+      "expected": ["p1", "p2", "p6"]
+    },
+    {
+      "id": "s02",
+      "question": "phòng ở Quy Nhơn dưới 2 triệu",
+      "ground_truth": "Có 3 phòng ở Quy Nhơn dưới 2 triệu đồng: Phòng 101 giá 1.800.000đ, Phòng 201 giá 1.500.000đ và Phòng 102 giá 1.200.000đ.",
+      "expected": ["p1", "p2", "p6"]
+    },
+    {
+      "id": "s03",
+      "question": "phòng có máy lạnh ở Quy Nhơn",
+      "ground_truth": "Có 3 phòng ở Quy Nhơn có máy lạnh: Phòng 101, Phòng 202 và Phòng 203.",
+      "expected": ["p1", "p3", "p7"]
+    },
+    {
+      "id": "s04",
+      "question": "phòng ở Hồ Chí Minh",
+      "ground_truth": "Có 3 phòng ở TP. Hồ Chí Minh: Phòng 301 giá 3.000.000đ, Phòng 302 giá 5.000.000đ và Phòng 303 giá 4.000.000đ.",
+      "expected": ["p4", "p5", "p8"]
+    },
+    {
+      "id": "s05",
+      "question": "phòng có máy lạnh ở Hồ Chí Minh dưới 4 triệu",
+      "ground_truth": "Có 2 phòng ở TP. Hồ Chí Minh có máy lạnh dưới 4 triệu đồng: Phòng 301 giá 3.000.000đ và Phòng 303 giá 4.000.000đ.",
+      "expected": ["p4", "p8"]
+    },
+    {
+      "id": "s06",
+      "question": "phòng có chỗ để xe",
+      "ground_truth": "Có 2 phòng có chỗ để xe: Phòng 201 giá 1.500.000đ và Phòng 303 giá 4.000.000đ.",
+      "expected": ["p2", "p8"]
+    },
+    {
+      "id": "s07",
+      "question": "phòng có máy lạnh và chỗ để xe",
+      "ground_truth": "Chỉ có 1 phòng có cả máy lạnh và chỗ để xe là Phòng 303 giá 4.000.000đ.",
+      "expected": ["p8"]
+    },
+    {
+      "id": "s08",
+      "question": "phòng nấu ăn ở Quy Nhơn",
+      "ground_truth": "Chỉ có 1 phòng ở Quy Nhơn cho phép nấu ăn là Phòng 202 giá 2.500.000đ.",
+      "expected": ["p3"]
+    },
+    {
+      "id": "s09",
+      "question": "phòng trọ ở Quy Nhơn giá dưới 1 triệu",
+      "ground_truth": "Không có phòng nào ở Quy Nhơn dưới 1 triệu đồng; phòng rẻ nhất là Phòng 102 giá 1.200.000đ.",
+      "expected": []
+    },
+    {
+      "id": "s10",
+      "question": "phòng có diện tích 30-40m2",
+      "ground_truth": "Có 3 phòng có diện tích từ 30 đến 40 mét vuông: Phòng 202 rộng 30m2, Phòng 302 rộng 40m2 và Phòng 303 rộng 35m2.",
+      "expected": ["p3", "p5", "p8"]
+    }
+  ]
+}

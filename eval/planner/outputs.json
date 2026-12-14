@@ -1,0 +1,465 @@
+{
+  "feature" : "AI Chat Planner (intent + criteria extraction)",
+  "generated_at" : "2026-12-14T08:27:28.466847300",
+  "model" : "openai/gpt-oss-120b",
+  "amenity_codes" : [ "FURNISHED", "PARKING", "BALCONY", "COOKING_ALLOWED", "MEZZANINE", "AIR_CONDITIONER", "PRIVATE_BATHROOM" ],
+  "cases" : [ {
+    "id" : "p01",
+    "message" : "tìm phòng trọ ở Quy Nhơn dưới 2 triệu",
+    "prior" : null,
+    "expected" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "location" : "Quy Nhơn",
+      "min_price" : null,
+      "max_price" : 2000000,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "Tôi muốn tìm một phòng trọ ở Quy Nhơn với giá dưới 2 triệu đồng.",
+      "location" : "Quy Nhơn",
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : 2000000,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1849
+  }, {
+    "id" : "p02",
+    "message" : "hcm",
+    "prior" : null,
+    "expected" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "location" : "Hồ Chí Minh",
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "Tôi muốn tìm phòng thuê ở Hồ Chí Minh.",
+      "location" : "Hồ Chí Minh",
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 815
+  }, {
+    "id" : "p03",
+    "message" : "phòng 2tr5 có máy lạnh",
+    "prior" : null,
+    "expected" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "location" : null,
+      "min_price" : null,
+      "max_price" : 2500000,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ "AIR_CONDITIONER" ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "Tôi muốn tìm phòng có giá 2.500.000 đồng và có máy lạnh.",
+      "location" : null,
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : 2500000,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ "AIR_CONDITIONER" ],
+      "sort" : null,
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1367
+  }, {
+    "id" : "p04",
+    "message" : "phòng giá rẻ cho sinh viên",
+    "prior" : null,
+    "expected" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "location" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : "PRICE_ASC"
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "Tôi muốn tìm phòng giá rẻ cho sinh viên.",
+      "location" : null,
+      "keyword" : "gia re sinh vien",
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : "PRICE_ASC",
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1442
+  }, {
+    "id" : "p05",
+    "message" : "phòng gần Đại học Quy Nhơn",
+    "prior" : null,
+    "expected" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "location" : "Quy Nhơn",
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "Tôi muốn tìm phòng gần Đại học Quy Nhơn.",
+      "location" : "Đại học Quy Nhơn",
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1511
+  }, {
+    "id" : "p06",
+    "message" : "chào bạn",
+    "prior" : null,
+    "expected" : {
+      "intent" : "GREETING",
+      "in_scope" : true,
+      "location" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "GREETING",
+      "in_scope" : true,
+      "rewritten_query" : "Chào bạn!",
+      "location" : null,
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : "Chào bạn! Tôi có thể giúp gì cho bạn trong việc tìm phòng trọ hôm nay?"
+    },
+    "elapsed_ms" : 1578
+  }, {
+    "id" : "p07",
+    "message" : "thời tiết hôm nay thế nào",
+    "prior" : null,
+    "expected" : {
+      "intent" : "OUT_OF_SCOPE",
+      "in_scope" : false,
+      "location" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "OUT_OF_SCOPE",
+      "in_scope" : false,
+      "rewritten_query" : null,
+      "location" : null,
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : "Xin lỗi, tôi chỉ hỗ trợ thông tin về thuê phòng, căn hộ. Nếu bạn cần tìm phòng, vui lòng cho tôi biết yêu cầu nhé."
+    },
+    "elapsed_ms" : 1272
+  }, {
+    "id" : "p08",
+    "message" : "đặt cọc thuê phòng thường bao nhiêu",
+    "prior" : null,
+    "expected" : {
+      "intent" : "GENERAL_QUESTION",
+      "in_scope" : true,
+      "location" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "đặt cọc thuê phòng thường bao nhiêu",
+      "location" : null,
+      "keyword" : "dat coc thuong bao nhieu",
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1681
+  }, {
+    "id" : "p09",
+    "message" : "cho mình hỏi phòng 101 còn trống không",
+    "prior" : null,
+    "expected" : {
+      "intent" : "ASK_ROOM_INFO",
+      "in_scope" : true,
+      "location" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "ASK_ROOM_INFO",
+      "in_scope" : true,
+      "rewritten_query" : "Cho mình hỏi phòng 101 còn trống không?",
+      "location" : null,
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : "Xin chào! Phòng 101 hiện vẫn còn trống. Bạn có muốn đặt ngay hoặc cần thêm thông tin chi tiết nào khác không?"
+    },
+    "elapsed_ms" : 1355
+  }, {
+    "id" : "p10",
+    "message" : "so sánh phòng 101 và phòng 201 giúp mình",
+    "prior" : null,
+    "expected" : {
+      "intent" : "COMPARE_ROOMS",
+      "in_scope" : true,
+      "location" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "COMPARE_ROOMS",
+      "in_scope" : true,
+      "rewritten_query" : "Bạn muốn so sánh phòng 101 và phòng 201.",
+      "location" : null,
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : "Dĩ nhiên, mình sẽ so sánh phòng 101 và phòng 201 cho bạn. Phòng 101 có diện tích và giá thuê nhất định, trong khi phòng 201 có diện tích và mức giá khác. Bạn có thể xem chi tiết hơn trên trang của chúng tôi để đưa ra quyết định phù hợp."
+    },
+    "elapsed_ms" : 1653
+  }, {
+    "id" : "p11",
+    "message" : "phòng có máy lạnh và chỗ để xe ở Hồ Chí Minh dưới 4 triệu",
+    "prior" : null,
+    "expected" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "location" : "Hồ Chí Minh",
+      "min_price" : null,
+      "max_price" : 4000000,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ "AIR_CONDITIONER", "PARKING" ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "Tôi muốn tìm phòng có máy lạnh và chỗ để xe ở Hồ Chí Minh, giá dưới 4 triệu đồng.",
+      "location" : "Hồ Chí Minh",
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : 4000000,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ "AIR_CONDITIONER", "PARKING" ],
+      "sort" : null,
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1709
+  }, {
+    "id" : "p12",
+    "message" : "tìm phòng trọ",
+    "prior" : null,
+    "expected" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "location" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "Tôi đang muốn tìm một phòng trọ.",
+      "location" : null,
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1218
+  }, {
+    "id" : "p13",
+    "message" : "thêm máy lạnh nữa nhé",
+    "prior" : {
+      "location" : "Quy Nhơn",
+      "min_price" : null,
+      "max_price" : 2000000,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "expected" : {
+      "intent" : "MODIFY_SEARCH",
+      "in_scope" : true,
+      "location" : "Quy Nhơn",
+      "min_price" : null,
+      "max_price" : 2000000,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ "AIR_CONDITIONER" ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "MODIFY_SEARCH",
+      "in_scope" : true,
+      "rewritten_query" : "Thêm máy lạnh vào tiêu chí tìm kiếm.",
+      "location" : null,
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ "AIR_CONDITIONER" ],
+      "sort" : null,
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1114
+  }, {
+    "id" : "p14",
+    "message" : "phòng có diện tích trên 30m2",
+    "prior" : null,
+    "expected" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "location" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : 30,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "Tôi muốn tìm phòng có diện tích trên 30 mét vuông.",
+      "location" : null,
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : 30,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : null,
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1227
+  }, {
+    "id" : "p15",
+    "message" : "phòng cao cấp ở Hà Nội",
+    "prior" : null,
+    "expected" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "location" : "Hà Nội",
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : "PRICE_DESC"
+    },
+    "actual" : {
+      "intent" : "SEARCH_ROOM",
+      "in_scope" : true,
+      "rewritten_query" : "Tôi muốn tìm một phòng cao cấp ở Hà Nội.",
+      "location" : "Hà Nội",
+      "keyword" : null,
+      "min_price" : null,
+      "max_price" : null,
+      "min_area" : null,
+      "max_area" : null,
+      "amenities" : [ ],
+      "sort" : "PRICE_DESC",
+      "direct_reply" : null
+    },
+    "elapsed_ms" : 1185
+  } ]
+}

@@ -1,0 +1,335 @@
+{
+  "description": "Bộ dữ liệu đánh giá AI Chat Planner (tính năng AI #2). Mỗi ca gồm tin nhắn người dùng, (tuỳ chọn) tiêu chí trước đó, và kỳ vọng về intent + tiêu chí trích được. 'expected' là ground truth gán tay.",
+  "amenity_codes": [
+    "AIR_CONDITIONER",
+    "PRIVATE_BATHROOM",
+    "COOKING_ALLOWED",
+    "PARKING",
+    "MEZZANINE",
+    "BALCONY",
+    "FURNISHED"
+  ],
+  "cases": [
+    {
+      "id": "p01",
+      "message": "tìm phòng trọ ở Quy Nhơn dưới 2 triệu",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": "Quy Nhơn",
+        "min_price": null,
+        "max_price": 2000000,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p02",
+      "message": "hcm",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": "Hồ Chí Minh",
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p03",
+      "message": "phòng 2tr5 có máy lạnh",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": null,
+        "min_price": null,
+        "max_price": 2500000,
+        "min_area": null,
+        "max_area": null,
+        "amenities": ["AIR_CONDITIONER"],
+        "sort": null
+      }
+    },
+    {
+      "id": "p04",
+      "message": "phòng giá rẻ cho sinh viên",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": "PRICE_ASC"
+      }
+    },
+    {
+      "id": "p05",
+      "message": "phòng gần Đại học Quy Nhơn",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": "Quy Nhơn",
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p06",
+      "message": "chào bạn",
+      "expected": {
+        "intent": "GREETING",
+        "in_scope": true,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p07",
+      "message": "thời tiết hôm nay thế nào",
+      "expected": {
+        "intent": "OUT_OF_SCOPE",
+        "in_scope": false,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p08",
+      "message": "đặt cọc thuê phòng thường bao nhiêu",
+      "expected": {
+        "intent": "GENERAL_QUESTION",
+        "in_scope": true,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p09",
+      "message": "cho mình hỏi phòng 101 còn trống không",
+      "expected": {
+        "intent": "ASK_ROOM_INFO",
+        "in_scope": true,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p10",
+      "message": "so sánh phòng 101 và phòng 201 giúp mình",
+      "expected": {
+        "intent": "COMPARE_ROOMS",
+        "in_scope": true,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p11",
+      "message": "phòng có máy lạnh và chỗ để xe ở Hồ Chí Minh dưới 4 triệu",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": "Hồ Chí Minh",
+        "min_price": null,
+        "max_price": 4000000,
+        "min_area": null,
+        "max_area": null,
+        "amenities": ["AIR_CONDITIONER", "PARKING"],
+        "sort": null
+      }
+    },
+    {
+      "id": "p12",
+      "message": "tìm phòng trọ",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p13",
+      "message": "thêm máy lạnh nữa nhé",
+      "prior": {
+        "location": "Quy Nhơn",
+        "max_price": 2000000
+      },
+      "note": "MODIFY_SEARCH: tầng planner chỉ cần trả về phần THAY ĐỔI (tiện ích mới). Việc giữ lại tiêu chí cũ (địa danh, giá) do tầng dịch vụ hợp nhất bằng inheritMissingCriteria(criteria, prior).",
+      "expected": {
+        "intent": "MODIFY_SEARCH",
+        "in_scope": true,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": ["AIR_CONDITIONER"],
+        "sort": null
+      }
+    },
+    {
+      "id": "p14",
+      "message": "phòng có diện tích trên 30m2",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": 30,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p15",
+      "message": "phòng cao cấp ở Hà Nội",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": "Hà Nội",
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": "PRICE_DESC"
+      }
+    },
+    {
+      "id": "p16",
+      "message": "tôi muốn thuê khách sạn ở thành phố Quy Nhơn",
+      "expected": {
+        "intent": "OUT_OF_SCOPE",
+        "in_scope": false,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p17",
+      "message": "tôi muốn đi học",
+      "expected": {
+        "intent": "OUT_OF_SCOPE",
+        "in_scope": false,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p18",
+      "message": "mình muốn ăn cơm",
+      "expected": {
+        "intent": "OUT_OF_SCOPE",
+        "in_scope": false,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p19",
+      "message": "đặt vé máy bay đi Hà Nội",
+      "expected": {
+        "intent": "OUT_OF_SCOPE",
+        "in_scope": false,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p20",
+      "message": "tìm phòng trọ gần khách sạn Mường Thanh ở Quy Nhơn",
+      "expected": {
+        "intent": "SEARCH_ROOM",
+        "in_scope": true,
+        "location": "Quy Nhơn",
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    },
+    {
+      "id": "p21",
+      "message": "làm sao để chăm sóc cây cảnh",
+      "note": "Câu lệch chủ đề dài, KHÔNG chứa từ khoá ngoài phạm vi nào — kiểm tra nhánh tổng quát hoá của ChatScopeGuard.",
+      "expected": {
+        "intent": "OUT_OF_SCOPE",
+        "in_scope": false,
+        "location": null,
+        "min_price": null,
+        "max_price": null,
+        "min_area": null,
+        "max_area": null,
+        "amenities": [],
+        "sort": null
+      }
+    }
+  ]
+}

@@ -2,19 +2,16 @@ import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 
 import { AddressFieldsComponent } from '../../components/address-fields/address-fields';
-import { HostelMiniMapComponent } from '../../components/hostel-minimap/hostel-minimap';
 import { LocationMapComponent } from '../../components/location-map/location-map';
-import { LocationPickerComponent } from '../../components/location-picker/location-picker';
 import { ApiError } from '../../models/auth.model';
-import { CreateHostelRequest, Hostel } from '../../models/hostel.model';
+import { CreateHostelRequest } from '../../models/hostel.model';
 import type { SelectedLocation } from '../../models/location.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { AddressParts } from '../../utils/address/address';
 import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
-import { AddressService } from '../../utils/address/address.service';
 import { sessionErrorMessage } from '../../utils/http/api-error';
 import { reverseGeocodeAddress } from '../../utils/map/reverse-geocode';
 
@@ -24,9 +21,7 @@ import { reverseGeocodeAddress } from '../../utils/map/reverse-geocode';
     FormsModule,
     RouterLink,
     AddressFieldsComponent,
-    HostelMiniMapComponent,
-    LocationMapComponent,
-    LocationPickerComponent
+    LocationMapComponent
   ],
   templateUrl: './create-hostel.html',
   styleUrl: './create-hostel.css'
@@ -49,10 +44,6 @@ export class CreateHostelComponent implements OnDestroy {
   mapGeocodeAddress = '';
   addressResolving = false;
   mapAddressError = '';
-  locationPickerOpen = false;
-  locationSaving = false;
-  locationError = '';
-  createdHostel: Hostel | null = null;
 
   private reverseGeocodeController: AbortController | null = null;
   private reverseGeocodeSerial = 0;
@@ -60,10 +51,10 @@ export class CreateHostelComponent implements OnDestroy {
 
   constructor(
     private http: HttpService,
-    private addressService: AddressService,
     private cdr: ChangeDetectorRef,
     private router: Router,
-    private originNav: OriginNavigationService
+    private originNav: OriginNavigationService,
+    private toast: ToastService
   ) {}
 
   /**
@@ -136,8 +127,9 @@ export class CreateHostelComponent implements OnDestroy {
           return;
         }
 
-        this.createdHostel = res.data;
-        this.cdr.markForCheck();
+        this.toast.show('Đã tạo nhà trọ thành công.');
+        // Tạo xong quay về danh sách nhà trọ thay vì màn hình xác nhận.
+        void this.router.navigate(['/owner/hostels']);
       },
       error: (err: HttpErrorResponse) => {
         this.saving = false;
@@ -145,31 +137,6 @@ export class CreateHostelComponent implements OnDestroy {
         this.cdr.markForCheck();
       }
     });
-  }
-
-  createAnother(): void {
-    if (this.locationSaving) return;
-
-    this.createdHostel = null;
-    this.errorMessage = '';
-    this.fieldErrors = {};
-    this.form = {
-      name: '',
-      addressStreet: '',
-      addressWard: '',
-      addressProvince: '',
-      latitude: null,
-      longitude: null,
-      description: ''
-    };
-    this.formAddress = '';
-    this.mapGeocodeAddress = '';
-    this.addressResolving = false;
-    this.mapAddressError = '';
-    this.locationPickerOpen = false;
-    this.locationSaving = false;
-    this.locationError = '';
-    this.cancelPendingAddressResolution();
   }
 
   onAddressChange(parts: AddressParts): void {
@@ -229,107 +196,13 @@ export class CreateHostelComponent implements OnDestroy {
     this.fieldErrors = next;
   }
 
-  openCreatedLocationPicker(): void {
-    if (!this.createdHostel || this.locationSaving) return;
-    this.locationError = '';
-    this.locationPickerOpen = true;
-  }
-
-  closeLocationPicker(): void {
-    this.locationPickerOpen = false;
-  }
-
-  onLocationSelected(location: SelectedLocation): void {
-    this.locationPickerOpen = false;
-    this.saveCreatedLocation(location);
-  }
-
-  locationPickerLatitude(): number | null {
-    return this.createdHostel?.latitude ?? null;
-  }
-
-  locationPickerLongitude(): number | null {
-    return this.createdHostel?.longitude ?? null;
-  }
-
-  locationAddressHint(): string {
-    return this.createdHostel ? this.fullAddress(this.createdHostel) : this.formAddress;
-  }
-
-  formatCoordinate(value: number | null): string {
-    return value === null ? '' : value.toFixed(7);
-  }
-
-  fullAddress(hostel: Hostel): string {
-    return [hostel.address, hostel.ward, hostel.province].filter(Boolean).join(', ');
-  }
-
-  private async saveCreatedLocation(location: SelectedLocation): Promise<void> {
-    const hostel = this.createdHostel;
-    if (!hostel || this.locationSaving) return;
-
-    this.locationSaving = true;
-    this.locationError = '';
-
-    const rawAddress = await this.resolveAddressFromCoordinates(location.latitude, location.longitude);
-    if (!this.createdHostel || this.createdHostel.id !== hostel.id) {
-      this.locationSaving = false;
-      return;
-    }
-
-    const reverseAddress = rawAddress
-      ? await firstValueFrom(this.addressService.normalizeAddress(rawAddress))
-      : null;
-
-    if (!reverseAddress) {
-      this.locationSaving = false;
-      this.locationError =
-        'Không xác định được địa chỉ tại vị trí đã chọn. Vui lòng thử lại hoặc chọn vị trí khác.';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    this.http
-      .updateHostelLocation(hostel.id, {
-        latitude: location.latitude,
-        longitude: location.longitude,
-        address: reverseAddress.street,
-        ward: reverseAddress.ward,
-        province: reverseAddress.province
-      })
-      .subscribe({
-        next: (res) => {
-          this.locationSaving = false;
-          if (!this.createdHostel || this.createdHostel.id !== hostel.id) return;
-
-          this.createdHostel = res.data ?? {
-            ...hostel,
-            latitude: location.latitude,
-            longitude: location.longitude,
-            address: reverseAddress.street,
-            ward: reverseAddress.ward,
-            province: reverseAddress.province
-          };
-          this.cdr.markForCheck();
-        },
-        error: (err: HttpErrorResponse) => {
-          this.locationSaving = false;
-          if (!this.createdHostel || this.createdHostel.id !== hostel.id) return;
-
-          this.locationError =
-            err.error?.message || 'Không thể cập nhật vị trí nhà trọ. Vui lòng thử lại.';
-          this.cdr.markForCheck();
-        }
-      });
-  }
-
   /** Áp dụng địa chỉ lấy từ ghim bản đồ vào form tạo nhà trọ. */
   private async applyAddressFromCoordinates(location: SelectedLocation): Promise<void> {
     const rawAddress = await this.resolveAddressFromCoordinates(location.latitude, location.longitude);
 
     const coordinatesStillCurrent =
       this.form.latitude === location.latitude && this.form.longitude === location.longitude;
-    if (!coordinatesStillCurrent || this.createdHostel) return;
+    if (!coordinatesStillCurrent) return;
 
     if (!rawAddress) {
       this.mapAddressError =
@@ -338,26 +211,28 @@ export class CreateHostelComponent implements OnDestroy {
       return;
     }
 
-    // Reverse geocode (OSM) có thể trả tên hành chính cũ; đổi sang danh mục
-    // 2 cấp hiện hành trước khi đưa lên form/API.
-    const address = await firstValueFrom(this.addressService.normalizeAddress(rawAddress));
     if (
       this.form.latitude !== location.latitude ||
-      this.form.longitude !== location.longitude ||
-      this.createdHostel
+      this.form.longitude !== location.longitude
     ) {
       return;
     }
 
+    // Chỉ lấy số nhà/tên đường tại vị trí ghim. Phường/xã và tỉnh/thành trên
+    // form là lựa chọn chuẩn MỚI của người dùng — tuyệt đối không để dữ liệu
+    // hành chính cũ từ API bản đồ ghi đè làm lệch dropdown/lưu DB.
     this.mapAddressError = '';
-    this.form.addressStreet = address.street;
-    this.form.addressWard = address.ward;
-    this.form.addressProvince = address.province;
-    this.formAddress = this.toAddressString(address);
+    if (rawAddress.street.trim()) {
+      this.form.addressStreet = rawAddress.street.trim();
+    }
+    this.formAddress = this.toAddressString({
+      street: this.form.addressStreet,
+      ward: this.form.addressWard,
+      district: '',
+      province: this.form.addressProvince
+    });
 
     this.clearFieldError('address');
-    this.clearFieldError('province');
-    this.clearFieldError('ward');
     this.cdr.markForCheck();
   }
 

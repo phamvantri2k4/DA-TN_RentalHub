@@ -26,13 +26,10 @@ export class OwnerCollectionShellComponent {
   @Input() totalElements = 0;
   @Input() keyword = '';
   @Input() loading = true;
+  @Input() loadingMore = false;
   @Input() errorMessage = '';
   @Input() isEmpty = false;
   @Input() itemCount = 0;
-  @Input() totalPages = 0;
-  @Input() pageLabel = '';
-  @Input() canGoPrevious = false;
-  @Input() canGoNext = false;
 
   /** Bộ lọc phụ trong header (ví dụ trạng thái tin đăng); ẩn khi danh sách rỗng. */
   @Input() filterOptions: ReadonlyArray<{ value: string; label: string }> = [];
@@ -42,9 +39,19 @@ export class OwnerCollectionShellComponent {
   @Output() searchChange = new EventEmitter<string>();
   @Output() searchClear = new EventEmitter<void>();
   @Output() retry = new EventEmitter<void>();
-  @Output() previous = new EventEmitter<void>();
-  @Output() next = new EventEmitter<void>();
+  @Output() scrolledToEnd = new EventEmitter<void>();
   @Output() filterChange = new EventEmitter<string>();
+
+  /** Cuộn gần cuối khung danh sách → báo cho trang nạp thêm dữ liệu. */
+  onBodyScroll(event: Event): void {
+    const element = event.target as HTMLElement | null;
+    if (!element || this.loadingMore) return;
+
+    const remaining = element.scrollHeight - element.scrollTop - element.clientHeight;
+    if (remaining <= 160) {
+      this.scrolledToEnd.emit();
+    }
+  }
 
   get hasKeyword(): boolean {
     return this.keyword.trim().length > 0;

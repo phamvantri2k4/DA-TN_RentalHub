@@ -92,7 +92,7 @@
               <div class="field">
                 <div class="label-row">
                   <label for="editListingTitle">Tiêu đề <span class="required">*</span></label>
-                  <span class="label-hint">hiển thị công khai</span>
+                  <span class="label-hint">công khai sau khi duyệt</span>
                 </div>
                 <input
                   id="editListingTitle"
@@ -162,7 +162,11 @@
       <footer class="form-footer listing-edit-footer">
         <p class="status-hint">
           <span class="status-dot" aria-hidden="true"></span>
-          <span>Thay đổi sẽ được cập nhật ngay trên tin đăng.</span>
+          <span>
+            @if (l.status === 'PENDING_REVIEW') { Tin đang chờ ban quản trị duyệt. }
+            @else if (l.status === 'RENTED') { Thay đổi sẽ được cập nhật ngay trên tin đăng. }
+            @else { Sau khi lưu, tin sẽ tạm rời sàn và chờ ban quản trị duyệt lại. }
+          </span>
         </p>
 
         <div class="footer-actions">

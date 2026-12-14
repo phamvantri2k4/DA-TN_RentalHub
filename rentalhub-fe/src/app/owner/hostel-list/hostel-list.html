@@ -14,15 +14,11 @@
   [errorMessage]="errorMessage"
   [isEmpty]="hostels.length === 0"
   [itemCount]="hostels.length"
-  [totalPages]="totalPages"
-  [pageLabel]="pageLabel"
-  [canGoPrevious]="canGoPrevious"
-  [canGoNext]="canGoNext"
+  [loadingMore]="loadingMore"
   (searchChange)="onKeywordChange($event)"
   (searchClear)="clearSearch()"
   (retry)="retry()"
-  (previous)="previousPage()"
-  (next)="nextPage()"
+  (scrolledToEnd)="loadMore()"
 >
   <section class="hostel-grid" aria-label="Danh sách nhà trọ của tôi">
     @for (hostel of hostels; track hostel.id) {

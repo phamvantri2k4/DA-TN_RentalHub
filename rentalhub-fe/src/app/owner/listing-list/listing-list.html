@@ -15,10 +15,7 @@
   [errorMessage]="errorMessage"
   [isEmpty]="rooms.length === 0"
   [itemCount]="rooms.length"
-  [totalPages]="totalPages"
-  [pageLabel]="pageLabel"
-  [canGoPrevious]="canGoPrevious"
-  [canGoNext]="canGoNext"
+  [loadingMore]="loadingMore"
   [filterOptions]="statusFilterOptions"
   [filterValue]="statusFilter"
   filterAriaLabel="Lọc phòng theo trạng thái tin đăng"
@@ -26,8 +23,7 @@
   (searchClear)="clearSearch()"
   (filterChange)="onStatusFilterChange($event)"
   (retry)="retry()"
-  (previous)="previousPage()"
-  (next)="nextPage()"
+  (scrolledToEnd)="loadMore()"
 >
   <section class="listing-groups" aria-label="Danh sách phòng và tin đăng của tôi">
     @for (group of groups; track group.hostelId) {

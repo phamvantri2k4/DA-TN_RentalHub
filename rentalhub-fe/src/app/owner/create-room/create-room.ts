@@ -2,12 +2,11 @@ import {
   ChangeDetectorRef,
   Component,
   OnDestroy,
-  OnInit,
-  ViewChild
+  OnInit
 } from '@angular/core';
 import { HttpErrorResponse, HttpEvent, HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OriginNavigationService } from '../../utils/navigation/origin-navigation.service';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -15,6 +14,7 @@ import { ApiError, ApiSuccess } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { AmenityOption, CreateRoomRequest, Room, RoomImage } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import {
   formatRoomArea,
   formatRoomPrice
@@ -24,7 +24,6 @@ import { describeAmenityLoadError, describeAmenitySaveError } from '../../utils/
 import { sessionErrorMessage } from '../../utils/http/api-error';
 import { prepareRoomImagesForUpload } from '../../utils/image/room-image-compress';
 import {
-  describeRoomImageError,
   ROOM_IMAGE_MAX_COUNT
 } from '../../utils/http/room-image';
 import { RoomAmenityPickerComponent } from '../shared/room-amenity-picker/room-amenity-picker';
@@ -37,8 +36,6 @@ import { RoomImagePickerComponent } from './room-image-picker/room-image-picker'
   styleUrl: './create-room.css'
 })
 export class CreateRoomComponent implements OnInit, OnDestroy {
-  @ViewChild('imagePicker') private imagePicker?: RoomImagePickerComponent;
-
   readonly maxImages = ROOM_IMAGE_MAX_COUNT;
   form: RoomFormValue = emptyRoomForm();
 
@@ -49,20 +46,13 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
   fieldErrors: Record<string, string> = {};
   errorMessage = '';
   saving = false;
-  createdRoom: Room | null = null;
 
   selectedFiles: File[] = [];
-  imageUploadError = '';
-  uploadingImages = false;
-  imageUploadProgress = 0;
-  createdRoomImages: RoomImage[] = [];
 
   amenityOptions: AmenityOption[] = [];
   selectedAmenities = new Set<string>();
   amenitiesLoading = false;
   amenitiesError = '';
-  amenitySaveError = '';
-  savingAmenities = false;
 
   private readonly destroy$ = new Subject<void>();
 
@@ -70,7 +60,9 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private http: HttpService,
     private cdr: ChangeDetectorRef,
-    private originNav: OriginNavigationService
+    private originNav: OriginNavigationService,
+    private router: Router,
+    private toast: ToastService
   ) {}
 
   /** "Mở từ đâu → đóng quay về đó": back về trang đã mở form (fallback: chi tiết nhà trọ). */
@@ -109,22 +101,6 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
     this.fieldErrors = next;
   }
 
-  submitAnother(): void {
-    if (this.saving || this.uploadingImages || this.savingAmenities) return;
-
-    this.imagePicker?.clear();
-    this.selectedFiles = [];
-    this.createdRoom = null;
-    this.createdRoomImages = [];
-    this.imageUploadError = '';
-    this.imageUploadProgress = 0;
-    this.amenitySaveError = '';
-    this.selectedAmenities = new Set<string>();
-    this.errorMessage = '';
-    this.fieldErrors = {};
-    this.form = emptyRoomForm();
-  }
-
   retry(): void {
     const id = this.route.snapshot.paramMap.get('hostelId');
     if (id) {
@@ -153,11 +129,6 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
     this.loadAmenities();
   }
 
-  retryImageUpload(): void {
-    if (!this.createdRoom || this.uploadingImages || this.selectedFiles.length === 0) return;
-    void this.uploadCreatedRoomImages(this.createdRoom.id);
-  }
-
   submit(): void {
     if (this.saving || !this.hostel) return;
 
@@ -184,17 +155,21 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
 
     this.http.createRoom(payload).subscribe({
       next: (res) => {
-        this.saving = false;
         const room = res.data ?? null;
-        this.createdRoom = room;
 
         if (!room) {
+          this.saving = false;
           this.errorMessage = 'Máy chủ không trả về thông tin phòng.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.saveAmenities(room.id);
+        if (this.selectedFiles.length > 0) {
+          // Chờ ảnh tải xong rồi mới rời trang để không huỷ request upload.
+          void this.uploadCreatedRoomImages(room.id, () => this.goToRoomList(room));
         } else {
-          this.saveAmenities(room.id);
-          if (this.selectedFiles.length > 0) {
-            void this.uploadCreatedRoomImages(room.id);
-          }
+          this.goToRoomList(room);
         }
         this.cdr.markForCheck();
       },
@@ -206,14 +181,18 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
     });
   }
 
-  private async uploadCreatedRoomImages(roomId: number): Promise<void> {
-    if (this.selectedFiles.length === 0 || this.uploadingImages) return;
+  /** Tạo xong quay về danh sách phòng (chi tiết nhà trọ) thay vì màn hình xác nhận. */
+  private goToRoomList(room: Room): void {
+    this.saving = false;
+    this.toast.show('Đã tạo phòng thành công.');
+    const hostelId = this.hostel?.id ?? room.hostelId;
+    void this.router.navigate(['/owner/hostels', hostelId]);
+  }
+
+  private async uploadCreatedRoomImages(roomId: number, onDone?: () => void): Promise<void> {
+    if (this.selectedFiles.length === 0) return;
 
     const originalFiles = [...this.selectedFiles];
-    this.uploadingImages = true;
-    this.imageUploadProgress = 0;
-    this.imageUploadError = '';
-    this.cdr.markForCheck();
 
     // Nén ảnh lớn trước khi gửi để giảm dung lượng và tăng tốc tải lên.
     let files = originalFiles;
@@ -230,29 +209,15 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (event: HttpEvent<ApiSuccess<RoomImage[]>>) => {
-          if (event.type === HttpEventType.UploadProgress) {
-            const total = event.total ?? 0;
-            this.imageUploadProgress = total > 0 ? Math.round((event.loaded / total) * 100) : 0;
-            this.cdr.markForCheck();
-            return;
-          }
-
           if (event.type === HttpEventType.Response) {
-            this.uploadingImages = false;
-            this.imageUploadProgress = 100;
-            this.createdRoomImages = event.body?.data ?? [];
-            this.imagePicker?.clear();
-            this.selectedFiles = [];
-            this.cdr.markForCheck();
+            onDone?.();
           }
         },
-        error: (err: HttpErrorResponse) => {
-          this.uploadingImages = false;
-          this.imageUploadError = describeRoomImageError(
-            err,
-            'Phòng đã được tạo nhưng chưa thể tải ảnh lên. Bạn có thể thêm ảnh trong trang chi tiết phòng.'
+        error: () => {
+          this.toast.show(
+            'Phòng đã tạo nhưng chưa tải được ảnh. Bạn có thể thêm ảnh trong trang chi tiết phòng.'
           );
-          this.cdr.markForCheck();
+          onDone?.();
         }
       });
   }
@@ -284,19 +249,11 @@ export class CreateRoomComponent implements OnInit, OnDestroy {
   private saveAmenities(roomId: number): void {
     if (this.selectedAmenities.size === 0) return;
 
-    this.savingAmenities = true;
-    this.amenitySaveError = '';
-
     this.http.updateRoomAmenities(roomId, [...this.selectedAmenities]).subscribe({
-      next: () => {
-        this.savingAmenities = false;
-        this.cdr.markForCheck();
-      },
       error: (err: HttpErrorResponse) => {
-        this.savingAmenities = false;
-        this.amenitySaveError =
-          `Phòng đã được tạo nhưng tiện ích chưa lưu được. ${describeAmenitySaveError(err)}`;
-        this.cdr.markForCheck();
+        this.toast.show(
+          `Phòng đã tạo nhưng tiện ích chưa lưu được. ${describeAmenitySaveError(err)}`
+        );
       }
     });
   }

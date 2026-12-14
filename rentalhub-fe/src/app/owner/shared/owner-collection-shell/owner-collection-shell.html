@@ -83,7 +83,7 @@
       </div>
       }
 
-      <div class="board-body">
+      <div class="board-body" (scroll)="onBodyScroll($event)">
         @if (loading) {
         <section class="skeleton-grid" [class.is-listing]="variant === 'listing'" [attr.aria-label]="'Đang tải danh sách ' + itemNoun" aria-live="polite">
           @for (skeleton of [1, 2, 3]; track skeleton) {
@@ -185,29 +185,15 @@
         }
       </div>
 
-      @if (!loading && !errorMessage && itemCount > 0 && (variant === 'listing' || totalPages > 1)) {
+      @if (!loading && !errorMessage && itemCount > 0) {
       <footer class="board-foot">
         @if (variant === 'listing') {
         <span class="board-summary">
           Hiển thị <strong>{{ itemCount }}</strong> / <strong>{{ totalElements }}</strong> {{ itemNoun }}
         </span>
         }
-        @if (totalPages > 1) {
-        <nav class="pager" [attr.aria-label]="'Phân trang danh sách ' + itemNoun">
-          <div class="pager-inner">
-            <button type="button" class="pager-btn" (click)="previous.emit()" [disabled]="!canGoPrevious" aria-label="Trang trước">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-            </button>
-            <span class="pager-label">{{ pageLabel }}</span>
-            <button type="button" class="pager-btn" (click)="next.emit()" [disabled]="!canGoNext" aria-label="Trang sau">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </button>
-          </div>
-        </nav>
+        @if (loadingMore) {
+        <span class="board-loading-more" aria-live="polite">Đang tải thêm...</span>
         }
       </footer>
       }

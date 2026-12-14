@@ -18,12 +18,20 @@ import { isPlatformBrowser } from '@angular/common';
 import type { LayerGroup, Map as LeafletMap, Marker } from 'leaflet';
 
 import type { SelectedLocation } from '../../models/location.model';
-import { stripAddressUnitPrefix } from '../../utils/address/address';
+import {
+  addressNamesMatch,
+  parseAddress,
+  stripAddressUnitPrefix
+} from '../../utils/address/address';
 import {
   addOsmTiles,
   addUserLocationLayer,
   createHostelPinIcon
 } from '../../utils/map/leaflet-map';
+import {
+  buildLegacyMapQueries,
+  resolveLegacyMapArea
+} from '../../utils/map/legacy-map-address';
 import { searchAddresses, type GeocodeAddress } from '../../utils/map/photon';
 
 type NominatimResult = GeocodeAddress;
@@ -293,23 +301,34 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
     const controller = new AbortController();
     this.geocodeController = controller;
 
-    const parts = address
-      .split(',')
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .map((part) => part.replace(/\s+/g, ' '));
-    const [street = '', ward = '', ...provinceParts] = parts;
-    const province = provinceParts.at(-1) ?? '';
-    const query = parts.join(', ');
+    const parsed = parseAddress(address);
+    const street = parsed.street;
+    // Dữ liệu cũ có thể chỉ lưu quận/huyện ở trường district.
+    const ward = parsed.ward || parsed.district;
+    const province = parsed.province;
+    // Form/DB giữ địa danh mới; geocoder nhận từ khoá theo địa giới cũ để
+    // khớp với dữ liệu bản đồ. Nếu số nhà cụ thể không ra kết quả, thử tiếp
+    // theo tên đường + khu vực cũ.
+    const legacyArea = resolveLegacyMapArea(ward, province);
+    const queries = buildLegacyMapQueries(street, ward, province);
 
     try {
-      // Photon nhận một chuỗi địa chỉ đầy đủ; phần chấm điểm bên dưới vẫn lọc
-      // theo đường/phường/tỉnh để tránh khớp nhầm địa danh trùng tên.
-      const results = await searchAddresses(query, controller.signal, 10);
-      if (this.destroyed || controller.signal.aborted || serial !== this.requestSerial) return;
+      let result: NominatimResult | null = null;
+      for (const query of queries) {
+        const results = await searchAddresses(query, controller.signal, 10);
+        if (this.destroyed || controller.signal.aborted || serial !== this.requestSerial) return;
+
+        result = this.bestAddressMatch(results, {
+          street,
+          ward,
+          province,
+          legacyArea: legacyArea.area,
+          legacyProvince: legacyArea.province
+        });
+        if (result) break;
+      }
 
       this.geocoding.set(false);
-      const result = this.bestAddressMatch(results, { street, ward, province });
 
       if (!result) {
         this.hint.set('Chưa xác định được vị trí đủ khớp với địa chỉ. Hãy nhập rõ số nhà/tên đường hoặc chọn ghim trực tiếp trên bản đồ.');
@@ -325,7 +344,7 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
         return;
       }
 
-      this.setPoint(latitude, longitude, 'address', this.zoomForAddress(address, result));
+      this.setPoint(latitude, longitude, 'address', this.zoomForAddress(result));
       this.hint.set('');
       this.cdr.markForCheck();
     } catch {
@@ -447,19 +466,21 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
     return [latitude, longitude];
   }
 
-  private zoomForAddress(address: string, result: NominatimResult): number {
-    if (result.address?.['house_number']) return 18;
-    if (result.address?.['road']) return 17;
-    const parts = address.split(',').filter((part) => part.trim().length > 0);
-    if (parts.length >= 4) return 16;
-    if (parts.length === 3) return 15;
-    if (parts.length === 2) return 13;
-    return 11;
+  private zoomForAddress(result: NominatimResult): number {
+    // Đã xác định được tuyến đường/số nhà: căn bản đồ ở mức 16–17 để thấy rõ
+    // vị trí mà vẫn nhìn được khu vực xung quanh.
+    return result.address?.['house_number'] || result.address?.['road'] ? 17 : 16;
   }
 
   private bestAddressMatch(
     results: NominatimResult[],
-    query: { street: string; ward: string; province: string }
+    query: {
+      street: string;
+      ward: string;
+      province: string;
+      legacyArea: string;
+      legacyProvince: string;
+    }
   ): NominatimResult | null {
     const streetWords = this.addressKeywords(query.street);
     if (!streetWords.length) return null;
@@ -473,15 +494,18 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
             .filter(Boolean)
             .join(' ')
         );
-        const resultWard = this.normalizeAddressText(
-          [address['ward'], address['suburb'], address['city_district'], address['village'], address['town']]
-            .filter(Boolean)
-            .join(' ')
+        const resultWard = this.addressFieldText(
+          address['ward'],
+          address['suburb'],
+          address['city_district'],
+          address['village'],
+          address['town']
         );
-        const resultProvince = this.normalizeAddressText(
-          [address['state'], address['province'], address['region'], address['city']]
-            .filter(Boolean)
-            .join(' ')
+        const resultProvince = this.addressFieldText(
+          address['state'],
+          address['province'],
+          address['region'],
+          address['city']
         );
         const roadWords = this.addressKeywords(road);
         const roadMatches = streetWords.filter((word) => roadWords.includes(word)).length;
@@ -489,13 +513,20 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
         let score = roadCoverage * 100 + Number(result.importance ?? 0);
 
         if (query.ward) {
-          const ward = this.normalizeAddressText(query.ward);
-          if (resultWard.includes(ward) || ward.includes(resultWard)) score += 20;
+          // Kết quả geocode có thể mang tên mới (OSM cập nhật) hoặc tên cũ
+          // (dữ liệu bản đồ chưa sáp nhập) — chấp nhận cả hai.
+          const areaMatches =
+            addressNamesMatch(resultWard, query.ward) ||
+            addressNamesMatch(resultWard, query.legacyArea) ||
+            addressNamesMatch(resultProvince, query.legacyArea);
+          if (areaMatches) score += 20;
           else if (resultWard) score -= 25;
         }
         if (query.province) {
-          const province = this.normalizeAddressText(query.province);
-          if (resultProvince.includes(province) || province.includes(resultProvince)) score += 20;
+          const provinceMatches =
+            addressNamesMatch(resultProvince, query.province) ||
+            addressNamesMatch(resultProvince, query.legacyProvince);
+          if (provinceMatches) score += 20;
           else if (resultProvince) score -= 40;
         }
 
@@ -515,6 +546,14 @@ export class LocationMapComponent implements AfterViewInit, OnChanges, OnDestroy
     return this.normalizeAddressText(value)
       .split(' ')
       .filter((word) => word.length > 1 && !ignored.has(word) && !/^\d+[a-z]?$/.test(word));
+  }
+
+  /** Ghép các trường địa chỉ không trùng lặp để chấm điểm. */
+  private addressFieldText(...values: Array<string | undefined>): string {
+    const unique = [
+      ...new Set(values.map((value) => value?.trim()).filter((value): value is string => !!value))
+    ];
+    return this.normalizeAddressText(unique.join(' '));
   }
 
   private normalizeAddressText(value: string): string {
