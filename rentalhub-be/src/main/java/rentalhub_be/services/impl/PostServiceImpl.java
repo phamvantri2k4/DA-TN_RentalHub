@@ -23,6 +23,7 @@ import rentalhub_be.common.exception.ErrorCode;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.util.PageRequestUtils;
 import rentalhub_be.dto.posts.AdminPostResponse;
+import rentalhub_be.dto.posts.AdminPostStatusRequest;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.HostelOptionResponse;
 import rentalhub_be.dto.posts.OwnerOptionResponse;
@@ -125,7 +126,9 @@ public class PostServiceImpl implements PostService {
         post.setRoom(room);
         post.setTitle(request.title());
         post.setDescription(request.description());
-        post.setStatus(PostStatus.PUBLISHED);
+        // Chủ trọ tạo tin KHÔNG được công khai ngay: tin vào hàng đợi chờ Admin duyệt.
+        // PENDING_REVIEW cũng nằm trong ACTIVE_STATUSES nên phòng đã được "giữ chỗ" cho tin này.
+        post.setStatus(PostStatus.PENDING_REVIEW);
 
         try {
             Post saved = postRepository.saveAndFlush(post);
@@ -150,6 +153,14 @@ public class PostServiceImpl implements PostService {
 
         post.setTitle(request.title());
         post.setDescription(request.description());
+        // Nội dung thay đổi nên phải được Admin duyệt lại: tin đang hiển thị,
+        // đang ẩn hoặc đã bị từ chối quay về hàng đợi chờ duyệt (tạm rời khỏi sàn).
+        // Tin đang chờ duyệt giữ nguyên; tin đã thuê giữ nguyên vì không hiển thị công khai.
+        if (PostStatus.PUBLISHED.equals(post.getStatus())
+                || PostStatus.HIDDEN.equals(post.getStatus())
+                || PostStatus.REJECTED.equals(post.getStatus())) {
+            post.setStatus(PostStatus.PENDING_REVIEW);
+        }
         post.setUpdatedAt(LocalDateTime.now());
 
         Post saved = postRepository.saveAndFlush(post);
@@ -428,7 +439,7 @@ public class PostServiceImpl implements PostService {
 
     @Override
     @Transactional
-    public AdminPostResponse updateAdminPostStatus(Long postId, UpdatePostStatusRequest request) {
+    public AdminPostResponse updateAdminPostStatus(Long postId, AdminPostStatusRequest request) {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND,
                         "Không tìm thấy tin đăng.", HttpStatus.NOT_FOUND));
@@ -463,6 +474,18 @@ public class PostServiceImpl implements PostService {
 
         String coverImage = coverImagesByRoomId(List.of(saved)).get(room.getId());
         return postMapper.toAdminResponse(saved, coverImage, roomImages(room.getId()));
+    }
+
+    @Override
+    @Transactional
+    public AdminPostResponse approvePost(Long postId) {
+        return updateAdminPostStatus(postId, new AdminPostStatusRequest(PostStatus.PUBLISHED));
+    }
+
+    @Override
+    @Transactional
+    public AdminPostResponse rejectPost(Long postId) {
+        return updateAdminPostStatus(postId, new AdminPostStatusRequest(PostStatus.REJECTED));
     }
 
     @Override

@@ -20,6 +20,7 @@ interface PhotonProperties {
   street?: string;
   postcode?: string;
   locality?: string;
+  suburb?: string;
   district?: string;
   county?: string;
   city?: string;
@@ -62,22 +63,26 @@ export function photonFeatureToAddress(feature: PhotonFeature): GeocodeAddress |
 
   const properties = feature.properties ?? {};
   const street = firstValue(properties.street, properties.name);
-  const district = firstValue(properties.district, properties.county, properties.locality);
+  // Sau sáp nhập, OSM/Photon thường đặt tên phường/xã mới ở `district`
+  // (ví dụ "Saigon", "Hoan Kiem Ward", "Quy Nhơn"); `locality` có thể chỉ là
+  // tổ dân phố/khu phố nên chỉ dùng làm phương án cuối.
+  const ward = firstValue(properties.district, properties.suburb, properties.locality, properties.county);
   const province = firstValue(properties.state, properties.city, properties.county);
 
   const address: Record<string, string> = {
     road: street,
     house_number: firstValue(properties.housenumber),
-    suburb: district,
-    city_district: district,
-    city: firstValue(properties.city, properties.state),
+    ward,
+    suburb: ward,
+    city_district: ward,
+    city: province,
     state: province
   };
 
   const displayName = [
     firstValue(properties.name),
     [properties.housenumber, properties.street].filter(Boolean).join(' '),
-    district,
+    ward,
     province,
     firstValue(properties.country)
   ]
@@ -149,13 +154,14 @@ export async function reverseGeocodeAddress(
 
     const road = firstValue(properties.street, properties.name);
     const street = [properties.housenumber, road].filter(Boolean).join(' ').trim();
-    const ward = firstValue(properties.locality, properties.district);
-    const district = firstValue(properties.district, properties.county);
+    // Ưu tiên `district` (phường/xã mới trong OSM) trước `locality` (thường là
+    // tổ dân phố/khu phố), tránh đưa "Tổ dân phố 17" vào ô Phường/Xã.
+    const ward = firstValue(properties.district, properties.suburb, properties.locality);
     const province = firstValue(properties.state, properties.city, properties.county);
 
     if (!street || !province) return null;
 
-    return { street, ward, district, province };
+    return { street, ward, district: '', province };
   } catch {
     return null;
   }

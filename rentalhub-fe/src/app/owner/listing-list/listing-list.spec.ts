@@ -56,17 +56,22 @@ describe('OwnerListingListComponent', () => {
 
   let listingManagement: ReturnType<typeof vi.fn>;
 
-  function page(content: RoomListingManagement[]): ApiSuccess<PageData<RoomListingManagement>> {
+  function page(
+    content: RoomListingManagement[],
+    pageNumber = 0,
+    totalPages = 1,
+    totalElements = content.length
+  ): ApiSuccess<PageData<RoomListingManagement>> {
     return {
       status: 200,
       code: 'SUCCESS',
       message: 'OK',
       data: {
         content,
-        page: 0,
+        page: pageNumber,
         size: 10,
-        totalElements: content.length,
-        totalPages: 1
+        totalElements,
+        totalPages
       }
     };
   }
@@ -121,6 +126,32 @@ describe('OwnerListingListComponent', () => {
     expect(rows[1].textContent).toContain('Chưa đăng tin');
     expect(rows[1].textContent).toContain('Đăng tin');
     expect(rows[2].textContent).toContain('Phòng đang thuê');
+  });
+
+  it('appends the next page when the list is scrolled to the end', () => {
+    listingManagement
+      .mockReturnValueOnce(of(page([roomWithListing], 0, 2, 2)))
+      .mockReturnValueOnce(of(page([roomWithoutListing], 1, 2, 2)));
+
+    const fixture = createComponent();
+    expect(fixture.componentInstance.rooms.length).toBe(1);
+    expect(fixture.componentInstance.hasMore).toBe(true);
+
+    fixture.componentInstance.loadMore();
+    fixture.detectChanges();
+
+    expect(listingManagement).toHaveBeenLastCalledWith({ page: 1, size: 10, keyword: '', status: '' });
+    expect(fixture.componentInstance.rooms.length).toBe(2);
+    expect(fixture.componentInstance.hasMore).toBe(false);
+    expect(fixture.nativeElement.querySelectorAll('.room-row').length).toBe(2);
+  });
+
+  it('does not request another page when all items are already loaded', () => {
+    const fixture = createComponent();
+
+    fixture.componentInstance.loadMore();
+
+    expect(listingManagement).toHaveBeenCalledTimes(1);
   });
 
   it('renders the empty state when the owner has no rooms', () => {

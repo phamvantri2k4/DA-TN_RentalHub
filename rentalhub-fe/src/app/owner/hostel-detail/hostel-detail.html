@@ -215,9 +215,10 @@
         <ul
           class="rooms-list"
           [class.is-loading]="roomsLoading"
-          [attr.aria-busy]="roomsLoading"
+          [attr.aria-busy]="roomsLoading || roomsLoadingMore"
           tabindex="0"
           aria-label="Danh sách phòng"
+          (scroll)="onRoomsScroll($event)"
         >
           @for (room of rooms; track room.id) {
           <li class="room-list-item">
@@ -287,20 +288,11 @@
           }
         </ul>
 
-        @if (roomTotalPages > 1) {
-        <nav class="rooms-pager" aria-label="Phân trang danh sách phòng">
-          <button type="button" class="rooms-pager-btn" (click)="previousRoomPage()" [disabled]="!canGoPreviousRoomPage" aria-label="Trang trước">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-          </button>
-          <span class="rooms-pager-label">{{ roomPageLabel }}</span>
-          <button type="button" class="rooms-pager-btn" (click)="nextRoomPage()" [disabled]="!canGoNextRoomPage" aria-label="Trang sau">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-          </button>
-        </nav>
+        @if (roomsLoadingMore) {
+        <div class="rooms-loading-more" aria-live="polite">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          <span>Đang tải thêm phòng...</span>
+        </div>
         }
         }
       </section>

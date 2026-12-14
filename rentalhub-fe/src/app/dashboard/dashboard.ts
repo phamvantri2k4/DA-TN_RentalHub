@@ -81,6 +81,7 @@ const DASH_ICONS = {
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M19 8v6M22 11h-6',
   lock:
     'M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2ZM7 11V7a5 5 0 0 1 10 0v4',
+  check: 'M20 6 9 17l-5-5',
   eyeOff:
     'M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M2 2l20 20',
   sync:
@@ -496,6 +497,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
       icon: DASH_ICONS.lock
     },
     {
+      label: 'Duyệt tin đăng chờ',
+      hint: 'Phê duyệt hoặc từ chối tin đăng mới từ chủ trọ',
+      route: '/admin/posts',
+      queryParams: { status: 'PENDING_REVIEW' },
+      icon: DASH_ICONS.check
+    },
+    {
       label: 'Rà soát bài đăng bị ẩn',
       hint: 'Kiểm tra các tin vi phạm đang bị ẩn',
       route: '/admin/posts',
@@ -572,7 +580,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       {
         label: 'Tin đăng',
         value: String(stats.listings.total),
-        hint: `${stats.listings.published} đang hiển thị · ${stats.listings.hidden} bị ẩn`,
+        hint: `${stats.listings.published} đang hiển thị · ${stats.listings.pendingReview} chờ duyệt · ${stats.listings.hidden} bị ẩn`,
         route: '/admin/posts',
         tone: 'green'
       },

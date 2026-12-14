@@ -19,10 +19,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import rentalhub_be.common.constant.PostStatus;
 import rentalhub_be.common.response.PageResponse;
 import rentalhub_be.common.response.SuccessResponse;
 import rentalhub_be.config.AuthPrincipal;
 import rentalhub_be.dto.posts.AdminPostResponse;
+import rentalhub_be.dto.posts.AdminPostStatusRequest;
 import rentalhub_be.dto.posts.CreatePostRequest;
 import rentalhub_be.dto.posts.HostelOptionResponse;
 import rentalhub_be.dto.posts.OwnerOptionResponse;
@@ -63,7 +65,8 @@ public class PostController {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         PostResponse result = postService.createPost(principal.userId(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(SuccessResponse.created("Đăng tin thành công", result));
+                .body(SuccessResponse.created(
+                        "Đã gửi tin đăng, vui lòng chờ ban quản trị duyệt", result));
     }
 
     @PutMapping("/{postId}")
@@ -74,7 +77,10 @@ public class PostController {
             @Valid @RequestBody UpdatePostRequest request) {
         AuthPrincipal principal = (AuthPrincipal) authentication.getPrincipal();
         PostResponse result = postService.updatePost(principal.userId(), postId, request);
-        return ResponseEntity.ok(SuccessResponse.ok("Cập nhật tin đăng thành công", result));
+        String message = PostStatus.PENDING_REVIEW.equals(result.status())
+                ? "Đã cập nhật tin đăng, tin sẽ hiển thị công khai sau khi ban quản trị duyệt lại"
+                : "Cập nhật tin đăng thành công";
+        return ResponseEntity.ok(SuccessResponse.ok(message, result));
     }
 
     @GetMapping("/active")
@@ -186,10 +192,28 @@ public class PostController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<SuccessResponse<AdminPostResponse>> updateAdminPostStatus(
             @PathVariable Long postId,
-            @Valid @RequestBody UpdatePostStatusRequest request) {
+            @Valid @RequestBody AdminPostStatusRequest request) {
         AdminPostResponse result = postService.updateAdminPostStatus(postId, request);
         return ResponseEntity.ok(
                 SuccessResponse.ok("Cập nhật trạng thái bài đăng thành công", result));
+    }
+
+    /** Admin duyệt bài đăng đang chờ → công khai trên sàn. */
+    @PatchMapping("/admin/{postId}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<AdminPostResponse>> approvePost(
+            @PathVariable Long postId) {
+        AdminPostResponse result = postService.approvePost(postId);
+        return ResponseEntity.ok(SuccessResponse.ok("Duyệt bài đăng thành công", result));
+    }
+
+    /** Admin từ chối bài đăng → không công khai; chủ trọ có thể sửa và gửi lại. */
+    @PatchMapping("/admin/{postId}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SuccessResponse<AdminPostResponse>> rejectPost(
+            @PathVariable Long postId) {
+        AdminPostResponse result = postService.rejectPost(postId);
+        return ResponseEntity.ok(SuccessResponse.ok("Từ chối bài đăng thành công", result));
     }
 
     @GetMapping("/admin/owners")

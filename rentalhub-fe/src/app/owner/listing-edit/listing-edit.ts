@@ -163,7 +163,7 @@ export class ListingEditComponent implements OnInit, OnDestroy {
             return;
           }
 
-          this.toast.show(res.message || 'Cập nhật tin đăng thành công.');
+          this.toast.show(res.message || 'Đã cập nhật tin đăng, tin sẽ được duyệt lại trước khi hiển thị công khai.');
           void this.router.navigate(['/owner/listings', listingId]);
         },
         error: (err: HttpErrorResponse) => {

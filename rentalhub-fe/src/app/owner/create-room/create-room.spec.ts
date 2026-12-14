@@ -9,6 +9,7 @@ import { ApiSuccess } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
 import { AmenityOption, Room, RoomAmenities } from '../../models/room.model';
 import { HttpService } from '../../services/http-service';
+import { ToastService } from '../../services/toast.service';
 import { CreateRoomComponent } from './create-room';
 
 describe('CreateRoomComponent', () => {
@@ -67,6 +68,8 @@ describe('CreateRoomComponent', () => {
       ),
     };
 
+    const toast = { show: vi.fn() };
+
     TestBed.configureTestingModule({
       imports: [CreateRoomComponent],
       providers: [
@@ -79,6 +82,7 @@ describe('CreateRoomComponent', () => {
           },
         },
         { provide: HttpService, useValue: http },
+        { provide: ToastService, useValue: toast },
       ],
     });
 
@@ -88,10 +92,12 @@ describe('CreateRoomComponent', () => {
       Object.defineProperty(router, 'url', { value: options.currentUrl, configurable: true });
     }
 
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
     const fixture = TestBed.createComponent(CreateRoomComponent);
     fixture.detectChanges();
 
-    return { fixture, http };
+    return { fixture, http, toast, navigateSpy };
   }
 
   function fillValidForm(fixture: ReturnType<typeof createComponent>['fixture']): void {
@@ -117,8 +123,8 @@ describe('CreateRoomComponent', () => {
     );
   });
 
-  it('saves the selected amenities after the room is created', () => {
-    const { fixture, http } = createComponent();
+  it('saves the selected amenities and navigates to the room list after create', () => {
+    const { fixture, http, toast, navigateSpy } = createComponent();
     fillValidForm(fixture);
 
     fixture.componentInstance.toggleAmenity('PARKING');
@@ -128,8 +134,8 @@ describe('CreateRoomComponent', () => {
       expect.objectContaining({ hostelId: 5, name: 'Phòng 102', price: 2500000 }),
     );
     expect(http.updateRoomAmenities).toHaveBeenCalledWith(room.id, ['PARKING']);
-    expect(fixture.componentInstance.createdRoom).toEqual(room);
-    expect(fixture.componentInstance.savingAmenities).toBe(false);
+    expect(toast.show).toHaveBeenCalledWith('Đã tạo phòng thành công.');
+    expect(navigateSpy).toHaveBeenCalledWith(['/owner/hostels', hostel.id]);
   });
 
   it('skips the amenity request when no amenity was selected', () => {
@@ -142,8 +148,8 @@ describe('CreateRoomComponent', () => {
     expect(http.updateRoomAmenities).not.toHaveBeenCalled();
   });
 
-  it('keeps the created room and shows an edit link when amenities fail to save', () => {
-    const { fixture } = createComponent({
+  it('still navigates to the room list and notifies when amenities fail to save', () => {
+    const { fixture, toast, navigateSpy } = createComponent({
       amenitySaveResponse: throwError(
         () =>
           new HttpErrorResponse({
@@ -158,20 +164,10 @@ describe('CreateRoomComponent', () => {
     fixture.componentInstance.submit();
     fixture.detectChanges();
 
-    const component = fixture.componentInstance;
-    expect(component.createdRoom).toEqual(room);
-    expect(component.savingAmenities).toBe(false);
-    expect(component.amenitySaveError).toContain('Phòng đã được tạo nhưng tiện ích chưa lưu được.');
-    expect(component.amenitySaveError).toContain('Tiện ích không hợp lệ.');
-    expect(fixture.nativeElement.textContent).toContain(
-      'Phòng đã được tạo nhưng tiện ích chưa lưu được.',
+    expect(toast.show).toHaveBeenCalledWith(
+      'Phòng đã tạo nhưng tiện ích chưa lưu được. Tiện ích không hợp lệ.',
     );
-
-    const link = fixture.nativeElement.querySelector(
-      '.success-alert a.alert-action',
-    ) as HTMLAnchorElement | null;
-    expect(link).toBeTruthy();
-    expect(link?.getAttribute('href')).toBe('/owner/hostels/5/rooms/9/edit');
+    expect(navigateSpy).toHaveBeenCalledWith(['/owner/hostels', hostel.id]);
   });
 
   it('reloads the catalog when the amenity load failed and retry is requested', () => {
@@ -190,19 +186,6 @@ describe('CreateRoomComponent', () => {
     expect(http.amenities).toHaveBeenCalledTimes(2);
     expect(fixture.componentInstance.amenitiesError).toBe('');
     expect(fixture.componentInstance.amenityOptions).toEqual(catalog);
-  });
-
-  it('clears the selection when creating another room', () => {
-    const { fixture } = createComponent();
-    fillValidForm(fixture);
-
-    fixture.componentInstance.toggleAmenity('PARKING');
-    fixture.componentInstance.submit();
-    fixture.componentInstance.submitAnother();
-
-    expect(fixture.componentInstance.selectedAmenities.size).toBe(0);
-    expect(fixture.componentInstance.amenitySaveError).toBe('');
-    expect(fixture.componentInstance.createdRoom).toBeNull();
   });
 
   describe('origin navigation', () => {

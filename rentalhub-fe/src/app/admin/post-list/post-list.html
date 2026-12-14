@@ -32,6 +32,15 @@
         </button>
         <button
           type="button"
+          class="status-tab tab-pending"
+          [class.active]="selectedStatus === 'PENDING_REVIEW'"
+          (click)="filterByQuickStatus('PENDING_REVIEW')"
+        >
+          <span class="status-dot dot-pending" aria-hidden="true"></span>
+          Chờ duyệt
+        </button>
+        <button
+          type="button"
           class="status-tab tab-published"
           [class.active]="selectedStatus === 'PUBLISHED'"
           (click)="filterByQuickStatus('PUBLISHED')"
@@ -236,6 +245,27 @@
                     Xem
                   </button>
 
+                  @if (post.status === 'PENDING_REVIEW') {
+                  <button
+                    type="button"
+                    class="btn-action btn-approve"
+                    [disabled]="updatingPostId === post.id"
+                    (click)="updatePostStatus(post, 'PUBLISHED', $event)"
+                    title="Duyệt và công khai bài đăng"
+                  >
+                    Duyệt
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-action btn-reject"
+                    [disabled]="updatingPostId === post.id"
+                    (click)="updatePostStatus(post, 'REJECTED', $event)"
+                    title="Từ chối bài đăng này"
+                  >
+                    Từ chối
+                  </button>
+                  }
+
                   @if (post.status === 'PUBLISHED') {
                   <button
                     type="button"
@@ -257,6 +287,18 @@
                     title="Mở lại hiển thị bài đăng trên sàn"
                   >
                     Hiện lại
+                  </button>
+                  }
+
+                  @if (post.status === 'REJECTED') {
+                  <button
+                    type="button"
+                    class="btn-action btn-approve"
+                    [disabled]="updatingPostId === post.id"
+                    (click)="updatePostStatus(post, 'PUBLISHED', $event)"
+                    title="Duyệt lại và công khai bài đăng"
+                  >
+                    Duyệt lại
                   </button>
                   }
                 </div>
@@ -416,6 +458,25 @@
         <span class="date-hint">Đăng lúc: {{ formatDateStr(selectedPost.createdAt) }}</span>
       </div>
       <div class="footer-right">
+        @if (selectedPost.status === 'PENDING_REVIEW') {
+        <button
+          type="button"
+          class="btn-modal btn-reject"
+          [disabled]="updatingPostId === selectedPost.id"
+          (click)="updatePostStatus(selectedPost, 'REJECTED')"
+        >
+          Từ chối bài đăng
+        </button>
+        <button
+          type="button"
+          class="btn-modal btn-approve"
+          [disabled]="updatingPostId === selectedPost.id"
+          (click)="updatePostStatus(selectedPost, 'PUBLISHED')"
+        >
+          ✓ Duyệt và công khai
+        </button>
+        }
+
         @if (selectedPost.status === 'PUBLISHED') {
         <button
           type="button"
@@ -435,6 +496,17 @@
           (click)="updatePostStatus(selectedPost, 'PUBLISHED')"
         >
           ✓ Mở lại hiển thị bài đăng
+        </button>
+        }
+
+        @if (selectedPost.status === 'REJECTED') {
+        <button
+          type="button"
+          class="btn-modal btn-approve"
+          [disabled]="updatingPostId === selectedPost.id"
+          (click)="updatePostStatus(selectedPost, 'PUBLISHED')"
+        >
+          ✓ Duyệt lại bài đăng
         </button>
         }
 

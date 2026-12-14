@@ -1252,6 +1252,20 @@ export class HttpService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS));
   }
 
+  /** Admin duyệt bài đăng đang chờ → công khai trên sàn. */
+  approveAdminPost(postId: number): Observable<ApiSuccess<AdminPost>> {
+    return this.http
+      .patch<ApiSuccess<AdminPost>>(`${this.API_BASE}/posts/admin/${postId}/approve`, {}, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
+  /** Admin từ chối bài đăng → không công khai. */
+  rejectAdminPost(postId: number): Observable<ApiSuccess<AdminPost>> {
+    return this.http
+      .patch<ApiSuccess<AdminPost>>(`${this.API_BASE}/posts/admin/${postId}/reject`, {}, this.jsonOptions)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS));
+  }
+
   /** Danh sách chủ trọ có bài đăng cho Admin lọc */
   getAdminPostOwners(): Observable<ApiSuccess<AdminPostOwnerOption[]>> {
     return this.http

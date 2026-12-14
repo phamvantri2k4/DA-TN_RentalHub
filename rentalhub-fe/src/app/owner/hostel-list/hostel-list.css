@@ -460,7 +460,7 @@
   margin-top: 16px;
 }
 
-/* ---------- Pagination ---------- */
+/* ---------- List footer ---------- */
 
 .board-foot {
   display: flex;
@@ -485,55 +485,10 @@
   font-weight: 700;
 }
 
-.pager {
-  display: flex;
-  justify-content: center;
-}
-
-.pager-inner {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 9px;
-  background: #f5f8fb;
-}
-
-.pager-btn {
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: #5f6b7a;
-  cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.pager-btn:hover:not(:disabled) {
-  background: #e5eff9;
-  color: var(--rh-primary);
-}
-
-.pager-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.pager-btn svg {
-  width: 13px;
-  height: 13px;
-}
-
-.pager-label {
-  min-width: 72px;
-  padding: 0 3px;
-  color: #667085;
-  font-size: 10px;
-  font-weight: 650;
-  text-align: center;
+.board-loading-more {
+  margin-left: auto;
+  color: #7b8794;
+  font-size: 10.5px;
 }
 
 @keyframes hostel-shimmer {

@@ -156,6 +156,25 @@
         <span>{{ statusErrorMessage }}</span>
       </div>
       }
+
+      @if (l.status === 'PENDING_REVIEW') {
+      <div class="alert alert-info status-alert" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 6v6l4 2" />
+        </svg>
+        <span>Tin đang chờ ban quản trị duyệt. Tin sẽ hiển thị công khai ngay khi được duyệt.</span>
+      </div>
+      } @else if (l.status === 'REJECTED') {
+      <div class="alert alert-info status-alert" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4" />
+          <path d="M12 16h.01" />
+        </svg>
+        <span>Tin đã bị từ chối. Bạn hãy chỉnh sửa nội dung và gửi lại để được duyệt.</span>
+      </div>
+      }
     </header>
 
     <div class="listing-grid">

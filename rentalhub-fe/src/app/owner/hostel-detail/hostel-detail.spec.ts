@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiSuccess } from '../../models/auth.model';
@@ -271,39 +271,76 @@ describe('OwnerHostelDetailComponent room search', () => {
     );
   });
 
-  it('requests the next and previous room pages', () => {
+  it('appends the next room page when the list is scrolled near the end', () => {
+    const roomPage2: Room = { ...room, id: 10, name: 'Phòng 102' };
     searchHostelRooms.mockImplementation((_hostelId: number, query: HostelRoomSearchQuery) =>
-      of(page([room], query.page, 2, 2))
+      of(page(query.page === 0 ? [room] : [roomPage2], query.page, 2, 2))
     );
     const fixture = createComponent();
     const component = fixture.componentInstance;
+    const list = fixture.nativeElement.querySelector('.rooms-list') as HTMLElement;
+    Object.defineProperty(list, 'scrollHeight', { value: 1000, configurable: true });
+    Object.defineProperty(list, 'clientHeight', { value: 400, configurable: true });
+    Object.defineProperty(list, 'scrollTop', { value: 450, configurable: true });
 
-    expect(component.roomPageLabel).toBe('Trang 1 / 2');
-
-    component.nextRoomPage();
+    expect(component.hasMoreRooms).toBe(true);
+    list.dispatchEvent(new Event('scroll'));
     fixture.detectChanges();
-    expect(component.roomPageLabel).toBe('Trang 2 / 2');
-    expect(component.canGoNextRoomPage).toBe(false);
 
-    component.previousRoomPage();
-    fixture.detectChanges();
-    expect(component.roomPageLabel).toBe('Trang 1 / 2');
+    expect(searchHostelRooms).toHaveBeenLastCalledWith(
+      5,
+      expect.objectContaining({ page: 1, size: 12 })
+    );
+    expect(component.rooms.map((item) => item.id)).toEqual([9, 10]);
+    expect(fixture.nativeElement.querySelectorAll('.room-card').length).toBe(2);
+    expect(fixture.nativeElement.textContent).toContain('2 phòng');
+    expect(component.hasMoreRooms).toBe(false);
+
+    const callsAfterEnd = searchHostelRooms.mock.calls.length;
+    component.loadMoreRooms();
+    expect(searchHostelRooms).toHaveBeenCalledTimes(callsAfterEnd);
   });
 
-  it('flushes a pending keyword search from the first page before paging', () => {
+  it('shows a loading-more indicator while appending rooms', () => {
+    const secondPage = {
+      emit: null as ((value: ApiSuccess<PageData<Room>>) => void) | null
+    };
+    searchHostelRooms.mockImplementation((_hostelId: number, query: HostelRoomSearchQuery) => {
+      if (query.page === 0) return of(page([room], 0, 2, 2));
+      return new Observable<ApiSuccess<PageData<Room>>>((subscriber) => {
+        secondPage.emit = (value) => {
+          subscriber.next(value);
+          subscriber.complete();
+        };
+      });
+    });
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    component.loadMoreRooms();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Đang tải thêm phòng...');
+
+    secondPage.emit?.(page([{ ...room, id: 10, name: 'Phòng 102' }], 1, 2, 2));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Đang tải thêm phòng...');
+    expect(component.rooms.length).toBe(2);
+  });
+
+  it('flushes a pending keyword search from the first page before loading more', () => {
     searchHostelRooms.mockImplementation((_hostelId: number, query: HostelRoomSearchQuery) =>
       of(page([room], query.page, 3, 3))
     );
     const fixture = createComponent();
     const component = fixture.componentInstance;
-    component.nextRoomPage();
+    component.loadMoreRooms();
     fixture.detectChanges();
 
     vi.useFakeTimers();
     try {
       component.roomKeyword = '105';
       component.onRoomKeywordInput();
-      component.nextRoomPage();
+      component.loadMoreRooms();
 
       expect(searchHostelRooms).toHaveBeenLastCalledWith(
         5,

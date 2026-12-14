@@ -8,14 +8,12 @@ import { Subject, forkJoin, takeUntil } from 'rxjs';
 
 import { ApiError } from '../../models/auth.model';
 import { Hostel } from '../../models/hostel.model';
-import { CreateListingRequest, Listing } from '../../models/listing.model';
+import { CreateListingRequest } from '../../models/listing.model';
 import { Room, RoomImage } from '../../models/room.model';
 import { DropdownComponent, DropdownOption } from '../../components/dropdown/dropdown';
 import { HttpService } from '../../services/http-service';
 import { ToastService } from '../../services/toast.service';
-import { formatDateTimeText } from '../../utils/display/date-format';
 import { formatHostelAddress } from '../../utils/display/hostel-display';
-import { listingStatusClass, listingStatusLabel } from '../../utils/display/listing-display';
 import { formatRoomArea, formatRoomPrice, roomStatusLabel } from '../../utils/display/room-display';
 import {
   emptyListingForm,
@@ -55,13 +53,9 @@ export class CreateListingComponent implements OnInit, OnDestroy {
   fieldErrors: Record<string, string> = {};
   errorMessage = '';
   saving = false;
-  createdListing: Listing | null = null;
 
   formatPrice = formatRoomPrice;
   formatArea = formatRoomArea;
-  readonly listingStatusText = listingStatusLabel;
-  readonly listingStatusTone = listingStatusClass;
-  readonly createdAtText = (value: string) => formatDateTimeText(value, 'Vừa xong');
 
   private readonly destroy$ = new Subject<void>();
   private hostelRequestSeq = 0;
@@ -209,18 +203,6 @@ export class CreateListingComponent implements OnInit, OnDestroy {
     return this.hostels.length === 1;
   }
 
-  get createdRoomLink(): string {
-    const listing = this.createdListing;
-    return listing
-      ? `/owner/hostels/${listing.hostelId}/rooms/${listing.roomId}`
-      : '/owner/hostels';
-  }
-
-  get createdHostelLink(): string {
-    const listing = this.createdListing;
-    return listing ? `/owner/hostels/${listing.hostelId}` : '/owner/hostels';
-  }
-
   isRoomSelectable(room: Room): boolean {
     return room.status === 'AVAILABLE' && !this.activeRoomIds.has(room.id);
   }
@@ -325,25 +307,6 @@ export class CreateListingComponent implements OnInit, OnDestroy {
     this.loadRooms(this.hostelId);
   }
 
-  startAnother(): void {
-    const hostelId = this.hostelId;
-
-    this.createdListing = null;
-    this.saving = false;
-    this.errorMessage = '';
-    this.fieldErrors = {};
-    this.noticeMessage = '';
-    this.resetRoomSelection();
-
-    if (hostelId !== null) {
-      this.loadRooms(hostelId);
-    } else {
-      this.loadHostels();
-    }
-
-    this.cdr.markForCheck();
-  }
-
   submit(): void {
     const room = this.room;
     if (this.saving) return;
@@ -396,10 +359,10 @@ export class CreateListingComponent implements OnInit, OnDestroy {
             return;
           }
 
-          this.createdListing = res.data;
           this.activeRoomIds = new Set([...this.activeRoomIds, room.id]);
-          this.toast.show(res.message || 'Đăng tin thành công.');
-          this.cdr.markForCheck();
+          this.toast.show(res.message || 'Đã gửi tin đăng, đang chờ duyệt.');
+          // Đăng xong quay về danh sách tin đăng thay vì màn hình xác nhận.
+          void this.router.navigate(['/owner/listings']);
         },
         error: (err: HttpErrorResponse) => {
           this.saving = false;
@@ -651,7 +614,4 @@ export class CreateListingComponent implements OnInit, OnDestroy {
     }
   }
 
-  get createdListingLink(): string {
-    return this.createdListing ? `/owner/listings/${this.createdListing.id}` : '/owner/listings/create';
   }
-}
