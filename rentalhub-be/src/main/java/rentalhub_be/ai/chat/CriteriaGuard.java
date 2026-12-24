@@ -43,7 +43,7 @@ public final class CriteriaGuard {
             "trung", "tam", "nao", "dau", "gi", "sao");
 
     /** Viết tắt địa danh phổ biến của người Việt. */
-    private static final Map<String, String> LOCATION_ALIASES = Map.ofEntries(
+    static final Map<String, String> LOCATION_ALIASES = Map.ofEntries(
             Map.entry("hcm", "ho chi minh"),
             Map.entry("tphcm", "ho chi minh"),
             Map.entry("tp hcm", "ho chi minh"),

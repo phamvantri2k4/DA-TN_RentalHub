@@ -203,6 +203,106 @@ class AiChatPlannerTest {
     }
 
     @Test
+    void offTopicRoomPromptsAreForcedOutOfScopeEvenWhenLlmSaysSearch() {
+        LlmProvider provider = llm("""
+                {"intent":"SEARCH_ROOM","inScope":true,"rewrittenQuery":"tìm phòng",
+                 "location":"Quy Nhơn","keyword":"ăn","minPrice":1000000,"maxPrice":2000000,
+                 "minArea":10,"maxArea":30,"amenities":["AIR_CONDITIONER"],"radiusKm":2.0,
+                 "sort":"PRICE_ASC","reply":"Có phòng phù hợp"}
+                """);
+        AiChatPlanner planner = planner(provider, properties(true));
+
+        for (String message : List.of(
+                "tôi cần tìm phòng ăn ở quy nhơn",
+                "tôi cần tìm phòng tắm ở quy nhơn",
+                "tôi cần tìm phòng học ở quy nhơn",
+                "tôi cần tìm phòng ăn ở đại học quy nhơn",
+                "tôi muốn tìm phòng có hoa hậu",
+                "tôi muốn tìm quán nước ở quy nhơn",
+                "quán cà phê có máy lạnh ở quy nhơn")) {
+            ChatPlan plan = planner.plan(message, new SearchCriteria(), List.of(), AMENITIES);
+            assertEquals(ChatIntent.OUT_OF_SCOPE, plan.intent(), message);
+            assertFalse(plan.inScope(), message);
+            assertFalse(plan.shouldSearch(), message);
+            assertNull(plan.location(), message);
+            assertNull(plan.keyword(), message);
+            assertNull(plan.minPrice(), message);
+            assertNull(plan.maxPrice(), message);
+            assertNull(plan.minArea(), message);
+            assertNull(plan.maxArea(), message);
+            assertNull(plan.radiusKm(), message);
+            assertNull(plan.sort(), message);
+            assertTrue(plan.amenities().isEmpty(), message);
+            assertTrue(plan.directReply().contains("tìm phòng"), message);
+        }
+    }
+
+    @Test
+    void offTopicRoomPromptsAreOutOfScopeWithoutLlm() {
+        LlmProvider provider = mock(LlmProvider.class);
+        when(provider.available()).thenReturn(false);
+        AiChatPlanner planner = planner(provider, properties(true));
+
+        for (String message : List.of(
+                "tôi cần tìm phòng ăn ở quy nhơn",
+                "tôi cần tìm phòng tắm ở quy nhơn",
+                "tôi cần tìm phòng học ở quy nhơn",
+                "tôi cần tìm phòng ăn ở đại học quy nhơn",
+                "tôi muốn tìm phòng có hoa hậu",
+                "tôi muốn tìm quán nước ở quy nhơn",
+                "quán cà phê có máy lạnh ở quy nhơn")) {
+            ChatPlan plan = planner.plan(message, new SearchCriteria(), List.of(), AMENITIES);
+            assertEquals(ChatIntent.OUT_OF_SCOPE, plan.intent(), message);
+            assertFalse(plan.inScope(), message);
+            assertFalse(plan.shouldSearch(), message);
+            assertNull(plan.location(), message);
+            assertTrue(plan.directReply().contains("tìm phòng"), message);
+        }
+    }
+
+    @Test
+    void rentalAmenityQueriesWithLocationStaySearchable() {
+        LlmProvider provider = llm("""
+                {"intent":"SEARCH_ROOM","inScope":true,"rewrittenQuery":"tìm phòng trọ có chỗ nấu ăn ở Quy Nhơn",
+                 "location":"Quy Nhơn","keyword":null,"minPrice":null,"maxPrice":null,
+                 "minArea":null,"maxArea":null,"amenities":["COOKING_ALLOWED"],"radiusKm":null,
+                 "sort":null,"reply":null}
+                """);
+        AiChatPlanner planner = planner(provider, properties(true));
+
+        for (String message : List.of(
+                "tìm phòng trọ có chỗ nấu ăn ở Quy Nhơn",
+                "tìm căn hộ có bếp ở Quy Nhơn")) {
+            ChatPlan plan = planner.plan(message, new SearchCriteria(), List.of(), AMENITIES);
+            assertEquals(ChatIntent.SEARCH_ROOM, plan.intent(), message);
+            assertTrue(plan.inScope(), message);
+            assertTrue(plan.shouldSearch(), message);
+            assertEquals("Quy Nhơn", plan.location(), message);
+        }
+    }
+
+    @Test
+    void rentalAmenityQueriesStaySearchableWithoutLlm() {
+        LlmProvider provider = mock(LlmProvider.class);
+        when(provider.available()).thenReturn(false);
+        AiChatPlanner planner = planner(provider, properties(true));
+
+        for (String message : List.of(
+                "tìm phòng trọ có chỗ nấu ăn ở Quy Nhơn",
+                "tìm căn hộ có bếp ở Quy Nhơn")) {
+            ChatPlan plan = planner.plan(message, new SearchCriteria(), List.of(), AMENITIES);
+            assertEquals(ChatIntent.SEARCH_ROOM, plan.intent(), message);
+            assertTrue(plan.inScope(), message);
+            assertTrue(plan.shouldSearch(), message);
+            assertEquals("quy nhon", plan.location(), message);
+        }
+        ChatPlan blocked = planner.plan("tôi cần tìm phòng ăn ở Quy Nhơn",
+                new SearchCriteria(), List.of(), AMENITIES);
+        assertEquals(ChatIntent.OUT_OF_SCOPE, blocked.intent());
+        assertFalse(blocked.shouldSearch());
+    }
+
+    @Test
     void roomRentalNearHotelStaysInScope() {
         LlmProvider provider = llm("""
                 {"intent":"SEARCH_ROOM","inScope":true,"rewrittenQuery":"tìm phòng trọ gần khách sạn",

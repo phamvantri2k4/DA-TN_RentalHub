@@ -364,7 +364,7 @@ public class AiChatPlanner {
                 null, null, List.of(), null, null, greetingFallback(message));
     }
 
-    private boolean isGreeting(String message) {
+    static boolean isGreeting(String message) {
         String normalized = VietnameseTextNormalizer.normalize(message);
         if (normalized.isBlank()) {
             return false;
