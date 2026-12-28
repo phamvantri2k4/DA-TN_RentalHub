@@ -1,0 +1,10 @@
+# Node dependencies
+node_modules/
+
+# Logs and local build/test outputs
+*.log
+build-output.txt
+test-full.log
+
+# Local tooling runtime
+.github/modernize/
