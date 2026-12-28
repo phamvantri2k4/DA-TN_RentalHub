@@ -212,7 +212,8 @@ public class PostServiceImpl implements PostService {
     @Transactional(readOnly = true)
     public PageResponse<RoomListingManagementResponse> getListingManagement(
             Long ownerId, String keyword, String status, Pageable pageable) {
-        Sort sort = Sort.by(Sort.Direction.ASC, "hostel.name")
+        Sort sort = Sort.by(Sort.Direction.DESC, "hostel.createdAt")
+                .and(Sort.by(Sort.Direction.DESC, "hostel.id"))
                 .and(Sort.by(Sort.Direction.ASC, "name"))
                 .and(Sort.by(Sort.Direction.ASC, "id"));
         Pageable pageRequest = PageRequestUtils.sanitize(pageable,

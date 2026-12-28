@@ -703,7 +703,7 @@ class PostServiceImplTest {
     }
 
     @Test
-    void getListingManagement_clampsPageSizeAndSortsByHostelThenRoom() {
+    void getListingManagement_clampsPageSizeAndSortsByNewestHostelThenRoom() {
         when(roomRepository.findOwnerRoomsForListingManagement(
                 eq(OWNER_ID), eq(""), eq(""),
                 eq(PostStatus.ACTIVE_STATUSES), any(Pageable.class)))
@@ -719,8 +719,10 @@ class PostServiceImplTest {
         Pageable pageRequest = captor.getValue();
         assertEquals(3, pageRequest.getPageNumber());
         assertEquals(PageRequestUtils.MAX_PAGE_SIZE, pageRequest.getPageSize());
-        assertEquals(Sort.Direction.ASC,
-                pageRequest.getSort().getOrderFor("hostel.name").getDirection());
+        assertEquals(Sort.Direction.DESC,
+                pageRequest.getSort().getOrderFor("hostel.createdAt").getDirection());
+        assertEquals(Sort.Direction.DESC,
+                pageRequest.getSort().getOrderFor("hostel.id").getDirection());
         assertEquals(Sort.Direction.ASC,
                 pageRequest.getSort().getOrderFor("name").getDirection());
         assertEquals(Sort.Direction.ASC,

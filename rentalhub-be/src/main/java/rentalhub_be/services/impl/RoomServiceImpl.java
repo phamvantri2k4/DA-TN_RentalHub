@@ -172,8 +172,15 @@ public class RoomServiceImpl implements RoomService {
     public void deleteRoom(Long ownerId, Long roomId) {
         Room room = getOwnedRoom(ownerId, roomId, "Bạn không có quyền xoá phòng này.");
         List<RoomImage> images = roomImageRepository.findByRoom_IdOrderBySortOrderAscIdAsc(roomId);
+        List<String> deleteUrls = images.stream()
+                .map(RoomImage::getDeleteUrl)
+                .filter(url -> url != null && !url.isBlank())
+                .toList();
 
         try {
+            // Xoá ảnh trước để Hibernate không còn RoomImage tham chiếu tới Room đang bị xoá.
+            roomImageRepository.deleteAll(images);
+            roomImageRepository.flush();
             roomRepository.delete(room);
             roomRepository.flush();
         } catch (DataIntegrityViolationException exception) {
@@ -182,7 +189,7 @@ public class RoomServiceImpl implements RoomService {
                     HttpStatus.CONFLICT);
         }
 
-        images.forEach(image -> roomImageStorageService.delete(image.getDeleteUrl()));
+        deleteUrls.forEach(roomImageStorageService::delete);
         aiSearchIndexPublisher.roomDeleted(roomId);
     }
 

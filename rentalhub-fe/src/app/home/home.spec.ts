@@ -296,7 +296,11 @@ describe('HomeComponent', () => {
       roomId: 9, totalReviews: 8, averageRating: 4.1,
       ratingDistribution: { oneStar: 0, twoStars: 1, threeStars: 1, fourStars: 3, fiveStars: 3 },
       sentimentDistribution: { positive: 6, neutral: 1, negative: 1, mixed: 0 },
-      aspectStatistics: [], reviews: [],
+      aspectStatistics: [],
+      reviews: [
+        { id: 101, rating: 5, comment: 'Phòng sạch sẽ, thoáng mát.', createdAt: '2026-12-01T10:00:00' },
+        { id: 102, rating: 3, comment: 'Hơi ồn vào buổi tối.', createdAt: '2026-11-20T10:00:00' }
+      ],
       summary: 'Người thuê thường khen phòng sạch và chủ trọ hỗ trợ nhanh.',
       positiveAspects: ['Vệ sinh'], negativeAspects: ['Điện nước'],
       status: 'READY', lastSummarizedAt: null
@@ -311,6 +315,14 @@ describe('HomeComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Người thuê thường khen phòng sạch và chủ trọ hỗ trợ nhanh.');
     expect(fixture.nativeElement.textContent).not.toContain('Bản xem trước · dữ liệu demo');
     expect(roomReviewSummary).toHaveBeenCalledWith(room.id);
+
+    expect(fixture.nativeElement.textContent).toContain('Đánh giá chi tiết');
+    expect(fixture.nativeElement.querySelector('.detail-room-review-card')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.detail-room-review-item').length).toBe(2);
+    const reviewList = query<HTMLElement>(fixture, '.detail-room-review-list');
+    expect(reviewList.getAttribute('tabindex')).toBe('0');
+    expect(reviewList.textContent).toContain('Phòng sạch sẽ, thoáng mát.');
+    expect(reviewList.textContent).toContain('Hơi ồn vào buổi tối.');
   });
 
   it('shows the hostel area map in the room detail when coordinates exist', () => {

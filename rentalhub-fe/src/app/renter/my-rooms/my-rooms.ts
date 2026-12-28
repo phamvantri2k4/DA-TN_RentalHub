@@ -111,7 +111,10 @@ export class MyRoomsComponent implements OnInit {
   get activeContracts(): RentalContract[] {
     return this.contracts
       .filter((contract) => contract.status === 'ACTIVE')
-      .sort((a, b) => this.timeOf(b.startDate) - this.timeOf(a.startDate));
+      .sort(
+        (a, b) =>
+          this.timeOf(b.createdAt) - this.timeOf(a.createdAt) || b.id - a.id
+      );
   }
 
   get historyContracts(): RentalContract[] {
@@ -121,8 +124,9 @@ export class MyRoomsComponent implements OnInit {
       )
       .sort(
         (a, b) =>
-          this.timeOf(b.startDate) - this.timeOf(a.startDate) ||
-          this.timeOf(b.endedAt ?? b.endDate) - this.timeOf(a.endedAt ?? a.endDate)
+          this.timeOf(b.endedAt ?? b.endDate) - this.timeOf(a.endedAt ?? a.endDate) ||
+          this.timeOf(b.createdAt) - this.timeOf(a.createdAt) ||
+          b.id - a.id
       );
   }
 

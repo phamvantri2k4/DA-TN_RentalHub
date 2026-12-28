@@ -380,12 +380,19 @@
 .review-aspect-stat-list strong { color: var(--rh-primary-dark, #00665c); }
 .review-aspect-stat-list small { color: var(--rh-text-secondary); font-size: .67rem; }
 .review-summary-state { margin: 10px 0 0; }
-.room-review-list { margin-top: 16px; }
-.room-review-list > h3 { margin: 0 0 8px; color: var(--rh-ink); font-size: .82rem; }
-.room-review-item { padding: 10px 0; border-top: 1px solid rgba(18, 43, 58, .08); }
-.room-review-item > div { display: flex; justify-content: space-between; color: #b7791f; font-size: .8rem; }
+.room-review-card { margin-top: 16px; overflow: hidden; border: 1px solid rgba(18, 43, 58, .1); border-radius: 12px; background: #fff; }
+.room-review-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-bottom: 1px solid rgba(18, 43, 58, .08); background: rgba(240, 249, 246, .7); }
+.room-review-card-head h3 { margin: 0; color: var(--rh-ink); font-size: .86rem; font-weight: 720; }
+.room-review-card-head span { color: var(--rh-text-secondary); font-size: .74rem; }
+.room-review-list { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px; scrollbar-width: thin; scrollbar-color: rgba(0, 127, 115, .35) transparent; }
+.room-review-list::-webkit-scrollbar { width: 6px; }
+.room-review-list::-webkit-scrollbar-thumb { background: rgba(0, 127, 115, .32); border-radius: 999px; }
+.room-review-list::-webkit-scrollbar-track { background: transparent; }
+.room-review-item { padding: 11px 0; border-top: 1px solid rgba(18, 43, 58, .08); }
+.room-review-item:first-child { border-top: none; }
+.room-review-item > div { display: flex; justify-content: space-between; gap: 10px; color: #b7791f; font-size: .8rem; }
 .room-review-item time { color: var(--rh-text-secondary); font-size: .72rem; }
-.room-review-item p { margin: 5px 0 0; color: var(--rh-ink); font-size: .82rem; line-height: 1.5; }
+.room-review-item p { margin: 5px 0 0; color: var(--rh-ink); font-size: .82rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 
 .contact-card {
   display: grid;

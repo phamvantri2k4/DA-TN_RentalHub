@@ -194,14 +194,19 @@
                 </div>
               }
               @if (reviewSummary.reviews.length) {
-                <div class="room-review-list">
-                  <h3>Đánh giá chi tiết</h3>
-                  @for (review of reviewSummary.reviews; track review.id) {
-                    <article class="room-review-item">
-                      <div><span aria-label="{{ review.rating }} trên 5 sao">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span><time>{{ review.createdAt | date:'dd/MM/yyyy' }}</time></div>
-                      <p>{{ review.comment }}</p>
-                    </article>
-                  }
+                <div class="room-review-card">
+                  <div class="room-review-card-head">
+                    <h3>Đánh giá chi tiết</h3>
+                    <span>{{ reviewSummary.reviews.length }} đánh giá</span>
+                  </div>
+                  <div class="room-review-list" tabindex="0" role="region" aria-label="Danh sách đánh giá chi tiết của phòng">
+                    @for (review of reviewSummary.reviews; track review.id) {
+                      <article class="room-review-item">
+                        <div><span aria-label="{{ review.rating }} trên 5 sao">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span><time>{{ review.createdAt | date:'dd/MM/yyyy' }}</time></div>
+                        <p>{{ review.comment }}</p>
+                      </article>
+                    }
+                  </div>
                 </div>
               }
             }

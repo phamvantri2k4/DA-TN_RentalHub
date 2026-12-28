@@ -39,12 +39,17 @@ describe('PostViewComponent', () => {
   let postId: string | null;
   let demoReviews: string | null;
 
-  function summaryResponse(total: number, average: number | null, summary: string) {
+  function summaryResponse(
+    total: number,
+    average: number | null,
+    summary: string,
+    reviews: { id: number; rating: number; comment: string; createdAt: string }[] = []
+  ) {
     return { status: 200, code: 'SUCCESS', message: 'OK', data: {
       roomId: 1, totalReviews: total, averageRating: average,
       ratingDistribution: { oneStar: 0, twoStars: 0, threeStars: 0, fourStars: total, fiveStars: 0 },
       sentimentDistribution: { positive: total, neutral: 0, negative: 0, mixed: 0 },
-      aspectStatistics: [], reviews: [], summary, positiveAspects: [],
+      aspectStatistics: [], reviews, summary, positiveAspects: [],
       negativeAspects: [], status: 'READY', lastSummarizedAt: null
     } };
   }
@@ -170,6 +175,26 @@ describe('PostViewComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-hostel-minimap')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Khu vực nhà trọ');
+  });
+
+  it('shows detailed reviews in a scrollable card below the AI summary', () => {
+    roomSummaryFn = vi.fn(() => of(summaryResponse(2, 4.5, 'Phòng được khen sạch sẽ.', [
+      { id: 10, rating: 5, comment: 'Phòng sạch sẽ, chủ trọ thân thiện.', createdAt: '2026-12-01T10:00:00' },
+      { id: 11, rating: 4, comment: 'Vị trí thuận tiện nhưng hơi ồn.', createdAt: '2026-11-20T10:00:00' }
+    ])));
+    TestBed.resetTestingModule();
+    configure();
+
+    const fixture = TestBed.createComponent(PostViewComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.room-review-card')).not.toBeNull();
+    const reviewList = fixture.nativeElement.querySelector('.room-review-list') as HTMLElement;
+    expect(reviewList.getAttribute('tabindex')).toBe('0');
+    expect(reviewList.querySelectorAll('.room-review-item').length).toBe(2);
+    expect(reviewList.textContent).toContain('Phòng sạch sẽ, chủ trọ thân thiện.');
+    expect(reviewList.textContent).toContain('Vị trí thuận tiện nhưng hơi ồn.');
+    expect(fixture.nativeElement.textContent).toContain('2 đánh giá');
   });
 
   it('falls back to UI-only demo reviews for a room without reviews in development', () => {

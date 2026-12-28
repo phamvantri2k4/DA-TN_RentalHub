@@ -65,7 +65,7 @@ export class OwnerListingListComponent extends OwnerCollectionListBase<RoomListi
     return this.items;
   }
 
-  /** Gom phòng theo nhà trọ; BE đã sắp xếp theo tên nhà trọ nên chỉ cần gom tuần tự. */
+  /** Gom phòng theo nhà trọ; BE đã sắp xếp nhà trọ mới nhất trước nên chỉ cần gom tuần tự. */
   get groups(): ListingRoomGroup[] {
     const groups: ListingRoomGroup[] = [];
 

@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -1020,9 +1021,12 @@ class RoomServiceImplTest {
 
         roomService.deleteRoom(OWNER_ID, ROOM_ID);
 
-        verify(roomRepository).delete(room);
-        verify(roomRepository).flush();
-        verify(roomImageStorageService).delete("https://ibb.co/delete/room-image");
+        var order = inOrder(roomImageRepository, roomRepository, roomImageStorageService);
+        order.verify(roomImageRepository).deleteAll(List.of(image));
+        order.verify(roomImageRepository).flush();
+        order.verify(roomRepository).delete(room);
+        order.verify(roomRepository).flush();
+        order.verify(roomImageStorageService).delete("https://ibb.co/delete/room-image");
     }
 
     @Test
@@ -1041,6 +1045,8 @@ class RoomServiceImplTest {
 
         assertEquals(ErrorCode.ROOM_DELETE_CONFLICT, exception.getErrorCode());
         assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        verify(roomImageRepository).deleteAll(List.of(image));
+        verify(roomImageRepository).flush();
         verifyNoInteractions(roomImageStorageService);
     }
 

@@ -619,6 +619,25 @@
               </div>
               }
             </div>
+            @if (summary.reviews.length) {
+            <div class="detail-room-review-card">
+              <div class="detail-room-review-head">
+                <strong>Đánh giá chi tiết</strong>
+                <span>{{ summary.reviews.length }} đánh giá</span>
+              </div>
+              <div class="detail-room-review-list" tabindex="0" role="region" aria-label="Danh sách đánh giá chi tiết của phòng">
+                @for (review of summary.reviews; track review.id) {
+                <article class="detail-room-review-item">
+                  <div class="detail-room-review-meta">
+                    <span class="detail-room-review-stars" [attr.aria-label]="review.rating + ' trên 5 sao'">{{ starsText(review.rating) }}</span>
+                    <time>{{ formatDate(review.createdAt) }}</time>
+                  </div>
+                  <p>{{ review.comment }}</p>
+                </article>
+                }
+              </div>
+            </div>
+            }
             } @else {
             <div class="room-ai-empty">
               <p>Chưa có đánh giá đã xác minh từ hợp đồng thuê để AI tổng hợp.</p>

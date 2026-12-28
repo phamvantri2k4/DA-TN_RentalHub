@@ -209,20 +209,22 @@ describe('MyRoomsComponent', () => {
     expect(findButton(fixture, 'Đang chờ duyệt')?.disabled).toBe(true);
   });
 
-  it('switches between active and ended tabs and lists the newest rental first', () => {
+  it('switches between active and ended tabs and lists the newest created rental first', () => {
     const olderActive: RentalContract = {
       ...activeContract,
       id: 3,
       roomId: 11,
       roomName: 'Phòng cũ',
-      startDate: '2025-01-01T00:00:00'
+      startDate: '2026-10-01T00:00:00',
+      createdAt: '2025-01-01T00:00:00'
     };
     const newerActive: RentalContract = {
       ...activeContract,
       id: 4,
       roomId: 12,
       roomName: 'Phòng mới',
-      startDate: '2026-10-01T00:00:00'
+      startDate: '2025-01-01T00:00:00',
+      createdAt: '2026-10-01T00:00:00'
     };
     myContracts.mockReturnValue(
       of(success<RentalContract[]>([olderActive, newerActive, endedContract]))
