@@ -8,3 +8,12 @@ test-full.log
 
 # Local tooling runtime
 .github/modernize/
+
+# Internal docs, specs, eval artifacts and agent/IDE tooling
+/.agents/
+/specs/
+/docs/
+/eval/
+/.vscode/
+/rentalhub-fe/.vscode/
+/GEMINI.md
